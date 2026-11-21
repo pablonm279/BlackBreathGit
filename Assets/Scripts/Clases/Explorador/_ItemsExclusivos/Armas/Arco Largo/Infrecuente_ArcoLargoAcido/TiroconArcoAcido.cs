@@ -113,7 +113,7 @@ public class TiroconArcoAcido : Habilidad
           "Fires an arrow coated with acid.",
           new[]
           {
-            LineaDescripcion("Target", "1 enemy or obstacle"),
+            LineaDescripcion("Target", "1 enemy"),
             LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {agilidad} as {danioCortante} and 1-6 {danioAcido}."),
             LineaDescripcion("Graze", $"Deals 1-2 additional {danioAcidoSinIcono}.", 1),
             LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
@@ -133,7 +133,7 @@ public class TiroconArcoAcido : Habilidad
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("酸蚀弓箭射击", "射出一支涂有强酸的箭。", new[]
         {
-          LineaDescripcion("目标", "1 名敌人或障碍物"),
+          LineaDescripcion("目标", "1 名敌人"),
           LineaDescripcion("效果", $"命中时，造成 {rangoDanio} + {agilidadZh} 点{danoCortanteZh}，并额外造成 1-6 点{danoAcidoZh}。"),
           LineaDescripcion("擦伤", $"额外造成 1-2 点{danoAcidoSinIconoZh}。", 1),
           LineaDescripcion("攻击检定", $"1d20 + {agilidadZh}{bonusTirada} 对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentaje}%。"),
@@ -153,7 +153,7 @@ public class TiroconArcoAcido : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Tiro com Arco Ácido", "Dispara uma flecha revestida de ácido.", new[]
         {
-          LineaDescripcion("Alvo", "1 inimigo ou obstáculo"),
+          LineaDescripcion("Alvo", "1 inimigo"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {agilidade} como {danoCortante} e 1-6 de {danoAcido}."),
           LineaDescripcion("De raspão", $"Causa 1-2 de {danoAcidoSemIcone} adicional.", 1),
           LineaDescripcion("Rolagem de Ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%."),
@@ -172,7 +172,7 @@ public class TiroconArcoAcido : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Tiro con Arco Ácido", "Dispara una flecha recubierta de ácido.", new[]
         {
-          LineaDescripcion("Objetivo", "1 enemigo u obstáculo"),
+          LineaDescripcion("Objetivo", "1 enemigo"),
           LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {agilidad} como {danoCortante} y 1-6 de {danoAcido}."),
           LineaDescripcion("Roce", $"Inflige 1-2 de {danoAcidoSinIcono} adicional.", 1),
           LineaDescripcion("Tirada de Ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%."),
@@ -186,7 +186,7 @@ public class TiroconArcoAcido : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Ranged attack</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Range:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in range</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in range</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defense. Fumble: 5%. Crit: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Type: Slashing</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Cost:</b></color> <color={colorValor}>1 Arrow</color>\n";
@@ -196,7 +196,7 @@ public class TiroconArcoAcido : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Alcance:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo no alcance</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo no alcance</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defesa. Falha critica: 5%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Cortante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Custo:</b></color> <color={colorValor}>1 Flecha</color>\n";
@@ -206,7 +206,7 @@ public class TiroconArcoAcido : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Alcance:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstáculo en alcance</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defensa. Pifia: 5%. Crítico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Cortante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Costo:</b></color> <color={colorValor}>1 Flecha</color>\n";

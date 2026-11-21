@@ -153,18 +153,18 @@ public class ReaccionEstertorMalditoBruja : Reaccion
   {
     if (materialParticulasEstertor == null)
     {
-      Shader shader = Shader.Find("Particles/Standard Unlit");
+      Shader shader = ShaderCache.Find("Particles/Standard Unlit");
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Additive");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialParticulasEstertor = new Material(shader);

@@ -18,6 +18,13 @@ public abstract class Arma : Item
     [Header("Debuff por impacto")]
     public List<DebuffImpactoArmaData> debuffsImpactoArma = new List<DebuffImpactoArmaData>();
 
+    [Header("Armas procedurales")]
+    [HideInInspector] public ArmaProceduralData procedural; // null = arma hecha a mano (sin modificadores generados)
+
+    [Header("Modificadores de equipo (manual)")]
+    [Tooltip("Modificadores cargados a mano en el prefab (p. ej. Danio contra tag). Elegir modificador, nivel (T1-T4) y tag desde la lista.")]
+    public List<ModArmaInstancia> modificadoresEquipo = new List<ModArmaInstancia>();
+
 
     //Buffs
     public int buffFuerza;

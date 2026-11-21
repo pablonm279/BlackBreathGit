@@ -189,6 +189,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   CasillaPosicion: {fileID: 0}
   CasillaDeseadaMov: {fileID: 0}
+  bGrande: 0
+  omitirFlashAnimacionRecibirDanio: 0
   CasillaForzadoaMover: {fileID: 0}
   estaCargando: {fileID: 0}
   valorCargando: 0
@@ -287,10 +289,12 @@ MonoBehaviour:
   bonusdam_necro: 0
   bonusdam_divino: 0
   debuffsImpactoArma: []
+  modsArma: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
   resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 30
   espinasDanioPlano: 0
   espinasDanioPorcentaje: 0
   penetracionArmaduraPlano: 0
@@ -419,11 +423,17 @@ MonoBehaviour:
   barraVidaSangradoColor: {r: 0.28, g: 0.015, b: 0.015, a: 1}
   barraVidaRatioInicioRojo: 0.2
   barraVidaOscurecerTurnoPasado: 0.72
+  barraVidaPreviewDanioColor: {r: 1, g: 0.42, b: 0.08, a: 0.82}
+  barraVidaPreviewDanioMinimoColor: {r: 0.16, g: 0.008, b: 0.005, a: 0.96}
+  barraVidaPreviewDanioVelocidadPulso: 6
+  indicadorMuerteGarantizadaVelocidadPulso: 4.5
   rotuloHabilidadOffset: {x: 0, y: 3.5}
   rotuloHabilidadPadding: {x: 0.6, y: 0.3}
   rotuloHabilidadDuracion: 3
   rotuloHabilidadFondo: {r: 0.0004, g: 0.0003, b: 0.001, a: 0.18}
   rotuloHabilidadBorde: {r: 0.06, g: 0.04, b: 0.03, a: 0.14}
+  duracionVisibilidadTemporal: 4
+  duracionMovimientoEstados: 0.12
   casillaEstadoPrefab: {fileID: 4548383681791405134, guid: 1cab8730c342a944e8f7e88191b074f2, type: 3}
   contenedorCasillasEstados: {fileID: 3397461023909299129}
 --- !u!114 &8387776193308940008
@@ -467,6 +477,7 @@ MonoBehaviour:
   poneTrampas: 0
   poneObstaculo: 0
   esHostil: 0
+  origenMagico: 0
   esDiscreta: 0
   tipoPorcentaje: 0
   penetracionArmadura: 0
@@ -505,6 +516,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 5
   costoAP: 1
   pPrioridad: 5
@@ -1169,6 +1181,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invert: 1
+  inclinacionCamara: 0.67
 --- !u!1 &8246734852260613636
 GameObject:
   m_ObjectHideFlags: 0

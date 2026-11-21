@@ -53,7 +53,7 @@ public class IAVictimaMasacre : IAHabilidad
     await BattleManager.DelayCombateAsync(650);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad objetivo))
     {
@@ -160,7 +160,7 @@ public class IAVictimaMasacre : IAHabilidad
   {
     if (materialVfx == null)
     {
-      Shader shader = Shader.Find("Sprites/Default");
+      Shader shader = ShaderCache.Find("Sprites/Default");
       materialVfx = new Material(shader);
       materialVfx.name = "Mat_VictimaMasacre";
     }

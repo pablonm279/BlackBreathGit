@@ -129,6 +129,7 @@ public class Sequito : MonoBehaviour
         }
 
         contenidoPanel.SetActive(true);
+        SequitoPanelVisual.ActualizarEncabezado(this, contenidoPanel.transform as RectTransform);
         SequitoPanelVisual.ReiniciarScroll(contenidoPanel);
     }
 

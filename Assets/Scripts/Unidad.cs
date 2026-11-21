@@ -147,6 +147,7 @@ public class Unidad : MonoBehaviour
 
     casillasAntesDelMovimiento.Clear();
     CasillaPosicion = casillaAncla;
+    EquipoEfectos.ActualizarAurasPersistentes(this); // las auras dependen de las posiciones
     return true;
   }
 
@@ -253,6 +254,7 @@ public class Unidad : MonoBehaviour
   public void CambiarAPActual(int n)
   {
     AccionP_actual += n;
+    if (n < 0 && AccionP_actual <= 0f && modsArmadura != null && modsArmadura.PuedeRelojRoto()) { AccionP_actual = 1f; } // Reloj roto
     RefrescarUIAPSiUnidadActiva();
 
   }
@@ -418,12 +420,29 @@ public class Unidad : MonoBehaviour
  public int bonusdam_necro;
  public int bonusdam_divino;
   [HideInInspector] public List<DebuffImpactoArmaData> debuffsImpactoArma = new List<DebuffImpactoArmaData>();
+  [HideInInspector] public ModificadoresArmaUnidad modsArma; // null si el arma no tiene modificadores procedurales
+  [System.NonSerialized] public List<ReduccionContraTagFx> reduccionesContraTag; // armadura: % de reduccion segun tag del atacante (null = ninguna)
+  [HideInInspector] public ModificadoresArmaduraUnidad modsArmadura; // null si la armadura no tiene modificadores procedurales de combate
+  [System.NonSerialized] public float bonusVidaArmaduraAplicado; // Vida maxima extra de "Vitalidad reforzada" (no se vuelve permanente al terminar el combate)
+  public int PenetracionTotalEquipo()
+  {
+    return Mathf.Max(0, penetracionArmaduraPlano) + EquipoEfectos.PenetracionExtra(this);
+  }
+  [System.NonSerialized] public float bonusVidaAuraAplicada; // Vida maxima fija de un aura de equipo (se actualiza al moverse el portador o los aliados)
+  [System.NonSerialized] public int rondaCeleridad;          // ultima ronda en que se uso el aura de Celeridad
+  [System.NonSerialized] public int rondaRedencion;          // ultima ronda en que se uso el aura de Redencion
+  [System.NonSerialized] public bool equipoPrimerAtaqueUsado;          // para los efectos "primer ataque del combate"
+  [System.NonSerialized] public bool equipoPrimerAtaqueRecibidoUsado;  // para los efectos "primer ataque recibido del combate"
+  [System.NonSerialized] public ContextoHabilidadAtacante contextoHabilidadActual; // habilidad hostil que esta resolviendo esta unidad (la fija Habilidad)
 
  [Header("Defensa de equipo")]
  public int reduccionDanioRecibidoPorcentaje;
  public int reduccionDanioCriticoRecibidoPorcentaje;
  public int aumentoDanioCriticoRecibidoPorcentaje;
  public int resistenciaEstadosPorcentaje;
+ [Range(0, 100)]
+ [Tooltip("Resistencia Magica (%): chance de ignorar por completo una aplicacion de habilidad hostil con origenMagico = true. No depende del tipo de dano ni de las resistencias elementales.")]
+ public int resistenciaMagicaPorcentaje;
  public int espinasDanioPlano;
  public int espinasDanioPorcentaje;
 
@@ -2006,7 +2025,7 @@ public bool movimientoEnCurso = false;
 
 public void TirarIniciativa()
 {
-  iniciativa_actual = UnityEngine.Random.Range(1,21) + mod_iniciativa;
+  iniciativa_actual = UnityEngine.Random.Range(1,21) + mod_iniciativa + EquipoEfectos.BonusIniciativa(this);
 
 }
 private void BattleManager_OnRondaNueva(object sender, EventArgs empty)
@@ -2140,6 +2159,7 @@ private void BattleManager_OnRondaNueva(object sender, EventArgs empty)
 
         //Regenera Armadura
         if (estado_regeneraarmadura > 0) { Estados.Efecto_RegeneraArmadura(this); }
+        EquipoEfectos.AlInicioTurno(this); //Equipo procedural: regeneraciones, auras y efectos de inicio de turno
 
         //Ejecuta efectos custom de Buffs al inicio del turno
         ActivarEfectosCustomBuffsInicioTurno();
@@ -2720,6 +2740,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     }
 
     MostrarBarraVidaTemporalmente();
+    equipoPrimerAtaqueRecibidoUsado = true; // efectos de equipo "primer ataque recibido del combate"
 
     Buff[] buffs = this.GetComponents<Buff>();
     foreach (Buff buff in buffs)
@@ -2785,6 +2806,19 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       }
     }
     return false;
+  }
+
+  public Buff ObtenerBuffPorNombre(string nombreBuff)
+  {
+    Buff[] buffs = this.GetComponents<Buff>();
+    for (int i = 0; i < buffs.Length; i++)
+    {
+      if (buffs[i] != null && !buffs[i].RemocionAplicada && buffs[i].buffNombre == nombreBuff)
+      {
+        return buffs[i];
+      }
+    }
+    return null;
   }
 
   public Unidad ObtenerProvocadorVigente()
@@ -2928,6 +2962,23 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     audioSource.PlayOneShot(clip, MultiplicadorVolumenSonidoArmadura);
   }
 
+  // Resistencia elemental general de la armadura (% sobre el daño ya reducido por la resistencia directa). Solo elementos 4-9 y 11.
+  private float AplicarResistenciaElementalGeneral(float danio, int tipoDanio)
+  {
+    if (tipoDanio < 4 || tipoDanio > 11 || tipoDanio == 10)
+    {
+      return danio;
+    }
+
+    int pct = Mathf.Clamp((modsArmadura != null ? modsArmadura.fx.resElementalGeneralPct : 0) + EquipoEfectos.ResistenciaElementalPct(this, tipoDanio), 0, 100);
+    if (pct <= 0)
+    {
+      return danio;
+    }
+
+    return Mathf.Max(0f, danio) * (1f - pct / 100f);
+  }
+
   private int CalcularDanioBonusElemental(float Xddanio, int tipoDanio, out Color color)
   {
     color = Color.white;
@@ -2958,6 +3009,8 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     {
       danioFinal = danioFinal / 2;
     }
+
+    danioFinal = AplicarResistenciaElementalGeneral(danioFinal, tipoDanio);
 
     if (danioFinal < 0) { danioFinal = 0; }
     return (int)danioFinal;
@@ -3173,6 +3226,14 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   private int daniosPendientesSinBonusElemental;
   private int daniosPendientesSinFlashPantalla;
   private int daniosPendientesCondena;
+  private int daniosPendientesReflejados;
+
+  // Daño devuelto por una represalia de armadura. No dispara bonus de arma, nuevas represalias ni protección adaptativa (sin bucles).
+  public void RecibirDanioReflejado(float danio, int tipoDanio, Unidad origen)
+  {
+    daniosPendientesReflejados++;
+    RecibirDanioSinBonusElemental(danio, tipoDanio, false, origen);
+  }
 
   public void RecibirDanioSinBonusElemental(float danio, int tipoDanio, bool esCritico, Unidad uCausante, int delayEfectos = 0, bool ignoraArmadura = false)
   {
@@ -3224,6 +3285,14 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       daniosPendientesSinBonusElemental--;
     }
 
+    bool esDanioReflejado = daniosPendientesReflejados > 0; // represalia de armadura: no genera bonus de arma ni nuevas represalias
+    if (esDanioReflejado)
+    {
+      daniosPendientesReflejados--;
+    }
+
+    ContextoGolpeArma ctxArma = ModificadoresArmaUnidad.CapturarContexto(uCausante); // antes de cualquier await
+    ContextoHabilidadAtacante ctxHabilidad = ModificadoresArmaduraUnidad.CapturarContexto(uCausante); // tambien antes de cualquier await
     Task impactoProyectilPendiente = ArrowFlight.ObtenerImpactoPendienteAsync(uCausante, this);
     if (impactoProyectilPendiente != null)
     {
@@ -3260,6 +3329,17 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       return;
     }
 
+    // Protección contra críticos (armadura): el crítico recibido pasa a ser un impacto normal (sin bonus ni efectos de crítico).
+    if (esCritico && modsArmadura != null && modsArmadura.IntentarAnularCritico())
+    {
+      esCritico = false;
+    }
+
+    if (!esDanioReflejado)
+    {
+      danio = ModificadoresArmaUnidad.AjustarDanioEntrante(ctxArma, uCausante, this, danio, tipoDanio, esCritico);
+    }
+
     float danioFinal = 0;
     bool textoDanioMostrado = false;
     bool absorbioPorArmadura = false;
@@ -3285,7 +3365,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       int penetracionTotalContraAtaque = 0;
       if (uCausante != null)
       {
-        int penetracionEquipo = Mathf.Max(0, uCausante.penetracionArmaduraPlano);
+        int penetracionEquipo = Mathf.Max(0, uCausante.PenetracionTotalEquipo());
         int penetracionHabilidad = Mathf.Max(0, uCausante.penetracionArmaduraHabilidadActual);
         penetracionTotalContraAtaque = penetracionEquipo + penetracionHabilidad;
       }
@@ -3321,19 +3401,19 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             danioFinal = danio - armaduraEfectivaContraAtaque;
             colorDanio = Color.red;
             stacksSangradoCrit = (int)(danio / 4);
-            ReducirArmaduraPorGolpe(danioFinal);
+            ReducirArmaduraPorGolpeProtegido(danioFinal);
             break; //Cortante
           case 2:
             danioFinal = danio;
             colorDanio = Color.red;
-            ReducirArmaduraPorGolpe(danioFinal);
+            ReducirArmaduraPorGolpeProtegido(danioFinal);
             break; //Perforante
           case 3:
             usoArmaduraMitigacion = true;
             danioFinal = danio - armaduraEfectivaContraAtaque;
             colorDanio = Color.red;
             aplicarAPModCrit = true;
-            ReducirArmaduraPorGolpe(danioFinal);
+            ReducirArmaduraPorGolpeProtegido(danioFinal);
             break; //Contundente
           case 4:
             usoResistenciaMitigacion = true;
@@ -3395,9 +3475,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       {
         switch (tipoDanio)
         {
-          case 1: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpe(danioFinal);  break; //Cortante
-          case 2: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpe(danioFinal);  break; //Perforante
-          case 3: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpe(danioFinal);  break; //Contundente
+          case 1: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpeProtegido(danioFinal);  break; //Cortante
+          case 2: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpeProtegido(danioFinal);  break; //Perforante
+          case 3: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpeProtegido(danioFinal);  break; //Contundente
                                                                                                       //Los 3 primeros tipos de daño (físico) al ser golpeado y dañado, reduce en 1 la armadura.
           case 4: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(1); danioFinal = danio - resistenciaAplicada; colorDanio = ColorDanioFuego; break; //Fuego
           case 5: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(2); danioFinal = danio - resistenciaAplicada; colorDanio = Color.cyan; break;//Hielo
@@ -3410,6 +3490,13 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
 
 
+      }
+
+      // Resistencia elemental general (armadura): se aplica DESPUES de la resistencia elemental directa.
+      // La muerte instantanea del critico necrotico (danio > Vida maxima) no se reduce.
+      if (usoResistenciaMitigacion && !(tipoDanio == 9 && esCritico && danioFinal > mod_maxHP))
+      {
+        danioFinal = AplicarResistenciaElementalGeneral(danioFinal, tipoDanio);
       }
 
       if (esEtereo && tipoDanio < 4)
@@ -3508,6 +3595,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       bool bonusNecroAplicado = false;
       bool bonusRayoAplicado = false;
       bool bonusDivinoAplicado = false;
+      int[] bonusPorElemento = (uCausante != null && uCausante.modsArma != null) ? new int[12] : null; // daño elemental adicional por tipo (armas procedurales)
 
       if (uCausante != null && aplicarBonusElemental)
       {
@@ -3517,6 +3605,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusAcidoAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[7] = bonus; }
             bool bonusMismoTipo = tipoDanio == 7;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3532,6 +3621,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusArcanoAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[8] = bonus; }
             bool bonusMismoTipo = tipoDanio == 8;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3547,6 +3637,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusFuegoAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[4] = bonus; }
             bool bonusMismoTipo = tipoDanio == 4;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3562,6 +3653,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusHieloAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[5] = bonus; }
             bool bonusMismoTipo = tipoDanio == 5;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3577,6 +3669,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusNecroAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[9] = bonus; }
             bool bonusMismoTipo = tipoDanio == 9;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3592,6 +3685,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusRayoAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[6] = bonus; }
             bool bonusMismoTipo = tipoDanio == 6;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3607,6 +3701,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           if (bonus > 0)
           {
             bonusDivinoAplicado = true;
+            if (bonusPorElemento != null) { bonusPorElemento[11] = bonus; }
             bool bonusMismoTipo = tipoDanio == 11;
             bonusTotal += bonus;
             if (!bonusMismoTipo)
@@ -3621,7 +3716,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       int danioTotal = (int)danioFinal + bonusTotal;
       Color colorDanioFinal = (danioFinal <= 0 && bonusTotal > 0 && bonusColorAsignado) ? bonusColorPrimario : colorDanio;
       IntentarAplicarDebuffsImpactoArma(uCausante, tipoDanio, ref danioTotal);
-      AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, esCritico, ref danioTotal, out reduccionCritAplicada, out reduccionGlobalAplicada);
+      AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, esCritico, ref danioTotal, out reduccionCritAplicada, out reduccionGlobalAplicada, uCausante, ctxHabilidad);
 
       if (danioTotal > 0)
       {
@@ -3671,13 +3766,29 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       AdministradorEscenas adminTraitVida = campTraitVida != null ? campTraitVida.scAdministradorEscenas : null;
       danioTotal = adminTraitVida != null ? adminTraitVida.AjustarDanioRecibidoPorTraits(this, danioTotal) : danioTotal;
       muereConDanio = HP_actual - danioTotal < 1;
+      // Segunda oportunidad (armadura): una vez por combate, un daño letal deja a la unidad con 1 de Vida.
+      bool segundaOportunidadActivada = false;
+      if (muereConDanio && modsArmadura != null && modsArmadura.IntentarSegundaOportunidad(ref danioTotal))
+      {
+        segundaOportunidadActivada = true;
+        muereConDanio = false;
+      }
+      if (muereConDanio && modsArmadura != null) { modsArmadura.IntentarUltimaChispa(uCausante); } // Última chispa (accesorio)
+      float hpAntesArma = HP_actual;
       HP_actual -= danioTotal;
+      if (segundaOportunidadActivada) { HP_actual = 1f; }
       MostrarBarraVidaTemporalmente();
       RuntimeAnalytics.TrackCombatDamage(danioTotal, tipoDanio, esCritico, uCausante, this);
       RegistrarDanioCampania(uCausante, danioTotal);
       if (danioTotal > 0)
       {
         AlRecibirDanioReal(danioTotal, tipoDanio, esCritico, uCausante);
+        if (modsArma != null) { modsArma.AlRecibirDanio(); }
+        if (!esDanioReflejado)
+        {
+          ModificadoresArmaUnidad.AlInfligirDanio(uCausante, this, danioTotal, hpAntesArma);
+          EquipoEfectos.AlInfligirDanio(uCausante, this, danioTotal, tipoDanio);
+        }
       }
       bool muertePrevenida = adminTraitVida != null && adminTraitVida.ProcesarTraitPuertasDeLaMuerteSiCorresponde(this);
       if (muertePrevenida)
@@ -3692,6 +3803,13 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       }
       adminTraitVida?.ProcesarTraitDuroDeMatarSiCorresponde(this);
       AplicarEspinasAlAtacanteSiCorresponde(uCausante, tipoDanio, danioTotal);
+      if (danioTotal > 0)
+      {
+        // Represalias, protección adaptativa y demas efectos de equipo (el daño efectivo no cuenta el exceso sobre la Vida restante).
+        int danioEfectivoEquipo = Mathf.RoundToInt(Mathf.Min(danioTotal, hpAntesArma));
+        if (modsArmadura != null) { modsArmadura.AlRecibirDanioReal(uCausante, danioEfectivoEquipo, esDanioReflejado, tipoDanio); }
+        EquipoEfectos.AlRecibirDanio(this, uCausante, danioEfectivoEquipo, ctxHabilidad, esDanioReflejado);
+      }
       if (esCritico && !muereConDanio)
       {
         switch (tipoDanio)
@@ -3731,6 +3849,10 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             }
             break;
         }
+      }
+      if (esCritico && !muereConDanio && bonusPorElemento != null)
+      {
+        ModificadoresArmaUnidad.AplicarCriticosElementales(uCausante, this, bonusPorElemento, tipoDanio);
       }
       string textoDanio = esDanioCondena
         ? NombreCondenaTextoFlotante() + " -" + danioTotal
@@ -3816,10 +3938,12 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         {
 
           uCausante.AcabaDeMatarUnidad(this);
+          ModificadoresArmaUnidad.AlMatar(uCausante, this);
+          EquipoEfectos.AlMatar(uCausante, this);
 
           if (uCausante.TieneTag("Corrupto"))
           {
-            
+
             loMatoCorrompido = true; //Si el causante es corrupto, se marca que la unidad fue muerta por un corrupto.
           }
 
@@ -3869,11 +3993,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       return;
     }
 
-    // Se aplica por impactos de arma fisicos para evitar procs por dano residual.
-    if (tipoDanio < 1 || tipoDanio > 3)
-    {
-      return;
-    }
+    // Por defecto se aplica solo por impactos de arma fisicos para evitar procs por dano residual
+    // (las armas procedurales marcan aplicaATodosLosTiposDanio).
+    bool impactoFisico = tipoDanio >= 1 && tipoDanio <= 3;
 
     if (uCausante.debuffsImpactoArma == null || uCausante.debuffsImpactoArma.Count == 0)
     {
@@ -3888,11 +4010,16 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         continue;
       }
 
+      if (!impactoFisico && !efecto.aplicaATodosLosTiposDanio)
+      {
+        continue;
+      }
+
       // Si el golpe quedo en 0, solo permitimos intentar efectos que puedan abrir dano
       // (hoy: ignorar armadura en ataques fisicos).
       if (danioTotal <= 0)
       {
-        bool puedeAbrirDanio = efecto.ignorarArmaduraPlano > 0 && tipoDanio >= 1 && tipoDanio <= 3;
+        bool puedeAbrirDanio = efecto.ignorarArmaduraPlano > 0 && impactoFisico;
         if (!puedeAbrirDanio)
         {
           continue;
@@ -3913,7 +4040,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
       if (efecto.requiereTiradaSalvacion && efecto.tipoTiradaSalvacion > 0)
       {
+        EquipoEfectos.salvacionPorPerdidaPA = efecto.reduccionAPPorTurno != 0; // Aplomo (accesorio)
         bool noSeSalva = TiradaSalvacion(efecto.tipoTiradaSalvacion, efecto.dificultadSalvacion);
+        EquipoEfectos.salvacionPorPerdidaPA = false;
         if (!noSeSalva)
         {
           continue;
@@ -3929,7 +4058,13 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       if (efecto.TieneModificadores())
       {
         string nombreDebuff = string.IsNullOrWhiteSpace(efecto.nombreDebuff) ? "Debuff de impacto" : efecto.nombreDebuff;
-        if (!IntentarResistenciaEstado(nombreDebuff, uCausante))
+        Buff buffExistente = efecto.renovarDuracionNoAcumulable ? ObtenerBuffPorNombre(nombreDebuff) : null;
+        if (buffExistente != null)
+        {
+          // No acumulable consigo mismo: una nueva aplicacion solo renueva la duracion.
+          buffExistente.DuracionBuffRondas = Mathf.Max(buffExistente.DuracionBuffRondas, Mathf.Max(1, efecto.duracionRondas));
+        }
+        else if (!IntentarResistenciaEstado(nombreDebuff, uCausante))
         {
           Buff buff = new Buff();
           buff.buffNombre = nombreDebuff;
@@ -4027,6 +4162,11 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       Estados.Aplicar_Sangrado(this, efecto.stacksSangrado, uCausante);
     }
 
+    if (efecto.stacksVeneno != 0)
+    {
+      Estados.Aplicar_Veneno(this, efecto.stacksVeneno, uCausante);
+    }
+
     if (efecto.stacksArdiendo != 0)
     {
       Estados.Aplicar_Ardiendo(this, efecto.stacksArdiendo, uCausante);
@@ -4099,7 +4239,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     bool esCritico,
     ref int danioTotal,
     out int reduccionCritAplicada,
-    out int reduccionGlobalAplicada)
+    out int reduccionGlobalAplicada,
+    Unidad causante = null,
+    ContextoHabilidadAtacante ctxHabilidad = default(ContextoHabilidadAtacante))
   {
     reduccionCritAplicada = 0;
     reduccionGlobalAplicada = 0;
@@ -4141,7 +4283,10 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       return;
     }
 
-    int reduccionGlobal = Mathf.Clamp(reduccionDanioRecibidoPorcentaje, 0, 95);
+    // La reduccion de armadura "contra tag" se suma a la global (un solo clamp y un solo redondeo).
+    // Tambien se suman aqui las reducciones condicionales de la armadura procedural (fisica, distancia/cuerpo a cuerpo, area, ultimo bastion, adaptativa).
+    int reduccionArmadura = (modsArmadura != null ? modsArmadura.ReduccionPorcentual(tipoDanio, ctxHabilidad) : 0) + EquipoEfectos.ReduccionPorcentual(this, tipoDanio, ctxHabilidad);
+    int reduccionGlobal = Mathf.Clamp(reduccionDanioRecibidoPorcentaje + ModificadoresArmaUnidad.ReduccionContraTagAtacante(this, causante) + reduccionArmadura, 0, 95);
     if (reduccionGlobal > 0)
     {
       int danioReducido = Mathf.RoundToInt(danioTotal * (reduccionGlobal / 100f));
@@ -4206,16 +4351,22 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
   public bool IntentarResistenciaEstado(string nombreEstado, Unidad origen = null)
   {
-    int chance = Mathf.Clamp(resistenciaEstadosPorcentaje, 0, 100);
-    if (chance <= 0)
+    // Protección específica de la armadura (Sangrado / Veneno); si no salta, se tira la resistencia general a estados.
+    bool protegidoPorArmadura = (modsArmadura != null && modsArmadura.IntentarProteccionEstado(nombreEstado))
+      || EquipoEfectos.ProtegeContraEstado(this, nombreEstado);
+    if (!protegidoPorArmadura)
     {
-      return false;
-    }
+      int chance = Mathf.Clamp(resistenciaEstadosPorcentaje + EquipoEfectos.Aura(this, Ef.ResEstadosPct), 0, 100);
+      if (chance <= 0)
+      {
+        return false;
+      }
 
-    int roll = UnityEngine.Random.Range(1, 101);
-    if (roll > chance)
-    {
-      return false;
+      int roll = UnityEngine.Random.Range(1, 101);
+      if (roll > chance)
+      {
+        return false;
+      }
     }
 
     Color colorResist = (CasillaPosicion != null && CasillaPosicion.lado == 1)
@@ -4257,13 +4408,71 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     return true;
   }
 
+  public int ObtenerResistenciaMagica(Unidad atacante = null)
+  {
+    return Mathf.Clamp(resistenciaMagicaPorcentaje + EquipoEfectos.BonusRM(this, atacante), 0, 100);
+  }
+
+  // Resultado de la tirada de Resistencia Magica contra una habilidad de origen magico (ver ResistenciaMagica.cs).
+  public void NotificarResultadoResistenciaMagica(Unidad atacante, string nombreHabilidad, bool resiste, int tirada, int rm)
+  {
+    if (BattleManager.Instance != null)
+    {
+      bool esIngles = TRADU.i != null && TRADU.i.nIdioma == 2;
+      bool esPortugues = TRADU.i != null && TRADU.i.nIdioma == 3;
+      bool esChino = IdiomaChinoActivo();
+      string nombreObjetivo = TRADU.i != null ? TRADU.i.Traducir(uNombre) : uNombre;
+      string habilidad = string.IsNullOrWhiteSpace(nombreHabilidad) ? "-" : (TRADU.i != null ? TRADU.i.Traducir(nombreHabilidad) : nombreHabilidad);
+
+      string mensaje;
+      if (resiste)
+      {
+        mensaje = esIngles
+          ? $"{nombreObjetivo} resists the magic of {habilidad} (MR {rm}%, roll {tirada})."
+          : esPortugues
+            ? $"{nombreObjetivo} resiste à magia de {habilidad} (RM {rm}%, rolagem {tirada})."
+            : esChino
+              ? $"{nombreObjetivo}抵抗了{habilidad}的魔法（魔抗 {rm}%，检定 {tirada}）。"
+              : $"{nombreObjetivo} resiste la magia de {habilidad} (RM {rm}%, tirada {tirada}).";
+      }
+      else
+      {
+        mensaje = esIngles
+          ? $"{nombreObjetivo} fails to resist the magic of {habilidad} (MR {rm}%, roll {tirada})."
+          : esPortugues
+            ? $"{nombreObjetivo} não resiste à magia de {habilidad} (RM {rm}%, rolagem {tirada})."
+            : esChino
+              ? $"{nombreObjetivo}未能抵抗{habilidad}的魔法（魔抗 {rm}%，检定 {tirada}）。"
+              : $"{nombreObjetivo} no resiste la magia de {habilidad} (RM {rm}%, tirada {tirada}).";
+      }
+
+      BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(mensaje));
+    }
+
+    if (!resiste)
+    {
+      return;
+    }
+
+    Color colorResist = (CasillaPosicion != null && CasillaPosicion.lado == 1)
+      ? new Color(0.75f, 0f, 0f)
+      : new Color(0f, 0.75f, 0f);
+    int idioma = TRADU.i != null ? TRADU.i.nIdioma : 1;
+    string abreviatura = idioma == 2 ? "MR" : (idioma == TRADU.IdiomaChinoSimplificado ? "魔抗" : "RM");
+    string textoResiste = (TRADU.i != null ? TRADU.i.Traducir("Resiste") : "Resiste") + " " + abreviatura;
+    GenerarTextoFlotante(textoResiste, colorResist, FloatingTextContext.Resist);
+
+    GetComponent<UnidadCombatFeedbackFx>()?.PlayMagicResist();
+  }
+
   float ObtenerAtributoTS(int tipoSalvacion)
   {
+    float bonusEquipo = EquipoEfectos.BonusTS(this, tipoSalvacion); // auras y efectos de accesorios
     switch (tipoSalvacion)
     {
-      case TipoSalvacionFortaleza: return mod_TSFortaleza;
-      case TipoSalvacionReflejos: return mod_TSReflejos;
-      case TipoSalvacionMental: return mod_TSMental;
+      case TipoSalvacionFortaleza: return mod_TSFortaleza + bonusEquipo;
+      case TipoSalvacionReflejos: return mod_TSReflejos + bonusEquipo;
+      case TipoSalvacionMental: return mod_TSMental + bonusEquipo;
       default: return 0f;
     }
   }
@@ -4309,7 +4518,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       int penetracionTotalContraAtaque = 0;
       if (uCausante != null)
       {
-        int penetracionEquipo = Mathf.Max(0, uCausante.penetracionArmaduraPlano);
+        int penetracionEquipo = Mathf.Max(0, uCausante.PenetracionTotalEquipo());
         int penetracionHabilidad = Mathf.Max(0, uCausante.penetracionArmaduraHabilidadActual);
         penetracionTotalContraAtaque = penetracionEquipo + penetracionHabilidad;
       }
@@ -4360,9 +4569,10 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
 
 
+      danioFinal = AplicarResistenciaElementalGeneral(danioFinal, tipoDanio);
       if (danioFinal < 0) { danioFinal = 0; }
       int danioFinalInt = Mathf.RoundToInt(danioFinal);
-      AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, false, ref danioFinalInt, out reduccionCritAplicada, out reduccionGlobalAplicada);
+      AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, false, ref danioFinalInt, out reduccionCritAplicada, out reduccionGlobalAplicada, uCausante);
       CampaignManager campTraitVida = CampaignManager.Instance;
       AdministradorEscenas adminTraitVida = campTraitVida != null ? campTraitVida.scAdministradorEscenas : null;
       danioFinalInt = adminTraitVida != null ? adminTraitVida.AjustarDanioRecibidoPorTraits(this, danioFinalInt) : danioFinalInt;
@@ -4464,6 +4674,18 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
   protected virtual void AlRecibirDanioReal(float danioReal, int tipoDanio, bool esCritico, Unidad uCausante)
   {
+  }
+
+  // Punto de entrada del deterioro de Armadura por golpe: la armadura con "Resistencia al deterioro" puede evitarlo
+  // (cubre tambien a las clases que sobrescriben ReducirArmaduraPorGolpe, como el Caballero).
+  public void ReducirArmaduraPorGolpeProtegido(float danioFinal)
+  {
+    if (danioFinal > 0 && modsArmadura != null && modsArmadura.EvitaDeterioro())
+    {
+      return;
+    }
+
+    ReducirArmaduraPorGolpe(danioFinal);
   }
 
   public virtual void ReducirArmaduraPorGolpe(float danioFinal)
@@ -4683,6 +4905,7 @@ public virtual void FalloAtaqueRecibido(Unidad uOrigen, bool melee)
    return;
  }
 
+ if (modsArmadura != null) { modsArmadura.AlEsquivar(); } // La sombra que sigue
  if (!ConsumirVisualMissAnticipada())
  {
    GetComponent<UnidadCombatFeedbackFx>()?.PlayMissGlint();
@@ -4716,6 +4939,8 @@ public virtual void SumarValentia(int cant, string motivo = null, bool mostrarTe
   {
     return;
   }
+
+  if (cant < 0 && EquipoEfectos.IgnoraPerdidaValentia(this)) { return; } // Temple (accesorio)
 
   float valentiaInicial = ValentiaP_actual;
   float valentiaFinal = valentiaInicial + cant;
@@ -5242,6 +5467,7 @@ public void RecibirCuracion(float curacion, bool magica)
  float curaFinal = curacion;
   curaFinal -= Mathf.Max(estado_sangrado, 0)*2;
  curaFinal -= tejidoCuracMagica; //Resta el tejido curativo mágico
+ if(curaFinal > 0){ curaFinal *= EquipoEfectos.FactorCuracionRecibida(this); } //Curacion recibida de equipo
  if(curaFinal < 0 ){ curaFinal = 0;}
 
   if (estado_sangrado > 0)
@@ -5297,6 +5523,7 @@ public void UnidadMuere()
   {
    Casilla casillaMuerte = CasillaPosicion;
    yaMurio = true;
+   EquipoEfectos.RegistrarMuerte(this, casillaMuerte);
    RuntimeAnalytics.TrackUnitDown(this);
    ObtenerPersonajeCampania(this)?.SumarVecesDerribado();
    CancelarMovimientoPendiente();
@@ -5573,6 +5800,13 @@ void DesactivarGOconDelay()
   }
 }
 
+// Deterioro adicional de Defensa (armas procedurales). Respeta el mismo tope por ronda (-3) que el deterioro normal.
+public void AplicarDeterioroDefensaExtra(int cant)
+{
+     if (cant <= 0 || Defensa_AtaquesRepetidosRonda >= 3) { return; }
+     Defensa_AtaquesRepetidosRonda = Mathf.Min(3, Defensa_AtaquesRepetidosRonda + cant);
+}
+
 public void AplicarDebuffPorAtaquesreiterados(int cant)
 {
      Unidad unidadRedirigida = ObtenerObjetivoRedirigidoSiCorresponde(null, this);
@@ -5626,7 +5860,9 @@ public float ObtenerdefensaActual()
 {
   SincronizarEscaladosPorAtributos();
   float defensa = mod_Defensa - Defensa_AtaquesRepetidosRonda + estado_evasion;
-  
+  if (modsArmadura != null) { defensa += modsArmadura.BonusDefensaDesesperada(); } // Defensa desesperada (Vida < 50%)
+  defensa += EquipoEfectos.BonusDefensa(this); // auras y efectos de accesorios
+
   if(estado_aturdido  > 0){ defensa -=5; defensa -= estado_evasion;}
   if(estado_congelado > 0){ defensa -=2; defensa -= estado_evasion;}
 
@@ -5636,7 +5872,7 @@ public float ObtenerdefensaActual()
 public float ObtenerArmaduraActual()
 {
    
-    float res = mod_Armadura - estado_armaduraModificador - estado_acido + estado_congelado*2;
+    float res = mod_Armadura - estado_armaduraModificador - estado_acido + estado_congelado*2 + EquipoEfectos.BonusArmadura(this);
     
     if(res < 0){res = 0;}
 
@@ -5651,7 +5887,7 @@ public float ObtenerArmaduraEfectivaContraAtaque(Unidad uCausante)
       return armaduraBase;
     }
 
-    int penetracionEquipo = Mathf.Max(0, uCausante.penetracionArmaduraPlano);
+    int penetracionEquipo = Mathf.Max(0, uCausante.PenetracionTotalEquipo());
     int penetracionHabilidad = Mathf.Max(0, uCausante.penetracionArmaduraHabilidadActual);
     int penetracionTotal = penetracionEquipo + penetracionHabilidad;
     if (penetracionTotal <= 0)
@@ -5683,6 +5919,7 @@ public float ObtenerResistenciaA(int tipo)
      case 7: res = mod_ResDivino; break; //Divino
    }
      
+    res += EquipoEfectos.BonusResistenciaDirecta(this, tipo);
     res -= estado_ResistenciasReducidas;
     
 
@@ -5700,7 +5937,7 @@ public int CalcularDanioFinalPreview(float danio, int tipoDanio, Unidad uCausant
   if (tipoDanio >= 1 && tipoDanio <= 3)
   {
     int penetracionTotal = Mathf.Max(0, penetracionHabilidad)
-      + (uCausante != null ? Mathf.Max(0, uCausante.penetracionArmaduraPlano) : 0);
+      + (uCausante != null ? Mathf.Max(0, uCausante.PenetracionTotalEquipo()) : 0);
     mitigacion = Mathf.Max(0f, ObtenerArmaduraActual() - penetracionTotal);
   }
   else if (tipoDanio >= 4 && tipoDanio <= 9)
@@ -5713,6 +5950,7 @@ public int CalcularDanioFinalPreview(float danio, int tipoDanio, Unidad uCausant
   }
 
   float danioPrincipal = Mathf.Max(0f, danio - mitigacion);
+  danioPrincipal = AplicarResistenciaElementalGeneral(danioPrincipal, tipoDanio);
   if (esEtereo && tipoDanio < 4)
   {
     danioPrincipal *= 0.5f;
@@ -6107,6 +6345,7 @@ private bool DebeIgnorarMousePorVistaTactica()
     else
     {
       feedbackFx?.PlaySaveFailureImpact();
+      if (modsArmadura != null) { modsArmadura.AlFallarSalvacion(tipoSalvacion); } // Rezo sin dioses
     }
 
     return noSeSalva;
@@ -6194,6 +6433,12 @@ private bool DebeIgnorarMousePorVistaTactica()
       return;
     }
 
+    if (EquipoEfectos.ResisteDesplazamiento(this)) // Aura de Ancla
+    {
+      GenerarTextoFlotante(TRADU.i != null ? TRADU.i.Traducir("Resiste") : "Resiste", new Color(0.75f, 0.75f, 0.75f), FloatingTextContext.Resist);
+      return;
+    }
+
     Casilla casillaOrigen = ObtenerCasillaReferenciaMovimientoForzado();
 
     if (casillaOrigen == null || casillaOrigen.ladoGO == null)
@@ -6245,6 +6490,12 @@ private bool DebeIgnorarMousePorVistaTactica()
   {
     if (cantidad <= 0 || EstaFueraDeCombate())
     {
+      return;
+    }
+
+    if (EquipoEfectos.ResisteDesplazamiento(this)) // Aura de Ancla
+    {
+      GenerarTextoFlotante(TRADU.i != null ? TRADU.i.Traducir("Resiste") : "Resiste", new Color(0.75f, 0.75f, 0.75f), FloatingTextContext.Resist);
       return;
     }
 

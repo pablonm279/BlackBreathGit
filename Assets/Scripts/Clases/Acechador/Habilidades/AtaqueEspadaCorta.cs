@@ -119,7 +119,7 @@ public class AtaqueEspadaCorta : Habilidad
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         var lineasZh = new List<LineaDescripcionNormalizada>
         {
-          LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"),
+          LineaDescripcion("目标", "1 名近战范围内的敌人"),
           LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{danoZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentaje}%。")
         };
@@ -134,13 +134,13 @@ public class AtaqueEspadaCorta : Habilidad
       if (esPortugues)
       {
         string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Força ({fuerzaActual})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo ou obstáculo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
+        var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
         if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Passiva", $"Maestria com Espada Curta (Nível {nivelMaestria})."));
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte com Espada Curta", "Ataque com espada curta. Corta um alvo.", lineas, mostrarIconoMelee: true); return;
       }
       {
         string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Fuerza ({fuerzaActual})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo u obstáculo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
+        var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
         if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Pasiva", $"Maestría con Espada Corta (Nivel {nivelMaestria})."));
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte con Espada Corta", "Ataque con espada corta. Corta a un objetivo.", lineas, mostrarIconoMelee: true); return;
       }
@@ -149,7 +149,7 @@ public class AtaqueEspadaCorta : Habilidad
       if (esIngles)
       {
         cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> Melee attack\n";
-        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy or obstacle in frontal melee range\n";
+        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy in frontal melee range\n";
         cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> 1d20 + {atributo}{bonusTirada} vs Defense\n";
         cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
         cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Type:</b></color> Slashing";
@@ -161,7 +161,7 @@ public class AtaqueEspadaCorta : Habilidad
       else if (esPortugues)
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque corpo a corpo\n";
-        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo ou obstaculo no alcance frontal corpo a corpo\n";
+        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo no alcance frontal corpo a corpo\n";
         cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> 1d20 + {atributo}{bonusTirada} vs Defesa\n";
         cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante";
@@ -173,7 +173,7 @@ public class AtaqueEspadaCorta : Habilidad
       else
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque melee\n";
-        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo u obstáculo en alcance melee frontal\n";
+        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo en alcance melee frontal\n";
         cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> 1d20 + {atributo}{bonusTirada} vs Defensa\n";
         cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
         cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante";

@@ -103,7 +103,7 @@ public class Cortevertical : Habilidad
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("纵斩", "对一名目标发起沉重的下劈攻击。", new[]
         {
-          LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"),
+          LineaDescripcion("目标", "1 名近战范围内的敌人"),
           LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{danoCortanteZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{ataqueTxt}{bonusAtaqueTxt}，对抗{defensaZh}。大失败：{pifiaPorcentaje}%。{criticoZh}：{criticoPorcentaje}%。")
         }, mostrarIconoMelee: true);
@@ -118,7 +118,7 @@ public class Cortevertical : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Desfere um golpe descendente pesado contra um alvo.", new[]
         {
-          LineaDescripcion("Alvo", "1 alvo ou obstáculo em alcance corpo a corpo"),
+          LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {danoCortante}."),
           LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{ataqueTxt}{bonusAtaqueTxt} vs {defesa}. Falha crítica: {pifiaPorcentaje}%. {critico}: {criticoPorcentaje}%.")
         }, mostrarIconoMelee: true);
@@ -132,7 +132,7 @@ public class Cortevertical : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Asesta un potente golpe descendente contra un objetivo.", new[]
         {
-          LineaDescripcion("Objetivo", "1 objetivo u obstáculo en alcance cuerpo a cuerpo"),
+          LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"),
           LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {danoCortante}."),
           LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{ataqueTxt}{bonusAtaqueTxt} vs {defensa}. Pifia: {pifiaPorcentaje}%. {critico}: {criticoPorcentaje}%.")
         }, mostrarIconoMelee: true);
@@ -143,21 +143,21 @@ public class Cortevertical : Habilidad
       if (esIngles)
       {
         cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Melee attack</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in front range</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in front range</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Strength ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defense. Fumble: {pifiaPorcentaje}%. Crit: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Strength ({fuerzaActual})</color>. Type: Slashing</color>";
       }
       else if (esPortugues)
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque corpo a corpo</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo no alcance frontal</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo no alcance frontal</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Forca ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defesa. Falha critica: {pifiaPorcentaje}%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Forca ({fuerzaActual})</color>. Tipo: Cortante</color>";
       }
       else
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque melee</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstáculo en alcance frontal</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance frontal</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defensa. Pifia: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>. Tipo: Cortante</color>";
       }

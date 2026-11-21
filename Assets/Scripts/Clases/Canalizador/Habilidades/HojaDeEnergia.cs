@@ -31,6 +31,7 @@ public class HojaDeEnergia : Habilidad
       esCargable = false;
       esMelee = true;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 3;
       bAfectaObstaculos = true;
        tipoPorcentaje = 1;

@@ -3796,6 +3796,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -4619,6 +4622,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -6678,6 +6684,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -6830,6 +6839,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -6982,6 +6994,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -7133,6 +7148,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -7311,7 +7329,7 @@ MonoBehaviour:
     excluirDeTiendas: 0
   - listaTitulo: Arma - Guantelete Canalizador
     id: ITEM_SCRIPTS_CLASES_CANALIZADOR_ITEMSEXCLUSIVOS_ARMAS_ARMAGUANTELETECANALIZADOR
-    prefab: {fileID: 0}
+    prefab: {fileID: 2143656171236290168, guid: 9ac6a82cc0fad644dad5cc4e229b7635, type: 3}
     nombre: Guantelete Canalizador
     descripcion: Un guantelete de cuero reforzado con hilos conductores. El punto
       de partida de todo Canalizador.
@@ -7328,7 +7346,7 @@ MonoBehaviour:
     buffs:
       buffFuerza: 0
       buffAgi: 0
-      buffPoder: 2
+      buffPoder: 0
       buffIniciativa: 0
       buffApMax: 0
       buffValMax: 0
@@ -7416,11 +7434,11 @@ MonoBehaviour:
         cantResistenciaEstadosPorcentaje: 0
         cantEspinasDanioPlano: 0
         cantEspinasDanioPorcentaje: 0
-    habilidadAtaque: {fileID: 0}
+    habilidadAtaque: {fileID: 6195944714986258832, guid: 9ac6a82cc0fad644dad5cc4e229b7635, type: 3}
     habilidadExtra1: {fileID: 0}
     habilidadExtra2: {fileID: 0}
     tags: []
-    activo: 0
+    activo: 1
     excluirDeTiendas: 1
   - listaTitulo: Arma - Guantelete de Llamas
     id: ITEM_SCRIPTS_EQUIPO_ARMAS_ARCODEEXPLORADOR_GUANTELETEDELLAMAS
@@ -7621,6 +7639,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -8783,6 +8804,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0
@@ -9158,6 +9182,9 @@ MonoBehaviour:
       reduccionAPPorTurno: 0
       reduccionResistencias: 0
       stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
       ignorarArmaduraPlano: 0
       roboVidaPorcentaje: 0
       empujeCasillas: 0

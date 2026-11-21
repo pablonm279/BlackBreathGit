@@ -110,7 +110,7 @@ public class AtaqueVaina : IAHabilidad
    ArbolLamentosVFX.CrearImpacto(objetivo, TipoVFXArbolLamentos.Vaina);
 
     }
-      public override void AplicarEfectosHabilidad(object obj)
+      public override void EjecutarEfectosHabilidad(object obj)
     {
    
      if(obj is Unidad)

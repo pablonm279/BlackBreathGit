@@ -22,6 +22,53 @@ public class TooltipAutoHeight : MonoBehaviour
     private CanvasGroup canvasGroup;
     private Coroutine fadeRoutine;
 
+    private bool anchoAdaptable;
+    private float anchoMaximoAdaptable;
+
+    public RectTransform Fondo => background;
+    public float AnchoBase => fixedWidth;
+
+    public void EscalarAnchoFijo(float factor)
+    {
+        fixedWidth *= factor;
+        needsRefresh = true;
+    }
+
+    // El ancho crece (hasta fixedWidth * factorMaximo) mientras el alto no entre en el espacio libre sobre el tooltip.
+    public void ActivarAnchoAdaptable(float factorMaximo)
+    {
+        anchoAdaptable = true;
+        anchoMaximoAdaptable = fixedWidth * Mathf.Max(1f, factorMaximo);
+        needsRefresh = true;
+    }
+
+    private float ElegirAnchoAdaptable()
+    {
+        Canvas canvas = background.GetComponentInParent<Canvas>();
+        canvas = canvas != null ? canvas.rootCanvas : null;
+        if (canvas == null || canvas.scaleFactor <= 0f) return fixedWidth;
+
+        Camera cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var esquinas = new Vector3[4];
+        background.GetWorldCorners(esquinas);
+        float yBase = RectTransformUtility.WorldToScreenPoint(cam, esquinas[0]).y;
+        // Se reserva un 12% arriba (barra superior de la HUD tapa el borde del cuadro) y se limita al 55% de la pantalla.
+        float alturaPantalla = Screen.height / canvas.scaleFactor;
+        float alturaLibre = Mathf.Min((Screen.height - yBase) / canvas.scaleFactor - alturaPantalla * 0.12f, alturaPantalla * 0.55f);
+        float anchoMaximo = Mathf.Min(anchoMaximoAdaptable, Screen.width / canvas.scaleFactor - 40f);
+        if (alturaLibre <= minHeight) return Mathf.Max(fixedWidth, anchoMaximo);
+
+        float horizontal = GetHorizontalPadding();
+        float vertical = GetVerticalPadding();
+        text.ForceMeshUpdate();
+        for (float ancho = fixedWidth; ancho < anchoMaximo; ancho += 20f)
+        {
+            float alto = text.GetPreferredValues(text.text, ancho - horizontal, 0).y + vertical;
+            if (alto <= alturaLibre) return ancho;
+        }
+        return Mathf.Max(fixedWidth, anchoMaximo);
+    }
+
     public void SetText(string value)
     {
         text.text = value;
@@ -71,14 +118,15 @@ public class TooltipAutoHeight : MonoBehaviour
     {
         if (!background || !paddingRect || !text) return;
 
-        // Asegura ancho fijo del fondo
+        // Asegura ancho fijo del fondo (o el adaptable, si esta activo)
+        float anchoActual = anchoAdaptable ? ElegirAnchoAdaptable() : fixedWidth;
         var bgSize = background.sizeDelta;
-        bgSize.x = fixedWidth;
+        bgSize.x = anchoActual;
         background.sizeDelta = bgSize;
 
         // Calcula el ancho real disponible para el texto (restando padding)
-        float availableWidth = GetAvailableTextWidth();
-        if (availableWidth <= 1f) availableWidth = fixedWidth;
+        float availableWidth = anchoActual - GetHorizontalPadding();
+        if (availableWidth <= 1f) availableWidth = paddingRect.rect.width > 1f ? paddingRect.rect.width : anchoActual;
 
         // Forzar TMP a recalcular
         text.ForceMeshUpdate();
@@ -89,7 +137,7 @@ public class TooltipAutoHeight : MonoBehaviour
         float targetHeight = Mathf.Clamp(pref.y + GetVerticalPadding(), minHeight, maxHeight);
 
         // Aplicar altura (Pivot abajo => crece hacia arriba)
-        background.sizeDelta = new Vector2(fixedWidth, targetHeight);
+        background.sizeDelta = new Vector2(anchoActual, targetHeight);
 
         // Forzar rebuild por si hay layouts arriba
         Canvas.ForceUpdateCanvases();

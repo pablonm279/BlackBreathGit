@@ -41,7 +41,7 @@ public class IAHabilidadDummy : IAHabilidad
     BattleManager.Instance.TerminarTurno();
   }
 
-  public override void AplicarEfectosHabilidad(object unidad)
+  public override void EjecutarEfectosHabilidad(object unidad)
   {
     // Intentionally left blank: this ability only ends the turn.
   }

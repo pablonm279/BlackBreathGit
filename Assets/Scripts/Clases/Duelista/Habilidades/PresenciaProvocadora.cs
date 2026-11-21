@@ -65,6 +65,10 @@ public class PresenciaProvocadora : Habilidad
         string costoSuperior = $"{costoAP} {iconoAP}  {cooldownMax} {iconoCooldown}";
         string contraataque = ConstruirTextoContraataque(bonusAtaqueContra, bonusDanioContra, esIngles, esPortugues);
 
+        string dcT = TerminoDescripcion(TerminoDescripcionId.Salvacion, dcMental.ToString());
+        string redDefT = TerminoDescripcion(TerminoDescripcionId.Defensa, reduccionDefensa.ToString());
+        string redArmT = TerminoDescripcion(TerminoDescripcionId.Armadura, reduccionArmadura.ToString());
+
         if (esIngles)
         {
             string mental = TerminoDescripcion(TerminoDescripcionId.SalvacionMental, "Mental", "ic_mental");
@@ -80,23 +84,25 @@ public class PresenciaProvocadora : Habilidad
             }
 
             string contraataqueNormalizado = bonusAtaqueContra == 0 && bonusDanioContra == 0
-                ? "Base Thrust."
-                : $"Base Thrust with {bonusAtaqueContra} Attack Roll and {bonusDanioContra} damage.";
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+                ? $"Base {HabilidadRef("Estocada", "Thrust")}."
+                : $"Base {HabilidadRef("Estocada", "Thrust")} with {bonusAtaqueContra} Attack Roll and {bonusDanioContra} damage.";
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloEn,
                 "Provokes enemies and punishes missed melee attacks.",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", "All enemies"),
-                    LineaDescripcion("Effect", "Each target makes a Mental save."),
-                    LineaDescripcion("Save", $"Target's {mental} vs DC {dcMental}.", 1),
-                    LineaDescripcion("Failed save", $"Applies {provocado} and Distracted: {reduccionDefensa} {defensa}, {reduccionArmadura} {armadura} (2 turns).", 1),
-                    LineaDescripcion("Reaction", $"For 1 turn, whenever an enemy misses a melee attack against the Duelist, the Duelist counterattacks with {contraataqueNormalizado}"),
-                    LineaDescripcion("Limit", "Unlimited reactions until the next turn."),
-                    LineaDescripcion("Use", "Ends the turn."),
-                    LineaDescripcion("Effort", $"Up to {esforzable} AP.")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "All enemies"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"Target's {mental} vs DC {dcT}"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Applies {provocado} and Distracted: {redDefT} {defensa}, {redArmT} {armadura} (2 turns)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"For 1 turn, whenever an enemy misses a melee attack against the Duelist, the Duelist counterattacks with {contraataqueNormalizado}"),
+                    FilaGrilla(EtiquetaGrilla.Limite, "Unlimited reactions until the next turn"),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Ends the turn"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proximaMejora);
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -117,27 +123,92 @@ public class PresenciaProvocadora : Habilidad
                 : NIVEL == 3 ? "选项A：反击不再有惩罚。选项B：行动点消耗 -1。"
                 : null;
             string contraZh = bonusAtaqueContra == 0 && bonusDanioContra == 0
-                ? "基础突刺。"
-                : $"基础突刺，攻击检定 {bonusAtaqueContra}，伤害 {bonusDanioContra}。";
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+                ? $"基础{HabilidadRef("Estocada", "突刺")}"
+                : $"基础{HabilidadRef("Estocada", "突刺")}，攻击检定 {bonusAtaqueContra}，伤害 {bonusDanioContra}";
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloZh,
                 "挑衅敌人，并惩罚失手的近战攻击。",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "所有敌人"),
-                    LineaDescripcion("效果", "每个目标进行一次心智豁免。"),
-                    LineaDescripcion("豁免", $"目标的{mentalZh}，对抗难度 {dcMental}。", 1),
-                    LineaDescripcion("豁免失败", $"施加{provZh}和分心：{reduccionDefensa} {defZh}，{reduccionArmadura} {armZh}（持续 2 回合）。", 1),
-                    LineaDescripcion("反应", $"持续 1 回合，只要有敌人对决斗者发起的近战攻击落空，决斗者便会以{contraZh}进行反击"),
-                    LineaDescripcion("次数限制", "直到下一回合开始前，反应次数不受限。"),
-                    LineaDescripcion("使用", "结束本回合。"),
-                    LineaDescripcion("耗力", $"最多 {esforzable} 点行动点。")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "所有敌人"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"目标的{mentalZh}，对抗难度 {dcT}"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"施加{provZh}和分心：{redDefT} {defZh}，{redArmT} {armZh}（持续 2 回合）"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"持续 1 回合，只要有敌人对决斗者发起的近战攻击落空，决斗者便会以{contraZh}进行反击"),
+                    FilaGrilla(EtiquetaGrilla.Limite, "直到下一回合开始前，反应次数不受限"),
+                    FilaGrilla(EtiquetaGrilla.Uso, "结束本回合"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proxZh);
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string mental=TerminoDescripcion(TerminoDescripcionId.SalvacionMental,"Mental","ic_mental");string prov=TerminoDescripcion(TerminoDescripcionId.Provocado,"Provocado");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string arm=TerminoDescripcion(TerminoDescripcionId.Armadura,"Armadura","IconoArmadura");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==2?"Próximo nível: Distraído aplica -1 Armadura adicional.":NIVEL==3?"Opção A: o contra-ataque perde suas penalidades. Opção B: -1 de custo de AP.":null;string contra=bonusAtaqueContra==0&&bonusDanioContra==0?"Estocada base.":$"Estocada base com {bonusAtaqueContra} na Rolagem de Ataque e {bonusDanioContra} de dano.";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Provoca inimigos e pune ataques corpo a corpo que erram.",new[]{LineaDescripcion("Alvo","Todos os inimigos"),LineaDescripcion("Efeito","Cada alvo faz uma salvaguarda Mental."),LineaDescripcion("Salvaguarda",$"{mental} do alvo vs CD {dcMental}.",1),LineaDescripcion("Falha",$"Aplica {prov} e Distraído: {reduccionDefensa} {def}, {reduccionArmadura} {arm} (2 turnos).",1),LineaDescripcion("Reação",$"Por 1 turno, sempre que um inimigo erra um ataque corpo a corpo contra a Duelista, ela contra-ataca com {contra}"),LineaDescripcion("Limite","Reações ilimitadas até o próximo turno."),LineaDescripcion("Uso","Encerra o turno."),LineaDescripcion("Esforço",$"Até {esforzable} AP.")},prox);return;}
-        {string mental=TerminoDescripcion(TerminoDescripcionId.SalvacionMental,"Mental","ic_mental");string prov=TerminoDescripcion(TerminoDescripcionId.Provocado,"Provocado");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string arm=TerminoDescripcion(TerminoDescripcionId.Armadura,"Armadura","IconoArmadura");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 CD de salvación.":NIVEL==2?"Próximo nivel: Distraído aplica -1 Armadura adicional.":NIVEL==3?"Opción A: el contraataque pierde sus penalizaciones. Opción B: -1 de costo de AP.":null;string contra=bonusAtaqueContra==0&&bonusDanioContra==0?"Estocada base.":$"Estocada base con {bonusAtaqueContra} a la Tirada de Ataque y {bonusDanioContra} de daño.";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Provoca a los enemigos y castiga los ataques cuerpo a cuerpo fallidos.",new[]{LineaDescripcion("Objetivo","Todos los enemigos"),LineaDescripcion("Efecto","Cada objetivo hace una salvación Mental."),LineaDescripcion("Salvación",$"{mental} del objetivo vs CD {dcMental}.",1),LineaDescripcion("Salvación fallida",$"Aplica {prov} y Distraído: {reduccionDefensa} {def}, {reduccionArmadura} {arm} (2 turnos).",1),LineaDescripcion("Reacción",$"Durante 1 turno, cuando un enemigo falla un ataque cuerpo a cuerpo contra la Duelista, ella contraataca con {contra}"),LineaDescripcion("Límite","Reacciones ilimitadas hasta el próximo turno."),LineaDescripcion("Uso","Termina el turno."),LineaDescripcion("Esfuerzo",$"Hasta {esforzable} AP.")},prox);return;}
+        if (esPortugues)
+        {
+            string mental = TerminoDescripcion(TerminoDescripcionId.SalvacionMental, "Mental", "ic_mental");
+            string prov = TerminoDescripcion(TerminoDescripcionId.Provocado, "Provocado");
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string arm = TerminoDescripcion(TerminoDescripcionId.Armadura, "Armadura", "IconoArmadura");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +1 CD da salvaguarda."
+                : NIVEL == 2 ? "Próximo nível: Distraído aplica -1 Armadura adicional."
+                : NIVEL == 3 ? "Opção A: o contra-ataque perde suas penalidades. Opção B: -1 de custo de AP."
+                : null;
+            string contra = bonusAtaqueContra == 0 && bonusDanioContra == 0
+                ? $"{HabilidadRef("Estocada", "Estocada")} base."
+                : $"{HabilidadRef("Estocada", "Estocada")} base com {bonusAtaqueContra} na Rolagem de Ataque e {bonusDanioContra} de dano.";
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloPt,
+                "Provoca inimigos e pune ataques corpo a corpo que erram.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Todos os inimigos"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"{mental} do alvo vs CD {dcT}"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Aplica {prov} e Distraído: {redDefT} {def}, {redArmT} {arm} (2 turnos)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"Por 1 turno, sempre que um inimigo erra um ataque corpo a corpo contra a Duelista, ela contra-ataca com {contra}"),
+                    FilaGrilla(EtiquetaGrilla.Limite, "Reações ilimitadas até o próximo turno"),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Encerra o turno"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string mental = TerminoDescripcion(TerminoDescripcionId.SalvacionMental, "Mental", "ic_mental");
+            string prov = TerminoDescripcion(TerminoDescripcionId.Provocado, "Provocado");
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
+            string arm = TerminoDescripcion(TerminoDescripcionId.Armadura, "Armadura", "IconoArmadura");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +1 CD de salvación."
+                : NIVEL == 2 ? "Próximo nivel: Distraído aplica -1 Armadura adicional."
+                : NIVEL == 3 ? "Opción A: el contraataque pierde sus penalizaciones. Opción B: -1 de costo de AP."
+                : null;
+            string contra = bonusAtaqueContra == 0 && bonusDanioContra == 0
+                ? $"{HabilidadRef("Estocada", "Estocada")} base."
+                : $"{HabilidadRef("Estocada", "Estocada")} base con {bonusAtaqueContra} a la Tirada de Ataque y {bonusDanioContra} de daño.";
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloEs,
+                "Provoca a los enemigos y castiga los ataques cuerpo a cuerpo fallidos.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Todos los enemigos"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"{mental} del objetivo vs CD {dcT}"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Aplica {prov} y Distraído: {redDefT} {def}, {redArmT} {arm} (2 turnos)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"Durante 1 turno, cuando un enemigo falla un ataque cuerpo a cuerpo contra la Duelista, ella contraataca con {contra}"),
+                    FilaGrilla(EtiquetaGrilla.Limite, "Reacciones ilimitadas hasta el próximo turno"),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Termina el turno"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

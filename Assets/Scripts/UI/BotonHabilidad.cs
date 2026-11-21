@@ -19,6 +19,8 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
     [SerializeField] private bool BotonActivo = false;
     [SerializeField] private GameObject goDesc;
     [SerializeField] private TextMeshProUGUI txtDescHab;
+    private bool goDescEnsanchado;
+    private Vector3 posLocalGoDescOriginal;
     [SerializeField] private TMP_SpriteAsset spriteAssetIconosCombate;
     [SerializeField] private float hoverDelay = 0.35f;
     [SerializeField] private GameObject pinHab;
@@ -413,48 +415,38 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         }
 
         txtDescHab.text = ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania());
-        TerminoHoverDetector.AsegurarEn(txtDescHab);
+        TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada);
+        RectTransform descRect = goDesc.GetComponent<RectTransform>();
+        TooltipAutoHeight autoAltura = goDesc.GetComponent<TooltipAutoHeight>();
+        if (!goDescEnsanchado)
+        {
+            goDescEnsanchado = true;
+            posLocalGoDescOriginal = descRect.localPosition;
+            // El ancho visible lo fija TooltipAutoHeight.fixedWidth (el Background no sigue al contenedor).
+            if (autoAltura != null)
+            {
+                autoAltura.EscalarAnchoFijo(1.265f);
+                // Si el texto es largo, el ancho crece (hasta +45% sobre la base) para que el cuadro entre en pantalla.
+                autoAltura.ActivarAnchoAdaptable(1.45f);
+            }
+            descRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, descRect.rect.width * 1.265f);
+        }
+        // Vuelve a la posicion original (el ajuste de margenes de la vez anterior no debe acumularse).
+        descRect.localPosition = posLocalGoDescOriginal;
         goDesc.SetActive(true);
 
-        // Asegurarnos de que el goDesc (RectTransform) no salga de los margenes de la pantalla
-        RectTransform descRect = goDesc.GetComponent<RectTransform>();
-
-        // Obtener las dimensiones de la pantalla
-        Vector2 screenSize = new Vector2(Screen.width, Screen.height);
-
-        // Obtener las coordenadas de la imagen en pantalla (anclada a su pivote)
+        // Asegurarnos de que el cuadro visible (Background, que puede ser mas alto que goDesc) no salga de la pantalla
+        RectTransform cuadro = autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect;
         Vector3[] corners = new Vector3[4];
-        descRect.GetWorldCorners(corners);
+        cuadro.GetWorldCorners(corners);
 
-        // Comprobar si alguna esquina esta fuera de los margenes de la pantalla
-        for (int i = 0; i < 4; i++)
-        {
-            Vector3 corner = corners[i];
-
-            // Si alguna parte de la descripcion esta fuera del lado izquierdo de la pantalla
-            if (corner.x < 0)
-            {
-                descRect.position += new Vector3(-corner.x, 0, 0); // Ajustar al margen izquierdo
-            }
-
-            // Si alguna parte de la descripcion esta fuera del lado derecho de la pantalla
-            if (corner.x > screenSize.x)
-            {
-                descRect.position += new Vector3(screenSize.x - corner.x, 0, 0); // Ajustar al margen derecho
-            }
-
-            // Si alguna parte de la descripcion esta fuera de la parte inferior de la pantalla
-            if (corner.y < 0)
-            {
-                descRect.position += new Vector3(0, -corner.y, 0); // Ajustar al margen inferior
-            }
-
-            // Si alguna parte de la descripcion esta fuera de la parte superior de la pantalla
-            if (corner.y > screenSize.y)
-            {
-                descRect.position += new Vector3(0, screenSize.y - corner.y, 0); // Ajustar al margen superior
-            }
-        }
+        float desplazamientoX = 0f;
+        float desplazamientoY = 0f;
+        if (corners[0].x < 0) { desplazamientoX = -corners[0].x; }
+        else if (corners[2].x > Screen.width) { desplazamientoX = Screen.width - corners[2].x; }
+        if (corners[2].y > Screen.height) { desplazamientoY = Screen.height - corners[2].y; }
+        if (corners[0].y + desplazamientoY < 0) { desplazamientoY = -corners[0].y; }
+        descRect.position += new Vector3(desplazamientoX, desplazamientoY, 0f);
     }
 
     private TMP_SpriteAsset ObtenerSpriteAssetIconosCombate()
@@ -475,6 +467,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         }
 
         string descripcion = Habilidad.LimpiarCostoValentiaDescripcion(habilidad.txtDescripcion);
+        descripcion = habilidad.AdaptarDescripcionLegacy(descripcion);
         if (incluirEtiquetaIntrinseca)
         {
             descripcion = InsertarEtiquetaIntrinseca(descripcion);
@@ -482,7 +475,14 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
         bool incluirIconos = spriteAsset != null;
         string descripcionFormateada;
-        if (habilidad.GetType().Name.Contains("REPRESENTACION"))
+        if (descripcion.Contains("<indent="))
+        {
+            // Esquema grilla (ConstruirDescripcionGrilla).
+            descripcionFormateada = TextoIconosCombate.LimitarRepeticionIconos(
+                TextoIconosCombate.FormatearIconosEnGrilla(descripcion, incluirIconos),
+                2);
+        }
+        else if (habilidad.GetType().Name.Contains("REPRESENTACION"))
         {
             descripcionFormateada = TextoIconosCombate.LimitarRepeticionIconos(
                 TextoIconosCombate.FormatearIconosDespuesDelTitulo(descripcion, incluirIconos),
@@ -539,8 +539,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
                     || habilidad is TiroBallestaDeMano;
             case 5:
                 return habilidad is REPRESENTACIONSobrecarga
-                    || habilidad is AcumularEnergia
-                    || habilidad is DescargaArcana;
+                    || habilidad is AcumularEnergia;
             case 6:
                 return habilidad is REPRESENTACIONPasoLigero
                     || habilidad is REPRESENTACIONPosturaDemandante;

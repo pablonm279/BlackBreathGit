@@ -166,7 +166,7 @@ public class IABolaDeFuego : IAHabilidad
 
 
 
-     public override void AplicarEfectosHabilidad(object objetivo)
+     public override void EjecutarEfectosHabilidad(object objetivo)
     {
      if(objetivo is Unidad)
      {

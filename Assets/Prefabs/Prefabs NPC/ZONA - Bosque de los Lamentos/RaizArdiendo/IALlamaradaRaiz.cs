@@ -101,7 +101,7 @@ public class IALlamaradaRaiz : IAHabilidad
     await BattleManager.DelayCombateAsync(250);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad unidadObjetivo))
     {
@@ -206,10 +206,10 @@ public class IALlamaradaRaiz : IAHabilidad
   {
     if (materialLlamarada == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialLlamarada = new Material(shader);

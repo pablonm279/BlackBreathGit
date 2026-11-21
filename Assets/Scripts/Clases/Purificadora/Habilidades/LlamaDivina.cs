@@ -34,6 +34,7 @@ public class LlamaDivina : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 3; 
       bAfectaObstaculos = true;
 
@@ -103,7 +104,7 @@ public class LlamaDivina : Habilidad
 
         var lineas = new List<LineaDescripcionNormalizada>
         {
-          LineaDescripcion("Target", "1 unit or obstacle"),
+          LineaDescripcion("Target", "1 unit"),
           LineaDescripcion("Effect", $"On hit, deals {rangoDanioBase} + {poder} as {danioDivino}."),
           LineaDescripcion("Roll", $"1d20 + {poder}{ataque} vs {defensa}. Fumble: 5%. Crit: {Mathf.Clamp(21 - criticoMin, 0, 20) * 5}%.", 1),
           LineaDescripcion("Save", $"Target's {fortaleza} vs DC {dcBase} + {poder}.", 1),
@@ -148,7 +149,7 @@ public class LlamaDivina : Habilidad
 
         var lineasZh = new List<LineaDescripcionNormalizada>
         {
-          LineaDescripcion("目标", "1 个单位或障碍物"),
+          LineaDescripcion("目标", "1 个单位"),
           LineaDescripcion("效果", $"命中时，造成 {rangoDanioBaseZh} + {poderZh} 点{danioDivinoZh}。"),
           LineaDescripcion("检定", $"1d20 + {poderZh}{ataqueZh} 对抗{defensaZh}。大失败：5%。暴击：{Mathf.Clamp(21 - criticoMin, 0, 20) * 5}%。", 1),
           LineaDescripcion("豁免", $"目标的{fortalezaZh}，对抗难度 {dcBase} + {poderZh}。", 1),
@@ -187,7 +188,7 @@ public class LlamaDivina : Habilidad
 
         var lineas = new List<LineaDescripcionNormalizada>
         {
-          LineaDescripcion("Alvo", "1 unidade ou obstáculo"),
+          LineaDescripcion("Alvo", "1 unidade"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanioBase} + {poder} como {danoDivino}."),
           LineaDescripcion("Rolagem", $"1d20 + {poder}{ataque} vs {defesa}. Falha crítica: 5%. Crítico: {Mathf.Clamp(21 - criticoMin, 0, 20) * 5}%.", 1),
           LineaDescripcion("Resistência", $"{fortitude} do alvo vs DC {dcBase} + {poder}.", 1),
@@ -225,7 +226,7 @@ public class LlamaDivina : Habilidad
 
         var lineas = new List<LineaDescripcionNormalizada>
         {
-          LineaDescripcion("Objetivo", "1 unidad u obstáculo"),
+          LineaDescripcion("Objetivo", "1 unidad"),
           LineaDescripcion("Efecto", $"Al impactar, causa {rangoDanioBase} + {poder} como {danioDivino}."),
           LineaDescripcion("Tirada", $"1d20 + {poder}{ataque} vs {defensa}. Pifia: 5%. Crítico: {Mathf.Clamp(21 - criticoMin, 0, 20) * 5}%.", 1),
           LineaDescripcion("TS", $"{fortaleza} del objetivo vs DC {dcBase} + {poder}.", 1),
@@ -326,7 +327,7 @@ public class LlamaDivina : Habilidad
       if (esIngles)
       {
         cuerpoNuevo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Ranged attack (5 range)</color>\n";
-        cuerpoNuevo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 unit or obstacle in range</color>\n";
+        cuerpoNuevo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 unit in range</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Attack Roll:</b></color> <color={colorValor}>1d20 + <color={colorPoder}>Power ({poderActual})</color>{ataqueTxt} vs Defense. Fumble: {pifiaPorcentaje}%. Crit: {criticoPorcentaje}%</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{dano}. Type: Divine</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Save:</b></color> <color={colorValor}>Fortitude vs DC {dcBase} + <color={colorPoder}>Power ({poderActual})</color></color>\n";
@@ -336,7 +337,7 @@ public class LlamaDivina : Habilidad
       else if (esPortugues)
       {
         cuerpoNuevo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia (5 de alcance)</color>\n";
-        cuerpoNuevo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 unidade ou obstaculo no alcance</color>\n";
+        cuerpoNuevo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 unidade no alcance</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + <color={colorPoder}>Poder ({poderActual})</color>{ataqueTxt} vs Defesa. Falha critica: {pifiaPorcentaje}%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{dano}. Tipo: Divino</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Resistencia:</b></color> <color={colorValor}>Fortitude vs DC {dcBase} + <color={colorPoder}>Poder ({poderActual})</color></color>\n";
@@ -346,7 +347,7 @@ public class LlamaDivina : Habilidad
       else
       {
         cuerpoNuevo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia (5 alcance)</color>\n";
-        cuerpoNuevo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 unidad u obstáculo en rango</color>\n";
+        cuerpoNuevo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 unidad en rango</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + <color={colorPoder}>Poder ({poderActual})</color>{ataqueTxt} vs Defensa. Pifia: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{dano}. Tipo: Divino</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>TS:</b></color> <color={colorValor}>Fortaleza vs DC {dcBase} + <color={colorPoder}>Poder ({poderActual})</color></color>\n";

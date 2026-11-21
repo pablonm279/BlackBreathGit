@@ -273,7 +273,7 @@ public class IAPustulaCorrompida : IAHabilidad
         }
     }
 
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
         if (obj is Obstaculo obstaculo)
         {
@@ -1093,14 +1093,14 @@ public sealed class PustulaExplosionVFX : MonoBehaviour
             return materialParticulas;
         }
 
-        Shader shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+        Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
         if (shader == null)
         {
-            shader = Shader.Find("Particles/Standard Unlit");
+            shader = ShaderCache.Find("Particles/Standard Unlit");
         }
         if (shader == null)
         {
-            shader = Shader.Find("Sprites/Default");
+            shader = ShaderCache.Find("Sprites/Default");
         }
         if (shader == null)
         {
@@ -1130,7 +1130,7 @@ public sealed class PustulaExplosionVFX : MonoBehaviour
             return materialAnillo;
         }
 
-        Shader shader = Shader.Find("Sprites/Default");
+        Shader shader = ShaderCache.Find("Sprites/Default");
         if (shader == null)
         {
             return ObtenerMaterialParticulas();

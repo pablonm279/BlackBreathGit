@@ -133,7 +133,7 @@ public class IAEmbestidaFaagdan : IAHabilidad
     return resultado.ToList();
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (obj is not Unidad objetivo)
     {

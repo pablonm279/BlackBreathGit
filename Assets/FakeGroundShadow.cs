@@ -41,8 +41,8 @@ public class FakeGroundShadow : MonoBehaviour
         if (!mr) return;
         if (!mr.sharedMaterial)
         {
-            var sh = Shader.Find("Unlit/Transparent");
-            if (!sh) sh = Shader.Find("Particles/Standard Unlit");
+            var sh = ShaderCache.Find("Unlit/Transparent");
+            if (!sh) sh = ShaderCache.Find("Particles/Standard Unlit");
             if (sh)
             {
                 var mat = new Material(sh);

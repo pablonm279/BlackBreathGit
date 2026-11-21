@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class REPRESENTACIONAlmaEndeble : Habilidad
 {
+    protected override bool EsDebilidad => true;
+
    
 
     

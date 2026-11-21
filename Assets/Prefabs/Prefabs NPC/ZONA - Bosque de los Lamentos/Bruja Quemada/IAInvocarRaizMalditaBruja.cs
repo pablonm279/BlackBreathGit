@@ -73,7 +73,7 @@ public class IAInvocarRaizMalditaBruja : IAHabilidad
     await BattleManager.DelayCombateAsync(250);
   }
 
-  public override void AplicarEfectosHabilidad(object objetivo)
+  public override void EjecutarEfectosHabilidad(object objetivo)
   {
     BattleManager battleManager = BattleManager.Instance;
     if (battleManager == null || battleManager.contenedorPrefabs == null || scEstaUnidad == null)
@@ -271,18 +271,18 @@ public class IAInvocarRaizMalditaBruja : IAHabilidad
   {
     if (materialParticulasInvocacion == null)
     {
-      Shader shader = Shader.Find("Particles/Standard Unlit");
+      Shader shader = ShaderCache.Find("Particles/Standard Unlit");
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Additive");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialParticulasInvocacion = new Material(shader);

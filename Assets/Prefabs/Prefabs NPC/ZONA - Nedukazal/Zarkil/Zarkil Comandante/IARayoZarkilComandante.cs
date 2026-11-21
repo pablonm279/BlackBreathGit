@@ -32,6 +32,7 @@ public class IARayoZarkilComandante : IAHabilidad
     hAlcance = 6;
     hCooldownMax = 2;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = 10;
     costoAP = 4;
     afectaObstaculos = false;
@@ -70,7 +71,7 @@ public class IARayoZarkilComandante : IAHabilidad
     await BattleManager.DelayCombateAsync(250);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad unidadObjetivo))
     {
@@ -180,10 +181,10 @@ public class IARayoZarkilComandante : IAHabilidad
   {
     if (materialRayo == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialRayo = new Material(shader);

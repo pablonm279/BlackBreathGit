@@ -64,8 +64,8 @@ public static class GulekGulVfx
       return materialParticulas;
     }
 
-    Shader shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
-    if (shader == null) { shader = Shader.Find("Sprites/Default"); }
+    Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
+    if (shader == null) { shader = ShaderCache.Find("Sprites/Default"); }
     if (shader == null) { return null; }
 
     materialParticulas = new Material(shader) { name = "GulekGul_Particulas" };

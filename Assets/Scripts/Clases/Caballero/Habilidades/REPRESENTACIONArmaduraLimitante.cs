@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class REPRESENTACIONArmaduraLimitante : Habilidad
 {
+    protected override bool EsDebilidad => true;
+
    
 
 

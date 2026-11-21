@@ -1,85 +1,782 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
+using UnityEngine;
 
 public static class ItemTooltipFormatter
 {
-    private const string ColorTituloItem = "#8AA1AF";
-    private const string ColorMetaSecundaria = "#7A8790";
-    private const string ColorSeparador = "#3E4C52";
-    private const string ColorRarezaComun = "#5C5C5C";
-    private const string ColorRarezaInfrecuente = "#B0B0B0";
-    private const string ColorRarezaRaro = "#B08D3B";
-    private const string ColorRarezaEpico = "#8B2E6E";
-    private const string ColorRarezaLegendario = "#C9A227";
-    private const string ColorRarezaArtefacto = "#00C8D7";
-    private const string ColorEncabezadoEfectos = "#4F664B";
-    private const string ColorStats = "#7F9B79";
-    private const string ColorMejora = "#E89A3C";
-    private const string ColorHabilidades = "#C7B27A";
-    private const string ColorDebuff = "#D28E6A";
-    private const string ColorConsumible = "#9BC88A";
+    // ====================================================================== Tooltip de items (esquema grilla)
+    // Mismo lenguaje visual que las habilidades: titulo grande, separador, filas "etiqueta | valor" y requisitos al pie.
+    // Orden: cabecera (nombre, epiteto, rareza / tipo / clase) -> Estadisticas -> Mejora -> Modificadores
+    //        -> al impactar / efecto / habilidades -> requisitos.
 
-    public static string ConstruirTooltip(Item item, bool incluirNombre = true, string sufijoNombre = null)
+    private const string ColorEtiquetaGrilla = "#c2b08f";
+    private const string ColorValorGrilla = "#ffffff";
+    private const string ColorSeccion = "#8d9aa5";
+    private const string ColorMetaTexto = "#8c98a3";
+    private const string ColorMetaValor = "#c9d2da";
+    private const string ColorPositivo = "#7fd6a8";
+    private const string ColorNegativo = "#f07a7a";
+    private const string ColorAura = "#6fd6e8";
+    private const string ColorMejoraAcento = "#e89a3c";
+    private const string ColorMejoraTexto = "#f1d3a2";
+    private const string ColorDebuffGrilla = "#d28e6a";
+    private const string ColorConsumibleGrilla = "#9bc88a";
+    private const string ColorHabilidadGrilla = "#c7b27a";
+    private const string SeparadorGrilla = "<color=#5a6661><size=85%>----------------------------------------------</size></color>\n";
+    private const string HuecoGrilla = "<size=40%>\n</size>";
+    private const string ColumnaGrilla = "56%";
+    private const string SangriaChipTier = "1.1em";
+
+    // Colores de texto por rareza sobre el fondo oscuro del tooltip (mas claros que los de la UI para que se lean).
+    private static readonly string[] ColoresRarezaTexto = { "#A9B2BA", "#DDE3E8", "#E0B650", "#CF62B3", "#EBC13D", "#2FDCEB" };
+
+    public static string ColorRarezaHex(int iRareza)
+    {
+        return ColoresRarezaTexto[iRareza < 0 ? 0 : (iRareza >= ColoresRarezaTexto.Length ? ColoresRarezaTexto.Length - 1 : iRareza)];
+    }
+
+    // Color de la barra de rareza (se dibuja en TooltipItems).
+    public static Color ObtenerColorBarraRareza(int iRareza)
+    {
+        Color color;
+        return ColorUtility.TryParseHtmlString(ColorRarezaHex(iRareza), out color) ? color : Color.white;
+    }
+
+    private static string ColorTier(int tier)
+    {
+        switch (tier)
+        {
+            case 1: return "#B9C4D2";
+            case 2: return "#8FD3FF";
+            case 3: return "#D7A6FF";
+            default: return "#FFD37A";
+        }
+    }
+
+    private static int IdiomaTooltip()
+    {
+        return CatalogoModificadoresArma.IdiomaActual();
+    }
+
+    private static string T3(string es, string en, string pt)
+    {
+        int idioma = IdiomaTooltip();
+        return idioma == 1 ? en : idioma == 2 ? pt : es;
+    }
+
+    // ------------------------------------------------------------------ Datos estructurados
+
+    private sealed class LineaStat
+    {
+        public string clave;
+        public int valor;
+        public int aporte;      // parte del valor que viene de modificadores procedurales (0 = ninguna)
+        public int tierAporte;  // mayor tier entre esos modificadores
+    }
+
+    private sealed class LineaMod
+    {
+        public int tier;
+        public string texto;
+        public bool aura;
+        public bool negativo;
+    }
+
+    private sealed class DatosTooltip
+    {
+        public readonly List<LineaStat> stats = new List<LineaStat>();
+        public readonly List<LineaMod> mods = new List<LineaMod>();
+        public int mejoraNivel;
+        public bool esArmadura;
+        public readonly List<string> lineasDebuffImpacto = new List<string>();
+        public readonly List<string> lineasConsumible = new List<string>();
+        public readonly List<string> lineasHabilidades = new List<string>();
+    }
+
+    private struct InfoStat
+    {
+        public string clave, es, en, pt, icono, sufijo;
+        public bool dado;
+    }
+
+    private static InfoStat S(string clave, string es, string en, string pt, string icono = null, string sufijo = "", bool dado = false)
+    {
+        return new InfoStat { clave = clave, es = es, en = en, pt = pt, icono = icono, sufijo = sufijo, dado = dado };
+    }
+
+    // Orden de aparicion de las estadisticas.
+    private static readonly InfoStat[] TablaStats =
+    {
+        S("buffArmadura", "Armadura", "Armor", "Armadura", "IconoArmadura"),
+        S("buffDefensa", "Defensa", "Defense", "Defesa", "IconoDefensa"),
+        S("buffFuerza", "Fuerza", "Strength", "Força"),
+        S("buffAgi", "Agilidad", "Agility", "Agilidade"),
+        S("buffPoder", "Poder", "Power", "Poder"),
+        S("buffIniciativa", "Iniciativa", "Initiative", "Iniciativa"),
+        S("buffApMax", "PA máx.", "Max AP", "PA máx.", "ap"),
+        S("buffValMax", "Valentía máx.", "Max Valour", "Valentia máx.", "Valentía"),
+        S("buffhpMax", "Vida máx.", "Max HP", "Vida máx."),
+        S("buffTSFortaleza", "TS Fortaleza", "Fortitude save", "TS Fortitude", "ic_fortaleza"),
+        S("buffTSReflejo", "TS Reflejos", "Reflex save", "TS Reflexos", "ic_Reflejos"),
+        S("buffTSMental", "TS Mental", "Mental save", "TS Mental", "ic_mental"),
+        S("buffResFuego", "Res. Fuego", "Fire res.", "Res. Fogo", "dano_fuego"),
+        S("buffResHielo", "Res. Hielo", "Ice res.", "Res. Gelo", "dano_hielo"),
+        S("buffResRayo", "Res. Rayo", "Lightning res.", "Res. Raio", "dano_rayo"),
+        S("buffResAcido", "Res. Ácido", "Acid res.", "Res. Ácido", "dano_acido"),
+        S("buffResArcano", "Res. Arcano", "Arcane res.", "Res. Arcano", "dano_arcano"),
+        S("buffResNecro", "Res. Necro", "Necrotic res.", "Res. Necro", "dano_necro"),
+        S("buffResDivino", "Res. Divino", "Divine res.", "Res. Divino", "dano_divino"),
+        S("bonusDanioFuegoInicioCombate", "Daño de Fuego", "Fire damage", "Dano de Fogo", "dano_fuego", "", true),
+        S("bonusDanioHieloInicioCombate", "Daño de Hielo", "Ice damage", "Dano de Gelo", "dano_hielo", "", true),
+        S("bonusDanioRayoInicioCombate", "Daño de Rayo", "Lightning damage", "Dano de Raio", "dano_rayo", "", true),
+        S("bonusDanioAcidoInicioCombate", "Daño de Ácido", "Acid damage", "Dano de Ácido", "dano_acido", "", true),
+        S("bonusDanioArcanoInicioCombate", "Daño Arcano", "Arcane damage", "Dano Arcano", "dano_arcano", "", true),
+        S("bonusDanioNecroInicioCombate", "Daño Necro", "Necrotic damage", "Dano Necro", "dano_necro", "", true),
+        S("bonusDanioDivinoInicioCombate", "Daño Divino", "Divine damage", "Dano Divino", "dano_divino", "", true),
+        S("regeneracionVidaInicioCombate", "Regen. de Vida", "Life regen.", "Regen. de Vida", "Estado_regeneravida"),
+        S("regeneracionArmaduraInicioCombate", "Regen. de Armadura", "Armor regen.", "Regen. de Armadura", "Estado_regeneraAramdura"),
+        S("barreraInicioCombate", "Barrera inicial", "Starting barrier", "Barreira inicial", "Estado_barrera"),
+        S("evasionInicioCombate", "Evasión inicial", "Starting evasion", "Evasão inicial", "Estado_evasion"),
+        S("reduccionDanioRecibidoPorcentaje", "Reducción de daño", "Damage reduction", "Redução de dano", null, "%"),
+        S("reduccionDanioCriticoRecibidoPorcentaje", "Red. de crítico", "Crit reduction", "Red. de crítico", "critico", "%"),
+        S("resistenciaEstadosPorcentaje", "Resist. a estados", "Status resist.", "Resist. a estados", null, "%"),
+        S("resistenciaMagicaPorcentaje", "Resist. mágica", "Magic resist.", "Resist. mágica", null, "%"),
+        S("espinasDanioPlano", "Espinas", "Thorns", "Espinhos"),
+        S("espinasDanioPorcentaje", "Espinas", "Thorns", "Espinhos", null, "%")
+    };
+
+    // Modificadores que SOLO suman una estadistica del item: no se listan aparte, se anotan en su estadistica.
+    private static readonly Dictionary<int, string> ClaveStatPorModificador = new Dictionary<int, string>
+    {
+        { 5, "bonusDanioFuegoInicioCombate" }, { 6, "bonusDanioHieloInicioCombate" }, { 7, "bonusDanioRayoInicioCombate" },
+        { 8, "bonusDanioAcidoInicioCombate" }, { 9, "bonusDanioArcanoInicioCombate" }, { 10, "bonusDanioNecroInicioCombate" }, { 11, "bonusDanioDivinoInicioCombate" },
+        { 2001, "resistenciaMagicaPorcentaje" }, { 2003, "buffArmadura" }, { 2004, "buffDefensa" },
+        { 2008, "buffResFuego" }, { 2009, "buffResHielo" }, { 2010, "buffResRayo" }, { 2011, "buffResAcido" }, { 2012, "buffResArcano" }, { 2013, "buffResNecro" }, { 2014, "buffResDivino" },
+        { 2016, "buffTSFortaleza" }, { 2017, "buffTSReflejo" }, { 2018, "buffTSMental" }, { 2020, "regeneracionVidaInicioCombate" }, { 2022, "resistenciaEstadosPorcentaje" },
+        { 3050, "buffFuerza" }, { 3051, "buffAgi" }, { 3052, "buffPoder" }, { 3053, "buffIniciativa" }, { 3055, "buffDefensa" }, { 3056, "buffArmadura" },
+        { 3059, "buffTSFortaleza" }, { 3060, "buffTSReflejo" }, { 3061, "buffTSMental" }, { 3062, "resistenciaMagicaPorcentaje" },
+        { 3082, "bonusDanioFuegoInicioCombate" }, { 3083, "bonusDanioHieloInicioCombate" }, { 3084, "bonusDanioRayoInicioCombate" }, { 3085, "bonusDanioAcidoInicioCombate" },
+        { 3086, "bonusDanioArcanoInicioCombate" }, { 3087, "bonusDanioNecroInicioCombate" }, { 3088, "bonusDanioDivinoInicioCombate" },
+        { 3098, "resistenciaEstadosPorcentaje" }, { 3101, "regeneracionVidaInicioCombate" }, { 3107, "resistenciaMagicaPorcentaje" },
+        { 3108, "buffResFuego" }, { 3109, "buffResHielo" }, { 3110, "buffResRayo" }, { 3111, "buffResAcido" }, { 3112, "buffResArcano" }, { 3113, "buffResNecro" }, { 3114, "buffResDivino" },
+        { 3154, "buffValMax" }, { 3156, "evasionInicioCombate" }
+    };
+
+    private static ArmaProceduralData ObtenerProcedural(Item item)
+    {
+        if (item is Arma arma) { return arma.procedural; }
+        if (item is Armadura armadura) { return armadura.procedural; }
+        if (item is Accesorio accesorio) { return accesorio.procedural; }
+        return null;
+    }
+
+    private static Personaje ObtenerPersonajeSeleccionado()
+    {
+        CampaignManager camp = CampaignManager.Instance;
+        return camp != null && camp.scMenuPersonajes != null ? camp.scMenuPersonajes.pSel : null;
+    }
+
+    private static void LlenarBuffs(
+        Dictionary<string, int> d,
+        int fuerza, int agi, int poder, int iniciativa, int apMax, int valMax, int hpMax, int armadura, int defensa,
+        int tsReflejo, int tsFortaleza, int tsMental, int resFuego, int resRayo, int resHielo, int resArcano, int resAcido, int resNecro, int resDivino)
+    {
+        d["buffFuerza"] = fuerza; d["buffAgi"] = agi; d["buffPoder"] = poder; d["buffIniciativa"] = iniciativa;
+        d["buffApMax"] = apMax; d["buffValMax"] = valMax; d["buffhpMax"] = hpMax; d["buffArmadura"] = armadura; d["buffDefensa"] = defensa;
+        d["buffTSReflejo"] = tsReflejo; d["buffTSFortaleza"] = tsFortaleza; d["buffTSMental"] = tsMental;
+        d["buffResFuego"] = resFuego; d["buffResRayo"] = resRayo; d["buffResHielo"] = resHielo; d["buffResArcano"] = resArcano;
+        d["buffResAcido"] = resAcido; d["buffResNecro"] = resNecro; d["buffResDivino"] = resDivino;
+    }
+
+    private static Dictionary<string, int> LeerValores(Item item)
+    {
+        Dictionary<string, int> d = new Dictionary<string, int>();
+        if (item is Arma a)
+        {
+            LlenarBuffs(d, a.buffFuerza, a.buffAgi, a.buffPoder, a.buffIniciativa, a.buffApMax, a.buffValMax, a.buffhpMax, a.buffArmadura, a.buffDefensa,
+                a.buffTSReflejo, a.buffTSFortaleza, a.buffTSMental, a.buffResFuego, a.buffResRayo, a.buffResHielo, a.buffResArcano, a.buffResAcido, a.buffResNecro, a.buffResDivino);
+        }
+        else if (item is Armadura r)
+        {
+            LlenarBuffs(d, r.buffFuerza, r.buffAgi, r.buffPoder, r.buffIniciativa, r.buffApMax, r.buffValMax, r.buffhpMax, r.buffArmadura, r.buffDefensa,
+                r.buffTSReflejo, r.buffTSFortaleza, r.buffTSMental, r.buffResFuego, r.buffResRayo, r.buffResHielo, r.buffResArcano, r.buffResAcido, r.buffResNecro, r.buffResDivino);
+        }
+        else if (item is Accesorio c)
+        {
+            LlenarBuffs(d, c.buffFuerza, c.buffAgi, c.buffPoder, c.buffIniciativa, c.buffApMax, c.buffValMax, c.buffhpMax, c.buffArmadura, c.buffDefensa,
+                c.buffTSReflejo, c.buffTSFortaleza, c.buffTSMental, c.buffResFuego, c.buffResRayo, c.buffResHielo, c.buffResArcano, c.buffResAcido, c.buffResNecro, c.buffResDivino);
+        }
+
+        d["barreraInicioCombate"] = item.barreraInicioCombate;
+        d["evasionInicioCombate"] = item.evasionInicioCombate;
+        d["bonusDanioFuegoInicioCombate"] = item.bonusDanioFuegoInicioCombate;
+        d["bonusDanioHieloInicioCombate"] = item.bonusDanioHieloInicioCombate;
+        d["bonusDanioRayoInicioCombate"] = item.bonusDanioRayoInicioCombate;
+        d["bonusDanioAcidoInicioCombate"] = item.bonusDanioAcidoInicioCombate;
+        d["bonusDanioArcanoInicioCombate"] = item.bonusDanioArcanoInicioCombate;
+        d["bonusDanioNecroInicioCombate"] = item.bonusDanioNecroInicioCombate;
+        d["bonusDanioDivinoInicioCombate"] = item.bonusDanioDivinoInicioCombate;
+        d["regeneracionVidaInicioCombate"] = item.regeneracionVidaInicioCombate;
+        d["regeneracionArmaduraInicioCombate"] = item.regeneracionArmaduraInicioCombate;
+        d["reduccionDanioRecibidoPorcentaje"] = item.reduccionDanioRecibidoPorcentaje;
+        d["reduccionDanioCriticoRecibidoPorcentaje"] = item.reduccionDanioCriticoRecibidoPorcentaje;
+        d["resistenciaEstadosPorcentaje"] = item.resistenciaEstadosPorcentaje;
+        d["resistenciaMagicaPorcentaje"] = item.resistenciaMagicaPorcentaje;
+        d["espinasDanioPlano"] = item.espinasDanioPlano;
+        d["espinasDanioPorcentaje"] = item.espinasDanioPorcentaje;
+        return d;
+    }
+
+    private static string ReemplazarPrefijoAura(string texto, out bool esAura)
+    {
+        esAura = false;
+        string[] prefijos = { "Aura (1 casilla): ", "Aura (1 tile): ", "Aura (1 casa): " };
+        for (int i = 0; i < prefijos.Length; i++)
+        {
+            if (texto.StartsWith(prefijos[i], System.StringComparison.Ordinal))
+            {
+                esAura = true;
+                return texto.Substring(prefijos[i].Length);
+            }
+        }
+        return texto;
+    }
+
+    private static LineaMod CrearLineaMod(ModificadorArmaDefinicion def, int tier, string tag, bool negativo, int idioma)
+    {
+        bool esAura;
+        string texto = ReemplazarPrefijoAura(def.Descripcion(tier, idioma, tag), out esAura);
+        return new LineaMod { tier = tier, texto = texto, aura = esAura, negativo = negativo };
+    }
+
+    private static void ReunirModificadores(ArmaProceduralData data, List<ModArmaInstancia> manuales, DatosTooltip d, int idioma)
+    {
+        Dictionary<string, int> sumas = new Dictionary<string, int>();
+        Dictionary<string, int> tiers = new Dictionary<string, int>();
+
+        if (data != null && data.positivos != null)
+        {
+            for (int i = 0; i < data.positivos.Count; i++)
+            {
+                ModArmaInstancia inst = data.positivos[i];
+                ModificadorArmaDefinicion def = CatalogoModificadoresArma.Obtener(inst.id);
+                if (def == null) { continue; }
+
+                int tier = inst.tier < 1 ? 1 : (inst.tier > 4 ? 4 : inst.tier);
+                if (def.esMejora)
+                {
+                    d.mejoraNivel = System.Math.Max(d.mejoraNivel, tier - 1);
+                    continue;
+                }
+
+                string clave;
+                if (ClaveStatPorModificador.TryGetValue(inst.id, out clave))
+                {
+                    int suma; sumas.TryGetValue(clave, out suma); sumas[clave] = suma + def.V1(tier);
+                    int maxTier; tiers.TryGetValue(clave, out maxTier); tiers[clave] = System.Math.Max(maxTier, tier);
+                    continue;
+                }
+
+                d.mods.Add(CrearLineaMod(def, tier, inst.tag, false, idioma));
+            }
+        }
+
+        if (data != null && data.negativos != null)
+        {
+            for (int i = 0; i < data.negativos.Count; i++)
+            {
+                ModificadorArmaDefinicion def = CatalogoModificadoresArma.Obtener(data.negativos[i].id);
+                if (def != null) { d.mods.Add(CrearLineaMod(def, 1, data.negativos[i].tag, true, idioma)); }
+            }
+        }
+
+        if (manuales != null)
+        {
+            for (int i = 0; i < manuales.Count; i++)
+            {
+                ModificadorArmaDefinicion def = CatalogoModificadoresArma.Obtener(manuales[i].id);
+                if (def == null) { continue; }
+                int tier = manuales[i].tier < 1 ? 1 : (manuales[i].tier > 4 ? 4 : manuales[i].tier);
+                d.mods.Add(CrearLineaMod(def, tier, manuales[i].tag, false, idioma));
+            }
+        }
+
+        foreach (LineaStat s in d.stats)
+        {
+            int aporte;
+            if (sumas.TryGetValue(s.clave, out aporte)) { s.aporte = aporte; s.tierAporte = tiers[s.clave]; }
+        }
+    }
+
+    private static DatosTooltip ReunirDatos(Item item)
+    {
+        DatosTooltip d = new DatosTooltip();
+        int idioma = IdiomaTooltip();
+        HashSet<string> habilidadesUnicas = new HashSet<string>();
+
+        // Estadisticas (valor final del item; ya incluyen lo que suman los modificadores)
+        Dictionary<string, int> valores = LeerValores(item);
+        for (int i = 0; i < TablaStats.Length; i++)
+        {
+            int v;
+            if (valores.TryGetValue(TablaStats[i].clave, out v) && v != 0)
+            {
+                d.stats.Add(new LineaStat { clave = TablaStats[i].clave, valor = v });
+            }
+        }
+
+        if (item is Arma arma)
+        {
+            d.mejoraNivel = arma.nivelMejora > 3 ? 3 : arma.nivelMejora;
+            ReunirModificadores(arma.procedural, arma.modificadoresEquipo, d, idioma);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, arma.habilidadAtaque);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, arma.habilidadExtra1);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, arma.habilidadExtra2);
+            AgregarDebuffsImpacto(d.lineasDebuffImpacto, arma.debuffsImpactoArma);
+        }
+        else if (item is Armadura armadura)
+        {
+            d.esArmadura = true;
+            d.mejoraNivel = armadura.nivelMejora > 3 ? 3 : armadura.nivelMejora;
+            ReunirModificadores(armadura.procedural, armadura.modificadoresEquipo, d, idioma);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, armadura.habilidadExtra1);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, armadura.habilidadExtra2);
+        }
+        else if (item is Accesorio accesorio)
+        {
+            ReunirModificadores(accesorio.procedural, null, d, idioma);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, accesorio.habilidadExtra1);
+            AgregarHabilidad(d.lineasHabilidades, habilidadesUnicas, accesorio.habilidadExtra2);
+        }
+        else if (item is Consumible consumible)
+        {
+            AgregarLineasConsumible(d.lineasConsumible, consumible.ObtenerEfectoConsumibleNormalizado());
+        }
+
+        if (item.IDEfectoEspecial == 5)
+        {
+            d.lineasConsumible.Add(Traducir("Daño %: ") + "<b>+10%</b>");
+        }
+
+        return d;
+    }
+
+    // ------------------------------------------------------------------ Piezas de texto
+
+    private static string Icono(string sprite, bool iconos)
+    {
+        return iconos && !string.IsNullOrEmpty(sprite) ? TextoIconosCombate.Icono(sprite) : string.Empty;
+    }
+
+    private static string EncabezadoSeccion(string es, string en, string pt)
+    {
+        return "<size=78%><color=" + ColorSeccion + "><b>" + T3(es, en, pt).ToUpperInvariant() + "</b></color></size>\n";
+    }
+
+    private static string FilaGrilla(string etiquetaHtml, string valorHtml)
+    {
+        return "<indent=" + ColumnaGrilla + "><pos=0>" + etiquetaHtml + "<pos=" + ColumnaGrilla + ">" + valorHtml + "</indent>\n";
+    }
+
+    private static int TamanioPuntoTier(int tier)
+    {
+        switch (tier)
+        {
+            case 1: return 100;
+            case 2: return 115;
+            case 3: return 130;
+            default: return 150;
+        }
+    }
+
+    private static string FilaChipTier(int tier, string texto, string colorChip)
+    {
+        // El tier se muestra como un punto del color del modificador (mas grande cuanto mas alto): el jugador no conoce la sigla T1-T4.
+        return "<indent=" + SangriaChipTier + "><pos=0><color=" + colorChip + "><size=" + TamanioPuntoTier(tier) + "%>•</size></color><pos=" + SangriaChipTier + ">" + texto + "</indent>\n";
+    }
+
+    private static readonly Regex RegexNumeros = new Regex(@"(?<![\w>#])([+−\-]?\d+(?:[.,]\d+)?(?:d\d+)?%?)", RegexOptions.Compiled);
+
+    // Los numeros del texto resaltan en blanco y negrita; el resto queda en gris claro.
+    private static string ResaltarNumeros(string texto, string colorBase)
+    {
+        if (string.IsNullOrEmpty(texto)) { return string.Empty; }
+        return "<color=" + colorBase + ">" + RegexNumeros.Replace(texto, "<b><color=" + ColorValorGrilla + ">$1</color></b>") + "</color>";
+    }
+
+    private static string FormatearValorStat(InfoStat info, int valor)
+    {
+        if (info.dado) { return "+1d" + valor; }
+        return (valor > 0 ? "+" : string.Empty) + valor + info.sufijo;
+    }
+
+    private static string EtiquetaStat(InfoStat info)
+    {
+        return IdiomaTooltip() == 1 ? info.en : IdiomaTooltip() == 2 ? info.pt : info.es;
+    }
+
+    private static InfoStat BuscarInfoStat(string clave)
+    {
+        for (int i = 0; i < TablaStats.Length; i++)
+        {
+            if (TablaStats[i].clave == clave) { return TablaStats[i]; }
+        }
+        return new InfoStat { clave = clave, es = clave, en = clave, pt = clave };
+    }
+
+    private static string RenderEstadisticas(DatosTooltip d, Dictionary<string, int> comparado, bool iconos)
+    {
+        // Con comparacion tambien se listan las estadisticas que solo tiene el equipado (se pierden).
+        List<LineaStat> filas = new List<LineaStat>(d.stats);
+        if (comparado != null)
+        {
+            HashSet<string> presentes = new HashSet<string>();
+            foreach (LineaStat s in d.stats) { presentes.Add(s.clave); }
+            for (int i = 0; i < TablaStats.Length; i++)
+            {
+                int v;
+                if (!presentes.Contains(TablaStats[i].clave) && comparado.TryGetValue(TablaStats[i].clave, out v) && v != 0)
+                {
+                    filas.Add(new LineaStat { clave = TablaStats[i].clave, valor = 0 });
+                }
+            }
+        }
+
+        if (filas.Count == 0) { return string.Empty; }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append(EncabezadoSeccion("Estadísticas", "Stats", "Estatísticas"));
+        for (int i = 0; i < filas.Count; i++)
+        {
+            LineaStat s = filas[i];
+            InfoStat info = BuscarInfoStat(s.clave);
+            string icono = Icono(info.icono, iconos);
+            string prefijo = string.IsNullOrEmpty(icono) ? (iconos ? "<space=1.35em>" : string.Empty) : icono + " ";
+            string etiqueta = "<color=" + ColorEtiquetaGrilla + ">" + prefijo + EtiquetaStat(info) + "</color>";
+
+            string valor = s.valor == 0
+                ? "<color=" + ColorMetaTexto + ">—</color>"
+                : "<color=" + ColorValorGrilla + "><b>" + FormatearValorStat(info, s.valor) + "</b></color>";
+
+            if (s.aporte > 0)
+            {
+                // Lo que suman los modificadores va anotado en el color de su tier (si es todo el valor, solo la marca de tier).
+                bool parcial = s.aporte != s.valor && !info.dado;
+                valor += parcial
+                    ? " <size=78%><color=" + ColorTier(s.tierAporte) + ">(+" + s.aporte + info.sufijo + ")</color></size>"
+                    : " <color=" + ColorTier(s.tierAporte) + "><size=" + TamanioPuntoTier(s.tierAporte) + "%>•</size></color>";
+            }
+
+            if (comparado != null)
+            {
+                int anterior;
+                comparado.TryGetValue(s.clave, out anterior);
+                int delta = s.valor - anterior;
+                if (delta != 0)
+                {
+                    string flecha = delta > 0 ? "▲" : "▼";
+                    // Dados: si el item gana o pierde la estadistica entera se muestra el dado; si solo cambian las caras, solo la flecha.
+                    string txt = info.dado
+                        ? (anterior == 0 || s.valor == 0 ? flecha + "1d" + System.Math.Abs(delta) : flecha)
+                        : flecha + System.Math.Abs(delta) + info.sufijo;
+                    valor += " <size=82%><color=" + (delta > 0 ? ColorPositivo : ColorNegativo) + ">" + txt + "</color></size>";
+                }
+            }
+
+            sb.Append(FilaGrilla(etiqueta, valor));
+        }
+
+        return sb.ToString();
+    }
+
+    private static string RenderMejora(DatosTooltip d, bool iconos)
+    {
+        // En las armaduras la Mejora ya esta sumada en las estadisticas y en el +N del nombre: no se repite el detalle.
+        if (d.mejoraNivel <= 0 || d.esArmadura) { return string.Empty; }
+
+        string texto = CatalogoModificadoresArma.TextoMejora(d.esArmadura, d.mejoraNivel, IdiomaTooltip());
+        int corte = texto.IndexOf(':');
+        string titulo = corte > 0 ? texto.Substring(0, corte) : texto;
+        string resto = corte > 0 ? texto.Substring(corte + 1).Trim() : string.Empty;
+        string nota = d.esArmadura ? " <size=82%><color=" + ColorMetaTexto + "><i>(" + T3("ya incluida en las estadísticas", "already included in the stats", "já incluída nas estatísticas") + ")</i></color></size>" : string.Empty;
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append(EncabezadoSeccion("Mejora", "Upgrade", "Melhoria"));
+        string icono = Icono("Estado_buff", iconos);
+        string sangria = string.IsNullOrEmpty(icono) ? "0.6em" : "1.7em";
+        sb.Append("<indent=" + sangria + "><pos=0><color=" + ColorMejoraAcento + ">" + icono + "</color><pos=" + sangria + "><color=" + ColorMejoraTexto + "><b>" + titulo + "</b></color>");
+        if (resto.Length > 0) { sb.Append("  " + ResaltarNumeros(resto, ColorMejoraTexto)); }
+        sb.Append(nota + "</indent>\n");
+        return sb.ToString();
+    }
+
+    private static string RenderModificadores(DatosTooltip d)
+    {
+        if (d.mods.Count == 0) { return string.Empty; }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append(EncabezadoSeccion("Modificadores", "Modifiers", "Modificadores"));
+        for (int i = 0; i < d.mods.Count; i++)
+        {
+            LineaMod m = d.mods[i];
+            string texto = ResaltarNumeros(m.texto, m.negativo ? ColorNegativo : "#c9d4de");
+            if (m.aura)
+            {
+                texto = "<color=" + ColorAura + "><b>Aura</b></color> <size=80%><color=" + ColorMetaTexto + ">("
+                    + T3("1 casilla", "1 tile", "1 casa") + ")</color></size> " + texto;
+            }
+            sb.Append(FilaChipTier(m.tier, texto, m.negativo ? ColorNegativo : ColorTier(m.tier)));
+        }
+        return sb.ToString();
+    }
+
+    private static string RenderLineasSimples(string es, string en, string pt, List<string> lineas, string color)
+    {
+        if (lineas == null || lineas.Count == 0) { return string.Empty; }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append(EncabezadoSeccion(es, en, pt));
+        for (int i = 0; i < lineas.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lineas[i])) { continue; }
+            sb.Append("<indent=1.1em><pos=0><color=" + color + ">•</color><pos=1.1em><color=" + color + ">" + lineas[i] + "</color></indent>\n");
+        }
+        return sb.ToString();
+    }
+
+    private static string RenderBloque(DatosTooltip d, Dictionary<string, int> comparado, bool iconos)
+    {
+        List<string> secciones = new List<string>();
+        string[] partes =
+        {
+            RenderEstadisticas(d, comparado, iconos),
+            RenderMejora(d, iconos),
+            RenderModificadores(d),
+            RenderLineasSimples("Al impactar", "On hit", "Ao acertar", d.lineasDebuffImpacto, ColorDebuffGrilla),
+            RenderLineasSimples("Efecto", "Effect", "Efeito", d.lineasConsumible, ColorConsumibleGrilla),
+            RenderLineasSimples("Habilidades", "Abilities", "Habilidades", d.lineasHabilidades, ColorHabilidadGrilla)
+        };
+
+        for (int i = 0; i < partes.Length; i++)
+        {
+            if (!string.IsNullOrEmpty(partes[i])) { secciones.Add(partes[i]); }
+        }
+
+        return string.Join(HuecoGrilla, secciones.ToArray()).TrimEnd('\n');
+    }
+
+    private static string RenderRequisitos(Item item, Personaje pers)
+    {
+        int fue = 0, agi = 0, poder = 0;
+        if (item is Arma a) { fue = a.requisitoFue; agi = a.requisitoAgi; poder = a.requisitoPoder; }
+        else if (item is Armadura r) { fue = r.requisitoFue; agi = r.requisitoAgi; poder = r.requisitoPoder; }
+        else if (item is Accesorio c) { fue = c.requisitoFue; agi = c.requisitoAgi; poder = c.requisitoPoder; }
+        if (fue <= 0 && agi <= 0 && poder <= 0) { return string.Empty; }
+
+        List<string> partes = new List<string>();
+        if (fue > 0) { partes.Add(ParteRequisito(T3("Fuerza", "Strength", "Força"), fue, pers != null ? pers.iFuerza : -1)); }
+        if (agi > 0) { partes.Add(ParteRequisito(T3("Agilidad", "Agility", "Agilidade"), agi, pers != null ? pers.iAgi : -1)); }
+        if (poder > 0) { partes.Add(ParteRequisito(T3("Poder", "Power", "Poder"), poder, pers != null ? pers.iPoder : -1)); }
+
+        return "<size=88%><color=" + ColorMetaTexto + ">" + T3("Requiere: ", "Requires: ", "Requer: ") + "</color>" + string.Join("<color=" + ColorMetaTexto + ">, </color>", partes.ToArray()) + "</size>";
+    }
+
+    private static string ParteRequisito(string nombre, int requerido, int actual)
+    {
+        string color = actual < 0 ? ColorMetaValor : (actual >= requerido ? ColorPositivo : ColorNegativo);
+        return "<color=" + color + ">" + nombre + " " + requerido + "</color>";
+    }
+
+    // ------------------------------------------------------------------ API
+
+    // incluirNombre = false omite el titulo (lo usan pantallas que ya muestran el nombre aparte).
+    // comparar != null marca con flechas verdes/rojas la diferencia de estadisticas contra ese item (el equipado).
+    // iconos = false evita las etiquetas <sprite> para textos que no tienen el sprite asset de combate.
+    public static string ConstruirTooltip(Item item, bool incluirNombre = true, string sufijoNombre = null, Item comparar = null, bool iconos = true)
     {
         if (item == null)
         {
             return string.Empty;
         }
 
+        Personaje pers = ObtenerPersonajeSeleccionado();
+        DatosTooltip datos = ReunirDatos(item);
+        Dictionary<string, int> valoresComparados = comparar != null && comparar != item ? LeerValores(comparar) : null;
+        string colorRareza = ColorRarezaHex(item.iRareza);
         StringBuilder texto = new StringBuilder();
+
         if (incluirNombre && !string.IsNullOrWhiteSpace(item.sNombreItem))
         {
-            string nombreVisible = TraducirNombreVisibleItem(item);
-            if (!string.IsNullOrWhiteSpace(sufijoNombre))
+            string titulo, epiteto;
+            ObtenerTituloYEpiteto(item, out titulo, out epiteto);
+            if (datos.mejoraNivel > 0)
             {
-                nombreVisible += " " + sufijoNombre;
+                // Si el nombre ya trae el "+N" (objetos hechos a mano) solo se le da color; si no, se agrega.
+                string sufijoMejora = " +" + datos.mejoraNivel;
+                string conColor = " <color=" + ColorMejoraAcento + ">+" + datos.mejoraNivel + "</color>";
+                int indiceMejora = titulo.LastIndexOf(sufijoMejora, System.StringComparison.Ordinal);
+                titulo = indiceMejora >= 0
+                    ? titulo.Substring(0, indiceMejora) + conColor + titulo.Substring(indiceMejora + sufijoMejora.Length)
+                    : titulo + conColor;
             }
+            if (!string.IsNullOrWhiteSpace(sufijoNombre)) { titulo += " <size=80%>" + sufijoNombre + "</size>"; }
 
-            texto.Append(FormatearTituloItem(nombreVisible, item.nivelMejora));
+            texto.Append("<size=118%><color=" + colorRareza + "><b>" + titulo + "</b></color></size>\n");
+            if (!string.IsNullOrWhiteSpace(epiteto))
+            {
+                texto.Append("<size=92%><i><color=" + colorRareza + ">" + epiteto + "</color></i></size>\n");
+            }
         }
 
-        string lineaRareza = ConstruirLineaRareza(item);
-        if (!string.IsNullOrEmpty(lineaRareza))
+        texto.Append(ConstruirLineaMeta(item, colorRareza, pers));
+        texto.Append("\n" + HuecoGrilla + SeparadorGrilla + HuecoGrilla);
+
+        string bloque = RenderBloque(datos, valoresComparados, iconos);
+        if (!string.IsNullOrEmpty(bloque)) { texto.Append(bloque); }
+
+        string requisitos = RenderRequisitos(item, pers);
+        if (!string.IsNullOrEmpty(requisitos))
         {
-            if (texto.Length > 0)
-            {
-                texto.Append("\n");
-            }
-
-            texto.Append(lineaRareza);
-        }
-
-        string lineaTipo = ConstruirLineaTipo(item);
-        if (!string.IsNullOrEmpty(lineaTipo))
-        {
-            if (texto.Length > 0)
-            {
-                texto.Append("\n");
-            }
-
-            texto.Append(lineaTipo);
-        }
-
-        string bloqueEfectos = ConstruirBloqueEfectos(item);
-        if (!string.IsNullOrEmpty(bloqueEfectos))
-        {
-            if (texto.Length > 0)
-            {
-                texto.Append("\n");
-                texto.Append(ConstruirSeparador());
-                texto.Append("\n");
-            }
-
-            texto.Append(bloqueEfectos);
+            texto.Append("\n" + HuecoGrilla + requisitos);
         }
 
         return texto.ToString();
     }
 
+    // ------------------------------------------------------------------ Textos para la lista del inventario
+
+    public sealed class TextoInventarioItem
+    {
+        public string titulo;     // nombre base (con el +N de Mejora coloreado)
+        public string epiteto;    // epiteto procedural (puede ser vacio)
+        public string meta;       // "Epico - Mandoble - Caballero"
+        public string resumen;    // estadisticas clave en una linea (con iconos)
+        public string buscable;   // texto plano en minusculas para la busqueda
+        public int mejora;
+    }
+
+    // Se calcula una vez por item (el contenido de un item no cambia); quien llama puede cachearlo.
+    public static TextoInventarioItem ConstruirTextoInventario(Item item)
+    {
+        TextoInventarioItem t = new TextoInventarioItem();
+        if (item == null) { t.titulo = t.epiteto = t.meta = t.resumen = t.buscable = string.Empty; return t; }
+
+        DatosTooltip datos = ReunirDatos(item);
+        t.mejora = datos.mejoraNivel;
+
+        string titulo, epiteto;
+        ObtenerTituloYEpiteto(item, out titulo, out epiteto);
+        if (datos.mejoraNivel > 0)
+        {
+            string sufijoMejora = " +" + datos.mejoraNivel;
+            string conColor = " <color=" + ColorMejoraAcento + ">+" + datos.mejoraNivel + "</color>";
+            int indice = titulo.LastIndexOf(sufijoMejora, System.StringComparison.Ordinal);
+            titulo = indice >= 0
+                ? titulo.Substring(0, indice) + conColor + titulo.Substring(indice + sufijoMejora.Length)
+                : titulo + conColor;
+        }
+
+        t.titulo = titulo;
+        t.epiteto = epiteto;
+        t.meta = ConstruirLineaMeta(item, ColorRarezaHex(item.iRareza), null);
+
+        List<string> partes = new List<string>();
+        int maxStats = 4;
+        for (int i = 0; i < datos.stats.Count && partes.Count < maxStats; i++)
+        {
+            LineaStat s = datos.stats[i];
+            InfoStat info = BuscarInfoStat(s.clave);
+            string valor = "<b><color=" + ColorValorGrilla + ">" + FormatearValorStat(info, s.valor) + "</color></b>";
+            string icono = Icono(info.icono, true);
+            partes.Add((string.IsNullOrEmpty(icono) ? string.Empty : icono + " ")
+                + "<color=" + ColorMetaTexto + ">" + EtiquetaStat(info) + "</color> " + valor);
+        }
+
+        if (datos.mejoraNivel > 0 && !(item is Armadura))
+        {
+            partes.Add("<color=" + ColorMejoraAcento + ">" + T3("Mejora", "Upgrade", "Melhoria") + " +" + datos.mejoraNivel + "</color>");
+        }
+
+        if (datos.mods.Count > 0)
+        {
+            partes.Add("<color=" + ColorAura + ">" + datos.mods.Count + " " + (datos.mods.Count == 1 ? T3("modificador", "modifier", "modificador") : T3("modificadores", "modifiers", "modificadores")) + "</color>");
+        }
+
+        if (datos.lineasHabilidades.Count > 0 && partes.Count < maxStats + 2)
+        {
+            partes.Add("<color=" + ColorHabilidadGrilla + ">" + T3("Habilidad", "Ability", "Habilidade") + "</color>");
+        }
+
+        if (datos.lineasConsumible.Count > 0)
+        {
+            partes.Add("<color=" + ColorConsumibleGrilla + ">" + datos.lineasConsumible[0] + "</color>");
+        }
+
+        t.resumen = string.Join("   ", partes.ToArray());
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append(titulo).Append(' ').Append(epiteto).Append(' ').Append(t.meta).Append(' ');
+        for (int i = 0; i < datos.mods.Count; i++) { sb.Append(datos.mods[i].texto).Append(' '); }
+        for (int i = 0; i < datos.lineasHabilidades.Count; i++) { sb.Append(datos.lineasHabilidades[i]).Append(' '); }
+        for (int i = 0; i < datos.lineasConsumible.Count; i++) { sb.Append(datos.lineasConsumible[i]).Append(' '); }
+        t.buscable = Regex.Replace(sb.ToString(), "<[^>]+>", string.Empty).ToLowerInvariant();
+        return t;
+    }
+
+    // Solo el bloque de efectos, sin cabecera ni iconos (tooltips de consumibles en batalla).
     public static string ConstruirTooltipSoloEfectos(Item item)
     {
-        return ConstruirBloqueEfectos(item);
+        return item == null ? string.Empty : RenderBloque(ReunirDatos(item), null, false);
+    }
+
+    private static void ObtenerTituloYEpiteto(Item item, out string titulo, out string epiteto)
+    {
+        ArmaProceduralData data = ObtenerProcedural(item);
+        if (data != null && !string.IsNullOrEmpty(data.nombreBase))
+        {
+            titulo = data.nombreBase;
+            epiteto = data.epiteto ?? string.Empty;
+            return;
+        }
+
+        string nombre = item.sNombreItem != null ? item.sNombreItem.Trim() : string.Empty;
+        string sufijoMejora = item.nivelMejora > 0 ? " +" + item.nivelMejora : string.Empty;
+        if (sufijoMejora.Length > 0 && nombre.EndsWith(sufijoMejora, System.StringComparison.Ordinal))
+        {
+            nombre = nombre.Substring(0, nombre.Length - sufijoMejora.Length);
+        }
+        else
+        {
+            sufijoMejora = string.Empty;
+        }
+
+        titulo = Traducir(nombre) + sufijoMejora;
+        epiteto = string.Empty;
+    }
+
+    private static string ConstruirLineaMeta(Item item, string colorRareza, Personaje pers)
+    {
+        string rareza = Traducir(ObtenerNombreRareza(item.iRareza));
+        string tipo = Traducir(ObtenerTipoItem(item));
+        string sep = "<color=" + ColorMetaTexto + ">  -  </color>";
+
+        StringBuilder sb = new StringBuilder("<size=90%><b><color=" + colorRareza + ">" + rareza + "</color></b>");
+        if (!string.IsNullOrWhiteSpace(tipo)) { sb.Append(sep + "<color=" + ColorMetaValor + ">" + tipo + "</color>"); }
+
+        int claseForzada = ObtenerClaseForzada(item);
+        if (claseForzada > 0)
+        {
+            string clase = ObtenerNombreClase(claseForzada);
+            if (!string.IsNullOrWhiteSpace(clase))
+            {
+                bool usable = pers == null || item.PuedeUsarClase(pers.IDClase);
+                sb.Append(sep + "<color=" + (usable ? ColorMetaValor : ColorNegativo) + ">" + Traducir(clase) + "</color>");
+            }
+        }
+
+        sb.Append("</size>");
+        return sb.ToString();
     }
 
     public static List<string> ConstruirTooltipsHabilidades(Item item)
@@ -154,124 +851,6 @@ public static class ItemTooltipFormatter
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
         resultado = Regex.Replace(resultado, @"[ \t]*(?:\r?\n[ \t]*){2,}", "\n");
         return resultado.Trim();
-    }
-
-    private static string FormatearTituloItem(string nombre, int nivelMejora)
-    {
-        if (string.IsNullOrWhiteSpace(nombre))
-        {
-            return string.Empty;
-        }
-
-        string nombreFormateado = nombre;
-        if (nivelMejora > 0)
-        {
-            string sufijo = " +" + nivelMejora;
-            int indiceSufijo = nombre.LastIndexOf(sufijo);
-            if (indiceSufijo >= 0)
-            {
-                nombreFormateado = nombre.Substring(0, indiceSufijo)
-                    + $" <color={ColorMejora}>+{nivelMejora}</color>"
-                    + nombre.Substring(indiceSufijo + sufijo.Length);
-            }
-        }
-
-        return $"<size=112%><color={ColorTituloItem}><b>{nombreFormateado}</b></color></size>";
-    }
-
-    private static string ObtenerNombreVisibleItem(Item item)
-    {
-        if (item == null || string.IsNullOrWhiteSpace(item.sNombreItem))
-        {
-            return string.Empty;
-        }
-
-        string nombre = item.sNombreItem.Trim();
-        if (item.nivelMejora <= 0)
-        {
-            return nombre;
-        }
-
-        string sufijo = " +" + item.nivelMejora;
-        if (nombre.EndsWith(sufijo))
-        {
-            return nombre;
-        }
-
-        return nombre + sufijo;
-    }
-
-    private static string TraducirNombreVisibleItem(Item item)
-    {
-        string nombreVisible = ObtenerNombreVisibleItem(item);
-        if (string.IsNullOrEmpty(nombreVisible) || TRADU.i == null)
-        {
-            return nombreVisible;
-        }
-
-        if (item != null && item.nivelMejora > 0)
-        {
-            string sufijo = " +" + item.nivelMejora;
-            if (nombreVisible.EndsWith(sufijo))
-            {
-                string nombreBase = nombreVisible.Substring(0, nombreVisible.Length - sufijo.Length);
-                return Traducir(nombreBase) + sufijo;
-            }
-        }
-
-        return Traducir(nombreVisible);
-    }
-
-    private static string ConstruirSeparador()
-    {
-        return $"<size=82%><color={ColorSeparador}>----------------------</color></size>";
-    }
-
-    private static string ConstruirLineaRareza(Item item)
-    {
-        if (item == null)
-        {
-            return string.Empty;
-        }
-
-        string rareza = ObtenerNombreRareza(item.iRareza);
-        if (string.IsNullOrEmpty(rareza))
-        {
-            return string.Empty;
-        }
-
-        string colorRareza = ObtenerColorRareza(item.iRareza);
-        return $"<size=92%><b>{Traducir("Rareza: ")}</b><color={colorRareza}>{Traducir(rareza)}</color></size>";
-    }
-
-    private static string ConstruirLineaTipo(Item item)
-    {
-        if (item == null)
-        {
-            return string.Empty;
-        }
-
-        string tipo = ObtenerTipoItem(item);
-        if (string.IsNullOrWhiteSpace(tipo))
-        {
-            return string.Empty;
-        }
-
-        StringBuilder valorTipo = new StringBuilder();
-        valorTipo.Append(Traducir(tipo));
-
-        int claseForzada = ObtenerClaseForzada(item);
-        if (claseForzada > 0)
-        {
-            string claseNombre = ObtenerNombreClase(claseForzada);
-            if (!string.IsNullOrWhiteSpace(claseNombre))
-            {
-                valorTipo.Append(" - ");
-                valorTipo.Append(Traducir(claseNombre));
-            }
-        }
-
-        return $"<size=90%><i><color={ColorMetaSecundaria}><b>{Traducir("Tipo de item: ")}</b>{valorTipo}</color></i></size>";
     }
 
     private static string ObtenerTipoItem(Item item)
@@ -416,169 +995,6 @@ public static class ItemTooltipFormatter
         }
     }
 
-    private static string ObtenerColorRareza(int iRareza)
-    {
-        switch (iRareza)
-        {
-            case 0: return ColorRarezaComun;
-            case 1: return ColorRarezaInfrecuente;
-            case 2: return ColorRarezaRaro;
-            case 3: return ColorRarezaEpico;
-            case 4: return ColorRarezaLegendario;
-            case 5: return ColorRarezaArtefacto;
-            default: return ColorMetaSecundaria;
-        }
-    }
-
-    private static string ConstruirBloqueEfectos(Item item)
-    {
-        List<string> lineasMejora = new List<string>();
-        List<string> lineasStats = new List<string>();
-        List<string> lineasHabilidades = new List<string>();
-        List<string> lineasDebuffImpacto = new List<string>();
-        List<string> lineasConsumible = new List<string>();
-        HashSet<string> habilidadesUnicas = new HashSet<string>();
-
-        if (item is Arma arma)
-        {
-            AgregarLineaStat(lineasMejora, "Ataque: ", arma.nivelMejora);
-            AgregarLineaStat(lineasMejora, "Daño %: ", arma.nivelMejora * 5, "%");
-
-            AgregarStatsComunes(
-                lineasStats,
-                arma.buffFuerza, arma.buffAgi, arma.buffPoder, arma.buffIniciativa,
-                arma.buffApMax, arma.buffValMax, arma.buffhpMax, arma.buffArmadura,
-                arma.buffDefensa, arma.buffTSReflejo, arma.buffTSFortaleza, arma.buffTSMental,
-                arma.buffResFuego, arma.buffResRayo, arma.buffResHielo, arma.buffResArcano,
-                arma.buffResAcido, arma.buffResNecro, arma.buffResDivino);
-
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, arma.habilidadAtaque);
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, arma.habilidadExtra1);
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, arma.habilidadExtra2);
-            AgregarDebuffsImpacto(lineasDebuffImpacto, arma.debuffsImpactoArma);
-        }
-        else if (item is Armadura armadura)
-        {
-            AgregarStatsComunes(
-                lineasStats,
-                armadura.buffFuerza, armadura.buffAgi, armadura.buffPoder, armadura.buffIniciativa,
-                armadura.buffApMax, armadura.buffValMax, armadura.buffhpMax, armadura.buffArmadura,
-                armadura.buffDefensa, armadura.buffTSReflejo, armadura.buffTSFortaleza, armadura.buffTSMental,
-                armadura.buffResFuego, armadura.buffResRayo, armadura.buffResHielo, armadura.buffResArcano,
-                armadura.buffResAcido, armadura.buffResNecro, armadura.buffResDivino);
-
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, armadura.habilidadExtra1);
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, armadura.habilidadExtra2);
-        }
-        else if (item is Accesorio accesorio)
-        {
-            AgregarStatsComunes(
-                lineasStats,
-                accesorio.buffFuerza, accesorio.buffAgi, accesorio.buffPoder, accesorio.buffIniciativa,
-                accesorio.buffApMax, accesorio.buffValMax, accesorio.buffhpMax, accesorio.buffArmadura,
-                accesorio.buffDefensa, accesorio.buffTSReflejo, accesorio.buffTSFortaleza, accesorio.buffTSMental,
-                accesorio.buffResFuego, accesorio.buffResRayo, accesorio.buffResHielo, accesorio.buffResArcano,
-                accesorio.buffResAcido, accesorio.buffResNecro, accesorio.buffResDivino);
-
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, accesorio.habilidadExtra1);
-            AgregarHabilidad(lineasHabilidades, habilidadesUnicas, accesorio.habilidadExtra2);
-        }
-        else if (item is Consumible consumible)
-        {
-            AgregarLineasConsumible(lineasConsumible, consumible.ObtenerEfectoConsumibleNormalizado());
-        }
-
-        AgregarLineaStat(lineasStats, "Barrera inicial: ", item.barreraInicioCombate);
-        AgregarLineaStat(lineasStats, "Evasión inicial: ", item.evasionInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño fuego: ", item.bonusDanioFuegoInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño hielo: ", item.bonusDanioHieloInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño rayo: ", item.bonusDanioRayoInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño ácido: ", item.bonusDanioAcidoInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño arcano: ", item.bonusDanioArcanoInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño necro: ", item.bonusDanioNecroInicioCombate);
-        AgregarLineaStat(lineasStats, "Bonus daño divino: ", item.bonusDanioDivinoInicioCombate);
-        AgregarLineaStat(lineasStats, "Regeneración vida: ", item.regeneracionVidaInicioCombate);
-        AgregarLineaStat(lineasStats, "Regeneración armadura: ", item.regeneracionArmaduraInicioCombate);
-        AgregarLineaStat(lineasStats, "Reducción daño recibido: ", item.reduccionDanioRecibidoPorcentaje, "%");
-        AgregarLineaStat(lineasStats, "Reducción daño crítico recibido: ", item.reduccionDanioCriticoRecibidoPorcentaje, "%");
-        AgregarLineaStat(lineasStats, "Resistencia estados: ", item.resistenciaEstadosPorcentaje, "%");
-        AgregarLineaStat(lineasStats, "Espinas daño plano: ", item.espinasDanioPlano);
-        AgregarLineaStat(lineasStats, "Espinas daño %: ", item.espinasDanioPorcentaje, "%");
-        if (item.IDEfectoEspecial == 5)
-        {
-            AgregarLineaStat(lineasStats, "Daño %: ", 10, "%");
-        }
-
-        if (lineasMejora.Count == 0 && lineasStats.Count == 0 && lineasHabilidades.Count == 0 && lineasDebuffImpacto.Count == 0 && lineasConsumible.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        StringBuilder bloque = new StringBuilder();
-        bloque.Append("<color=");
-        bloque.Append(ColorEncabezadoEfectos);
-        bloque.Append("><size=93%><b>");
-        bloque.Append(Traducir("Efectos del item:"));
-        bloque.Append("</b></size></color>");
-
-        for (int i = 0; i < lineasMejora.Count; i++)
-        {
-            bloque.Append("\n<color=");
-            bloque.Append(ColorMejora);
-            bloque.Append(">");
-            bloque.Append(FormatearLineaDetalle(lineasMejora[i]));
-            bloque.Append("</color>");
-        }
-
-        for (int i = 0; i < lineasStats.Count; i++)
-        {
-            bloque.Append("\n<color=");
-            bloque.Append(ColorStats);
-            bloque.Append(">");
-            bloque.Append(FormatearLineaDetalle(lineasStats[i]));
-            bloque.Append("</color>");
-        }
-
-        for (int i = 0; i < lineasDebuffImpacto.Count; i++)
-        {
-            bloque.Append("\n<color=");
-            bloque.Append(ColorDebuff);
-            bloque.Append(">");
-            bloque.Append(FormatearLineaDetalle(lineasDebuffImpacto[i]));
-            bloque.Append("</color>");
-        }
-
-        for (int i = 0; i < lineasConsumible.Count; i++)
-        {
-            bloque.Append("\n<color=");
-            bloque.Append(ColorConsumible);
-            bloque.Append(">");
-            bloque.Append(FormatearLineaDetalle(lineasConsumible[i]));
-            bloque.Append("</color>");
-        }
-
-        for (int i = 0; i < lineasHabilidades.Count; i++)
-        {
-            bloque.Append("\n<color=");
-            bloque.Append(ColorHabilidades);
-            bloque.Append(">");
-            bloque.Append(FormatearLineaDetalle(lineasHabilidades[i]));
-            bloque.Append("</color>");
-        }
-
-        return bloque.ToString();
-    }
-
-    private static string FormatearLineaDetalle(string linea)
-    {
-        if (string.IsNullOrWhiteSpace(linea))
-        {
-            return string.Empty;
-        }
-
-        return "<size=94%>- " + linea + "</size>";
-    }
-
     private static void AgregarLineasConsumible(List<string> lineas, ConsumibleEfectoData data)
     {
         if (lineas == null || data == null)
@@ -699,35 +1115,6 @@ public static class ItemTooltipFormatter
         AgregarLineaStat(lineas, "Resistencia estados: ", buff.cantResistenciaEstadosPorcentaje, "%");
         AgregarLineaStat(lineas, "Espinas daño plano: ", buff.cantEspinasDanioPlano);
         AgregarLineaStat(lineas, "Espinas daño %: ", buff.cantEspinasDanioPorcentaje, "%");
-    }
-
-    private static void AgregarStatsComunes(
-        List<string> lineas,
-        int buffFuerza, int buffAgi, int buffPoder, int buffIniciativa,
-        int buffApMax, int buffValMax, int buffHpMax, int buffArmadura,
-        int buffDefensa, int buffTSReflejo, int buffTSFortaleza, int buffTSMental,
-        int buffResFuego, int buffResRayo, int buffResHielo, int buffResArcano,
-        int buffResAcido, int buffResNecro, int buffResDivino)
-    {
-        AgregarLineaStat(lineas, "Fuerza: ", buffFuerza);
-        AgregarLineaStat(lineas, "Agilidad: ", buffAgi);
-        AgregarLineaStat(lineas, "Poder: ", buffPoder);
-        AgregarLineaStat(lineas, "Iniciativa: ", buffIniciativa);
-        AgregarLineaStat(lineas, "PA: ", buffApMax);
-        AgregarLineaStat(lineas, "Valentía: ", buffValMax);
-        AgregarLineaStat(lineas, "HP Máximo: ", buffHpMax);
-        AgregarLineaStat(lineas, "Armadura: ", buffArmadura);
-        AgregarLineaStat(lineas, "Defensa: ", buffDefensa);
-        AgregarLineaStat(lineas, "TS Reflejos: ", buffTSReflejo);
-        AgregarLineaStat(lineas, "TS Fortaleza: ", buffTSFortaleza);
-        AgregarLineaStat(lineas, "TS Mental: ", buffTSMental);
-        AgregarLineaStat(lineas, "Resistencia Fuego: ", buffResFuego);
-        AgregarLineaStat(lineas, "Resistencia Rayo: ", buffResRayo);
-        AgregarLineaStat(lineas, "Resistencia Hielo: ", buffResHielo);
-        AgregarLineaStat(lineas, "Resistencia Arcano: ", buffResArcano);
-        AgregarLineaStat(lineas, "Resistencia Acido: ", buffResAcido);
-        AgregarLineaStat(lineas, "Resistencia Necrótica: ", buffResNecro);
-        AgregarLineaStat(lineas, "Resistencia Divina: ", buffResDivino);
     }
 
     private static void AgregarLineaStat(List<string> lineas, string etiqueta, int valor, string sufijo = "")
@@ -879,6 +1266,8 @@ public static class ItemTooltipFormatter
             return;
         }
 
+        // El titulo de la descripcion de la habilidad puede traer un icono <sprite> propio: aqui va solo el nombre.
+        nombre = Regex.Replace(nombre, @"\s*<sprite[^>]*>", string.Empty, RegexOptions.IgnoreCase).Trim();
         lineas.Add($"<b>{Traducir("Agrega habilidad: ")}</b>{Traducir(nombre)}");
     }
 

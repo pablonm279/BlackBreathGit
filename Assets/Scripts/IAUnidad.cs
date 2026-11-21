@@ -1424,6 +1424,7 @@ public class IAUnidad : MonoBehaviour
                BattleManager.Instance?.OcultarAmenazaMeleeIAPorEjecucion(scUnidad);
             }
             habilidad.IniciarSeguimientoAnimacion();
+            habilidad.ReiniciarResistenciaMagica(); //Nuevo uso: cada objetivo vuelve a tirar Resistencia Mágica (1 vez)
             habilidadTask = habilidad.ActivarHabilidad();
             habilidad.ResolverAnimacionAtaqueDiferida();
 

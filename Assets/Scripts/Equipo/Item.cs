@@ -58,6 +58,15 @@ public class DebuffImpactoArmaData
      public int reduccionResistencias;
      public int stacksCondenado;
 
+     [Header("Procedural")]
+     public int stacksVeneno;
+
+     [Tooltip("Si es true, el efecto tambien se aplica a impactos no fisicos (por defecto solo fisicos).")]
+     public bool aplicaATodosLosTiposDanio;
+
+     [Tooltip("Si es true, el debuff no se acumula consigo mismo: una nueva aplicacion renueva la duracion.")]
+     public bool renovarDuracionNoAcumulable;
+
      [Header("Impacto directo")]
      [Min(0)]
      public int ignorarArmaduraPlano;
@@ -98,6 +107,7 @@ public class DebuffImpactoArmaData
      public bool TieneEstadosImpacto()
      {
          return stacksSangrado != 0
+             || stacksVeneno != 0
              || stacksArdiendo != 0
              || stacksCongelado != 0
              || stacksAcido != 0
@@ -138,6 +148,7 @@ public abstract class Item : MonoBehaviour
 
      public int iRareza = 0; // 0 = Común, 1 = Infrecuente, 2 = Raro, 3 = Épico, 4 = Legendario, 5 = Artefacto
      public int nivelMejora = 0; // +1,+2,+3,+4,+5
+     [HideInInspector] public int mejorasHerrero; // mejoras hechas por el Herrero (maximo 2). Se guardan como sufijo del id (ItemSaveCatalog).
      [Header("Inicio de combate")]
      public int barreraInicioCombate;
      public int evasionInicioCombate;
@@ -163,6 +174,10 @@ public abstract class Item : MonoBehaviour
      [Tooltip("Porcentaje (%) de chance de resistir estados/debuffs.")]
      [Range(0, 100)]
      public int resistenciaEstadosPorcentaje;
+
+     [Tooltip("Porcentaje (%) de Resistencia Magica: chance de ignorar por completo una habilidad hostil de origen magico.")]
+     [Range(0, 100)]
+     public int resistenciaMagicaPorcentaje;
 
      [Tooltip("Dano fijo reflejado al atacante en impactos fisicos recibidos.")]
      [Min(0)]

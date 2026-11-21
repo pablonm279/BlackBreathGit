@@ -35,6 +35,7 @@ public class IALiturgiaPutrefaccion : IAHabilidad
     hAlcance = 4;
     hCooldownMax = 3;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = 5;
     costoAP = 3;
     afectaObstaculos = false;
@@ -72,7 +73,7 @@ public class IALiturgiaPutrefaccion : IAHabilidad
     await BattleManager.DelayCombateAsync(250);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad objetivo))
     {
@@ -264,10 +265,10 @@ public class IALiturgiaPutrefaccion : IAHabilidad
   {
     if (materialHalo == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialHalo = new Material(shader);

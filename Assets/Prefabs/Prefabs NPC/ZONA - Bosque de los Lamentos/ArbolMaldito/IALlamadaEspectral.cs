@@ -95,7 +95,7 @@ public class IALlamadaEspectral : IAHabilidad
     BattleManager.Instance.ActualizarRefuerzosUI();
   }
 
-  public override void AplicarEfectosHabilidad(object unidad)
+  public override void EjecutarEfectosHabilidad(object unidad)
   {
     // La habilidad no aplica efectos directos a objetivos individuales.
   }

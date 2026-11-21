@@ -100,7 +100,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
         subtitulo,
         new[]
         {
-          LineaDescripcion("目标", "1 名敌人或障碍物"),
+          LineaDescripcion("目标", "1 名敌人"),
           LineaDescripcion("效果", $"造成 1-8 + {poderZh} 点{danioFuegoZh}，另加 1-4 + 一半{poderZh}点{danioDivinoZh}。"),
           LineaDescripcion("检定", $"1d20 + {poderZh}{bonusTirada} 对抗{defensaZh}。大失败：5%。暴击：{criticoPorcentaje}%。", 1),
           LineaDescripcion("命中时", $"施加{ardiendoZh}。虚灵、不死者和腐蚀目标额外受到 1-6 点{danioDivinoSinIconoZh}。", 1)
@@ -121,7 +121,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
         subtitulo,
         new[]
         {
-          LineaDescripcion("Target", "1 enemy or obstacle"),
+          LineaDescripcion("Target", "1 enemy"),
           LineaDescripcion("Effect", $"Deals 1-8 + {poder} as {danioFuego}, plus 1-4 + half {poder} as {danioDivino}."),
           LineaDescripcion("Roll", $"1d20 + {poder}{bonusTirada} vs {defensa}. Fumble: 5%. Crit: {criticoPorcentaje}%.", 1),
           LineaDescripcion("On hit", $"Applies {ardiendo}. Ethereal, Undead, and Corrupted targets suffer an additional 1-6 {danioDivinoSinIcono}.", 1)
@@ -142,7 +142,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
         subtitulo,
         new[]
         {
-          LineaDescripcion("Alvo", "1 inimigo ou obstáculo"),
+          LineaDescripcion("Alvo", "1 inimigo"),
           LineaDescripcion("Efeito", $"Causa 1-8 + {poder} como {danoFogo}, mais 1-4 + metade de {poder} como {danoDivino}."),
           LineaDescripcion("Rolagem", $"1d20 + {poder}{bonusTirada} vs {defesa}. Falha crítica: 5%. Crítico: {criticoPorcentaje}%.", 1),
           LineaDescripcion("Ao acertar", $"Aplica {emChamas}. Alvos Etéreos, Mortos-vivos e Corrompidos sofrem 1-6 {danoDivinoSemIcone} adicional.", 1)
@@ -162,7 +162,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
         subtitulo,
         new[]
         {
-          LineaDescripcion("Objetivo", "1 enemigo u obstáculo"),
+          LineaDescripcion("Objetivo", "1 enemigo"),
           LineaDescripcion("Efecto", $"Causa 1-8 + {poder} como {danioFuego}, más 1-4 + la mitad de {poder} como {danioDivino}."),
           LineaDescripcion("Tirada", $"1d20 + {poder}{bonusTirada} vs {defensa}. Pifia: 5%. Crítico: {criticoPorcentaje}%.", 1),
           LineaDescripcion("Al impactar", $"Aplica {ardiendo}. Los objetivos Etéreos, No muertos y Corruptos sufren 1-6 {danioDivinoSinIcono} adicional.", 1)
@@ -174,7 +174,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
     if (esIngles)
     {
       cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Melee attack</color>\n";
-      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in frontal melee range</color>\n";
+      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in frontal melee range</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Attack Roll:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defense. Fumble: 5%. Crit: {criticoPorcentaje}%</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>1-8 Fire + {atributo}; 1-4 Divine + half {atributo}. Type: Fire/Divine</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Weapon effect:</b></color> <color={colorValor}>Burning 1. Against Ethereal, Undead, or Corrupted: +1-6 Divine</color>";
@@ -182,7 +182,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
     else if (esPortugues)
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque corpo a corpo</color>\n";
-      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo no alcance frontal corpo a corpo</color>\n";
+      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo no alcance frontal corpo a corpo</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defesa. Falha critica: 5%. Critico: {criticoPorcentaje}%</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>1-8 Fogo + {atributo}; 1-4 Divino + metade de {atributo}. Tipo: Fogo/Divino</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Efeito da arma:</b></color> <color={colorValor}>Ardendo 1. Contra Etereo, Morto-vivo ou Corrupto: +1-6 Divino</color>";
@@ -190,7 +190,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
     else
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque melee</color>\n";
-      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstáculo en alcance melee frontal</color>\n";
+      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance melee frontal</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defensa. Pifia: 5%. Crítico: {criticoPorcentaje}%</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>1-8 Fuego + {atributo}; 1-4 Divino + mitad de {atributo}. Tipo: Fuego/Divino</color>\n";
       cuerpo += $"<color={colorEncabezado}><b>Efecto del arma:</b></color> <color={colorValor}>Ardiendo 1. Contra Etéreo, Nomuerto o Corrupto: +1-6 Divino</color>";

@@ -5040,8 +5040,11 @@ public class AdministradorEscenas : MonoBehaviour
     }
 
     //Aplicar efectos de items equipados
+    ModificadoresArmaUnidad.ConfigurarArmadura(unidad, pers.itemArmadura, pers.Accesorio1, pers.Accesorio2); //Modificadores de armadura y accesorios (si los tienen)
+    ModificadoresArmaUnidad.Configurar(unidad, pers.itemArma, pers.Accesorio1, pers.Accesorio2); //Modificadores procedurales del arma y efectos ofensivos de accesorios
     if (pers.itemArma != null)  //ARMA
     {
+
       if (pers.itemArma.nivelMejora > 0)   //Cada +1 da +1Ataque y +5% daño.
       {
         Buff buffArma = new Buff();
@@ -5088,6 +5091,17 @@ public class AdministradorEscenas : MonoBehaviour
     BattleManager.Instance.scUIInfoChar.RefrescarSiVisible(unidad);
 
   }
+  // Resistencia Magica (%) aportada por los items equipados.
+  int SumarResistenciaMagicaDeItems(Personaje pers)
+  {
+    int total = 0;
+    if (pers.itemArma != null) { total += pers.itemArma.resistenciaMagicaPorcentaje; }
+    if (pers.itemArmadura != null) { total += pers.itemArmadura.resistenciaMagicaPorcentaje; }
+    if (pers.Accesorio1 != null) { total += pers.Accesorio1.resistenciaMagicaPorcentaje; }
+    if (pers.Accesorio2 != null) { total += pers.Accesorio2.resistenciaMagicaPorcentaje; }
+    return total;
+  }
+
   void AplicarAtributosInicioCombateDeItems(Personaje pers, Unidad unidad)
   {
     if (pers == null || unidad == null)
@@ -5144,6 +5158,12 @@ public class AdministradorEscenas : MonoBehaviour
       ref regenVidaTotal, ref regenArmaduraTotal,
       ref reduccionDanioTotal, ref reduccionDanioCriticoTotal, ref resistenciaEstadosTotal,
       ref espinasPlanoTotal, ref espinasPorcentajeTotal);
+
+    int resistenciaMagicaTotal = SumarResistenciaMagicaDeItems(pers);
+    if (resistenciaMagicaTotal != 0)
+    {
+      unidad.resistenciaMagicaPorcentaje = Mathf.Clamp(unidad.resistenciaMagicaPorcentaje + resistenciaMagicaTotal, 0, 100);
+    }
 
     if (barreraTotal != 0)
     {
@@ -5638,6 +5658,8 @@ public class AdministradorEscenas : MonoBehaviour
   }
   public void EliminarTodasLasUnidades()
   {
+    EquipoEfectos.ReiniciarRegistro(); // auras y bajas del combate anterior
+
     // Buscar todos los objetos con el tag "Unidad"
     GameObject[] unidades = GameObject.FindGameObjectsWithTag("Unidad");
 
@@ -5703,7 +5725,7 @@ public class AdministradorEscenas : MonoBehaviour
         return 0f;
       }
 
-      float vidaSinBonusFuerza = unidad.HP_actual - unidad.ObtenerBonusVidaPorFuerzaActual();
+      float vidaSinBonusFuerza = unidad.HP_actual - unidad.ObtenerBonusVidaPorFuerzaActual() - unidad.bonusVidaArmaduraAplicado; // la Vida extra de la armadura no es permanente
       float vidaCampania = Mathf.Clamp(vidaSinBonusFuerza, 0f, pers.fVidaMaxima);
       return unidad.HP_actual > 0f && vidaCampania < 1f ? 1f : vidaCampania;
     }

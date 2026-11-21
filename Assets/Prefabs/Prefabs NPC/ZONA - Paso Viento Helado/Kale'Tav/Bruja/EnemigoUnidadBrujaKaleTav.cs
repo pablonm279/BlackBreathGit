@@ -67,25 +67,44 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
     /// Secuencia legible del cuervo: rotulo, el cuervo sale del hombro, vuela en arco hasta la cabeza del objetivo,
     /// pica (el efecto se aplica en el primer picotazo) y vuelve. alImpactar se invoca una sola vez.
     /// </summary>
-    public async Task AnimarAtaqueCuervoAsync(Unidad objetivo, Action alImpactar, bool versionCorta = false)
+    public async Task AnimarAtaqueCuervoAsync(Unidad objetivo, Action alImpactar, bool noEsperarRegreso = false)
     {
         if (cuervoAusente || objetivo == null || HP_actual <= 0f)
         {
             return;
         }
 
+        // noEsperarRegreso (ataque activo): la tarea se libera apenas cae el efecto, para entrar en el margen de
+        // tiempo del IA (1,9 s); el cuervo termina de volver solo, sin retener el turno.
+        TaskCompletionSource<bool> liberar = noEsperarRegreso ? new TaskCompletionSource<bool>() : null;
+        Task completo = EjecutarAnimacionCuervoAsync(objetivo, alImpactar, liberar);
+
+        if (liberar != null)
+        {
+            completo.ContinueWith(t =>
+            {
+                if (t.IsFaulted) { Debug.LogException(t.Exception); }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+
+            await Task.WhenAny(completo, liberar.Task);
+        }
+        else
+        {
+            await completo;
+        }
+    }
+
+    private async Task EjecutarAnimacionCuervoAsync(Unidad objetivo, Action alImpactar, TaskCompletionSource<bool> liberar)
+    {
         cuervoAusente = true;
         BrujaCuervo cuervo = null;
         bool impactado = false;
-        // El ataque activo usa la misma secuencia tranquila de la reaccion, apenas mas ajustada (~1,5 s)
-        // para entrar en el margen de tiempo del IA (1,9 s).
-        float f = DracoHieloVfx.FactorTiempo() * (versionCorta ? 0.8f : 1f);
-        int picotazos = 2;
+        float f = DracoHieloVfx.FactorTiempo();
         float cas = GulekGulVfx.TamanoCasilla();
 
         try
         {
-            // 1) Anticipacion: se anuncia la accion y la bruja "senala" al objetivo.
+            // 1) Anticipacion: se anuncia la accion.
             MostrarRotuloHabilidadIA(TRADU.i.Traducir("Ataque de Cuervo"), new Color(0.78f, 0.7f, 1f, 1f));
             await BattleManager.DelayCombateAsync(Mathf.RoundToInt(350 * f));
 
@@ -94,30 +113,29 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
                 return;
             }
 
-            // 2) El cuervo sale del hombro (la bruja pasa a mostrarse sin cuervo).
+            // 2) El cuervo (negro) sale del hombro; la bruja pasa a mostrarse sin cuervo.
             Vector3 hombro = ObtenerPuntoCuervoBruja();
             PonerCuervoAusente(true);
-            BrujaCuervoVfx.Plumas(hombro, 6, 1f);
+            BrujaCuervoVfx.Plumas(hombro, 3, 0.7f);
             cuervo = BrujaCuervoVfx.Crear(hombro);
 
-            // 3) Vuelo en arco hasta la cabeza del objetivo.
+            // 3) Vuelo lento y suave en arco hasta la cabeza del objetivo.
             Vector3 cabeza = (objetivo.uImage != null ? objetivo.uImage.transform.position : objetivo.transform.position)
                 + new Vector3(0f, cas * 0.45f, 0f);
-            await cuervo.VolarAAsync(cabeza, 0.6f * f, cas * 0.9f);
+            await cuervo.VolarAAsync(cabeza, 0.85f * f, cas * 0.7f);
 
-            // 4) Dos picotazos; el efecto cae en el primero.
-            for (int i = 0; i < picotazos; i++)
+            // 4) Dos picotazos suaves; el efecto cae en el primero.
+            for (int i = 0; i < 2; i++)
             {
                 if (cuervo == null) { break; }
 
-                Task picotazo = cuervo.PicarAsync(0.14f * f);
-                await BattleManager.DelayCombateAsync(Mathf.RoundToInt(70 * f)); // el pico toca a mitad del cabeceo
+                Task picotazo = cuervo.PicarAsync(0.18f * f);
+                await BattleManager.DelayCombateAsync(Mathf.RoundToInt(90 * f)); // el pico toca a mitad del cabeceo
 
                 if (!impactado)
                 {
                     impactado = true;
-                    BrujaCuervoVfx.Plumas(cabeza, 8, 1.2f);
-                    GulekGulVfx.SacudirCamara(0.15f, 0.1f);
+                    BrujaCuervoVfx.Plumas(cabeza, 3, 0.7f);
                     if (objetivo != null && objetivo.HP_actual > 0f)
                     {
                         alImpactar?.Invoke();
@@ -125,18 +143,21 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
                 }
                 else
                 {
-                    BrujaCuervoVfx.Plumas(cabeza, 4, 0.8f);
+                    BrujaCuervoVfx.Plumas(cabeza, 2, 0.6f);
                 }
 
                 await picotazo;
-                await BattleManager.DelayCombateAsync(Mathf.RoundToInt(60 * f));
+                await BattleManager.DelayCombateAsync(Mathf.RoundToInt(70 * f));
+
+                // En el ataque activo, el turno se libera tras el primer picotazo.
+                if (i == 0) { liberar?.TrySetResult(true); }
             }
 
-            // 5) Regresa al hombro y la bruja vuelve a mostrar el cuervo.
+            // 5) Regresa despacio al hombro y la bruja vuelve a mostrar el cuervo.
             if (cuervo != null)
             {
-                await cuervo.VolarAAsync(ObtenerPuntoCuervoBruja(), 0.5f * f, cas * 0.6f);
-                BrujaCuervoVfx.Plumas(ObtenerPuntoCuervoBruja(), 4, 0.7f);
+                await cuervo.VolarAAsync(ObtenerPuntoCuervoBruja(), 0.75f * f, cas * 0.45f);
+                BrujaCuervoVfx.Plumas(ObtenerPuntoCuervoBruja(), 2, 0.5f);
             }
         }
         finally
@@ -144,8 +165,7 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
             if (cuervo != null) { cuervo.Quitar(); }
             if (this != null) { PonerCuervoAusente(false); }
             cuervoAusente = false;
-
-            // Si el ataque se cancelo antes de llegar, el efecto no debe perderse en silencio: no se aplica.
+            liberar?.TrySetResult(true);
         }
     }
 

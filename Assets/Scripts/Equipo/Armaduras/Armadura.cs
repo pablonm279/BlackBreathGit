@@ -15,6 +15,12 @@ public abstract class Armadura  : Item
     public Habilidad habilidadExtra1;
     public Habilidad habilidadExtra2;
 
+    [Header("Modificadores de equipo (manual)")]
+    [Tooltip("Modificadores cargados a mano en el prefab (p. ej. Reduccion contra tag). Elegir modificador, nivel (T1-T4) y tag desde la lista.")]
+    public List<ModArmaInstancia> modificadoresEquipo = new List<ModArmaInstancia>();
+
+    [HideInInspector] public ArmaProceduralData procedural; // null = armadura sin modificadores procedurales
+
 
     //Buffs
     public int buffFuerza;

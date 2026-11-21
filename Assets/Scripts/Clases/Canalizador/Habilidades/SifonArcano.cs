@@ -28,6 +28,7 @@ public class SifonArcano : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 5;
       bAfectaObstaculos = false;
 

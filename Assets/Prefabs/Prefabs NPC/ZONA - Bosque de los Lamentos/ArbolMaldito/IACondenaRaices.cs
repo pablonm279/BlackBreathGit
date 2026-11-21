@@ -34,6 +34,7 @@ public class IACondenaRaices : IAHabilidad
     hAlcance = 8; //Se ignora en ListaHayObjetivosAlAlcance, se usa alcance global
     hCooldownMax = 0;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = 8;
     costoAP = 4;
     afectaObstaculos = false;
@@ -77,7 +78,7 @@ public class IACondenaRaices : IAHabilidad
     }
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad objetivo) || scEstaUnidad == null)
     {
@@ -353,10 +354,10 @@ public class IACondenaRaices : IAHabilidad
   {
     if (materialAnillo == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialAnillo = new Material(shader);

@@ -34,6 +34,7 @@ public class DescargaDePoder : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 4;
       if (NIVEL == 5) { cooldownMax--; }
       bAfectaObstaculos = true;
@@ -621,10 +622,10 @@ public class DescargaDePoderImpactoFx : MonoBehaviour
   {
     if (materialImpacto == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
       materialImpacto = new Material(shader);
       materialImpacto.hideFlags = HideFlags.HideAndDontSave;

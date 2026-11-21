@@ -185,19 +185,29 @@ public static class GenerarItemsClasesFaltantes
     // Distribucion de rareza igual a la que ya usan Caballero/Explorador/etc:
     // 1 Comun + 2 Infrecuente + 1 Raro + 1 Epico.
 
-    private static void GenerarLineaGuanteleteCanalizador()
+    // Crea solo el Guantelete base (Comun) con el icono indicado (o el placeholder existente si es null).
+    // Es el arma con la que arranca el Canalizador.
+    public static void GenerarGuanteleteBaseCanalizador(Sprite icono = null)
     {
         const string carpetaDestino = "Assets/Scripts/Clases/Canalizador/_ItemsExclusivos/Armas";
         EnsureFolder(carpetaDestino);
-        Sprite iconoBase = ObtenerIconoGuanteleteExistente();
 
         CrearArma(
             carpeta: carpetaDestino, nombreArchivo: "armaGuanteleteCanalizador",
             nombre: "Guantelete Canalizador",
             descripcion: "Un guantelete de cuero reforzado con hilos conductores. El punto de partida de todo Canalizador.",
             rareza: 0, precio: 90, requisitoPoder: 2,
-            buffPoder: 2, buffIniciativa: 0, buffAgi: 0, buffTSMental: 0,
-            icono: iconoBase, crearHabilidadExtra1: null);
+            buffPoder: 0, buffIniciativa: 0, buffAgi: 0, buffTSMental: 0,
+            icono: icono != null ? icono : ObtenerIconoGuanteleteExistente(), crearHabilidadExtra1: null);
+    }
+
+    private static void GenerarLineaGuanteleteCanalizador()
+    {
+        const string carpetaDestino = "Assets/Scripts/Clases/Canalizador/_ItemsExclusivos/Armas";
+        EnsureFolder(carpetaDestino);
+        Sprite iconoBase = ObtenerIconoGuanteleteExistente();
+
+        GenerarGuanteleteBaseCanalizador(iconoBase);
 
         CrearArma(
             carpeta: carpetaDestino, nombreArchivo: "armaGuanteleteResonancia",

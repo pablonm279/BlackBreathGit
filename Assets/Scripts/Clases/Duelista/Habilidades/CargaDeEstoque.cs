@@ -104,11 +104,13 @@ public class CargaDeEstoque : Habilidad
         string reglaCrucePt = NIVEL > 2 ? "nao pode atravessar obstáculos; pode atravessar aliados" : "nao pode atravessar obstáculos nem aliados";
         string reglaCruceEs = NIVEL > 2 ? "no puede atravesar obstáculos; puede atravesar aliados" : "no puede atravesar obstáculos ni aliados";
 
+        string rangoT = TerminoDescripcion("dice:1:8", rangoDanio);
+        string valorAgilT = TerminoDescripcion(TerminoDescripcionId.ValorAtributo, agilidadActual.ToString());
+
         if (esIngles)
         {
-            string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agility ({agilidadActual})");
+            string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agility") + $" ({valorAgilT})";
             string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
-            string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
             string danioPerforante = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "Piercing damage", "dano_perforante");
             string proximaMejora = null;
             if (DebeMostrarProximaMejoraDescripcion())
@@ -118,19 +120,23 @@ public class CargaDeEstoque : Habilidad
                 else if (NIVEL == 3) proximaMejora = "Option A: -1 AP cost. Option B: +2 damage per tile advanced.";
             }
 
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloEn,
                 "Charges through enemies in the same row.",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", "All enemies in 1 row"),
-                    LineaDescripcion("Effect", $"Moves to the front column and attacks each target for {rangoDanio} + {agilidad} + {danioPorCasillaActual} per tile advanced as {danioPerforante}."),
-                    LineaDescripcion("Path", NIVEL > 2 ? "Can cross allies, but not obstacles." : "Cannot cross allies or obstacles."),
-                    LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} + {bonusAtaquePorCasilla} per tile advanced vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
-                    LineaDescripcion("Effort", $"Up to {esforzable} AP.")
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} + {agilidad} + {danioPorCasillaActual} per tile advanced {danioPerforante}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "All enemies in 1 row"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Moves to the front column and attacks each target"),
+                    FilaGrilla(EtiquetaGrilla.Trayecto, NIVEL > 2 ? "Can cross allies, but not obstacles" : "Cannot cross allies or obstacles"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {agilidad}{bonusTirada} + {bonusAtaquePorCasilla} per tile advanced vs {defensa}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proximaMejora,
-                mostrarIconoMelee: true);
+                mostrarIconoMelee: true,
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -141,32 +147,90 @@ public class CargaDeEstoque : Habilidad
             if (NIVEL == 4) { tituloZh = "刺剑冲锋 IV a"; }
             if (NIVEL == 5) { tituloZh = "刺剑冲锋 IV b"; }
 
-            string agiZh = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"敏捷（{agilidadActual}）");
+            string agiZh = TerminoDescripcion(TerminoDescripcionId.Agilidad, "敏捷") + $" ({valorAgilT})";
             string defZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
-            string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
             string danoZh = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "穿刺伤害", "dano_perforante");
             string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null
                 : NIVEL < 2 ? "伤害 +3。"
                 : NIVEL == 2 ? "可以穿过友军。"
                 : NIVEL == 3 ? "选项A：行动点消耗 -1。选项B：每前进一格伤害 +2。"
                 : null;
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloZh,
                 "冲向同一行中的敌人并将其贯穿。",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "同一行的所有敌人"),
-                    LineaDescripcion("效果", $"移动到最前排，并对每个目标造成 {rangoDanio} + {agiZh} + 每前进一格 {danioPorCasillaActual} 点{danoZh}。"),
-                    LineaDescripcion("路径", NIVEL > 2 ? "可以穿过友军，但不能穿过障碍物。" : "不能穿过友军或障碍物。"),
-                    LineaDescripcion("攻击检定", $"1d20 + {agiZh}{bonusTirada} + 每前进一格 {bonusAtaquePorCasilla} 对抗{defZh}。大失败：5%。{critZh}：{criticoPorcentaje}%。"),
-                    LineaDescripcion("耗力", $"最多 {esforzable} 点行动点。")
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} + {agiZh} + 每前进一格 {danioPorCasillaActual} {danoZh}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "同一行的所有敌人"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "移动到最前排，并攻击每个目标"),
+                    FilaGrilla(EtiquetaGrilla.Trayecto, NIVEL > 2 ? "可以穿过友军，但不能穿过障碍物" : "不能穿过友军或障碍物"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {agiZh}{bonusTirada} + 每前进一格 {bonusAtaquePorCasilla} 对抗{defZh}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proxZh,
-                mostrarIconoMelee: true);
+                mostrarIconoMelee: true,
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +3 de dano.":NIVEL==2?"Próximo nível: pode atravessar aliados.":NIVEL==3?"Opção A: -1 de custo de AP. Opção B: +2 de dano por casa avançada.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Avança através de inimigos na mesma fileira.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","Todos os inimigos em 1 fileira"),LineaDescripcion("Efeito",$"Move-se para a coluna frontal e ataca cada alvo, causando {rangoDanio} + {agi} + {danioPorCasillaActual} por casa avançada como {dano}."),LineaDescripcion("Trajeto",NIVEL>2?"Pode atravessar aliados, mas não obstáculos.":"Não pode atravessar aliados nem obstáculos."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} + {bonusAtaquePorCasilla} por casa avançada vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Esforço",$"Até {esforzable} AP.")},prox,mostrarIconoMelee:true);return;}
-        {string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +3 de daño.":NIVEL==2?"Próximo nivel: puede atravesar aliados.":NIVEL==3?"Opción A: -1 de costo de AP. Opción B: +2 de daño por casilla avanzada.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Carga a través de los enemigos de la misma fila.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","Todos los enemigos en 1 fila"),LineaDescripcion("Efecto",$"Se mueve a la columna frontal y ataca a cada objetivo, infligiendo {rangoDanio} + {agi} + {danioPorCasillaActual} por casilla avanzada como {dano}."),LineaDescripcion("Trayecto",NIVEL>2?"Puede atravesar aliados, pero no obstáculos.":"No puede atravesar aliados ni obstáculos."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} + {bonusAtaquePorCasilla} por casilla avanzada vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Esfuerzo",$"Hasta {esforzable} AP.")},prox,mostrarIconoMelee:true);return;}
+        if (esPortugues)
+        {
+            string agi = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agilidade") + $" ({valorAgilT})";
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "dano Perfurante", "dano_perforante");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +3 de dano."
+                : NIVEL == 2 ? "Próximo nível: pode atravessar aliados."
+                : NIVEL == 3 ? "Opção A: -1 de custo de AP. Opção B: +2 de dano por casa avançada."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloPt,
+                "Avança através de inimigos na mesma fileira.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} + {agi} + {danioPorCasillaActual} por casa avançada {dano}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Todos os inimigos em 1 fileira"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Move-se para a coluna frontal e ataca cada alvo"),
+                    FilaGrilla(EtiquetaGrilla.Trayecto, NIVEL > 2 ? "Pode atravessar aliados, mas não obstáculos" : "Não pode atravessar aliados nem obstáculos"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {agi}{bonusTirada} + {bonusAtaquePorCasilla} por casa avançada vs {def}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                mostrarIconoMelee: true,
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string agi = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agilidad") + $" ({valorAgilT})";
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
+            string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "daño Perforante", "dano_perforante");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +3 de daño."
+                : NIVEL == 2 ? "Próximo nivel: puede atravesar aliados."
+                : NIVEL == 3 ? "Opción A: -1 de costo de AP. Opción B: +2 de daño por casilla avanzada."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloEs,
+                "Carga a través de los enemigos de la misma fila.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} + {agi} + {danioPorCasillaActual} por casilla avanzada {dano}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Todos los enemigos en 1 fila"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Se mueve a la columna frontal y ataca a cada objetivo"),
+                    FilaGrilla(EtiquetaGrilla.Trayecto, NIVEL > 2 ? "Puede atravesar aliados, pero no obstáculos" : "No puede atravesar aliados ni obstáculos"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {agi}{bonusTirada} + {bonusAtaquePorCasilla} por casilla avanzada vs {def}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                mostrarIconoMelee: true,
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

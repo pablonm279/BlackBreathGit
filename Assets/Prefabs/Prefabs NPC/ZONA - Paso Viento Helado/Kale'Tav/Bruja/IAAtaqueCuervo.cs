@@ -79,7 +79,7 @@ public class IAAtaqueCuervo : IAHabilidad
     if (scEstaBruja != null)
     {
       // Misma secuencia legible que la reaccion, en version corta para entrar en el margen de tiempo del IA.
-      await scEstaBruja.AnimarAtaqueCuervoAsync(objetivoUnidad, () => AplicarEfectosCuervo(objetivoUnidad, true), true);
+      await scEstaBruja.AnimarAtaqueCuervoAsync(objetivoUnidad, () => AplicarEfectosCuervo(objetivoUnidad, true), true); // true: no espera el regreso del cuervo
       return;
     }
 
@@ -91,7 +91,7 @@ public class IAAtaqueCuervo : IAHabilidad
   public GameObject VFXEstadoPrefab;
 
     // Usado por la reaccion (dano original).
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
       if (obj is Unidad objetivo)
       {
@@ -105,8 +105,6 @@ public class IAAtaqueCuervo : IAHabilidad
       {
         return;
       }
-
-      VFXAplicar(objetivo.gameObject);
 
       if (objetivo.TiradaSalvacion(TipoSalvacionReflejos, DificultadReflejos)) //TRUE = no se salva
       {
@@ -132,20 +130,6 @@ public class IAAtaqueCuervo : IAHabilidad
           Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
         }
       }
-    }
-
-    void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AtaqueCuervo");
-      if (VFXenObjetivo == null) { return; }
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
-
     }
 
     public override object EstablecerObjetivoPrioritario() //Cuando hay 1 solo objetivo posible para la habilidad, determinar a cual prioritiza segun lógica

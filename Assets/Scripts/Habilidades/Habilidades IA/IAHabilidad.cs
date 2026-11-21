@@ -35,6 +35,11 @@ public abstract class IAHabilidad : MonoBehaviour
   public bool esHostil; //Si es para enemigos o aliados
   public bool ignoraProvocacion;
 
+  [Header("Resistencia Mágica")]
+  [Tooltip("Si es true (y la habilidad es hostil), cada objetivo afectado hace UNA tirada de Resistencia Mágica por uso. Si la supera, ignora toda la aplicación (daño y efectos). Independiente del tipo de daño.")]
+  public bool origenMagico = false;
+
+
   public int prioridad; //Mientras mas, mas chances que la elija
 
   public int costoAP;
@@ -94,7 +99,38 @@ public abstract class IAHabilidad : MonoBehaviour
 
   public abstract Task ActivarHabilidad();
 
-  public abstract void AplicarEfectosHabilidad(object unidad);
+  // Punto único de aplicación por objetivo para habilidades de IA. Comprueba la Resistencia Mágica (solo si
+  // origenMagico) y, si el objetivo no resiste, resuelve los efectos con EjecutarEfectosHabilidad.
+  // Una sola tirada por objetivo y por uso, sin importar cuántos efectos o daños tenga la habilidad.
+  public void AplicarEfectosHabilidad(object unidad)
+  {
+    if (ResisteMagia(unidad)) { return; }
+    EjecutarEfectosHabilidad(unidad);
+  }
+
+  // Aquí va la lógica propia de cada habilidad (antes AplicarEfectosHabilidad).
+  public abstract void EjecutarEfectosHabilidad(object unidad);
+
+  private ResistenciaMagicaUso usoResistenciaMagica;
+
+  // Empieza un uso nuevo: las tiradas de RM de los objetivos se vuelven a hacer (lo llama IAUnidad).
+  public void ReiniciarResistenciaMagica()
+  {
+    if (usoResistenciaMagica == null) { usoResistenciaMagica = new ResistenciaMagicaUso(); }
+    usoResistenciaMagica.Reiniciar();
+  }
+
+  public bool ResisteMagia(object objeto)
+  {
+    if (!origenMagico || !esHostil) { return false; }
+
+    if (scEstaUnidad == null) { scEstaUnidad = GetComponent<Unidad>(); }
+    Unidad objetivo = objeto as Unidad;
+    if (scEstaUnidad == null || objetivo == null) { return false; }
+
+    if (usoResistenciaMagica == null) { usoResistenciaMagica = new ResistenciaMagicaUso(); }
+    return usoResistenciaMagica.Resiste(scEstaUnidad, objetivo, nombre);
+  }
 
   protected bool PuedeResolverAccionIA()
   {

@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 public class SequitoMercaderes : MonoBehaviour
 {
     private const int RarezaMinTienda = 0; // Comun
-    private const int RarezaMaxTienda = 4; // Legendario
+    private const int RarezaMaxTienda = 3; // Epico: el botin y las tiendas no entregan Legendarios ni Artefactos
     private const int RarezaMinRecompensa = 1; // Infrecuente
     private const int CorrimientoPorFase = 10;
     private static readonly HashSet<string> NombresItemsIniciales = new HashSet<string>
@@ -23,7 +23,8 @@ public class SequitoMercaderes : MonoBehaviour
         "espadacorta",
         "armaduradecueroreforzado",
         "estoque",
-        "gambeson"
+        "gambeson",
+        "guanteletecanalizador"
     };
 
     [Header("Fuente de Items")]
@@ -107,8 +108,98 @@ public class SequitoMercaderes : MonoBehaviour
         return itemDatabase;
     }
 
+    // ------------------------------------------------------------------ Interfaz nueva, compra y venta
+
+    private MercaderesVentana ventanaUI;
+
+    // El panel "Contenido" es el abuelo de la lista vieja de items (listaItemsVenta/TiendaCont/Contenido).
+    private bool AsegurarVentana()
+    {
+        if (ventanaUI != null) { return true; }
+        if (listaItemsVenta == null || listaItemsVenta.parent == null || listaItemsVenta.parent.parent == null) { return false; }
+
+        RectTransform contenedor = listaItemsVenta.parent.parent as RectTransform;
+        ventanaUI = MercaderesVentana.Asegurar(this, contenedor);
+        return ventanaUI != null;
+    }
+
+    private int NivelTiendas()
+    {
+        return Mathf.Clamp(CampaignManager.Instance != null ? CampaignManager.Instance.sequitoMercaderesTier : 0, 0, 3);
+    }
+
+    // Los mercaderes pagan la mitad del valor del item, +10% por cada nivel de tiendas (50% / 60% / 70% / 80%).
+    public float PorcentajeVenta()
+    {
+        return 0.5f + 0.1f * NivelTiendas();
+    }
+
+    public int PrecioVenta(Item item)
+    {
+        if (item == null || item.iPrecio <= 0) { return 0; }
+        return Mathf.Max(1, Mathf.RoundToInt(item.iPrecio * PorcentajeVenta()));
+    }
+
+    public int CostoMejoraTiendas()
+    {
+        return 30 + NivelTiendas() * 12;
+    }
+
+    public bool IntentarComprar(Item item)
+    {
+        CampaignManager cm = CampaignManager.Instance;
+        if (item == null || cm == null || ItemsVendidos == null || !ItemsVendidos.Contains(item)) { return false; }
+
+        int costo = cm.ObtenerCostoCompraConPresagios(item.iPrecio);
+        if (cm.GetOroActuales() < costo) { return false; }
+        if (!cm.scMenuPersonajes.scEquipo.HayEspacioInventario()) { return false; }
+
+        DespinearItem(item);
+        cm.scMenuPersonajes.scEquipo.listInventario.Add(item.gameObject);
+        ItemsVendidos.Remove(item);
+        cm.CambiarOroActual(-costo);
+        RuntimeAnalytics.TrackResourceSink("gold", costo, "merchant_item", RuntimeAnalytics.ItemToken(item));
+        RuntimeAnalytics.TrackDesign("merchant", "buy", RuntimeAnalytics.ItemToken(item));
+        RuntimeAnalytics.TrackItemAcquired(item, "merchant");
+        MostrarInventarioVenta();
+        cm.scMenuPersonajes.scEquipo.RefrescarInventarioSiAbierto();
+        return true;
+    }
+
+    // Vende un item del inventario (no equipado). El oro entra de inmediato y el item sale del juego.
+    public bool IntentarVender(Item item)
+    {
+        CampaignManager cm = CampaignManager.Instance;
+        if (item == null || cm == null) { return false; }
+
+        Equipo equipo = cm.scMenuPersonajes != null ? cm.scMenuPersonajes.scEquipo : null;
+        if (equipo == null || !equipo.listInventario.Contains(item.gameObject)) { return false; }
+
+        int precio = PrecioVenta(item);
+        if (precio <= 0) { return false; }
+
+        string nombre = !string.IsNullOrWhiteSpace(item.sNombreItem) ? item.sNombreItem.Trim() : "item";
+        string token = RuntimeAnalytics.ItemToken(item);
+        equipo.listInventario.Remove(item.gameObject);
+        cm.CambiarOroActual(precio);
+        RuntimeAnalytics.TrackResourceSource("gold", precio, "merchant_sale", token);
+        RuntimeAnalytics.TrackDesign("merchant", "sell", token);
+        string nombreVisible = TRADU.i.Traducir(nombre);
+        int idioma = CatalogoModificadoresArma.IdiomaActual();
+        cm.EscribirLog(idioma == 1
+            ? "-You sold " + nombreVisible + " to the Merchants for " + precio + " gold."
+            : idioma == 2
+                ? "-Você vendeu " + nombreVisible + " aos Mercadores por " + precio + " de ouro."
+                : "-Vendiste " + nombreVisible + " a los Mercaderes por " + precio + " de oro.");
+        Destroy(item.gameObject);
+        equipo.RefrescarInventarioSiAbierto();
+        MostrarInventarioVenta();
+        return true;
+    }
+
     public void Actualizar()
     {
+        if (ventanaUI != null || AsegurarVentana()) { ventanaUI.Refrescar(); }
 
         //Mejora Tiendas
         int tier = CampaignManager.Instance.sequitoMercaderesTier;
@@ -249,11 +340,81 @@ public class SequitoMercaderes : MonoBehaviour
             accesoriosDisponibles,
             consumiblesDisponibles,
             random);
+        ReemplazarArmasPorProcedurales();
+        AplicarModificadoresProceduralesAArmaduras();
         if (hayItemPineado)
         {
             ItemsVendidos.Add(itemPineadoActual);
         }
         MostrarInventarioVenta();
+    }
+
+    // Armaduras procedurales: las armaduras que la tienda ya ofrece reciben modificadores segun SU rareza
+    // (Poco comun 1, Raro 2, Epico 4 puntos). No cambia que armaduras salen, su rareza, precio ni sprite.
+    // Poner en false para volver a las armaduras sin modificadores.
+    private const bool UsarModificadoresDeArmaduras = true;
+
+    private void AplicarModificadoresProceduralesAArmaduras()
+    {
+        if (!UsarModificadoresDeArmaduras)
+        {
+            return;
+        }
+
+        ItemDatabase db = GetItemDatabase();
+        if (db == null)
+        {
+            return;
+        }
+
+        System.Random rng = new System.Random();
+        for (int i = 0; i < ItemsVendidos.Count; i++)
+        {
+            if (ItemsVendidos[i] is Armadura armadura)
+            {
+                GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armadura, db, rng);
+            }
+            else if (ItemsVendidos[i] is Accesorio accesorio)
+            {
+                GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(accesorio, db, rng);
+            }
+        }
+    }
+
+    // Armas procedurales: cada slot de arma de la tienda se genera con modificadores (rareza segun la fase de campaña).
+    // Poner en false para volver al comportamiento anterior (armas hechas a mano desde la ItemDatabase).
+    private const bool UsarArmasProcedurales = true;
+
+    private void ReemplazarArmasPorProcedurales()
+    {
+        if (!UsarArmasProcedurales)
+        {
+            return;
+        }
+
+        ItemDatabase db = GetItemDatabase();
+        if (db == null)
+        {
+            return;
+        }
+
+        System.Random rng = new System.Random();
+        for (int i = 0; i < ItemsVendidos.Count; i++)
+        {
+            if (!(ItemsVendidos[i] is Arma))
+            {
+                continue;
+            }
+
+            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(db, rng);
+            if (generada == null)
+            {
+                continue;
+            }
+
+            Destroy(ItemsVendidos[i].gameObject);
+            ItemsVendidos[i] = generada;
+        }
     }
 
     // Método auxiliar para agregar items al azar
@@ -525,6 +686,12 @@ public class SequitoMercaderes : MonoBehaviour
     {
         SanitizarItemsVendidos();
 
+        if (AsegurarVentana())
+        {
+            ventanaUI.Refrescar();
+            return;
+        }
+
         foreach (Transform transform in listaItemsVenta)//Esto remueve los botones anteriores antes de recalcular que botones corresponden
         {
             Destroy(transform.gameObject);
@@ -672,6 +839,12 @@ public class SequitoMercaderes : MonoBehaviour
     private bool EsItemInicialDeClase(Item item)
     {
         if (item == null)
+        {
+            return false;
+        }
+
+        // Las armas procedurales (incluso las Comunes sin modificadores) nunca son el item inicial de clase.
+        if (item is Arma armaProcedural && armaProcedural.procedural != null)
         {
             return false;
         }
@@ -849,7 +1022,7 @@ public class SequitoMercaderes : MonoBehaviour
 
     bool EsItemValidoParaRecompensa(Item item)
     {
-        if (item == null || EsItemInicialDeClase(item))
+        if (item == null || EsItemInicialDeClase(item) || item.iRareza > RarezaMaxTienda)
         {
             return false;
         }
@@ -873,6 +1046,66 @@ public class SequitoMercaderes : MonoBehaviour
             && entry.prefab != null
             && entry.activo
             && !entry.excluirDeTiendas;
+    }
+
+    // Oferta de la Herreria: armas, armaduras y accesorios procedurales utilizables por el grupo (mismas reglas de rareza y fase que la tienda).
+    public List<Item> GenerarOfertaHerreria(int cantArmas, int cantArmaduras, int cantAccesorios)
+    {
+        List<Item> oferta = new List<Item>();
+        AsegurarReferenciaDatabase();
+
+        List<Arma> armasDisponibles;
+        List<Armadura> armadurasDisponibles;
+        List<Accesorio> accesoriosDisponibles;
+        List<Consumible> consumiblesDisponibles;
+        if (!TryBuildPoolsFromDatabase(out armasDisponibles, out armadurasDisponibles, out accesoriosDisponibles, out consumiblesDisponibles))
+        {
+            armadurasDisponibles = new List<Armadura>(ArmadurasAVender);
+            accesoriosDisponibles = new List<Accesorio>(AccesoriosAVender);
+            RemoverItemsInicialesDeClase(armadurasDisponibles);
+            RemoverItemsInicialesDeClase(accesoriosDisponibles);
+        }
+
+        System.Random random = new System.Random();
+        ItemDatabase database = GetItemDatabase();
+
+        for (int i = 0; i < cantArmaduras; i++)
+        {
+            Armadura elegida = SeleccionarItemPorRareza(FiltrarItemsValidos(armadurasDisponibles), random);
+            if (elegida == null) { break; }
+
+            armadurasDisponibles.Remove(elegida);
+            Armadura copia = Instantiate(elegida);
+            if (UsarModificadoresDeArmaduras && database != null) { GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(copia, database, random); }
+            oferta.Add(copia);
+        }
+
+        for (int i = 0; i < cantAccesorios; i++)
+        {
+            Accesorio elegido = SeleccionarItemPorRareza(FiltrarItemsValidos(accesoriosDisponibles), random);
+            if (elegido == null) { break; }
+
+            accesoriosDisponibles.Remove(elegido);
+            Accesorio copia = Instantiate(elegido);
+            if (UsarModificadoresDeArmaduras && database != null) { GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(copia, database, random); }
+            oferta.Add(copia);
+        }
+
+        for (int i = 0; i < cantArmas && database != null; i++)
+        {
+            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(database, random);
+            if (generada == null) { break; }
+            oferta.Add(generada);
+        }
+
+        // Armas primero, luego armaduras y accesorios.
+        oferta.Sort((a, b) => OrdenTipoHerreria(a).CompareTo(OrdenTipoHerreria(b)));
+        return oferta;
+    }
+
+    private static int OrdenTipoHerreria(Item item)
+    {
+        return item is Arma ? 0 : item is Armadura ? 1 : 2;
     }
 
     public Item ObtenerItemAlAzar()
@@ -903,11 +1136,29 @@ public class SequitoMercaderes : MonoBehaviour
             return null;
         }
 
+        if (UsarArmasProcedurales && itemSeleccionado is Arma)
+        {
+            Arma procedural = GeneradorArmasProcedurales.GenerarParaGrupo(GetItemDatabase(), random);
+            if (procedural != null)
+            {
+                return procedural;
+            }
+        }
+
         Item recompensa = Instantiate(itemSeleccionado);
         ItemDatabase database = GetItemDatabase();
         if (database != null)
         {
             ItemSaveCatalog.ResolveItemId(recompensa, database);
+
+            if (UsarModificadoresDeArmaduras && recompensa is Armadura armaduraRecompensa)
+            {
+                GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armaduraRecompensa, database, random);
+            }
+            else if (UsarModificadoresDeArmaduras && recompensa is Accesorio accesorioRecompensa)
+            {
+                GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(accesorioRecompensa, database, random);
+            }
         }
 
         return recompensa;

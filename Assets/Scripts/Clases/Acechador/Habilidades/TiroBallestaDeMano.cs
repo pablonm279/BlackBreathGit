@@ -154,7 +154,7 @@ public class TiroBallestaDeMano : Habilidad
       string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
       var lineas = new List<LineaDescripcionNormalizada>
       {
-        LineaDescripcion("Target", "1 target or obstacle"),
+        LineaDescripcion("Target", "1 target"),
         LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {agilidad} as {danioPerforante}."),
         LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%.")
       };
@@ -177,7 +177,7 @@ public class TiroBallestaDeMano : Habilidad
       string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
       var lineasZh = new List<LineaDescripcionNormalizada>
       {
-        LineaDescripcion("目标", "1 个目标或障碍物"),
+        LineaDescripcion("目标", "1 个目标"),
         LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {agilidadZh} 点{danoZh}。"),
         LineaDescripcion("攻击检定", $"1d20 + {agilidadZh}{bonusTirada}，对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentaje}%。")
       };
@@ -192,13 +192,13 @@ public class TiroBallestaDeMano : Habilidad
     if (esPortugues)
     {
       string agilidade = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agilidade ({agilidadActual})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "dano Perfurante", "dano_perforante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-      var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo ou obstáculo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {agilidade} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
+      var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {agilidade} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
       if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Passiva", $"Maestria com Besta de Mão (Nível {nivelMaestria})."));
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Besta de Mão", "Ataque com besta de mão. Dispara contra um alvo.", lineas); return;
     }
     {
       string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agilidad ({agilidadActual})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "daño Perforante", "dano_perforante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-      var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo u obstáculo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {agilidad} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
+      var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {agilidad} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
       if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Pasiva", $"Maestría con Ballesta de Mano (Nivel {nivelMaestria})."));
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Ballesta de Mano", "Ataque con ballesta de mano. Dispara a un objetivo.", lineas); return;
     }
@@ -207,7 +207,7 @@ public class TiroBallestaDeMano : Habilidad
     if (esIngles)
     {
       cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> Ranged attack ({hAlcance} range)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy or obstacle in range\n";
+      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy in range\n";
       cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> 1d20 + {atributo}{bonusTirada} vs Defense\n";
       cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Type:</b></color> Piercing";
@@ -219,7 +219,7 @@ public class TiroBallestaDeMano : Habilidad
     else if (esPortugues)
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} de alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo ou obstaculo no alcance\n";
+      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo no alcance\n";
       cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> 1d20 + {atributo}{bonusTirada} vs Defesa\n";
       cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perfurante";
@@ -231,7 +231,7 @@ public class TiroBallestaDeMano : Habilidad
     else
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo u obstáculo en rango\n";
+      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo en rango\n";
       cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> 1d20 + {atributo}{bonusTirada} vs Defensa\n";
       cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perforante";

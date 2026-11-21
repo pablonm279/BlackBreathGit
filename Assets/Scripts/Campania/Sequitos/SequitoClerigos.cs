@@ -14,6 +14,8 @@ public class SequitoClerigos : MonoBehaviour
 
     [SerializeField] TextMeshProUGUI costooroplegaria;
 
+    TextMeshProUGUI txtBotonPlegaria;
+
     int zonaIdUltimaPlegaria = -1;
 
 
@@ -27,6 +29,7 @@ public class SequitoClerigos : MonoBehaviour
     {
 
 
+        ActualizarTextoBotonPlegaria();
         txtDesc.text = TRADU.i.Traducir("Los Clérigos del Sol Radiante Purificador participaron como apoyo en el combate contra el Liche. La mayoría murieron en la onda expansiva en ese momento, pero todavía quedan algunos grupos tratando de llegar al puerto y sobrevivir mientras luchan por retrasar al Aliento Negro.\n\n");
         txtMecanica.text = TRADU.i.nIdioma switch
         {
@@ -62,6 +65,32 @@ public class SequitoClerigos : MonoBehaviour
                 costooroplegaria.text = TRADU.i.Traducir("Se hará una donación de 150 Oro.");
             }
         }
+    }
+
+    // El texto del boton "Plegaria" estaba fijo en el prefab: se traduce aca igual que las demas descripciones.
+    void ActualizarTextoBotonPlegaria()
+    {
+        if (txtBotonPlegaria == null && txtPlegaria != null && txtPlegaria.transform.parent != null)
+        {
+            Transform boton = txtPlegaria.transform.parent.Find("Plegaria");
+            if (boton != null)
+            {
+                txtBotonPlegaria = boton.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+        }
+
+        if (txtBotonPlegaria == null)
+        {
+            return;
+        }
+
+        txtBotonPlegaria.text = TRADU.i.nIdioma switch
+        {
+            TRADU.IdiomaIngles => "Prayer",
+            TRADU.IdiomaPortugues => "Oração",
+            TRADU.IdiomaChinoSimplificado => "祈祷",
+            _ => "Plegaria"
+        };
     }
 
     public void HacerPlegaria()

@@ -538,6 +538,10 @@ public static class SaveGameService
     {
       saveFileData.sequitos.mercaderesItemsVendidosIds = new List<string>();
     }
+    if (saveFileData.sequitos.herreriaStockIds == null)
+    {
+      saveFileData.sequitos.herreriaStockIds = new List<string>();
+    }
 
     if (saveFileData.metaprogresion == null)
     {

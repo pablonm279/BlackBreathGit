@@ -4687,6 +4687,12 @@ public class TRADU : MonoBehaviour
             case "Resistencia estados: ":
                 r = "Status resistance: ";
                 break;
+            case "Resistencia mágica: ":
+                r = "Magic resistance: ";
+                break;
+            case "Resistencia Mágica":
+                r = "Magic Resistance";
+                break;
             case "Espinas dano plano: ":
                 r = "Flat thorns damage: ";
                 break;
@@ -12170,6 +12176,12 @@ public class TRADU : MonoBehaviour
                 break;
             case "Resistencia estados: ":
                 r = "Resistência a estados: ";
+                break;
+            case "Resistencia mágica: ":
+                r = "Resistência mágica: ";
+                break;
+            case "Resistencia Mágica":
+                r = "Resistência Mágica";
                 break;
             case "Espinas dano plano: ":
                 r = "Espinhos dano fixo: ";

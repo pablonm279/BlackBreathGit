@@ -19,7 +19,26 @@ public class Equipo : MonoBehaviour
  
 
   public List<GameObject> listInventario = new List<GameObject>();
- 
+
+  // Capacidad del inventario (items sin equipar y consumibles): 4 de base y +2 por cada nivel de Alforjas por encima del primero.
+  // Limita las compras; el botin y los premios siempre se reciben.
+  public const int CapacidadBaseInventario = 4;
+  public const int CapacidadPorNivelAlforjas = 2;
+
+  public static int CapacidadInventario
+  {
+    get
+    {
+      int nivel = CampaignManager.Instance != null ? CampaignManager.Instance.mejoraCaravanaAlforjas : 1;
+      return CapacidadBaseInventario + CapacidadPorNivelAlforjas * Mathf.Max(0, nivel - 1);
+    }
+  }
+
+  public bool HayEspacioInventario()
+  {
+    return listInventario.Count < CapacidadInventario;
+  }
+
 
 
   public GameObject goInventario;
@@ -151,9 +170,38 @@ public class Equipo : MonoBehaviour
     return item.PuedeUsarClase(personajeSeleccionado.IDClase);
  }
 
+  private InventarioVentana ventanaInventario;
+  public TMP_FontAsset FuenteTitulo => txtdisponibles != null ? txtdisponibles.font : null;
+
+  // Los botones "Inventario" se crean en tiempo de ejecucion junto a los slots de accesorios y consumibles.
+  void Start()
+  {
+    InventarioVentana.CrearBotonApertura(this, new[] { imItemAccesorio1, imItemAccesorio2, imItemConsumible1, imItemConsumible2 });
+  }
+
+  // La ventana nueva avisa que pestana quedo abierta para que los refrescos (al equipar) no la cambien.
+  public void EstablecerTipoInventario(int tipo)
+  {
+    tipoInventarioAbierto = tipo;
+  }
+
   public void MostrarInventario(int tipo) //1 Armas
   {
     tipoInventarioAbierto = tipo;
+
+    if (goInventario != null)
+    {
+      if (ventanaInventario == null)
+      {
+        ventanaInventario = goInventario.GetComponent<InventarioVentana>();
+        if (ventanaInventario == null) { ventanaInventario = goInventario.AddComponent<InventarioVentana>(); }
+        ventanaInventario.Configurar(this);
+      }
+
+      ventanaInventario.Mostrar(tipo);
+      return;
+    }
+
     ActualizarTextoDisponibles(tipo);
 
     if (!AsegurarListaItems())
@@ -264,7 +312,7 @@ public class Equipo : MonoBehaviour
     }
   }
 
-  private static string ObtenerTextoClase(int idClase)
+  public static string ObtenerTextoClase(int idClase)
   {
     switch (idClase)
     {

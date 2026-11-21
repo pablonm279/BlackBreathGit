@@ -256,10 +256,10 @@ MonoBehaviour:
     descripcionZh: '每层都会提供防御加成。单位一旦受到伤害就会完全失去该效果。'
   - id: weakness
     colorHex: '#b9c6cc'
-    descripcionEs:
-    descripcionEn:
-    descripcionPt:
-    descripcionZh:
+    descripcionEs: Rasgo negativo de la clase. Es una desventaja fija que equilibra sus puntos fuertes.
+    descripcionEn: A negative trait of the class. A fixed drawback that balances its strengths.
+    descripcionPt: Traço negativo da classe. Uma desvantagem fixa que equilibra seus pontos fortes.
+    descripcionZh: '职业的负面特性。一项固定的劣势，用来平衡其优势。'
   - id: debuff
     colorHex: '#b9c6cc'
     descripcionEs: 'Efectos negativos varios aplicado sobre una unidad. '
@@ -579,3 +579,123 @@ MonoBehaviour:
       Mental, sofre dano Arcano recorrente a cada turno, potencializado pelos Resíduos
       Energéticos em campo.'
     descripcionZh: '引导者的敌对技能：若目标心智豁免失败，将在其后每回合持续受到奥术伤害，场上的能量残留会强化该效果。'
+  - id: attribute-value
+    colorHex: '#e0b567'
+    descripcionEs: 'Valor actual del atributo del personaje. Se suma a la tirada o
+      al daño de la habilidad.'
+    descripcionEn: 'The character''s current attribute value. It is added to the
+      ability''s roll or damage.'
+    descripcionPt: 'Valor atual do atributo do personagem. É somado à rolagem ou
+      ao dano da habilidade.'
+    descripcionZh: '角色当前的属性值，会加到技能的检定或伤害上。'
+  - id: damage
+    colorHex:
+    descripcionEs: 'Vida que pierde el objetivo al ser impactado. Su Armadura y sus
+      Resistencias la reducen según el tipo de daño.'
+    descripcionEn: 'Health the target loses when hit. Its Armor and Resistances reduce
+      it depending on the damage type.'
+    descripcionPt: 'Vida que o alvo perde ao ser atingido. Sua Armadura e suas Resistências
+      a reduzem conforme o tipo de dano.'
+    descripcionZh: '目标被命中时损失的生命值。目标的护甲和抗性会根据伤害类型降低该伤害。'
+  - id: targeting
+    colorHex:
+    descripcionEs: 'Qué puede seleccionar la habilidad y desde qué alcance. Las casillas
+      alcanzables se resaltan al seleccionarla.'
+    descripcionEn: 'What the ability can target and from what range. Reachable tiles
+      are highlighted when you select it.'
+    descripcionPt: 'O que a habilidade pode selecionar e a que alcance. As casas alcançáveis
+      são destacadas ao selecioná-la.'
+    descripcionZh: '技能可选择的目标及其射程。选中技能时，可到达的格子会被高亮显示。'
+  - id: attack-roll
+    colorHex:
+    descripcionEs: 'Tirada de 1d20 más el atributo de la habilidad y tu Ataque. Si
+      el total supera la Defensa del objetivo, impacta.'
+    descripcionEn: 'A 1d20 roll plus the ability''s attribute and your Attack. If
+      the total beats the target''s Defense, it hits.'
+    descripcionPt: 'Rolagem de 1d20 mais o atributo da habilidade e seu Ataque. Se
+      o total superar a Defesa do alvo, acerta.'
+    descripcionZh: '投掷 1d20，加上技能属性与你的攻击值；若总和超过目标防御则命中。'
+  - id: effort
+    colorHex:
+    descripcionEs: 'Permite usar la habilidad aunque falten hasta X PA de su costo,
+      debiéndolos al siguiente turno. Al esforzarte, tus PA máximos bajan X y tu Defensa
+      baja 2 por cada PA debido, durante 2 rondas.'
+    descripcionEn: 'Lets you use the ability even if you are short by up to X AP of
+      its cost, owing them to the next turn. When you push yourself, your max AP
+      drops by X and your Defense drops by 2 per AP owed, for 2 rounds.'
+    descripcionPt: 'Permite usar a habilidade mesmo faltando até X PA do seu custo,
+      devendo-os ao próximo turno. Ao se esforçar, seus PA máximos caem X e sua Defesa
+      cai 2 por cada PA devido, por 2 rodadas.'
+    descripcionZh: '即使行动点不足，也可以使用技能，最多可欠下 X 点行动点，留到下个回合偿还。发力后，最大行动点减少 X，每欠 1 点行动点防御降低 2，持续 2 回合。'
+  - id: effect
+    colorHex:
+    descripcionEs: Lo que provoca la habilidad al resolverse.
+    descripcionEn: What the ability does when it resolves.
+    descripcionPt: O que a habilidade faz ao ser resolvida.
+    descripcionZh: '技能结算时产生的效果。'
+  - id: saving-throw
+    colorHex:
+    descripcionEs: 'El objetivo tira 1d20 + su salvación contra la CD de la habilidad.
+      Si falla, sufre el efecto de salvación fallida.'
+    descripcionEn: 'The target rolls 1d20 + its matching save against the ability''s
+      DC. If it fails, it suffers the failed-save effect.'
+    descripcionPt: 'O alvo rola 1d20 + sua salvaguarda contra a CD da habilidade.
+      Se falhar, sofre o efeito da falha.'
+    descripcionZh: '目标掷 1d20 + 对应豁免值，对抗技能的难度。若失败，则承受豁免失败的效果。'
+  - id: failed-save
+    colorHex:
+    descripcionEs: Efecto que sufre el objetivo solo si falla la salvación.
+    descripcionEn: Effect the target suffers only if it fails the save.
+    descripcionPt: Efeito que o alvo sofre apenas se falhar na salvaguarda.
+    descripcionZh: '仅当目标豁免失败时才会承受的效果。'
+  - id: path
+    colorHex:
+    descripcionEs: 'Casillas que la unidad recorre al usar la habilidad y qué puede
+      atravesar.'
+    descripcionEn: 'Tiles the unit travels through when using the ability and what
+      it can cross.'
+    descripcionPt: 'Casas que a unidade percorre ao usar a habilidade e o que pode
+      atravessar.'
+    descripcionZh: '使用技能时单位经过的格子，以及可以穿越的对象。'
+  - id: requirement
+    colorHex:
+    descripcionEs: Condición que debe cumplirse para poder usar la habilidad.
+    descripcionEn: Condition that must be met to use the ability.
+    descripcionPt: Condição que deve ser cumprida para usar a habilidade.
+    descripcionZh: '使用技能必须满足的条件。'
+  - id: limit
+    colorHex:
+    descripcionEs: Cuántas veces puede dispararse el efecto o por cuánto tiempo.
+    descripcionEn: How many times the effect can trigger, or for how long.
+    descripcionPt: Quantas vezes o efeito pode disparar, ou por quanto tempo.
+    descripcionZh: '该效果可触发的次数或持续的时间。'
+  - id: use
+    colorHex:
+    descripcionEs: Qué ocurre con tu turno al usar la habilidad.
+    descripcionEn: What happens to your turn when you use the ability.
+    descripcionPt: O que acontece com seu turno ao usar a habilidade.
+    descripcionZh: '使用技能后你的回合会发生什么。'
+  - id: ends
+    colorHex:
+    descripcionEs: Condición que termina el efecto antes de tiempo.
+    descripcionEn: Condition that ends the effect early.
+    descripcionPt: Condição que encerra o efeito antes do tempo.
+    descripcionZh: '会提前结束该效果的条件。'
+  - id: buff
+    colorHex:
+    descripcionEs: 'Mejora temporal sobre una unidad, como más PA máximos o Defensa.'
+    descripcionEn: 'A temporary boost on a unit, such as extra max AP or Defense.'
+    descripcionPt: 'Melhoria temporária em uma unidade, como mais PA máximos ou Defesa.'
+    descripcionZh: '对单位的临时增益，例如额外的最大行动点或防御。'
+  - id: trigger
+    colorHex:
+    descripcionEs: La situación concreta que hace que la pasiva se active.
+    descripcionEn: The specific situation that makes the passive activate.
+    descripcionPt: A situação específica que faz a passiva ser ativada.
+    descripcionZh: '触发该被动效果的具体情形。'
+  - id: magic-resistance
+    colorHex: '#7fb0e8'
+    descripcionEs: 'Probabilidad (%) de ignorar por completo una habilidad hostil de origen mágico. Se tira una sola vez por habilidad y por objetivo; si resiste, no sufre daño ni efectos.'
+    descripcionEn: 'Chance (%) to completely ignore a hostile ability of magical origin. Rolled once per ability and per target; if it resists, it takes no damage or effects.'
+    descripcionPt: 'Chance (%) de ignorar completamente uma habilidade hostil de origem mágica. Rolada uma vez por habilidade e por alvo; se resistir, não sofre dano nem efeitos.'
+    descripcionZh: '完全无视敌对魔法来源技能的几率（%）。每个技能对每个目标仅判定一次；若抵抗成功，则不受任何伤害或效果。'

@@ -12,7 +12,9 @@ public abstract class Accesorio  : Item
     public int requisitoFue;
     public int requisitoAgi;
     public int requisitoPoder;
-   
+
+    [HideInInspector] public ArmaProceduralData procedural; // null = accesorio sin modificadores procedurales
+
     public Habilidad habilidadExtra1;
     public Habilidad habilidadExtra2;
 

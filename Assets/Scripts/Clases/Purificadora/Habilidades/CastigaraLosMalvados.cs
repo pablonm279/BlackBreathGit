@@ -25,6 +25,7 @@ public class CastigaraLosMalvados : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 5;
       if(NIVEL > 2){cooldownMax--;}
       bAfectaObstaculos = false;

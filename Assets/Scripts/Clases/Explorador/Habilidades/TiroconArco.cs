@@ -82,7 +82,7 @@ public class TiroconArco : Habilidad
         "Fires a single arrow at one target.",
         new[]
         {
-          LineaDescripcion("Target", "1 enemy or obstacle"),
+          LineaDescripcion("Target", "1 enemy"),
           LineaDescripcion("Effect", $"On hit, deals {rangoDanioReal} + {agilidad} as {danioCortante}."),
           LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
           LineaDescripcion("Cost", $"1 {flecha}")
@@ -112,7 +112,7 @@ public class TiroconArco : Habilidad
         "向一名目标射出一支箭。",
         new[]
         {
-          LineaDescripcion("目标", "1 名敌人或障碍物"),
+          LineaDescripcion("目标", "1 名敌人"),
           LineaDescripcion("效果", $"命中时，造成 {rangoDanioRealZh} + {agilidadZh} 点{danoZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {agilidadZh}{bonusTirada} 对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentaje}%。"),
           LineaDescripcion("消耗", $"1 支{flechaZh}")
@@ -142,7 +142,7 @@ public class TiroconArco : Habilidad
         "Dispara uma única flecha contra um alvo.",
         new[]
         {
-          LineaDescripcion("Alvo", "1 inimigo ou obstáculo"),
+          LineaDescripcion("Alvo", "1 inimigo"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanioReal} + {agilidade} como {danoCortante}."),
           LineaDescripcion("Rolagem de ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%."),
           LineaDescripcion("Custo", $"1 {flecha}")
@@ -162,7 +162,7 @@ public class TiroconArco : Habilidad
         "Dispara una sola flecha contra un objetivo.",
         new[]
         {
-          LineaDescripcion("Objetivo", "1 enemigo u obstáculo"),
+          LineaDescripcion("Objetivo", "1 enemigo"),
           LineaDescripcion("Efecto", $"Al impactar, causa {rangoDanioReal} + {agilidad} como {danioCortante}."),
           LineaDescripcion("Tirada de ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%."),
           LineaDescripcion("Costo", $"1 {flecha}")
@@ -174,7 +174,7 @@ public class TiroconArco : Habilidad
     if (esIngles)
     {
       cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> Ranged attack ({hAlcance} range)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy or obstacle in range\n";
+      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy in range\n";
       cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> 1d20 + {atributo}{bonusTirada} vs Defense\n";
       cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Type:</b></color> Slashing\n";
@@ -183,7 +183,7 @@ public class TiroconArco : Habilidad
     else if (esPortugues)
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo ou obstaculo em alcance\n";
+      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo em alcance\n";
       cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> 1d20 + {atributo}{bonusTirada} vs Defesa\n";
       cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante\n";
@@ -192,7 +192,7 @@ public class TiroconArco : Habilidad
     else
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo u obstáculo en rango\n";
+      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo en rango\n";
       cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> 1d20 + {atributo}{bonusTirada} vs Defensa\n";
       cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante\n";

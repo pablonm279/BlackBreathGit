@@ -542,8 +542,8 @@ public class MaldicionRitualFx : MonoBehaviour
   {
     if (materialBrasas != null) { return materialBrasas; }
 
-    Shader shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
-    if (shader == null) { shader = Shader.Find("Sprites/Default"); }
+    Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
+    if (shader == null) { shader = ShaderCache.Find("Sprites/Default"); }
     if (shader == null) { return null; }
 
     materialBrasas = new Material(shader) { name = "BrujaMaldicion_Brasas" };

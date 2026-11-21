@@ -33,6 +33,7 @@ public class DescargaArcana : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       forzarPoseHabilidad = false;
       fuerzaPoseAtaque = true;
       omitirAnimacionDeUso = true;
@@ -79,7 +80,7 @@ public class DescargaArcana : Habilidad
           "Launches a focused burst of Arcane energy at one target.",
           new[]
           {
-            LineaDescripcion("Target", "1 unit or obstacle"),
+            LineaDescripcion("Target", "1 unit"),
             LineaDescripcion("Effect", $"On hit, deals {rangoDanioEs} + {poder} as {danioArcano}."),
             LineaDescripcion("Attack Roll", $"1d20 + {poder}{ataqueTxt} vs {defensa}. Fumble: {pifiaPorcentaje}%. {critico}: {criticoPorcentaje}%."),
             LineaDescripcion("Effort", $"Up to {esforzable} AP.")
@@ -97,7 +98,7 @@ public class DescargaArcana : Habilidad
           "向一名目标发射一道凝聚的奥术能量。",
           new[]
           {
-            LineaDescripcion("目标", "1 个单位或障碍物"),
+            LineaDescripcion("目标", "1 个单位"),
             LineaDescripcion("效果", $"命中时造成 {rangoDanioEs} + {poderZh} 点{danioArcanoZh}。"),
             LineaDescripcion("攻击检定", $"1d20 + {poderZh}{ataqueTxt}，对抗{defensaZh}。大失败：{pifiaPorcentaje}%。{criticoZh}：{criticoPorcentaje}%。"),
             LineaDescripcion("努力施为", $"最多消耗 {esforzable} 点行动点。")
@@ -116,7 +117,7 @@ public class DescargaArcana : Habilidad
           pt ? "Lança uma rajada concentrada de energia Arcana contra um alvo." : "Lanza una descarga concentrada de energía Arcana contra un objetivo.",
           new[]
           {
-            LineaDescripcion(pt ? "Alvo" : "Objetivo", pt ? "1 unidade ou obstáculo" : "1 unidad u obstáculo"),
+            LineaDescripcion(pt ? "Alvo" : "Objetivo", pt ? "1 unidade" : "1 unidad"),
             LineaDescripcion(pt ? "Efeito" : "Efecto", $"{(pt ? "Ao acertar, causa" : "Al impactar, inflige")} {rangoDanioEs} + {poder} como {danioArcano}."),
             LineaDescripcion(pt ? "Rolagem de ataque" : "Tirada de ataque", $"1d20 + {poder}{ataqueTxt} vs {defensa}. {pifia}: {pifiaPorcentaje}%. {critico}: {criticoPorcentaje}%."),
             LineaDescripcion(pt ? "Esforço" : "Esfuerzo", $"{(pt ? "Até" : "Hasta")} {esforzable} AP.")
@@ -974,10 +975,10 @@ public sealed class DescargaArcanaRayoFx : MonoBehaviour
   {
     if (materialRayo == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
       materialRayo = new Material(shader)
       {
@@ -993,10 +994,10 @@ public sealed class DescargaArcanaRayoFx : MonoBehaviour
   {
     if (materialParticulas == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
       materialParticulas = new Material(shader)
       {

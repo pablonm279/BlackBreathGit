@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MenuSequitos : MonoBehaviour
 {
@@ -25,6 +26,155 @@ public class MenuSequitos : MonoBehaviour
    readonly Dictionary<int, Sequito> secuenciasActivasPorId = new Dictionary<int, Sequito>();
    Sequito contenidoActivo;
 
+   // ------------------------------------------------------------------ Disposicion del menu
+   // El marco (Sequitos_fondo) se agranda para que entre el panel de contenido completo de cada sequito
+   // (SequitoPanelVisual.TamanioPanel). Los demas elementos mantienen su posicion relativa al marco.
+   // Las medidas del marco original se tomaron del arte: lista a la izquierda, contenido a la derecha.
+   static readonly Vector2 CentroMarco = new Vector2(56f, 9.84f);
+   static readonly Vector2 MarcoOriginal = new Vector2(1200f, 808f);
+   static readonly Vector2 MarcoNuevo = new Vector2(1330f, 986f);
+   static readonly Vector2 CentroMarcoListaOriginal = new Vector2(-238f, -12f);
+   static readonly Vector2 CentroMarcoContenidoOriginal = new Vector2(346f, -12f);
+   static readonly Vector2 InteriorLista = new Vector2(585f, 821f);
+   const float AltoMaximoEntrada = 120f;
+   const float AltoMinimoEntrada = 52f;
+   bool disposicionAplicada;
+
+   Vector2 EscalaMarco
+   {
+      get { return new Vector2(MarcoNuevo.x / MarcoOriginal.x, MarcoNuevo.y / MarcoOriginal.y); }
+   }
+
+   Vector2 RemapearAlMarco(Vector2 punto)
+   {
+      Vector2 k = EscalaMarco;
+      return CentroMarco + new Vector2((punto.x - CentroMarco.x) * k.x, (punto.y - CentroMarco.y) * k.y);
+   }
+
+   // Posicion local (respecto del centro del padre) de un elemento con anclas puntuales.
+   static Vector2 PosicionLocal(RectTransform rt)
+   {
+      RectTransform padre = rt.parent as RectTransform;
+      Vector2 tam = padre != null ? padre.rect.size : Vector2.zero;
+      return rt.anchoredPosition + new Vector2((rt.anchorMin.x - 0.5f) * tam.x, (rt.anchorMin.y - 0.5f) * tam.y);
+   }
+
+   static void AsignarPosicionLocal(RectTransform rt, Vector2 local)
+   {
+      RectTransform padre = rt.parent as RectTransform;
+      Vector2 tam = padre != null ? padre.rect.size : Vector2.zero;
+      rt.anchoredPosition = local - new Vector2((rt.anchorMin.x - 0.5f) * tam.x, (rt.anchorMin.y - 0.5f) * tam.y);
+   }
+
+   void ReubicarEnMarco(Transform hijo)
+   {
+      RectTransform rt = hijo as RectTransform;
+      if (rt == null) { return; }
+      AsignarPosicionLocal(rt, RemapearAlMarco(PosicionLocal(rt)));
+   }
+
+   public Vector2 CentroContenido
+   {
+      get { return RemapearAlMarco(CentroMarcoContenidoOriginal); }
+   }
+
+   public void AsegurarDisposicion()
+   {
+      if (disposicionAplicada) { return; }
+      disposicionAplicada = true;
+
+      Transform fondo = transform.Find("ImageFondo");
+      if (fondo != null)
+      {
+         RectTransform rf = fondo as RectTransform;
+         if (rf != null) { rf.sizeDelta = MarcoNuevo; }
+      }
+
+      string[] nombresReubicados = { "txtTITULOSequitos", "Hotkey", "Cerrar", "marcaTuto (1)", "marcaTuto (2)" };
+      for (int i = 0; i < nombresReubicados.Length; i++)
+      {
+         ReubicarEnMarco(transform.Find(nombresReubicados[i]));
+      }
+
+      if (placeholderContenido != null)
+      {
+         RectTransform ph = placeholderContenido as RectTransform;
+         if (ph != null)
+         {
+            ph.anchorMin = new Vector2(0.5f, 0.5f);
+            ph.anchorMax = new Vector2(0.5f, 0.5f);
+            AsignarPosicionLocal(ph, CentroContenido);
+         }
+      }
+
+      if (contenedorInstancias != null)
+      {
+         RectTransform ci = contenedorInstancias as RectTransform;
+         if (ci != null)
+         {
+            ci.anchorMin = new Vector2(0.5f, 0.5f);
+            ci.anchorMax = new Vector2(0.5f, 0.5f);
+            ci.pivot = new Vector2(0.5f, 0.5f);
+            ci.sizeDelta = InteriorLista;
+            AsignarPosicionLocal(ci, RemapearAlMarco(CentroMarcoListaOriginal));
+
+            GridLayoutGroup grid = ci.GetComponent<GridLayoutGroup>();
+            if (grid != null)
+            {
+               grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+               grid.constraintCount = 1;
+               grid.childAlignment = TextAnchor.UpperCenter;
+            }
+         }
+      }
+
+      ActualizarListaSequitos();
+   }
+
+   // Una sola columna: el alto de cada entrada se achica cuando hay muchos sequitos para que entren todos en el marco.
+   public void ActualizarListaSequitos()
+   {
+      if (contenedorInstancias == null) { return; }
+      GridLayoutGroup grid = contenedorInstancias.GetComponent<GridLayoutGroup>();
+      if (grid == null) { return; }
+
+      int cantidad = Mathf.Max(1, lstSequitos.Count);
+      float separacion = grid.spacing.y;
+      float alto = Mathf.Clamp((InteriorLista.y - separacion * (cantidad - 1)) / cantidad, AltoMinimoEntrada, AltoMaximoEntrada);
+      grid.cellSize = new Vector2(InteriorLista.x, alto);
+      AjustarNombresEntradas(alto);
+   }
+
+   // Con muchos sequitos las entradas quedan bajas (y angostas por su arte): el nombre se achica para no pisar el icono.
+   void AjustarNombresEntradas(float altoCelda)
+   {
+      for (int i = 0; i < contenedorInstancias.childCount; i++)
+      {
+         Transform entrada = contenedorInstancias.GetChild(i);
+         Image arte = entrada.GetComponent<Image>();
+         Transform nombre = entrada.Find("Nombre");
+         if (arte == null || arte.sprite == null || nombre == null) { continue; }
+
+         TMPro.TextMeshProUGUI texto = nombre.GetComponent<TMPro.TextMeshProUGUI>();
+         RectTransform rt = nombre as RectTransform;
+         if (texto == null || rt == null) { continue; }
+
+         float ancho = altoCelda * (arte.sprite.rect.width / arte.sprite.rect.height);
+         ancho = Mathf.Min(ancho, InteriorLista.x);
+         texto.enableAutoSizing = true;
+         texto.fontSizeMax = 22f;
+         texto.fontSizeMin = 11f;
+         texto.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+         rt.sizeDelta = new Vector2(ancho * 0.66f, altoCelda * 0.7f);
+         rt.anchoredPosition = new Vector2(ancho * 0.1f, rt.anchoredPosition.y);
+      }
+   }
+
+   void Awake()
+   {
+      AsegurarDisposicion();
+   }
+
    public Transform ObtenerPlaceholderContenido()
    {
       return placeholderContenido;
@@ -42,6 +192,7 @@ public class MenuSequitos : MonoBehaviour
          return;
       }
 
+      AsegurarDisposicion();
       secuenciasActivasPorId[sequito.ID] = sequito;
       sequito.PrepararContenido(placeholderContenido);
    }
@@ -156,6 +307,7 @@ public class MenuSequitos : MonoBehaviour
       secuenciasActivasPorId.Clear();
       contenidoActivo = null;
       lstSequitos.Clear();
+      ActualizarListaSequitos();
    }
 
    public SequitoCuranderos ObtenerSequitoCuranderosActivo()
@@ -326,6 +478,7 @@ public class MenuSequitos : MonoBehaviour
       }
 
       lstSequitos.Add(id);
+      ActualizarListaSequitos();
       return goSequito;
    }
 
@@ -413,6 +566,8 @@ public class MenuSequitos : MonoBehaviour
       {
          secuenciasActivasPorId.Remove(ID);
       }
+
+      ActualizarListaSequitos();
    }
 
    public bool SequitoAlAzarPerdido(out string nombre)

@@ -101,15 +101,20 @@ public class PuntaHiriente : Habilidad
                 : $"<color={colorAgilidad}>Agilidad ({agilidadActual})</color>";
         string bonusTirada = TextoModificadorDescripcion(ataqueActual) + TextoModificadorDescripcion(bonusAtaque);
 
+        string rangoT = TerminoDescripcion("dice:1:10", rangoDanio);
+        string dcBaseT = TerminoDescripcion(TerminoDescripcionId.Salvacion, dcBase.ToString());
+        string dcTotalT = TerminoDescripcion(TerminoDescripcionId.Salvacion, dcTotal.ToString());
+        string penT = TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, penetracion.ToString());
+        string valorAgilT = TerminoDescripcion(TerminoDescripcionId.ValorAtributo, agilidadActual.ToString());
+
         if (esIngles)
         {
             string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, "Strength");
             string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agility");
-            string atributoMixto = $"{fuerza}/{agilidad} ({atributoMixtoActual})";
-            string agilidadSave = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agility ({agilidadActual})");
+            string atributoMixto = AtributoMixtoGrilla(fuerza, agilidad, atributoMixtoActual);
+            string agilidadSave = agilidad + $" ({valorAgilT})";
             string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
             string fortaleza = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "Fortitude", "ic_fortaleza");
-            string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
             string danioPerforante = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "Piercing damage", "dano_perforante");
             string provocado = TerminoDescripcion(TerminoDescripcionId.Provocado, "Provoked");
             string adolorido = TerminoDescripcion(TerminoDescripcionId.Adolorido, "Sore");
@@ -121,21 +126,27 @@ public class PuntaHiriente : Habilidad
                 else if (NIVEL == 3) proximaMejora = "Option A: +3 Armor Penetration. Option B: +1 turn Sore duration.";
             }
 
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloEn,
                 "Provokes the target and can reduce its offense.",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", ObjetivoMeleeUnitarioIngles),
-                    LineaDescripcion("Effect", $"On hit, deals {rangoDanio} as {danioPerforante} and applies {provocado} (2 turns)."),
-                    LineaDescripcion("Attack Roll", $"1d20 + {atributoMixto}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
-                    LineaDescripcion("Penetration", $"Armor Penetration: {penetracion}."),
-                    LineaDescripcion("Save", $"Target's {fortaleza} vs DC {dcBase} + {agilidadSave} ({dcTotal}).", 1),
-                    LineaDescripcion("Failed save", $"Applies {adolorido}: -10% damage and -2 Attack ({duracionAdolorido} turns).", 1),
-                    LineaDescripcion("Effort", $"Up to {esforzable} AP.")
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} {danioPerforante}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Melee range"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Applies {provocado} (2 turns)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {atributoMixto}{bonusTirada} vs {defensa}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, penT),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"Target's {fortaleza} vs DC {dcBaseT} + {agilidadSave} ({dcTotalT})"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Applies {adolorido}: -10% damage and -2 Attack ({duracionAdolorido} turns)"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proximaMejora,
-                mostrarIconoMelee: true);
+                notaPie: NotaEscaladoMixtoGrilla(fuerza, agilidad),
+                mostrarIconoMelee: true,
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -148,11 +159,10 @@ public class PuntaHiriente : Habilidad
 
             string fuerzaZh = TerminoDescripcion(TerminoDescripcionId.Fuerza, "力量");
             string agiZh = TerminoDescripcion(TerminoDescripcionId.Agilidad, "敏捷");
-            string mixZh = $"{fuerzaZh}/{agiZh}（{atributoMixtoActual}）";
-            string agiSZh = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"敏捷（{agilidadActual}）");
+            string mixZh = AtributoMixtoGrilla(fuerzaZh, agiZh, atributoMixtoActual);
+            string agiSZh = agiZh + $" ({valorAgilT})";
             string defZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
             string fortZh = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "坚韧", "ic_fortaleza");
-            string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
             string danoZh = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "穿刺伤害", "dano_perforante");
             string provZh = TerminoDescripcion(TerminoDescripcionId.Provocado, "被嘲讽");
             string doloridoZh = TerminoDescripcion(TerminoDescripcionId.Adolorido, "酸痛");
@@ -161,25 +171,106 @@ public class PuntaHiriente : Habilidad
                 : NIVEL == 2 ? "豁免难度 +1。"
                 : NIVEL == 3 ? "选项A：护甲穿透 +3。选项B：酸痛持续时间 +1 回合。"
                 : null;
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloZh,
                 "刺痛目标，并可能削弱其攻势。",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"),
-                    LineaDescripcion("效果", $"命中时，造成 {rangoDanio} 点{danoZh}，并施加{provZh}（持续 2 回合）。"),
-                    LineaDescripcion("攻击检定", $"1d20 + {mixZh}{bonusTirada} 对抗{defZh}。大失败：5%。{critZh}：{criticoPorcentaje}%。"),
-                    LineaDescripcion("穿透", $"护甲穿透：{penetracion}。"),
-                    LineaDescripcion("豁免", $"目标进行{fortZh}豁免，对抗难度 {dcBase} + {agiSZh}（{dcTotal}）。", 1),
-                    LineaDescripcion("豁免失败", $"施加{doloridoZh}：伤害 -10%，攻击 -2（持续 {duracionAdolorido} 回合）。", 1),
-                    LineaDescripcion("耗力", $"最多 {esforzable} 点行动点。")
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} {danoZh}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "近战范围"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"施加{provZh}（持续 2 回合）"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {mixZh}{bonusTirada} 对抗{defZh}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, penT),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"目标进行{fortZh}豁免，对抗难度 {dcBaseT} + {agiSZh} ({dcTotalT})"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"施加{doloridoZh}：伤害 -10%，攻击 -2（持续 {duracionAdolorido} 回合）"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
-                proxZh,
-                mostrarIconoMelee: true);
+                notaPie: NotaEscaladoMixtoGrilla(fuerzaZh, agiZh),
+                mostrarIconoMelee: true,
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,"Força");string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,"Agilidade");string mix=$"{forca}/{agi} ({atributoMixtoActual})";string agiS=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante");string prov=TerminoDescripcion(TerminoDescripcionId.Provocado,"Provocado");string dor=TerminoDescripcion(TerminoDescripcionId.Adolorido,"Dolorido");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 na Rolagem de Ataque.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +3 Penetração de Armadura. Opção B: +1 turno de duração de Dolorido.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Provoca o alvo e pode reduzir seu ataque.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo ou obstáculo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} como {dano} e aplica {prov} (2 turnos)."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {mix}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Penetração",$"Penetração de Armadura: {penetracion}."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase} + {agiS} ({dcTotal}).",1),LineaDescripcion("Falha",$"Aplica {dor}: -10% de dano e -2 Ataque ({duracionAdolorido} turnos).",1),LineaDescripcion("Esforço",$"Até {esforzable} AP.")},prox,mostrarIconoMelee:true);return;}
-        {string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,"Fuerza");string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,"Agilidad");string mix=$"{fuerza}/{agi} ({atributoMixtoActual})";string agiS=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante");string prov=TerminoDescripcion(TerminoDescripcionId.Provocado,"Provocado");string dol=TerminoDescripcion(TerminoDescripcionId.Adolorido,"Adolorido");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 a la Tirada de Ataque.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +3 Penetración de Armadura. Opción B: +1 turno de duración de Adolorido.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Provoca al objetivo y puede reducir su ataque.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo u obstáculo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} como {dano} y aplica {prov} (2 turnos)."),LineaDescripcion("Tirada de Ataque",$"1d20 + {mix}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Penetración",$"Penetración de Armadura: {penetracion}."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase} + {agiS} ({dcTotal}).",1),LineaDescripcion("Salvación fallida",$"Aplica {dol}: -10% de daño y -2 Ataque ({duracionAdolorido} turnos).",1),LineaDescripcion("Esfuerzo",$"Hasta {esforzable} AP.")},prox,mostrarIconoMelee:true);return;}
+        if (esPortugues)
+        {
+            string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, "Força");
+            string agi = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agilidade");
+            string mix = AtributoMixtoGrilla(forca, agi, atributoMixtoActual);
+            string agiS = agi + $" ({valorAgilT})";
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string fort = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "Fortitude", "ic_fortaleza");
+            string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "dano Perfurante", "dano_perforante");
+            string prov = TerminoDescripcion(TerminoDescripcionId.Provocado, "Provocado");
+            string dor = TerminoDescripcion(TerminoDescripcionId.Adolorido, "Dolorido");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +1 na Rolagem de Ataque."
+                : NIVEL == 2 ? "Próximo nível: +1 CD da salvaguarda."
+                : NIVEL == 3 ? "Opção A: +3 Penetração de Armadura. Opção B: +1 turno de duração de Dolorido."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloPt,
+                "Provoca o alvo e pode reduzir seu ataque.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} {dano}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Corpo a corpo"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Aplica {prov} (2 turnos)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {mix}{bonusTirada} vs {def}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, penT),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"{fort} do alvo vs CD {dcBaseT} + {agiS} ({dcTotalT})"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Aplica {dor}: -10% de dano e -2 Ataque ({duracionAdolorido} turnos)"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                notaPie: NotaEscaladoMixtoGrilla(forca, agi),
+                mostrarIconoMelee: true,
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, "Fuerza");
+            string agi = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agilidad");
+            string mix = AtributoMixtoGrilla(fuerza, agi, atributoMixtoActual);
+            string agiS = agi + $" ({valorAgilT})";
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
+            string fort = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "Fortaleza", "ic_fortaleza");
+            string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "daño Perforante", "dano_perforante");
+            string prov = TerminoDescripcion(TerminoDescripcionId.Provocado, "Provocado");
+            string dol = TerminoDescripcion(TerminoDescripcionId.Adolorido, "Adolorido");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +1 a la Tirada de Ataque."
+                : NIVEL == 2 ? "Próximo nivel: +1 CD de salvación."
+                : NIVEL == 3 ? "Opción A: +3 Penetración de Armadura. Opción B: +1 turno de duración de Adolorido."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloEs,
+                "Provoca al objetivo y puede reducir su ataque.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{rangoT} {dano}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Cuerpo a cuerpo"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Aplica {prov} (2 turnos)"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {mix}{bonusTirada} vs {def}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, penT),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Salvacion, $"{fort} del objetivo vs CD {dcBaseT} + {agiS} ({dcTotalT})"),
+                    FilaGrilla(EtiquetaGrilla.SalvacionFallida, $"Aplica {dol}: -10% de daño y -2 Ataque ({duracionAdolorido} turnos)"),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                notaPie: NotaEscaladoMixtoGrilla(fuerza, agi),
+                mostrarIconoMelee: true,
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

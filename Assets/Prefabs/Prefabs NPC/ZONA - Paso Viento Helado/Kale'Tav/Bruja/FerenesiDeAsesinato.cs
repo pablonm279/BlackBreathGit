@@ -79,7 +79,7 @@ public class FerenesiDeAsesinato : IAHabilidad
    }
 
   public GameObject VFXEstadoPrefab;
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
    
      if(obj is Unidad)

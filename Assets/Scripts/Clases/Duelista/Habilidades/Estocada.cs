@@ -78,23 +78,31 @@ public class Estocada : Habilidad
         {
             string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, "Strength");
             string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agility");
-            string atributoMixto = $"{fuerza}/{agilidad} ({atributoMixtoActual})";
+            string atributoMixto = $"{fuerza}/{agilidad} ({TerminoDescripcion(TerminoDescripcionId.ValorAtributo, atributoMixtoActual.ToString())})";
+            string rangoDanioTermino = TerminoDescripcion("dice:1:8", rangoDanio);
+            string criticoTermino = TerminoDescripcion(TerminoDescripcionId.Critico, $"{criticoPorcentaje}%");
+            string pifiaTermino = TerminoDescripcion(TerminoDescripcionId.Pifia, "5%");
+            string penetracionTermino = TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, penetracionArmadura.ToString());
+            string esfuerzoTermino = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, esforzable.ToString());
             string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
             string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
             string danioPerforante = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "Piercing damage", "dano_perforante");
             string penetracion = TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, "Armor Penetration", "IconoArmadura");
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 "Thrust",
                 "A precise thrust that pierces armor.",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", ObjetivoMeleeUnitarioIngles),
-                    LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {atributoMixto} as {danioPerforante}."),
-                    LineaDescripcion("Attack Roll", $"1d20 + {atributoMixto}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
-                    LineaDescripcion("Penetration", $"{penetracion}: {penetracionArmadura}."),
-                    LineaDescripcion("Scaling", $"Half {fuerza} + half {agilidad}, rounded up."),
-                    LineaDescripcion("Effort", $"Up to {esforzable} AP.")
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Danio, "Damage"), $"{rangoDanioTermino} + {atributoMixto} {danioPerforante}"),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Objetivo, "Targeting"), "Melee range"),
+                    LineaDescripcion("", ""),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.TiradaDeAtaque, "Attack Roll"), $"1d20 + {atributoMixto}{bonusTirada} vs {defensa}"),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Critico, "Crit") + " / " + TerminoDescripcion(TerminoDescripcionId.Pifia, "Fumble"), $"{criticoTermino} / {pifiaTermino}"),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, "Penetration"), penetracionTermino),
+                    LineaDescripcion("", ""),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Esfuerzo, "Effort"), $"Up to {esfuerzoTermino} AP")
                 },
+                notaPie: $"Scales with half {fuerza} + half {agilidad}, rounded up.",
                 mostrarIconoMelee: true);
             return;
         }
@@ -103,36 +111,60 @@ public class Estocada : Habilidad
         {
             string fuerzaZh = TerminoDescripcion(TerminoDescripcionId.Fuerza, "力量");
             string agiZh = TerminoDescripcion(TerminoDescripcionId.Agilidad, "敏捷");
-            string mixZh = $"{fuerzaZh}/{agiZh}（{atributoMixtoActual}）";
+            string mixZh = AtributoMixtoGrilla(fuerzaZh, agiZh, atributoMixtoActual);
             string defZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
-            string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
             string danoZh = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "穿刺伤害", "dano_perforante");
-            string penZh = TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, "护甲穿透", "IconoArmadura");
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 "突刺",
                 "精准的一击，可以穿透护甲。",
                 new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"),
-                    LineaDescripcion("效果", $"命中时，造成 {rangoDanio} + {mixZh} 点{danoZh}。"),
-                    LineaDescripcion("攻击检定", $"1d20 + {mixZh}{bonusTirada} 对抗{defZh}。大失败：5%。{critZh}：{criticoPorcentaje}%。"),
-                    LineaDescripcion("穿透", $"{penZh}：{penetracionArmadura}。"),
-                    LineaDescripcion("加成来源", $"{fuerzaZh}的一半加上{agiZh}的一半，向上取整。"),
-                    LineaDescripcion("耗力", $"最多 {esforzable} 点行动点。")
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{TerminoDescripcion("dice:1:8", rangoDanio)} + {mixZh} {danoZh}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "近战范围"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {mixZh}{bonusTirada} 对抗{defZh}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, penetracionArmadura.ToString())),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
                 },
+                notaPie: NotaEscaladoMixtoGrilla(fuerzaZh, agiZh),
                 mostrarIconoMelee: true);
             return;
         }
 
         if (esPortugues)
-        { string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,"Força"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,"Agilidade"); string mix=$"{forca}/{agi} ({atributoMixtoActual})"; string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante"); string pen=TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura,"Penetração de Armadura","IconoArmadura"); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Estocada","Uma estocada precisa que perfura armadura.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo ou obstáculo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {mix} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {mix}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Penetração",$"{pen}: {penetracionArmadura}."),LineaDescripcion("Escalonamento",$"Metade de {forca} + metade de {agi}, arredondado para cima."),LineaDescripcion("Esforço",$"Até {esforzable} AP.")},mostrarIconoMelee:true); return; }
-        { string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,"Fuerza"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,"Agilidad"); string mix=$"{fuerza}/{agi} ({atributoMixtoActual})"; string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string pen=TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura,"Penetración de Armadura","IconoArmadura"); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Estocada","Una estocada precisa que perfora armadura.",new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo u obstáculo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {mix} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {mix}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Penetración",$"{pen}: {penetracionArmadura}."),LineaDescripcion("Escalado",$"Mitad de {fuerza} + mitad de {agi}, redondeado hacia arriba."),LineaDescripcion("Esfuerzo",$"Hasta {esforzable} AP.")},mostrarIconoMelee:true); return; }
+        {
+            string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, "Força");
+            string agi = TerminoDescripcion(TerminoDescripcionId.Agilidad, "Agilidade");
+            string mix = AtributoMixtoGrilla(forca, agi, atributoMixtoActual);
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "dano Perfurante", "dano_perforante");
+            txtDescripcion = ConstruirDescripcionGrilla(
+                "Estocada",
+                "Uma estocada precisa que perfura armadura.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Danio, $"{TerminoDescripcion("dice:1:8", rangoDanio)} + {mix} {dano}"),
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Corpo a corpo"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.TiradaAtaque, $"1d20 + {mix}{bonusTirada} vs {def}"),
+                    FilaCriticoPifiaGrilla(criticoPorcentaje),
+                    FilaGrilla(EtiquetaGrilla.Penetracion, TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura, penetracionArmadura.ToString())),
+                    HuecoGrilla(),
+                    FilaEsfuerzoGrilla(esforzable)
+                },
+                notaPie: NotaEscaladoMixtoGrilla(forca, agi),
+                mostrarIconoMelee: true);
+            return;
+        }
+        { string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,"Fuerza"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,"Agilidad"); string mix=$"{fuerza}/{agi} ({TerminoDescripcion(TerminoDescripcionId.ValorAtributo,atributoMixtoActual.ToString())})"; string rangoT=TerminoDescripcion("dice:1:8",rangoDanio); string critT=TerminoDescripcion(TerminoDescripcionId.Critico,$"{criticoPorcentaje}%"); string pifiaT=TerminoDescripcion(TerminoDescripcionId.Pifia,"5%"); string penT=TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura,penetracionArmadura.ToString()); string espT=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,esforzable.ToString()); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string pen=TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura,"Penetración de Armadura","IconoArmadura"); txtDescripcion=ConstruirDescripcionGrilla("Estocada","Una estocada precisa que perfora armadura.",new List<LineaDescripcionNormalizada>{LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Danio,"Daño"),$"{rangoT} + {mix} {dano}"),LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Objetivo,"Objetivo"),"Cuerpo a cuerpo"),LineaDescripcion("",""),LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.TiradaDeAtaque,"Tirada"),$"1d20 + {mix}{bonusTirada} vs {def}"),LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico")+"/"+TerminoDescripcion(TerminoDescripcionId.Pifia,"Pifia"),$"{critT} / {pifiaT}"),LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.PenetracionArmadura,"Penetración"),penT),LineaDescripcion("",""),LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.Esfuerzo,"Esfuerzo"),$"Hasta {espT} AP")},notaPie:$"Escala con mitad de {fuerza} + mitad de {agi}, redondeado hacia arriba.",mostrarIconoMelee:true); return; }
 
         string cuerpo = "";
         if (esIngles)
         {
             cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> Melee attack\n";
-            cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy or obstacle in front range\n";
+            cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy in front range\n";
             cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> 1d20 + {atributo}{bonusTirada} vs Defense\n";
             cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
             cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Type:</b></color> Piercing\n";
@@ -143,7 +175,7 @@ public class Estocada : Habilidad
         else if (esPortugues)
         {
             cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque melee\n";
-            cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo ou obstaculo em alcance frontal\n";
+            cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo em alcance frontal\n";
             cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> 1d20 + {atributo}{bonusTirada} vs Defesa\n";
             cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
             cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perfurante\n";
@@ -154,7 +186,7 @@ public class Estocada : Habilidad
         else
         {
             cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque melee\n";
-            cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo u obstáculo en alcance frontal\n";
+            cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo en alcance frontal\n";
             cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> 1d20 + {atributo}{bonusTirada} vs Defensa\n";
             cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
             cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perforante\n";
@@ -222,7 +254,19 @@ public class Estocada : Habilidad
 
     public void EjecutarRiposteContra(Unidad objetivo, int tirada, int bonusAtaqueAdicional, int bonusDanioPlano)
     {
-        EjecutarAtaqueEstocada(objetivo, tirada, bonusAtaque + bonusAtaqueAdicional, bonusDanioPlano, false);
+        ReiniciarResistenciaMagica();
+        if (ResisteMagia(objetivo)) { return; } // Resistencia Magica (solo si origenMagico)
+
+        // Contraataque: sesion de ataque marcada como tal (armas procedurales).
+        bool sesionContraataque = scEstaUnidad != null && scEstaUnidad.modsArma != null && scEstaUnidad.modsArma.IniciarAtaque(true, false, true);
+        try
+        {
+            EjecutarAtaqueEstocada(objetivo, tirada, bonusAtaque + bonusAtaqueAdicional, bonusDanioPlano, false);
+        }
+        finally
+        {
+            if (sesionContraataque && scEstaUnidad.modsArma != null) { scEstaUnidad.modsArma.FinalizarAtaque(); }
+        }
     }
 
     void VFXAplicar(GameObject objetivo)

@@ -81,6 +81,12 @@ public static class TextoIconosCombate
         new IconoAlias("Estado_residuocurativo", @"Residuo\s+Curativo|Healing\s+Residue|Res(?:i|\u00ed)duo\s+Curativo")
     };
 
+    // Etiqueta <sprite> lista para insertar en un texto (mismo tamano que los iconos inline de las habilidades).
+    public static string Icono(string spriteName)
+    {
+        return string.IsNullOrEmpty(spriteName) ? string.Empty : CrearSpriteTag(spriteName);
+    }
+
     public static string FormatearIconos(string texto, bool incluirIconos)
     {
         if (!incluirIconos || string.IsNullOrEmpty(texto))
@@ -141,6 +147,31 @@ public static class TextoIconosCombate
         }
 
         return texto.Substring(0, inicio) + FormatearIconos(texto.Substring(inicio), true);
+    }
+
+    // Esquema grilla: formatea solo las filas (desde el primer "<indent=") hasta el flavor inferior, que queda sin iconos.
+    public static string FormatearIconosEnGrilla(string texto, bool incluirIconos)
+    {
+        if (!incluirIconos || string.IsNullOrEmpty(texto))
+        {
+            return texto;
+        }
+
+        int inicio = texto.IndexOf("<indent=", System.StringComparison.Ordinal);
+        if (inicio < 0)
+        {
+            return texto;
+        }
+
+        int fin = texto.IndexOf("<size=15%>\n</size>", inicio, System.StringComparison.Ordinal);
+        if (fin < 0)
+        {
+            fin = texto.Length;
+        }
+
+        return texto.Substring(0, inicio)
+            + FormatearIconos(texto.Substring(inicio, fin - inicio), true)
+            + texto.Substring(fin);
     }
 
     public static string FormatearIconosDespuesDelTitulo(string texto, bool incluirIconos)
@@ -263,7 +294,8 @@ public static class TextoIconosCombate
 
     private static bool EsInicioTerminoSemantico(string texto)
     {
-        return texto.StartsWith("<link=\"skill-term:", System.StringComparison.OrdinalIgnoreCase);
+        return texto.StartsWith("<link=\"skill-term:", System.StringComparison.OrdinalIgnoreCase)
+            || texto.StartsWith("<link=\"skill-ref:", System.StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool EsFinTerminoSemantico(string texto)

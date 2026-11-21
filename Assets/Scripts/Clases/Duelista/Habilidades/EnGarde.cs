@@ -57,6 +57,11 @@ public class EnGarde : Habilidad
         string iconoCooldown = "<space=0.55em><size=150%><voffset=0.34em><sprite name=\"cooldown\"></voffset></size><space=-0.35em>";
         string costoSuperior = $"{costoAP} {iconoAP}  {enfriamiento} {iconoCooldown}";
 
+        string evaN = TerminoDescripcion(TerminoDescripcionId.Evasion, $"+{bonusEvasion}");
+        string danN = TerminoDescripcion(TerminoDescripcionId.Danio, $"+{bonusDanio}%");
+        string critN = TerminoDescripcion(TerminoDescripcionId.Critico, $"+{bonusCriticoPorcentaje}%");
+        string atkN = TerminoDescripcion(TerminoDescripcionId.Ataque, $"+{bonusAtaque}");
+
         if (esIngles)
         {
             string evasion = TerminoDescripcion(TerminoDescripcionId.Evasion, "Evasion", "Estado_evasion");
@@ -70,17 +75,17 @@ public class EnGarde : Habilidad
                 else if (NIVEL == 3) proximaMejora = "Option A: Demanding Stance triggers above 10% max HP. Option B: -1 cooldown.";
             }
 
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 "En Garde " + sufijoNivel,
                 "Adopts a technical stance that improves offense and evasion.",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", "Self"),
-                    LineaDescripcion("Effect", $"+{bonusEvasion} {evasion}, +{bonusDanio}% damage, +{bonusCriticoPorcentaje}% {critico} and +{bonusAtaque} {ataque} (up to 3 turns)."),
-                    LineaDescripcion("Ends", "Upon taking damage."),
-                    LineaDescripcion($"<color={ColorPosturaDemandante}>Demanding Stance:</color>", $"While active, triggers when a hit deals more than {umbralPosturaDemandante}% max HP.")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Self"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"{evaN} {evasion}, {danN} damage, {critN} {critico} and {atkN} {ataque} (up to 3 turns)"),
+                    FilaGrilla(EtiquetaGrilla.Termina, "Upon taking damage")
                 },
-                proximaMejora);
+                notaPie: $"<color={ColorPosturaDemandante}><b>Demanding Stance:</b></color> While active, triggers when a hit deals more than {umbralPosturaDemandante}% max HP.",
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -93,21 +98,64 @@ public class EnGarde : Habilidad
                 : NIVEL == 2 ? "伤害 +5%。"
                 : NIVEL == 3 ? "选项A：强硬架势在生命值高于 10% 时也能触发。选项B：冷却 -1。"
                 : null;
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 "戒备架势 " + sufijoNivel,
                 "摆出一个提升攻势与闪避的技巧性架势。",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "自身"),
-                    LineaDescripcion("效果", $"+{bonusEvasion} {evaZh}，伤害 +{bonusDanio}%，{critZh} +{bonusCriticoPorcentaje}%，且 {atkZh} +{bonusAtaque}（最多持续 3 回合）。"),
-                    LineaDescripcion("结束条件", "受到伤害时。"),
-                    LineaDescripcion($"<color={ColorPosturaDemandante}>强硬架势：</color>", $"生效期间，当受到的一次打击超过最大生命值的 {umbralPosturaDemandante}% 时触发。")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "自身"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"{evaN} {evaZh}，伤害 {danN}，{critZh} {critN}，且 {atkZh} {atkN}（最多持续 3 回合）"),
+                    FilaGrilla(EtiquetaGrilla.Termina, "受到伤害时")
                 },
-                proxZh);
+                notaPie: $"<color={ColorPosturaDemandante}><b>强硬架势：</b></color>生效期间，当受到的一次打击超过最大生命值的 {umbralPosturaDemandante}% 时触发。",
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string eva=TerminoDescripcion(TerminoDescripcionId.Evasion,"Evasão","Estado_evasion");string atk=TerminoDescripcion(TerminoDescripcionId.Ataque,"Ataque");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Evasão.":NIVEL==2?"Próximo nível: +5% de dano.":NIVEL==3?"Opção A: Postura Demandante ativa acima de 10% do HP máximo. Opção B: -1 de recarga.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("En Garde "+sufijoNivel,"Adota uma postura técnica que melhora o ataque e a evasão.",new[]{LineaDescripcion("Alvo","A própria Duelista"),LineaDescripcion("Efeito",$"+{bonusEvasion} {eva}, +{bonusDanio}% de dano, +{bonusCriticoPorcentaje}% {crit} e +{bonusAtaque} {atk} (até 3 turnos)."),LineaDescripcion("Termina","Ao sofrer dano."),LineaDescripcion($"<color={ColorPosturaDemandante}>Postura Demandante:</color>",$"Enquanto estiver ativa, dispara quando um golpe causa mais de {umbralPosturaDemandante}% do HP máximo.")},prox);return;}
-        {string eva=TerminoDescripcion(TerminoDescripcionId.Evasion,"Evasión","Estado_evasion");string atk=TerminoDescripcion(TerminoDescripcionId.Ataque,"Ataque");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Evasión.":NIVEL==2?"Próximo nivel: +5% de daño.":NIVEL==3?"Opción A: Postura Demandante se activa por encima del 10% del HP máximo. Opción B: -1 de enfriamiento.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("En Garde "+sufijoNivel,"Adopta una postura técnica que mejora el ataque y la evasión.",new[]{LineaDescripcion("Objetivo","La propia Duelista"),LineaDescripcion("Efecto",$"+{bonusEvasion} {eva}, +{bonusDanio}% de daño, +{bonusCriticoPorcentaje}% {crit} y +{bonusAtaque} {atk} (hasta 3 turnos)."),LineaDescripcion("Termina","Al recibir daño."),LineaDescripcion($"<color={ColorPosturaDemandante}>Postura Demandante:</color>",$"Mientras está activa, se dispara cuando un golpe inflige más del {umbralPosturaDemandante}% del HP máximo.")},prox);return;}
+        if (esPortugues)
+        {
+            string eva = TerminoDescripcion(TerminoDescripcionId.Evasion, "Evasão", "Estado_evasion");
+            string atk = TerminoDescripcion(TerminoDescripcionId.Ataque, "Ataque");
+            string crit = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +1 Evasão."
+                : NIVEL == 2 ? "Próximo nível: +5% de dano."
+                : NIVEL == 3 ? "Opção A: Postura Demandante ativa acima de 10% do HP máximo. Opção B: -1 de recarga."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                "En Garde " + sufijoNivel,
+                "Adota uma postura técnica que melhora o ataque e a evasão.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "A própria Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"{evaN} {eva}, {danN} de dano, {critN} {crit} e {atkN} {atk} (até 3 turnos)"),
+                    FilaGrilla(EtiquetaGrilla.Termina, "Ao sofrer dano")
+                },
+                notaPie: $"<color={ColorPosturaDemandante}><b>Postura Demandante:</b></color> Enquanto estiver ativa, dispara quando um golpe causa mais de {umbralPosturaDemandante}% do HP máximo.",
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string eva = TerminoDescripcion(TerminoDescripcionId.Evasion, "Evasión", "Estado_evasion");
+            string atk = TerminoDescripcion(TerminoDescripcionId.Ataque, "Ataque");
+            string crit = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +1 Evasión."
+                : NIVEL == 2 ? "Próximo nivel: +5% de daño."
+                : NIVEL == 3 ? "Opción A: Postura Demandante se activa por encima del 10% del HP máximo. Opción B: -1 de enfriamiento."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                "En Garde " + sufijoNivel,
+                "Adopta una postura técnica que mejora el ataque y la evasión.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "La propia Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"{evaN} {eva}, {danN} de daño, {critN} {crit} y {atkN} {atk} (hasta 3 turnos)"),
+                    FilaGrilla(EtiquetaGrilla.Termina, "Al recibir daño")
+                },
+                notaPie: $"<color={ColorPosturaDemandante}><b>Postura Demandante:</b></color> Mientras está activa, se dispara cuando un golpe inflige más del {umbralPosturaDemandante}% del HP máximo.",
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

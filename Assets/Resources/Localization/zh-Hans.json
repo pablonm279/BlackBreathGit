@@ -7742,6 +7742,14 @@
       "value": "状态抗性："
     },
     {
+      "key": "Resistencia mágica: ",
+      "value": "魔法抗性："
+    },
+    {
+      "key": "Resistencia Mágica",
+      "value": "魔法抗性"
+    },
+    {
       "key": "Sello de Ceniza Negra",
       "value": "黑灰之印"
     },

@@ -155,7 +155,7 @@ public class Estados : MonoBehaviour
     
    
     float maxHPAntes = unidad.mod_maxHP;
-    unidad.mod_maxHP -= unidad.estado_sangrado * 2;
+    unidad.mod_maxHP -= unidad.estado_sangrado * 2 * EquipoEfectos.FactorSangrado(unidad); // Sangre espesa
     unidad.maxHPPerdidoPorSangrado += Mathf.Max(0f, maxHPAntes - unidad.mod_maxHP);
     if(unidad.HP_actual > unidad.mod_maxHP)  //Si al perder max HP, su vida actual es mayor a la amx, recibe daño verdadero para equiparar.
     {
@@ -170,7 +170,7 @@ public class Estados : MonoBehaviour
 
   public static void  Efecto_Veneno(Unidad unidad)
   {
-    unidad.RecibirDanio(1*unidad.estado_veneno, 10,false, null,400); 
+    unidad.RecibirDanio(Mathf.Max(1, Mathf.RoundToInt(1*unidad.estado_veneno * EquipoEfectos.FactorVeneno(unidad))), 10,false, null,400); // Antidoto latente
     BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(unidad.uNombre+TRADU.i.Traducir(" recibe ") + (1*unidad.estado_veneno) + TRADU.i.Traducir(" daño veneno.")));
 
 
@@ -306,6 +306,7 @@ public class Estados : MonoBehaviour
        int estadoAnterior = unidad.estado_sangrado;
        unidad.estado_sangrado += stacks;
        RegistrarCambioEstado(unidad, "bleeding", estadoAnterior, unidad.estado_sangrado);
+       if (stacks > 0 && unidad.modsArmadura != null) { unidad.modsArmadura.AlRecibirSangrado(); } // Sangre de hierro
        unidad.GenerarTextoFlotante("+"+stacks+TRADU.i.Traducir(" sangrado"), Color.red);
      
 

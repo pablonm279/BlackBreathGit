@@ -13,20 +13,28 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
   private const string PrefijoLink = "skill-term:";
   private const string PrefijoDado = "dice:";
 
+  private const string PrefijoHabilidad = "skill-ref:";
+
   private TextMeshProUGUI texto;
   private string idTerminoActual;
+  private string idHabilidadActual;
+  private Habilidad habilidadContexto;
 
-  public static void AsegurarEn(TextMeshProUGUI destino)
+  // contexto: la habilidad cuya descripcion se esta mostrando (permite resolver las habilidades que menciona).
+  public static void AsegurarEn(TextMeshProUGUI destino, Habilidad contexto = null)
   {
     if (destino == null)
     {
       return;
     }
 
-    if (destino.gameObject.GetComponent<TerminoHoverDetector>() == null)
+    TerminoHoverDetector detector = destino.gameObject.GetComponent<TerminoHoverDetector>();
+    if (detector == null)
     {
-      destino.gameObject.AddComponent<TerminoHoverDetector>();
+      detector = destino.gameObject.AddComponent<TerminoHoverDetector>();
     }
+
+    detector.habilidadContexto = contexto;
   }
 
   private void Awake()
@@ -49,11 +57,19 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
     }
 
     string linkId = texto.textInfo.linkInfo[indiceLink].GetLinkID();
+    if (!string.IsNullOrEmpty(linkId) && linkId.StartsWith(PrefijoHabilidad, StringComparison.Ordinal))
+    {
+      MostrarHabilidadMencionada(linkId.Substring(PrefijoHabilidad.Length));
+      return;
+    }
+
     if (string.IsNullOrEmpty(linkId) || !linkId.StartsWith(PrefijoLink))
     {
       OcultarSiCorresponde();
       return;
     }
+
+    OcultarHabilidadMencionada();
 
     string idTermino = linkId.Substring(PrefijoLink.Length);
     string descripcion;
@@ -117,8 +133,44 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
     return $"Tirada de {cantidadTextoEs} de {caras} caras que {verboEs} el total para resolver determinadas mecánicas, como el daño.";
   }
 
+  private void MostrarHabilidadMencionada(string nombreTipo)
+  {
+    if (idTerminoActual != null)
+    {
+      idTerminoActual = null;
+      TerminoHoverPopup.Instancia.Ocultar();
+    }
+
+    if (idHabilidadActual == nombreTipo)
+    {
+      return;
+    }
+
+    Habilidad mencionada = HabilidadRefPopup.Resolver(nombreTipo, habilidadContexto);
+    if (mencionada == null)
+    {
+      OcultarHabilidadMencionada();
+      return;
+    }
+
+    idHabilidadActual = nombreTipo;
+    HabilidadRefPopup.Mostrar(mencionada, texto);
+  }
+
+  private void OcultarHabilidadMencionada()
+  {
+    if (idHabilidadActual == null)
+    {
+      return;
+    }
+
+    idHabilidadActual = null;
+    HabilidadRefPopup.Ocultar();
+  }
+
   private void OcultarSiCorresponde()
   {
+    OcultarHabilidadMencionada();
     if (idTerminoActual == null)
     {
       return;

@@ -5062,6 +5062,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       }
     }
 
+    data.herreriaStockGenerado = herreriaStockGenerado;
+    foreach (Item item in herreriaStock)
+    {
+      string itemId = ItemSaveCatalog.ResolveItemId(item, itemDatabase);
+      if (!string.IsNullOrWhiteSpace(itemId))
+      {
+        data.herreriaStockIds.Add(itemId);
+      }
+    }
+
     if (scSequitoClerigos != null)
     {
       data.clerigosZonaIdUltimaPlegaria = scSequitoClerigos.ObtenerZonaIdUltimaPlegaria();
@@ -5668,11 +5678,37 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     RestaurarMercaderesDesdeSave(data);
+    RestaurarHerreriaDesdeSave(data);
 
     SequitoCuranderos curanderos = scMenuSequito.ObtenerSequitoCuranderosActivo();
     if (curanderos != null)
     {
       curanderos.Actualizar();
+    }
+  }
+
+  private void RestaurarHerreriaDesdeSave(SequitosSaveData data)
+  {
+    if (data == null)
+    {
+      return;
+    }
+
+    LimpiarStockHerreria();
+    herreriaStockGenerado = data.herreriaStockGenerado;
+    if (data.herreriaStockIds == null)
+    {
+      return;
+    }
+
+    ItemDatabase itemDatabase = ItemSaveCatalog.GetRuntimeItemDatabase(this);
+    foreach (string itemId in data.herreriaStockIds)
+    {
+      Item item = ItemSaveCatalog.InstantiateItemById(itemId, itemDatabase);
+      if (item != null)
+      {
+        herreriaStock.Add(item);
+      }
     }
   }
 
@@ -5979,6 +6015,12 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         if (faltaArmadura && scContprefab.ArmaduraCueroReforzado != null)
         {
           personaje.itemArmadura = Instantiate(scContprefab.ArmaduraCueroReforzado);
+        }
+        break;
+      case 5:
+        if (faltaArma)
+        {
+          personaje.itemArma = CrearGuanteleteBaseCanalizador();
         }
         break;
       case 6:
@@ -6442,7 +6484,6 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       case 5:
         AgregarComponenteSiFalta(personaje.gameObject, typeof(REPRESENTACIONSobrecarga));
         AgregarComponenteSiFalta(personaje.gameObject, typeof(AcumularEnergia));
-        AgregarComponenteSiFalta(personaje.gameObject, typeof(DescargaArcana));
         break;
       case 6:
         AgregarComponenteSiFalta(personaje.gameObject, typeof(REPRESENTACIONPasoLigero));
@@ -6562,7 +6603,6 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       case 5:
         AsignarNivelHabilidad(personaje.GetComponent<REPRESENTACIONSobrecarga>(), -1);
         AsignarNivelHabilidad(personaje.GetComponent<AcumularEnergia>(), -1);
-        AsignarNivelHabilidad(personaje.GetComponent<DescargaArcana>(), -1);
         break;
       case 6:
         AsignarNivelHabilidad(personaje.GetComponent<REPRESENTACIONPasoLigero>(), -1);
@@ -9290,8 +9330,50 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   float precio1Material;
   float precio1Buey;
 
+  // Herreria: oferta de armas, armaduras y accesorios que se renueva al llegar a un Puesto Comercial o Asentamiento.
+  // La usan el Sequito de Herreros y el servicio de herreria del puesto (ver HerreriaServicio / HerreriaVentana).
+  public readonly List<Item> herreriaStock = new List<Item>();
+  public bool herreriaStockGenerado;
+  public const int HerreriaCantArmas = 3;
+  public const int HerreriaCantArmaduras = 3;
+  public const int HerreriaCantAccesorios = 2;
+
+  public void GenerarStockHerreria()
+  {
+    LimpiarStockHerreria();
+    herreriaStockGenerado = true;
+    if (scSequitoMercaderes == null)
+    {
+      return;
+    }
+
+    herreriaStock.AddRange(scSequitoMercaderes.GenerarOfertaHerreria(HerreriaCantArmas, HerreriaCantArmaduras, HerreriaCantAccesorios));
+  }
+
+  public void AsegurarStockHerreria()
+  {
+    if (!herreriaStockGenerado)
+    {
+      GenerarStockHerreria();
+    }
+  }
+
+  private void LimpiarStockHerreria()
+  {
+    foreach (Item item in herreriaStock)
+    {
+      if (item != null)
+      {
+        Destroy(item.gameObject);
+      }
+    }
+
+    herreriaStock.Clear();
+  }
+
   public void ResetearPuestoComercial()
   {
+    GenerarStockHerreria();
     pComercialSuministrosDisp = Mathf.RoundToInt(UnityEngine.Random.Range(15, 30) * MULTIPLICADOR_STOCK_PUESTO_COMERCIAL_ASENTAMIENTO);
     pComercialSuministrosDisp *= 10;
     pComercialMaterialesDisp = Mathf.RoundToInt(UnityEngine.Random.Range(15, 30) * MULTIPLICADOR_STOCK_PUESTO_COMERCIAL_ASENTAMIENTO);
@@ -9329,6 +9411,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public void ActualizarPuestoComercial()
   {
+    HerreriaVentana.AsegurarBotonEnPuesto(goUIComercioNodo);
     ActualizarOroPuestoComercial();
     txtComnercialSumDisp.text = "" + pComercialSuministrosDisp;
     txtComnercialMatDisp.text = "" + pComercialMaterialesDisp;
@@ -9457,6 +9540,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public void cerrarPuestoComercial()
   {
+    HerreriaVentana.CerrarPopupPuesto();
     goUIComercioNodo.SetActive(false);
 
     if (asentamientoManager != null)
@@ -12108,6 +12192,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     {
 
       tooltipGOMecanicaZona.SetActive(true);
+      if (tooltipGOMecanicaZona.GetComponent<TooltipColgadoDeBarra>() == null)
+      {
+        tooltipGOMecanicaZona.AddComponent<TooltipColgadoDeBarra>();
+      }
       TextMeshProUGUI text = tooltipGOMecanicaZona.transform.GetChild(0).GetComponent<TextMeshProUGUI>();
       text.text = scAtributosZona != null
         ? ZonaMecanicaTextos.ObtenerDescripcion(
@@ -12150,8 +12238,65 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       tooltipGOAntorcha.SetActive(true);
     }
 
+    switch (n)
+    {
+      case 1: AjustarTooltipATexto(tooltipGOEsperanza); break;
+      case 2: AjustarTooltipATexto(tooltipGOCiviles); break;
+      case 3: AjustarTooltipATexto(tooltipGOSuministros); break;
+      case 4: AjustarTooltipATexto(tooltipGOMateriales); break;
+      case 5: AjustarTooltipATexto(tooltipGOBueyes); break;
+      case 6: AjustarTooltipATexto(tooltipGOOro); break;
+      case 7: AjustarTooltipATexto(tooltipGOFatiga); break;
+      case 8: AjustarTooltipATexto(tooltipGOMecanicaZona); break;
+      case 9: AjustarTooltipATexto(tooltipGOPresagios); break;
+      case 10: AjustarTooltipATexto(tooltipGOAntorcha); break;
+    }
+  }
 
+  // Ajusta el alto del fondo del tooltip al texto (varia segun idioma y escala de fuente).
+  // El borde que "cuelga" de la barra (arriba o abajo segun donde este en pantalla) queda fijo.
+  private const float TooltipPaddingHorizontal = 14f;
+  private const float TooltipPaddingVertical = 14f;
+  private const float TooltipAlturaMinima = 40f;
+  private readonly Dictionary<RectTransform, bool> tooltipsAjustados = new Dictionary<RectTransform, bool>();
 
+  private void AjustarTooltipATexto(GameObject tooltipGO, TMP_Text texto = null)
+  {
+    if (tooltipGO == null) { return; }
+
+    RectTransform rtTooltip = tooltipGO.transform as RectTransform;
+    if (texto == null) { texto = tooltipGO.GetComponentInChildren<TMP_Text>(true); }
+    if (rtTooltip == null || texto == null) { return; }
+
+    if (!tooltipsAjustados.TryGetValue(rtTooltip, out bool fijarArriba))
+    {
+      Canvas canvas = rtTooltip.GetComponentInParent<Canvas>();
+      Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+      fijarArriba = RectTransformUtility.WorldToScreenPoint(cam, rtTooltip.position).y >= Screen.height * 0.5f;
+
+      float pivotY = fijarArriba ? 1f : 0f;
+      Vector2 pos = rtTooltip.anchoredPosition;
+      pos.y += (pivotY - rtTooltip.pivot.y) * rtTooltip.rect.height * rtTooltip.localScale.y;
+      rtTooltip.pivot = new Vector2(rtTooltip.pivot.x, pivotY);
+      rtTooltip.anchoredPosition = pos;
+
+      RectTransform rtTexto = texto.rectTransform;
+      texto.enableAutoSizing = false;
+      texto.overflowMode = TextOverflowModes.Overflow;
+      texto.margin = Vector4.zero;
+      rtTexto.anchorMin = Vector2.zero;
+      rtTexto.anchorMax = Vector2.one;
+      rtTexto.pivot = new Vector2(0.5f, 0.5f);
+      rtTexto.offsetMin = new Vector2(TooltipPaddingHorizontal, TooltipPaddingVertical);
+      rtTexto.offsetMax = new Vector2(-TooltipPaddingHorizontal, -TooltipPaddingVertical);
+
+      tooltipsAjustados[rtTooltip] = fijarArriba;
+    }
+
+    float anchoTexto = Mathf.Max(1f, rtTooltip.rect.width - TooltipPaddingHorizontal * 2f);
+    float altoTexto = texto.GetPreferredValues(texto.text, anchoTexto, 0f).y;
+    float altoFinal = Mathf.Max(TooltipAlturaMinima, altoTexto + TooltipPaddingVertical * 2f);
+    rtTooltip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, altoFinal);
   }
 
   public void TooltipRecursoSalir()
@@ -12250,6 +12395,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           _ => "Nieve: solo permite Descansar o Guardia. -15% Recolecciones, -20% Emboscada, -15% velocidad de viaje. Viajar da -3 Esperanza por tramo del mapa."
         };
         textClimaTooltip.text = descripcionNieve;
+        AjustarTooltipATexto(climaTooltip, textClimaTooltip);
         return;
       }
 
@@ -12278,6 +12424,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
 
       }
+      AjustarTooltipATexto(climaTooltip, textClimaTooltip);
 
 
     }
@@ -13993,7 +14140,6 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     //Intrinsecas 
     pers1.AddComponent<REPRESENTACIONSobrecarga>();  pers1.GetComponent<REPRESENTACIONSobrecarga>().NIVEL = -1; //Pasiva   -1 porque es intrinseca, no sube de nivel
     pers1.AddComponent<AcumularEnergia>();  pers1.GetComponent<AcumularEnergia>().NIVEL = -1;
-    pers1.AddComponent<DescargaArcana>();  pers1.GetComponent<DescargaArcana>().NIVEL = -1;
 
 
 
@@ -14033,11 +14179,21 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       case 3: pers1.Actividad_2 = 1; pers1.AddComponent<Actividad_Telekinesis>(); pers1.Actividad_3 = 1; pers1.AddComponent<Actividad_CrearSimboloArcanoProteccion>(); break;
 
     }
+    pers1.itemArma = CrearGuanteleteBaseCanalizador();
     AplicarTraitHerenciaInicialSiCorresponde(pers1);
     SincronizarAparienciaVisualPersonaje(pers1);
     scMenuPersonajes.listaPersonajes.Add(pers1);
     scMenuPersonajes.scEquipo.ActualizarEquipo(pers1);
 
+  }
+
+  // Arma inicial del Canalizador: Guantelete base, tomado de la ItemDatabase.
+  private const string IdItemGuanteleteBaseCanalizador = "ITEM_SCRIPTS_CLASES_CANALIZADOR_ITEMSEXCLUSIVOS_ARMAS_ARMAGUANTELETECANALIZADOR";
+
+  private Arma CrearGuanteleteBaseCanalizador()
+  {
+    ItemDatabase itemDatabase = ItemSaveCatalog.GetRuntimeItemDatabase(this);
+    return ItemSaveCatalog.InstantiateItemById(IdItemGuanteleteBaseCanalizador, itemDatabase) as Arma;
   }
 
   public void CrearDuelista()

@@ -67,7 +67,7 @@ public class IALenguetazo : IAHabilidad
 
     }
 
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
         if (obj is Unidad objetivo)
         {
@@ -152,7 +152,7 @@ public class IALenguetazo : IAHabilidad
         line.numCornerVertices = 5;
         line.startWidth = 0.08f;
         line.endWidth = 0.12f;
-        line.material = new Material(Shader.Find("Sprites/Default"));
+        line.material = new Material(ShaderCache.Find("Sprites/Default"));
         line.startColor = new Color(0.7f, 0.1f, 0.08f, 0.9f);
         line.endColor = new Color(0.6f, 0.05f, 0.05f, 0.35f);
         line.sortingOrder = 5;

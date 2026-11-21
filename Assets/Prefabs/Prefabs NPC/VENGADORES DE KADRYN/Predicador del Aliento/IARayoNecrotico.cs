@@ -30,6 +30,7 @@ public class IARayoNecrotico : IAHabilidad
     hAlcance = 5;
     hCooldownMax = 0;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = 0;
     costoAP = 3;
     afectaObstaculos = false;
@@ -67,7 +68,7 @@ public class IARayoNecrotico : IAHabilidad
     await BattleManager.DelayCombateAsync(250);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad unidadObjetivo))
     {
@@ -162,10 +163,10 @@ public class IARayoNecrotico : IAHabilidad
   {
     if (materialRayo == null)
     {
-      Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialRayo = new Material(shader);

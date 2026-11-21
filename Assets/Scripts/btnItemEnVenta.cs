@@ -156,7 +156,11 @@ public class btnItemEnVenta : MonoBehaviour, IPointerClickHandler, IPointerDownH
          }
           
 
-         txtItemVentaDescripcion.text = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true) + precio;
+         // La columna de la tienda es angosta: con iconos de combate y la fuente autoajustable hacia abajo el item entra completo.
+         TMP_SpriteAsset iconosCombate = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
+         if (iconosCombate != null) { txtItemVentaDescripcion.spriteAsset = iconosCombate; }
+         txtItemVentaDescripcion.fontSizeMin = Mathf.Min(txtItemVentaDescripcion.fontSizeMin, 9f);
+         txtItemVentaDescripcion.text = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true, null, null, iconosCombate != null) + precio;
          TooltipItems.Instance?.MostrarTooltipsHabilidadesFlotantesSobre(txtItemVentaDescripcion.rectTransform, itemRepresentado);
          
         }

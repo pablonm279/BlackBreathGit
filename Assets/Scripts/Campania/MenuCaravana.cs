@@ -509,6 +509,11 @@ public class MenuCaravana : MonoBehaviour
         return Mathf.Max(0, tier - 1);
     }
 
+    private int ObtenerBonusItemsAlforjas(int tier)
+    {
+        return Equipo.CapacidadPorNivelAlforjas * Mathf.Max(0, tier - 1);
+    }
+
     private int ObtenerBonusEsperanzaTiendas(int tier)
     {
         return Mathf.Max(0, (tier - 1) * 2);
@@ -1215,7 +1220,9 @@ public class MenuCaravana : MonoBehaviour
         int bonusSiguiente = ObtenerBonusCargaPorBueyAlforjas(tier + 1);
         return "Alforjas:\n"
             + "Agregan +" + bonusActual + ObtenerIncrementoPreview(mostrarIncremento, tier, bonusActual, bonusSiguiente)
-            + " de capacidad de carga a los bueyes que llevan los suministros de la caravana.";
+            + " de capacidad de carga a los bueyes que llevan los suministros de la caravana.\n"
+            + "También suman +" + ObtenerBonusItemsAlforjas(tier) + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusItemsAlforjas(tier), ObtenerBonusItemsAlforjas(tier + 1))
+            + " espacios de inventario (base " + Equipo.CapacidadBaseInventario + ").";
     }
 
     private string ObtenerDescripcionAlforjasEn(int tier, bool mostrarIncremento)
@@ -1224,7 +1231,9 @@ public class MenuCaravana : MonoBehaviour
         int bonusSiguiente = ObtenerBonusCargaPorBueyAlforjas(tier + 1);
         return "Saddlebags:\n"
             + "Add +" + bonusActual + ObtenerIncrementoPreview(mostrarIncremento, tier, bonusActual, bonusSiguiente)
-            + " carrying capacity to the oxen that haul the caravan supplies.";
+            + " carrying capacity to the oxen that haul the caravan supplies.\n"
+            + "They also add +" + ObtenerBonusItemsAlforjas(tier) + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusItemsAlforjas(tier), ObtenerBonusItemsAlforjas(tier + 1))
+            + " inventory slots (base " + Equipo.CapacidadBaseInventario + ").";
     }
 
     private string ObtenerDescripcionAlforjasPt(int tier, bool mostrarIncremento)
@@ -1233,7 +1242,9 @@ public class MenuCaravana : MonoBehaviour
         int bonusSiguiente = ObtenerBonusCargaPorBueyAlforjas(tier + 1);
         return "Alforjes:\n"
             + "Adicionam +" + bonusActual + ObtenerIncrementoPreview(mostrarIncremento, tier, bonusActual, bonusSiguiente)
-            + " de capacidade de carga aos bois que levam os suprimentos da caravana.";
+            + " de capacidade de carga aos bois que levam os suprimentos da caravana.\n"
+            + "Também adicionam +" + ObtenerBonusItemsAlforjas(tier) + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusItemsAlforjas(tier), ObtenerBonusItemsAlforjas(tier + 1))
+            + " espaços de inventário (base " + Equipo.CapacidadBaseInventario + ").";
     }
 
     private string ObtenerDescripcionAlforjasZh(int tier, bool mostrarIncremento)
@@ -1242,7 +1253,9 @@ public class MenuCaravana : MonoBehaviour
         int bonusSiguiente = ObtenerBonusCargaPorBueyAlforjas(tier + 1);
         return "鞍袋：\n"
             + "为运送车队补给的牛群增加 +" + bonusActual + ObtenerIncrementoPreview(mostrarIncremento, tier, bonusActual, bonusSiguiente)
-            + " 负重能力。";
+            + " 负重能力。\n"
+            + "同时增加 +" + ObtenerBonusItemsAlforjas(tier) + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusItemsAlforjas(tier), ObtenerBonusItemsAlforjas(tier + 1))
+            + " 个物品栏格位（基础 " + Equipo.CapacidadBaseInventario + "）。";
     }
 
     private string ObtenerDescripcionTiendasEs(int tier, bool mostrarIncremento)

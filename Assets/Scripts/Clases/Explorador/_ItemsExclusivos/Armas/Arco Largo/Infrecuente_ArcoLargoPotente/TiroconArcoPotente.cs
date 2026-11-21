@@ -113,7 +113,7 @@ public class TiroconArcoPotente : Habilidad
           "Fires a heavy arrow that can push its target.",
           new[]
           {
-            LineaDescripcion("Target", "1 enemy or obstacle"),
+            LineaDescripcion("Target", "1 enemy"),
             LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {agilidad} as {danioPerforante}; units make a Fortitude save."),
             LineaDescripcion("Save", $"{fortaleza} vs DC 11", 1),
             LineaDescripcion("Failed save", "Pushed 1 Tile.", 1),
@@ -133,7 +133,7 @@ public class TiroconArcoPotente : Habilidad
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("强力弓箭射击", "射出一支可能击退目标的重箭。", new[]
         {
-          LineaDescripcion("目标", "1 名敌人或障碍物"),
+          LineaDescripcion("目标", "1 名敌人"),
           LineaDescripcion("效果", $"命中时，造成 {rangoDanio} + {agilidadZh} 点{danoZh}；单位需进行一次坚韧豁免。"),
           LineaDescripcion("豁免", $"{fortalezaZh}，对抗难度 11", 1),
           LineaDescripcion("豁免失败", "被击退 1 格。", 1),
@@ -153,7 +153,7 @@ public class TiroconArcoPotente : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Tiro com Arco Potente", "Dispara uma flecha pesada que pode empurrar o alvo.", new[]
         {
-          LineaDescripcion("Alvo", "1 inimigo ou obstáculo"),
+          LineaDescripcion("Alvo", "1 inimigo"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {agilidade} como {danoPerfurante}; unidades fazem uma salvaguarda de Fortitude."),
           LineaDescripcion("Salvaguarda", $"{fortitude} vs CD 11", 1),
           LineaDescripcion("Falha", "Empurrado 1 casa.", 1),
@@ -172,7 +172,7 @@ public class TiroconArcoPotente : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Tiro con Arco Potente", "Dispara una flecha pesada que puede empujar al objetivo.", new[]
         {
-          LineaDescripcion("Objetivo", "1 enemigo u obstáculo"),
+          LineaDescripcion("Objetivo", "1 enemigo"),
           LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {agilidad} como {danoPerforante}; las unidades hacen una salvación de Fortaleza."),
           LineaDescripcion("Salvación", $"{fortaleza} vs CD 11", 1),
           LineaDescripcion("Salvación fallida", "Empujado 1 casilla.", 1),
@@ -187,7 +187,7 @@ public class TiroconArcoPotente : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Ranged attack</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Range:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in range</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in range</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defense. Fumble: 5%. Crit: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Type: Piercing</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Cost:</b></color> <color={colorValor}>1 Arrow</color>\n";
@@ -197,7 +197,7 @@ public class TiroconArcoPotente : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Alcance:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo no alcance</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo no alcance</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defesa. Falha critica: 5%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Perfurante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Custo:</b></color> <color={colorValor}>1 Flecha</color>\n";
@@ -207,7 +207,7 @@ public class TiroconArcoPotente : Habilidad
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque a distancia</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Alcance:</b></color> <color={colorValor}>{hAlcance}</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstáculo en alcance</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defensa. Pifia: 5%. Crítico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Perforante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Costo:</b></color> <color={colorValor}>1 Flecha</color>\n";

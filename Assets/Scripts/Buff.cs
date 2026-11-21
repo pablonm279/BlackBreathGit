@@ -68,6 +68,7 @@ public class Buff : MonoBehaviour
   public int cantReduccionDanioCriticoRecibidoPorcentaje;
   public int cantAumentoDanioCriticoRecibidoPorcentaje;
   public int cantResistenciaEstadosPorcentaje;
+  public int cantResistenciaMagicaPorcentaje;
   public int cantEspinasDanioPlano;
   public int cantEspinasDanioPorcentaje;
 
@@ -183,6 +184,11 @@ public class Buff : MonoBehaviour
             unidad.resistenciaEstadosPorcentaje += cantResistenciaEstadosPorcentaje;
             unidad.resistenciaEstadosPorcentaje = Mathf.Clamp(unidad.resistenciaEstadosPorcentaje, 0, 100);
         }
+        if (cantResistenciaMagicaPorcentaje != 0)
+        {
+            unidad.resistenciaMagicaPorcentaje += cantResistenciaMagicaPorcentaje;
+            unidad.resistenciaMagicaPorcentaje = Mathf.Clamp(unidad.resistenciaMagicaPorcentaje, 0, 100);
+        }
         if (cantEspinasDanioPlano != 0)
         {
             unidad.espinasDanioPlano += cantEspinasDanioPlano;
@@ -228,6 +234,8 @@ public class Buff : MonoBehaviour
         unidad.RecalcularVidaPorFuerza(true);
         unidad.RecalcularDefensaPorAgilidad();
         unidad.RecalcularResElementalesPorPoder();
+
+        if (boolfDebufftBuff && DuracionBuffRondas > 0 && EquipoEfectos.EcoBuff(unidad)) { DuracionBuffRondas++; } // Aura de Eco
 
         Color colorTexto = boolfDebufftBuff ? Color.cyan : Color.magenta;
         FloatingTextContext contextoTexto = FloatingTextContext.BuffApply;
@@ -396,6 +404,11 @@ public void RemoverBuff(Unidad unidad)
     {
         unidad.resistenciaEstadosPorcentaje -= cantResistenciaEstadosPorcentaje;
         unidad.resistenciaEstadosPorcentaje = Mathf.Clamp(unidad.resistenciaEstadosPorcentaje, 0, 100);
+    }
+    if (cantResistenciaMagicaPorcentaje != 0)
+    {
+        unidad.resistenciaMagicaPorcentaje -= cantResistenciaMagicaPorcentaje;
+        unidad.resistenciaMagicaPorcentaje = Mathf.Clamp(unidad.resistenciaMagicaPorcentaje, 0, 100);
     }
     if (cantEspinasDanioPlano != 0)
     {

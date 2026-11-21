@@ -33,6 +33,7 @@ public class LuzCegadora : Habilidad
       esCargable = false;
       esMelee = false;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       cooldownMax = 3; 
       bAfectaObstaculos = false;
 

@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class REPRESENTACIONSobrecarga : Habilidad
 {
+    protected override bool EsDebilidad => true;
+
    
 
     

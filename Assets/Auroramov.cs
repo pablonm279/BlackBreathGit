@@ -15,7 +15,7 @@ public class Auroramov : MonoBehaviour
         auroraLight = GetComponent<Light>();
       /*  if (auroraLight.cookie != null)
         {
-            cookieMat = new Material(Shader.Find("Hidden/Internal-Cookie"));
+            cookieMat = new Material(ShaderCache.Find("Hidden/Internal-Cookie"));
             cookieMat.SetTexture("_CookieTex", auroraLight.cookie);
             auroraLight.cookie = cookieMat.GetTexture("_CookieTex");
         }*/

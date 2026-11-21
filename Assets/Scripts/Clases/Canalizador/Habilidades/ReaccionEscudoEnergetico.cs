@@ -58,7 +58,8 @@ public class ReaccionEscudoEnergetico : Reaccion
         int tirada =  UnityEngine.Random.Range(1,21);
         if(NIVEL > 2){ tirada++;}
 
-        descargaArcana.AplicarEfectosHabilidad(uTriggerer, tirada, null);
+        descargaArcana.ReiniciarResistenciaMagica();
+        descargaArcana.AplicarEfectosConResistenciaMagica(uTriggerer, tirada, null);
 
         if (objetivos != null)
         {

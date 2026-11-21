@@ -32,6 +32,7 @@ public class Lamentodelbosque : IAHabilidad
     hAlcance = 8;
     hCooldownMax = 4;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = pPrioridad;
     costoAP = 2;
     afectaObstaculos = true;
@@ -171,7 +172,7 @@ public class Lamentodelbosque : IAHabilidad
 
 
 
-  public override void AplicarEfectosHabilidad(object objetivo)
+  public override void EjecutarEfectosHabilidad(object objetivo)
   {
     if (objetivo is Unidad)
     {

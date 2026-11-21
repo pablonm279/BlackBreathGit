@@ -409,14 +409,14 @@ public class BattleAmbientLife : MonoBehaviour
       }
     }
 
-    Shader shaderFallback = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+    Shader shaderFallback = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
     if (shaderFallback == null)
     {
-      shaderFallback = Shader.Find("Particles/Standard Unlit");
+      shaderFallback = ShaderCache.Find("Particles/Standard Unlit");
     }
     if (shaderFallback == null)
     {
-      shaderFallback = Shader.Find("Sprites/Default");
+      shaderFallback = ShaderCache.Find("Sprites/Default");
     }
     if (shaderFallback == null)
     {

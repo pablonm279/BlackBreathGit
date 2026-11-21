@@ -26,6 +26,7 @@ public class IADescargaMaldita : IAHabilidad
       hAlcance = 4;
       hCooldownMax = 2;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       prioridad = pPrioridad;
       costoAP = 3;
       omitirAnimacionDeUso = true; // sin animacion de ataque (vaiven)
@@ -133,7 +134,7 @@ public class IADescargaMaldita : IAHabilidad
         await BrujaMaldicionVfx.LanzarOrbe(manos, destino, 0.5f * f);
     }
 
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
 
      if(obj is Unidad)

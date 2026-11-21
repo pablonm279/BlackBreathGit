@@ -72,10 +72,10 @@ public static class ArbolLamentosVFX
       return materialLinea;
     }
 
-    Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+    Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
     if (shader == null)
     {
-      shader = Shader.Find("Sprites/Default");
+      shader = ShaderCache.Find("Sprites/Default");
     }
 
     materialLinea = new Material(shader)
@@ -93,10 +93,10 @@ public static class ArbolLamentosVFX
       return materialParticula;
     }
 
-    Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
+    Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
     if (shader == null)
     {
-      shader = Shader.Find("Sprites/Default");
+      shader = ShaderCache.Find("Sprites/Default");
     }
 
     materialParticula = new Material(shader)

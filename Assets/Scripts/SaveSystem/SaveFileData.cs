@@ -439,6 +439,9 @@ public class SequitosSaveData
   public int clerigosZonaIdUltimaPlegaria = -1;
 
   public List<string> mercaderesItemsVendidosIds = new List<string>();
+
+  public bool herreriaStockGenerado;
+  public List<string> herreriaStockIds = new List<string>();
 }
 
 [Serializable]

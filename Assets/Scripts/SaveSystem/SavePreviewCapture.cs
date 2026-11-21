@@ -14,6 +14,10 @@ public static class SavePreviewCapture
 
   private static readonly HashSet<int> capturasEnCurso = new HashSet<int>();
 
+  // Si dos capturas (slots distintos) se solapan, la segunda leeria alpha 0 como "original" y el overlay
+  // quedaria invisible pero bloqueando clics. Se guarda el alpha real una sola vez y se cuentan los usos.
+  private static readonly Dictionary<CanvasGroup, KeyValuePair<float, int>> overlaysOcultos = new Dictionary<CanvasGroup, KeyValuePair<float, int>>();
+
   public static bool PuedeCapturar()
   {
     return !Application.isBatchMode && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
@@ -27,7 +31,6 @@ public static class SavePreviewCapture
     }
 
     List<CanvasGroup> grupos = new List<CanvasGroup>();
-    List<float> alfasOriginales = new List<float>();
     try
     {
       if (ocultar != null)
@@ -38,7 +41,9 @@ public static class SavePreviewCapture
           CanvasGroup grupo = objeto.GetComponent<CanvasGroup>();
           if (grupo == null) { grupo = objeto.AddComponent<CanvasGroup>(); }
           grupos.Add(grupo);
-          alfasOriginales.Add(grupo.alpha);
+          overlaysOcultos.TryGetValue(grupo, out KeyValuePair<float, int> previo);
+          float alfaOriginal = previo.Value > 0 ? previo.Key : grupo.alpha;
+          overlaysOcultos[grupo] = new KeyValuePair<float, int>(alfaOriginal, previo.Value + 1);
           grupo.alpha = 0f;
         }
       }
@@ -56,7 +61,7 @@ public static class SavePreviewCapture
         Debug.LogWarning("[SavePreview] No se pudo capturar la pantalla. " + ex.Message);
       }
 
-      RestaurarOverlays(grupos, alfasOriginales);
+      RestaurarOverlays(grupos);
       grupos.Clear();
 
       if (jpg != null)
@@ -66,17 +71,29 @@ public static class SavePreviewCapture
     }
     finally
     {
-      RestaurarOverlays(grupos, alfasOriginales);
+      RestaurarOverlays(grupos);
       capturasEnCurso.Remove(slot);
     }
   }
 
-  private static void RestaurarOverlays(List<CanvasGroup> grupos, List<float> alfas)
+  private static void RestaurarOverlays(List<CanvasGroup> grupos)
   {
     for (int i = 0; i < grupos.Count; i++)
     {
-      if (grupos[i] != null) { grupos[i].alpha = alfas[i]; }
+      CanvasGroup grupo = grupos[i];
+      if (grupo == null || !overlaysOcultos.TryGetValue(grupo, out KeyValuePair<float, int> estado)) { continue; }
+
+      if (estado.Value <= 1)
+      {
+        overlaysOcultos.Remove(grupo);
+        grupo.alpha = estado.Key;
+      }
+      else
+      {
+        overlaysOcultos[grupo] = new KeyValuePair<float, int>(estado.Key, estado.Value - 1);
+      }
     }
+    grupos.Clear();
   }
 
   private static byte[] CapturarPantallaComoJpg()

@@ -255,7 +255,7 @@ public class IALanzarRoca : IAHabilidad
     return sr != null ? sr.sprite : null;
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     Unidad objetivo = obj as Unidad;
     if (objetivo == null)

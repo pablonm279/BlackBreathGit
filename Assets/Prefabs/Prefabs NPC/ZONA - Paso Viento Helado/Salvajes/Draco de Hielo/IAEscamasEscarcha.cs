@@ -71,7 +71,7 @@ public class IAEscamasEscarcha : IAHabilidad
     await BattleManager.DelayCombateAsync(Mathf.RoundToInt(500 * f));
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     Unidad objetivo = obj as Unidad;
     if (objetivo == null || objetivo.TieneBuffNombre(NombreBuff))

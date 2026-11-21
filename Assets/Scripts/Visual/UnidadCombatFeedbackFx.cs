@@ -22,6 +22,10 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
   [SerializeField] private float duracionSalvacionFortaleza = 0.48f;
   [SerializeField] private float duracionSalvacionFallida = 0.16f;
 
+  [Header("Resistencia Magica")]
+  [SerializeField] private float duracionResistenciaMagica = 0.9f;
+  [SerializeField, Range(0f, 1f)] private float intensidadResistenciaMagica = 0.5f;
+
   private Unidad unidad;
   private RectTransform imagenUnidad;
   private RectTransform overlayRoot;
@@ -35,6 +39,13 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
   private Image salvacionMarcaA;
   private Image salvacionMarcaB;
   private Image salvacionMarcaC;
+
+  // Resistencia Magica: leve dispersion de chispas que se desvanecen sobre la cabeza.
+  private const int CantidadChispasResistenciaMagica = 9;
+  private readonly Image[] chispasResistenciaMagica = new Image[CantidadChispasResistenciaMagica];
+  private readonly Vector4[] paramsChispaRM = new Vector4[CantidadChispasResistenciaMagica]; // x: offsetX, y: demora(0..1), z: deriva X, w: ascenso
+  private readonly float[] tamanoChispaRM = new float[CantidadChispasResistenciaMagica];
+  private float tiempoResistenciaMagicaRestante = -1f;
 
   private float tiempoImpactoRestante = -1f;
   private readonly float[] tiempoImpactoBonusElemental = new float[UltimoTipoDanioElemental + 1];
@@ -91,10 +102,12 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     ActualizarImpactosBonusElementales();
     ActualizarMissGlint();
     ActualizarSalvacion();
+    ActualizarResistenciaMagica();
   }
 
   private void OnDisable()
   {
+    tiempoResistenciaMagicaRestante = -1f;
     tiempoImpactoRestante = -1f;
     for (int tipoDanio = PrimerTipoDanioElemental; tipoDanio <= UltimoTipoDanioElemental; tipoDanio++)
     {
@@ -196,6 +209,22 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     tiempoMissGlintRestante = Mathf.Max(0.01f, duracionMissGlint);
   }
 
+  // La unidad resistio una habilidad de origen magico: chispas leves que se desvanecen sobre su cabeza.
+  public void PlayMagicResist()
+  {
+    for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
+    {
+      paramsChispaRM[i] = new Vector4(
+        Random.Range(-0.2f, 0.2f),   // dispersion horizontal inicial (fraccion del ancho)
+        Random.Range(0f, 0.35f),     // demora de aparicion (fraccion de la duracion)
+        Random.Range(-0.12f, 0.12f), // deriva horizontal durante el ascenso
+        Random.Range(0.1f, 0.24f));  // ascenso (fraccion del alto)
+      tamanoChispaRM[i] = Random.Range(0.035f, 0.075f);
+    }
+
+    tiempoResistenciaMagicaRestante = Mathf.Max(0.01f, duracionResistenciaMagica);
+  }
+
   private bool VincularImagenUnidad()
   {
     if (unidad == null)
@@ -271,6 +300,10 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     salvacionMarcaA = CrearImagen("SalvacionMarcaA", overlayRoot, spriteGlint);
     salvacionMarcaB = CrearImagen("SalvacionMarcaB", overlayRoot, spriteGlint);
     salvacionMarcaC = CrearImagen("SalvacionMarcaC", overlayRoot, spriteSuave);
+    for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
+    {
+      chispasResistenciaMagica[i] = CrearImagen("ChispaResistenciaMagica_" + i, overlayRoot, (i % 3 == 0) ? spriteGlint : spriteSuave);
+    }
 
     overlayRoot.gameObject.SetActive(false);
   }
@@ -466,6 +499,57 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
       new Vector2(tamano.x * 0.24f, tamano.y * 0.4f),
       WithAlpha(new Color(0.97f, 0.98f, 1f, 1f), fade * 0.34f));
     missGlint.rectTransform.localEulerAngles = new Vector3(0f, 0f, -32f);
+  }
+
+  private void ActualizarResistenciaMagica()
+  {
+    if (chispasResistenciaMagica[0] == null)
+    {
+      return;
+    }
+
+    if (tiempoResistenciaMagicaRestante <= 0f)
+    {
+      for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
+      {
+        OcultarImagen(chispasResistenciaMagica[i]);
+      }
+      return;
+    }
+
+    tiempoResistenciaMagicaRestante = Mathf.Max(0f, tiempoResistenciaMagicaRestante - Time.unscaledDeltaTime);
+    float duracion = Mathf.Max(0.01f, duracionResistenciaMagica);
+    float progreso = 1f - (tiempoResistenciaMagicaRestante / duracion);
+    Vector2 tamano = ObtenerTamanoUnidad();
+    float alturaCabeza = tamano.y * 0.42f; // la superposicion esta centrada en el punto de impacto (torso)
+    Color tinte = new Color(0.72f, 0.86f, 1f, 1f);
+
+    for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
+    {
+      Image chispa = chispasResistenciaMagica[i];
+      Vector4 p = paramsChispaRM[i];
+      float t = Mathf.Clamp01((progreso - p.y) / Mathf.Max(0.05f, 0.65f));
+      if (progreso < p.y || t >= 1f)
+      {
+        OcultarImagen(chispa);
+        continue;
+      }
+
+      float desvanecer = Mathf.Sin(t * Mathf.PI);          // aparece y se desvanece
+      float escala = Mathf.Lerp(1f, 0.35f, t);
+      Vector2 posicion = new Vector2(
+        tamano.x * (p.x + p.z * t),
+        alturaCabeza + tamano.y * p.w * t);
+      float lado = tamano.x * tamanoChispaRM[i] * escala;
+      bool esGlint = chispa.sprite == spriteGlint;
+
+      ConfigurarImagen(
+        chispa,
+        posicion,
+        esGlint ? new Vector2(lado * 0.8f, lado * 1.5f) : new Vector2(lado, lado),
+        WithAlpha(tinte, desvanecer * intensidadResistenciaMagica));
+      chispa.rectTransform.localEulerAngles = esGlint ? new Vector3(0f, 0f, (i * 37f) % 60f - 30f) : Vector3.zero;
+    }
   }
 
   private void ActualizarSalvacion()

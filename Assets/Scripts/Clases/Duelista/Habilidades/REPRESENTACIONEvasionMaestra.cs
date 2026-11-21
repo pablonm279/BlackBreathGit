@@ -66,84 +66,46 @@ public class REPRESENTACIONEvasionMaestra : Habilidad
 
         string colorTitulo = "#5dade2";
         string colorEncabezado = "#44d3ec";
-        if (esIngles)
         {
-            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
-            string apSinIcono = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP");
-            string impulso = TerminoDescripcion(TerminoDescripcionId.Impulso, "Impulse");
-            string evasion = TerminoDescripcion(TerminoDescripcionId.Evasion, "Evasion", "Estado_evasion");
-            string reflejos = TerminoDescripcion(TerminoDescripcionId.SalvacionReflejos, "Reflex", "ic_Reflejos");
-            string tambaleando = TerminoDescripcion(TerminoDescripcionId.Tambaleando, "Staggering");
-            string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
-            string proximaMejora = null;
-            if (DebeMostrarProximaMejoraDescripcion())
-            {
-                if (NIVEL < 2) proximaMejora = "+1 Impulse on trigger.";
-                else if (NIVEL == 2) proximaMejora = "+1 Evasion on trigger.";
-                else if (NIVEL == 3) proximaMejora = "Option A: +1 use per turn. Option B: Reflex save for Staggering.";
-            }
-
-            var lineas = new System.Collections.Generic.List<LineaDescripcionNormalizada>
-            {
-                LineaDescripcion("Control", $"Free combat toggle. Current state: {(ActivaEnCombate ? "Enabled" : "Disabled")}."),
-                LineaDescripcion("Trigger", "Dodges a melee attack."),
-                LineaDescripcion("Effect", $"Steps 1 tile backward and the attacker loses all remaining {ap}."),
-                LineaDescripcion("Movement", "If occupied, tries the rear diagonals; never enters trapped tiles."),
-                LineaDescripcion("Limit", $"{usosPorTurno} use{(usosPorTurno == 1 ? "" : "s")} per turn.")
-            };
-            if (daImpulso) lineas.Add(LineaDescripcion("Gain", $"+1 {impulso}."));
-            if (daEvasion) lineas.Add(LineaDescripcion("Gain", $"+1 {evasion}."));
-            if (aplicaTambaleando)
-            {
-                lineas.Add(LineaDescripcion("Save", $"Attacker's {reflejos} vs DC 10.", 1));
-                lineas.Add(LineaDescripcion("Failed save", $"Gains {tambaleando}: -1 max {apSinIcono}, -2 {defensa} (1 turn).", 1));
-            }
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
-                "Master Evasion " + sufijoNivel,
-                "Passive: Dodging a melee attack interrupts the attacker and creates distance.",
-                lineas,
-                proximaMejora);
-            return;
-        }
-        if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
-        {
-            string apZh = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "行动点", "ap");
-            string ap2Zh = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "行动点");
-            string impZh = TerminoDescripcion(TerminoDescripcionId.Impulso, "冲劲");
-            string evaZh = TerminoDescripcion(TerminoDescripcionId.Evasion, "闪避", "Estado_evasion");
-            string refxZh = TerminoDescripcion(TerminoDescripcionId.SalvacionReflejos, "反射", "ic_Reflejos");
-            string tambZh = TerminoDescripcion(TerminoDescripcionId.Tambaleando, "踉跄");
-            string defZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
-            string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null
-                : NIVEL < 2 ? "触发时额外获得 +1 冲劲。"
-                : NIVEL == 2 ? "触发时额外获得 +1 闪避。"
-                : NIVEL == 3 ? "选项A：每回合次数 +1。选项B：可用反射豁免抵抗踉跄。"
+            bool esChinoG = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+            string L(string es, string en, string pt, string zh) => esIngles ? en : esChinoG ? zh : esPortugues ? pt : es;
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, L("AP", "AP", "AP", "行动点"), "ap");
+            string ap2 = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, L("AP", "AP", "AP", "行动点"));
+            string impulso = TerminoDescripcion(TerminoDescripcionId.Impulso, L("Impulso", "Impulse", "Impulso", "冲劲"));
+            string evasion = TerminoDescripcion(TerminoDescripcionId.Evasion, L("Evasión", "Evasion", "Evasão", "闪避"), "Estado_evasion");
+            string reflejos = TerminoDescripcion(TerminoDescripcionId.SalvacionReflejos, L("Reflejos", "Reflex", "Reflexos", "反射"), "ic_Reflejos");
+            string tamb = TerminoDescripcion(TerminoDescripcionId.Tambaleando, L("Tambaleante", "Staggering", "Cambaleante", "踉跄"));
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, L("Defensa", "Defense", "Defesa", "防御"), "IconoDefensa");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? L("Próximo nivel: +1 Impulso al activarse.", "+1 Impulse on trigger.", "Próximo nível: +1 Impulso ao ativar.", "触发时额外获得 +1 冲劲。")
+                : NIVEL == 2 ? L("Próximo nivel: +1 Evasión al activarse.", "+1 Evasion on trigger.", "Próximo nível: +1 Evasão ao ativar.", "触发时额外获得 +1 闪避。")
+                : NIVEL == 3 ? L("Opción A: +1 uso por turno. Opción B: salvación de Reflejos para Tambaleante.", "Option A: +1 use per turn. Option B: Reflex save for Staggering.", "Opção A: +1 uso por turno. Opção B: salvaguarda de Reflexos para Cambaleante.", "选项A：每回合次数 +1。选项B：可用反射豁免抵抗踉跄。")
                 : null;
-            var lZh = new System.Collections.Generic.List<LineaDescripcionNormalizada>
+            string estado = ActivaEnCombate ? L("Activa", "Enabled", "Ativa", "启用") : L("Desactivada", "Disabled", "Desativada", "禁用");
+            string plural = usosPorTurno == 1 ? string.Empty : "s";
+            var filas = new System.Collections.Generic.List<LineaDescripcionNormalizada>
             {
-                LineaDescripcion("控制", $"免费的战斗内切换开关。当前状态：{(ActivaEnCombate ? "启用" : "禁用")}。"),
-                LineaDescripcion("触发", "闪避一次近战攻击。"),
-                LineaDescripcion("效果", $"后退 1 格，且攻击者失去其剩余的全部{apZh}。"),
-                LineaDescripcion("移动", "若该格已被占用，则尝试后方对角格；绝不会进入布有陷阱的格子。"),
-                LineaDescripcion("限制", $"每回合 {usosPorTurno} 次。")
+                LineaDescripcion(L("Control", "Control", "Controle", "控制"), L($"Alternancia gratuita en combate. Estado actual: {estado}.", $"Free combat toggle. Current state: {estado}.", $"Alternância gratuita em combate. Estado atual: {estado}.", $"免费的战斗内切换开关。当前状态：{estado}。")),
+                FilaGrilla(EtiquetaGrilla.Activacion, L("Esquiva un ataque cuerpo a cuerpo.", "Dodges a melee attack.", "Desvia de um ataque corpo a corpo.", "闪避一次近战攻击。")),
+                FilaGrilla(EtiquetaGrilla.Efecto, L($"Retrocede 1 casilla y el atacante pierde todo el {ap} restante.", $"Steps 1 tile backward and the attacker loses all remaining {ap}.", $"Recua 1 casa e o atacante perde todo o {ap} restante.", $"后退 1 格，且攻击者失去其剩余的全部{ap}。")),
+                LineaDescripcion(L("Movimiento", "Movement", "Movimento", "移动"), L("Si está ocupada, intenta las diagonales traseras; nunca entra en casillas con trampas.", "If occupied, tries the rear diagonals; never enters trapped tiles.", "Se estiver ocupada, tenta as diagonais traseiras; nunca entra em casas com armadilhas.", "若该格已被占用，则尝试后方对角格；绝不会进入布有陷阱的格子。")),
+                FilaGrilla(EtiquetaGrilla.Limite, L($"{usosPorTurno} uso{plural} por turno.", $"{usosPorTurno} use{plural} per turn.", $"{usosPorTurno} uso{plural} por turno.", $"每回合 {usosPorTurno} 次。"))
             };
-            if (daImpulso) lZh.Add(LineaDescripcion("获得", $"+1 {impZh}。"));
-            if (daEvasion) lZh.Add(LineaDescripcion("获得", $"+1 {evaZh}。"));
+            string punto = esChinoG ? "。" : ".";
+            if (daImpulso) { filas.Add(FilaGrilla(EtiquetaGrilla.Bonificacion, $"+1 {impulso}{punto}")); }
+            if (daEvasion) { filas.Add(FilaGrilla(EtiquetaGrilla.Bonificacion, $"+1 {evasion}{punto}")); }
             if (aplicaTambaleando)
             {
-                lZh.Add(LineaDescripcion("豁免", $"攻击者进行{refxZh}豁免，对抗难度 10。", 1));
-                lZh.Add(LineaDescripcion("豁免失败", $"获得{tambZh}：最大{ap2Zh} -1，{defZh} -2（持续 1 回合）。", 1));
+                filas.Add(FilaGrilla(EtiquetaGrilla.Salvacion, L($"{reflejos} del atacante vs CD 10.", $"Attacker's {reflejos} vs DC 10.", $"{reflejos} do atacante vs CD 10.", $"攻击者进行{reflejos}豁免，对抗难度 10。")));
+                filas.Add(FilaGrilla(EtiquetaGrilla.SalvacionFallida, L($"Obtiene {tamb}: -1 {ap2} máximo, -2 {def} (1 turno).", $"Gains {tamb}: -1 max {ap2}, -2 {def} (1 turn).", $"Recebe {tamb}: -1 {ap2} máximo, -2 {def} (1 turno).", $"获得{tamb}：最大{ap2} -1，{def} -2（持续 1 回合）。")));
             }
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
-                "精妙闪避 " + sufijoNivel,
-                "被动：闪避一次近战攻击会打断攻击者并拉开距离。",
-                lZh,
-                proxZh,
-                costoSuperior: string.Empty);
+            txtDescripcion = ConstruirDescripcionGrilla(
+                L("Evasión Maestra ", "Master Evasion ", "Evasão Mestra ", "精妙闪避 ") + sufijoNivel,
+                L("Pasiva: esquivar un ataque cuerpo a cuerpo interrumpe al atacante y crea distancia.", "Passive: Dodging a melee attack interrupts the attacker and creates distance.", "Passiva: desviar de um ataque corpo a corpo interrompe o atacante e cria distância.", "被动：闪避一次近战攻击会打断攻击者并拉开距离。"),
+                filas,
+                proximaMejora: prox);
             return;
         }
-        if(esPortugues){string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string ap2=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP");string imp=TerminoDescripcion(TerminoDescripcionId.Impulso,"Impulso");string eva=TerminoDescripcion(TerminoDescripcionId.Evasion,"Evasão","Estado_evasion");string refx=TerminoDescripcion(TerminoDescripcionId.SalvacionReflejos,"Reflexos","ic_Reflejos");string tamb=TerminoDescripcion(TerminoDescripcionId.Tambaleando,"Cambaleante");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Impulso ao ativar.":NIVEL==2?"Próximo nível: +1 Evasão ao ativar.":NIVEL==3?"Opção A: +1 uso por turno. Opção B: salvaguarda de Reflexos para Cambaleante.":null;var l=new System.Collections.Generic.List<LineaDescripcionNormalizada>{LineaDescripcion("Controle",$"Alternância gratuita em combate. Estado atual: {(ActivaEnCombate?"Ativa":"Desativada")}."),LineaDescripcion("Ativação","Desvia de um ataque corpo a corpo."),LineaDescripcion("Efeito",$"Recua 1 casa e o atacante perde todo o {ap} restante."),LineaDescripcion("Movimento","Se estiver ocupada, tenta as diagonais traseiras; nunca entra em casas com armadilhas."),LineaDescripcion("Limite",$"{usosPorTurno} uso{(usosPorTurno==1?"":"s")} por turno.")};if(daImpulso)l.Add(LineaDescripcion("Ganho",$"+1 {imp}."));if(daEvasion)l.Add(LineaDescripcion("Ganho",$"+1 {eva}."));if(aplicaTambaleando){l.Add(LineaDescripcion("Salvaguarda",$"{refx} do atacante vs CD 10.",1));l.Add(LineaDescripcion("Falha",$"Recebe {tamb}: -1 {ap2} máximo, -2 {def} (1 turno).",1));}txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Evasão Mestra "+sufijoNivel,"Passiva: desviar de um ataque corpo a corpo interrompe o atacante e cria distância.",l,prox,costoSuperior:string.Empty);return;}
-        {string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string ap2=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP");string imp=TerminoDescripcion(TerminoDescripcionId.Impulso,"Impulso");string eva=TerminoDescripcion(TerminoDescripcionId.Evasion,"Evasión","Estado_evasion");string refx=TerminoDescripcion(TerminoDescripcionId.SalvacionReflejos,"Reflejos","ic_Reflejos");string tamb=TerminoDescripcion(TerminoDescripcionId.Tambaleando,"Tambaleante");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Impulso al activarse.":NIVEL==2?"Próximo nivel: +1 Evasión al activarse.":NIVEL==3?"Opción A: +1 uso por turno. Opción B: salvación de Reflejos para Tambaleante.":null;var l=new System.Collections.Generic.List<LineaDescripcionNormalizada>{LineaDescripcion("Control",$"Alternancia gratuita en combate. Estado actual: {(ActivaEnCombate?"Activa":"Desactivada")}."),LineaDescripcion("Activación","Esquiva un ataque cuerpo a cuerpo."),LineaDescripcion("Efecto",$"Retrocede 1 casilla y el atacante pierde todo el {ap} restante."),LineaDescripcion("Movimiento","Si está ocupada, intenta las diagonales traseras; nunca entra en casillas con trampas."),LineaDescripcion("Límite",$"{usosPorTurno} uso{(usosPorTurno==1?"":"s")} por turno.")};if(daImpulso)l.Add(LineaDescripcion("Obtiene",$"+1 {imp}."));if(daEvasion)l.Add(LineaDescripcion("Obtiene",$"+1 {eva}."));if(aplicaTambaleando){l.Add(LineaDescripcion("Salvación",$"{refx} del atacante vs CD 10.",1));l.Add(LineaDescripcion("Salvación fallida",$"Obtiene {tamb}: -1 {ap2} máximo, -2 {def} (1 turno).",1));}txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Evasión Maestra "+sufijoNivel,"Pasiva: esquivar un ataque cuerpo a cuerpo interrumpe al atacante y crea distancia.",l,prox,costoSuperior:string.Empty);return;}
 
         string cuerpo = "";
         if (esIngles)

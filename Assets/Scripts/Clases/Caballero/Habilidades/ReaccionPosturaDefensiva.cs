@@ -56,7 +56,17 @@ public class ReaccionPosturaDefensiva : Reaccion
         await BattleManager.DelayCombateAsync(ms);
 
         int tirada =  UnityEngine.Random.Range(1,21);
-        corteVertical.AplicarEfectosHabilidad(uTriggerer, tirada, null);
+        // Contraataque: sesion de ataque marcada como tal (armas procedurales).
+        bool sesionContraataque = scEstaUnidad.modsArma != null && scEstaUnidad.modsArma.IniciarAtaque(true, false, true);
+        try
+        {
+          corteVertical.ReiniciarResistenciaMagica();
+          corteVertical.AplicarEfectosConResistenciaMagica(uTriggerer, tirada, null);
+        }
+        finally
+        {
+          if (sesionContraataque && scEstaUnidad.modsArma != null) { scEstaUnidad.modsArma.FinalizarAtaque(); }
+        }
 
         string unidadNombre = TRADU.i != null ? TRADU.i.Traducir(scEstaUnidad.uNombre) : scEstaUnidad.uNombre;
         string verboReacciona = TRADU.i != null ? TRADU.i.Traducir("reacciona con ") : "reacciona con ";

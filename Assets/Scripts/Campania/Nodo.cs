@@ -3672,7 +3672,7 @@ if (esLaLider)
       return materialCaminoHintVisual;
     }
 
-    Shader shader = MaterialCaminoOriginal != null ? MaterialCaminoOriginal.shader : Shader.Find("Standard");
+    Shader shader = MaterialCaminoOriginal != null ? MaterialCaminoOriginal.shader : ShaderCache.Find("Standard");
     if (shader == null)
     {
       return MaterialCaminoOriginal;
@@ -7339,9 +7339,9 @@ private static GameObject GetOrCreateUndergroundTravelMarker()
   Renderer renderer = undergroundTravelMarker.GetComponent<Renderer>();
   if (renderer != null)
   {
-    Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");
-    if (shader == null) shader = Shader.Find("Unlit/Color");
-    if (shader == null) shader = Shader.Find("Standard");
+    Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
+    if (shader == null) shader = ShaderCache.Find("Unlit/Color");
+    if (shader == null) shader = ShaderCache.Find("Standard");
 
     Material markerMaterial = new Material(shader);
     markerMaterial.color = new Color(0.62f, 0.98f, 0.76f, 0.85f);

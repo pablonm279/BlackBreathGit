@@ -78,7 +78,7 @@ public class IAAlimaniaProliferar : IAHabilidad
    }
 
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     CrearCorrsionAlrededor(obj as Unidad);
      VFXAplicar(scEstaUnidad.gameObject);

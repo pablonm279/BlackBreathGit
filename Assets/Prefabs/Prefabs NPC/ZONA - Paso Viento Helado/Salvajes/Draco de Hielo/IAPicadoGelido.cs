@@ -150,7 +150,7 @@ public class IAPicadoGelido : IAHabilidad
     }
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     Unidad objetivo = obj as Unidad;
     if (objetivo == null)

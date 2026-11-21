@@ -147,6 +147,25 @@ public class FloatingTextAnimator : MonoBehaviour
     private float randomSeed;
     private Vector2 baseAnchoredPosition;
     private Vector2 initialAnchoredPosition;
+    private float initialLocalZ;
+
+    // Desplazamiento local (del padre) equivalente a subir "dy" unidades en vertical real del mundo.
+    private Vector3 CalcularSubidaVerticalLocal(float dy)
+    {
+        RectTransform padre = rect != null ? rect.parent as RectTransform : null;
+        if (padre == null)
+        {
+            return new Vector3(0f, dy, 0f);
+        }
+
+        float largoPorUnidad = padre.TransformVector(Vector3.up).magnitude;
+        if (largoPorUnidad < 0.000001f)
+        {
+            return new Vector3(0f, dy, 0f);
+        }
+
+        return padre.InverseTransformVector(Vector3.up * largoPorUnidad) * dy;
+    }
 
     private void Awake()
     {
@@ -154,6 +173,7 @@ public class FloatingTextAnimator : MonoBehaviour
         rect = GetComponent<RectTransform>();
         randomSeed = UnityEngine.Random.Range(0f, 1000f);
         initialAnchoredPosition = rect != null ? rect.anchoredPosition : Vector2.zero;
+        initialLocalZ = rect != null ? rect.anchoredPosition3D.z : 0f;
         baseAnchoredPosition = initialAnchoredPosition;
 
         genericProfile?.Validate();
@@ -269,7 +289,12 @@ public class FloatingTextAnimator : MonoBehaviour
                 offset.y += Mathf.Cos((elapsed + randomSeed) * profile.vibrationFrequency) * profile.vibrationAmplitude.y;
             }
 
-            rect.anchoredPosition = baseAnchoredPosition + offset;
+            // La subida sigue la vertical del mundo aunque el canvas de la unidad este inclinado hacia la camara.
+            Vector3 subidaLocal = CalcularSubidaVerticalLocal(baseAnchoredPosition.y - initialAnchoredPosition.y + offset.y);
+            rect.anchoredPosition3D = new Vector3(
+                baseAnchoredPosition.x + offset.x + subidaLocal.x,
+                initialAnchoredPosition.y + subidaLocal.y,
+                initialLocalZ + subidaLocal.z);
 
             float scaleValue = Mathf.Max(0.01f, profile.scaleCurve.Evaluate(t));
             rect.localScale = Vector3.one * scaleValue;

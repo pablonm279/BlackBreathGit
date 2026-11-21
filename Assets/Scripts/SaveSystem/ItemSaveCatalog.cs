@@ -33,8 +33,76 @@ public static class ItemSaveCatalog
     return null;
   }
 
+  // Las mejoras del Herrero se guardan como sufijo del id ("<id>~H2"); los ids sin sufijo siguen siendo validos.
+  private const string MarcaHerrero = "~H";
+
   public static string ResolveItemId(Item item, ItemDatabase database)
   {
+    string baseId = ResolveBaseItemId(item, database);
+    if (item != null && item.mejorasHerrero > 0 && !string.IsNullOrEmpty(baseId))
+    {
+      return baseId + MarcaHerrero + item.mejorasHerrero;
+    }
+
+    return baseId;
+  }
+
+  private static string SepararMejorasHerrero(string itemId, out int mejoras)
+  {
+    mejoras = 0;
+    if (string.IsNullOrEmpty(itemId))
+    {
+      return itemId;
+    }
+
+    int marca = itemId.LastIndexOf(MarcaHerrero, StringComparison.Ordinal);
+    if (marca <= 0)
+    {
+      return itemId;
+    }
+
+    int valor;
+    if (!int.TryParse(itemId.Substring(marca + MarcaHerrero.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out valor))
+    {
+      return itemId;
+    }
+
+    mejoras = Mathf.Clamp(valor, 0, HerreriaMejoras.MaxMejorasPorItem);
+    return itemId.Substring(0, marca);
+  }
+
+  private static string ResolveBaseItemId(Item item, ItemDatabase database)
+  {
+    // Armas procedurales: el id guardado lleva codificados los modificadores generados.
+    if (item is Arma armaProcedural
+      && armaProcedural.procedural != null
+      && !string.IsNullOrEmpty(armaProcedural.procedural.baseItemId))
+    {
+      string codigo = GeneradorArmasProcedurales.Codificar(armaProcedural.procedural);
+      item.SetPersistentItemId(codigo);
+      return codigo;
+    }
+
+    // Armaduras con modificadores procedurales: mismo codigo que las armas.
+    if (item is Armadura armaduraProcedural
+      && armaduraProcedural.procedural != null
+      && !string.IsNullOrEmpty(armaduraProcedural.procedural.baseItemId))
+    {
+      string codigoArmadura = GeneradorArmasProcedurales.Codificar(armaduraProcedural.procedural);
+      item.SetPersistentItemId(codigoArmadura);
+      return codigoArmadura;
+    }
+
+    // Accesorios con modificadores procedurales: mismo codigo que las armas y armaduras.
+    if (item is Accesorio accesorioProcedural
+      && accesorioProcedural.procedural != null
+      && !string.IsNullOrEmpty(accesorioProcedural.procedural.baseItemId))
+    {
+      string codigoAccesorio = GeneradorArmasProcedurales.Codificar(accesorioProcedural.procedural);
+      item.SetPersistentItemId(codigoAccesorio);
+      return codigoAccesorio;
+    }
+
     if (item == null || database == null || database.items == null)
     {
       return string.Empty;
@@ -75,9 +143,44 @@ public static class ItemSaveCatalog
 
   public static Item InstantiateItemById(string itemId, ItemDatabase database)
   {
+    int mejorasHerrero;
+    string idBase = SepararMejorasHerrero(itemId, out mejorasHerrero);
+    Item item = InstantiateBaseItemById(idBase, database);
+    if (item != null && mejorasHerrero > 0)
+    {
+      HerreriaMejoras.Reaplicar(item, mejorasHerrero);
+    }
+
+    return item;
+  }
+
+  private static Item InstantiateBaseItemById(string itemId, ItemDatabase database)
+  {
     if (string.IsNullOrWhiteSpace(itemId) || database == null)
     {
       return null;
+    }
+
+    if (GeneradorArmasProcedurales.EsCodigoProcedural(itemId))
+    {
+      ArmaProceduralData dataProcedural = GeneradorArmasProcedurales.Decodificar(itemId);
+      if (dataProcedural == null)
+      {
+        return null;
+      }
+
+      ItemDatabaseEntry entryBase = database.BuscarPorId(dataProcedural.baseItemId);
+      if (entryBase != null && entryBase.prefab is Armadura)
+      {
+        return GeneradorArmadurasProcedurales.Instanciar(database, dataProcedural);
+      }
+
+      if (entryBase != null && entryBase.prefab is Accesorio)
+      {
+        return GeneradorAccesoriosProcedurales.Instanciar(database, dataProcedural);
+      }
+
+      return GeneradorArmasProcedurales.Instanciar(database, dataProcedural);
     }
 
     ItemDatabaseEntry entry = database.BuscarPorId(itemId);

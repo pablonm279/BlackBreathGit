@@ -32,8 +32,9 @@ public static class BrujaCuervoVfx
     const int ss = 3; // supersampling para bordes suaves
     Color32[] px = new Color32[size * size];
 
-    Color32 colorCuerpo = new Color32(20, 16, 28, 255);
-    Color32 colorAla = new Color32(36, 28, 52, 255);
+    // Negro puro (apenas un tono mas claro en las alas para que se lea el aleteo).
+    Color32 colorCuerpo = new Color32(4, 4, 5, 255);
+    Color32 colorAla = new Color32(10, 10, 12, 255);
 
     for (int y = 0; y < size; y++)
     {
@@ -60,7 +61,7 @@ public static class BrujaCuervoVfx
 
         // El cuerpo se pinta sobre el ala (el ala lejana queda detras).
         Color32 baseColor = aCuerpo >= aAla ? colorCuerpo : colorAla;
-        Color c = Color.Lerp(baseColor, new Color32(235, 235, 245, 255), aOjo * 0.9f);
+        Color c = Color.Lerp(baseColor, new Color32(150, 150, 158, 255), aOjo * 0.7f);
         px[y * size + x] = new Color(c.r, c.g, c.b, alpha);
       }
     }
@@ -124,7 +125,8 @@ public static class BrujaCuervoVfx
     SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
     Sprite[] frames = ObtenerFrames();
     sr.sprite = frames[1];
-    float escala = cas * 0.75f / Mathf.Max(0.01f, frames[1].bounds.size.x);
+    sr.color = new Color(1f, 1f, 1f, 0.92f);
+    float escala = cas * 0.58f / Mathf.Max(0.01f, frames[1].bounds.size.x); // mas chico y discreto
     go.transform.localScale = new Vector3(escala, escala, 1f);
 
     RenderOrderHelper.ForzarProyectilAlFrente(go);
@@ -146,9 +148,9 @@ public static class BrujaCuervoVfx
     var main = ps.main;
     main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.3f);
     main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.3f * intensidad, cas * 1.1f * intensidad);
-    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.035f, cas * 0.08f);
+    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.025f, cas * 0.06f);
     main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-    main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.1f, 0.08f, 0.14f, 1f), new Color(0.32f, 0.26f, 0.42f, 1f));
+    main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.02f, 0.02f, 0.03f, 1f), new Color(0.12f, 0.12f, 0.14f, 1f));
     main.gravityModifier = 0.35f;
 
     var shape = ps.shape;
@@ -165,7 +167,7 @@ public static class BrujaCuervoVfx
     vel.y = new ParticleSystem.MinMaxCurve(cas * 0.1f, cas * 0.6f);
     vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
-    GulekGulVfx.AplicarGradiente(ps, new Color(0.2f, 0.16f, 0.28f), 1f, 0.05f);
+    GulekGulVfx.AplicarGradiente(ps, new Color(0.05f, 0.05f, 0.07f), 0.85f, 0.05f);
     ps.Play();
     ps.Emit(Mathf.Max(1, cantidad));
 
@@ -196,7 +198,7 @@ public class BrujaCuervo : MonoBehaviour
     if (sr == null) { return; }
 
     // Aleteo ciclico: arriba - medio - abajo - medio.
-    tAleteo += Time.deltaTime * 14f;
+    tAleteo += Time.deltaTime * 7f; // aleteo lento
     int[] ciclo = { 0, 1, 2, 1 };
     sr.sprite = frames[ciclo[Mathf.FloorToInt(tAleteo) % ciclo.Length]];
 

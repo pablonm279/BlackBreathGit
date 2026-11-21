@@ -71,6 +71,13 @@
 - Despues de editar, revisar el cambio puntual con `git diff -- <archivo>`.
 - Si existe una validacion rapida aplicable, correr solo una verificacion acotada antes de cerrar.
 
+## Tags de combate y modificadores "contra tag"
+
+- Los tags de combate son `Unidad.tags` (strings en el prefab de la unidad), no `GameObject.tag`.
+- Los modificadores de equipo "contra tag" (arma: +Ataque y +% daño; armadura: -% daño recibido) eligen el tag de la lista central `Assets/Scripts/Equipo/Procedural/TagsCombate.cs` (`TagsCombate.Todos`).
+- AL AGREGAR UN TAG NUEVO A UNA UNIDAD: agregarlo tambien a `TagsCombate.Todos`. Si se olvida, el editor avisa (consola al abrir/cambiar prefabs, aviso en el selector de tag y menu `Tools/Modificadores de Equipo/Verificar tags de unidades`).
+- Configuracion manual: campo `modificadoresEquipo` en prefabs de `Arma` y `Armadura` (modificador + nivel T1-T4 + tag). Las armas procedurales eligen tag al azar de la misma lista.
+
 ## Proteccion del tutorial
 
 - El tutorial actualmente funciona y debe tratarse como un flujo protegido del proyecto.

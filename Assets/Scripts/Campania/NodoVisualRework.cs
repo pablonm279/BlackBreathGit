@@ -982,10 +982,10 @@ public sealed class NodoVisualRework : MonoBehaviour
 
     if (materialHaz == null)
     {
-      Shader shaderHaz = Shader.Find("Legacy Shaders/Particles/Additive");
+      Shader shaderHaz = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       if (shaderHaz == null)
       {
-        shaderHaz = Shader.Find("Sprites/Default");
+        shaderHaz = ShaderCache.Find("Sprites/Default");
       }
 
       materialHaz = new Material(shaderHaz)
@@ -1018,10 +1018,10 @@ public sealed class NodoVisualRework : MonoBehaviour
 
   static Material CrearMaterialParticulas(string nombre, string nombreShader)
   {
-    Shader shader = Shader.Find(nombreShader);
+    Shader shader = ShaderCache.Find(nombreShader);
     if (shader == null)
     {
-      shader = Shader.Find("Sprites/Default");
+      shader = ShaderCache.Find("Sprites/Default");
     }
 
     Material material = new Material(shader)
@@ -1071,14 +1071,14 @@ public sealed class NodoVisualRework : MonoBehaviour
 
   static Material CrearMaterialStandard(string nombre, Color color, float metalico, float suavidad)
   {
-    Shader shader = Shader.Find("GDD/Campania/NodoVisualForward");
+    Shader shader = ShaderCache.Find("GDD/Campania/NodoVisualForward");
     if (shader == null)
     {
-      shader = Shader.Find("Standard");
+      shader = ShaderCache.Find("Standard");
     }
     if (shader == null)
     {
-      shader = Shader.Find("Unlit/Color");
+      shader = ShaderCache.Find("Unlit/Color");
     }
 
     Material material = new Material(shader)

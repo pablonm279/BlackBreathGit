@@ -22,6 +22,7 @@ public class BoladeFuego : Habilidad
       scEstaUnidad = Usuario.GetComponent<Unidad>();
       esZonal = true;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       //---
       enArea = 2;
       esforzable = 0;

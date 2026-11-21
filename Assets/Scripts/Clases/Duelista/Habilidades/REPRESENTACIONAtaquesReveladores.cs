@@ -56,59 +56,31 @@ public class REPRESENTACIONAtaquesReveladores : Habilidad
 
         string colorTitulo = "#5dade2";
         string colorEncabezado = "#44d3ec";
-        if (esIngles)
         {
-            string vulnerabilidad = TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta, "Exposed Vulnerability");
-            string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
-            string proximaMejora = null;
-            if (DebeMostrarProximaMejoraDescripcion())
-            {
-                if (NIVEL < 2) proximaMejora = "+10% critical damage taken.";
-                else if (NIVEL == 2) proximaMejora = "+5% Crit against exposed targets.";
-                else if (NIVEL == 3) proximaMejora = "Option A: +15% critical damage taken. Option B: +1 turn duration.";
-            }
-
-            string efectoVulnerabilidad = $"Attacks against the target gain +{bonusCritPorcentaje}% {critico}";
-            if (bonusDanioCritico > 0) efectoVulnerabilidad += $"; critical hits deal +{bonusDanioCritico}% damage";
-            efectoVulnerabilidad += ".";
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
-                "Revealing Attacks " + sufijoNivel,
-                "Passive: Damaging enemies exposes them to critical follow-up attacks.",
-                new[]
-                {
-                    LineaDescripcion("Trigger", "Deals damage to an enemy."),
-                    LineaDescripcion("Effect", $"Applies {vulnerabilidad} ({duracion} turns; stackable)."),
-                    LineaDescripcion("Exposed", efectoVulnerabilidad, 1)
-                },
-                proximaMejora);
-            return;
-        }
-        if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
-        {
-            string vulnZh = TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta, "弱点暴露");
-            string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
-            string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null
-                : NIVEL < 2 ? "受到的暴击伤害 +10%。"
-                : NIVEL == 2 ? "对已暴露目标的暴击率 +5%。"
-                : NIVEL == 3 ? "选项A：受到的暴击伤害 +15%。选项B：持续时间 +1 回合。"
+            bool esChinoG = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+            string L(string es, string en, string pt, string zh) => esIngles ? en : esChinoG ? zh : esPortugues ? pt : es;
+            string vuln = TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta, L("Vulnerabilidad Expuesta", "Exposed Vulnerability", "Vulnerabilidade Exposta", "弱点暴露"));
+            string crit = TerminoDescripcion(TerminoDescripcionId.Critico, L("Crítico", "Crit", "Crítico", "暴击"), "critico");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? L("Próximo nivel: +10% de daño crítico recibido.", "+10% critical damage taken.", "Próximo nível: +10% de dano crítico sofrido.", "受到的暴击伤害 +10%。")
+                : NIVEL == 2 ? L("Próximo nivel: +5% de Crítico contra objetivos expuestos.", "+5% Crit against exposed targets.", "Próximo nível: +5% de Crítico contra alvos expostos.", "对已暴露目标的暴击率 +5%。")
+                : NIVEL == 3 ? L("Opción A: +15% de daño crítico recibido. Opción B: +1 turno de duración.", "Option A: +15% critical damage taken. Option B: +1 turn duration.", "Opção A: +15% de dano crítico sofrido. Opção B: +1 turno de duração.", "选项A：受到的暴击伤害 +15%。选项B：持续时间 +1 回合。")
                 : null;
-            string efZh = $"对该目标的攻击{critZh} +{bonusCritPorcentaje}%";
-            if (bonusDanioCritico > 0) { efZh += $"；暴击造成的伤害 +{bonusDanioCritico}%"; }
-            efZh += "。";
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
-                "破绽攻击 " + sufijoNivel,
-                "被动：对敌人造成伤害会使其暴露于后续的暴击之下。",
-                new[]
+            string ef = L($"Los ataques contra el objetivo obtienen +{bonusCritPorcentaje}% {crit}", $"Attacks against the target gain +{bonusCritPorcentaje}% {crit}", $"Ataques contra o alvo recebem +{bonusCritPorcentaje}% {crit}", $"对该目标的攻击{crit} +{bonusCritPorcentaje}%");
+            if (bonusDanioCritico > 0) { ef += L($"; los impactos críticos infligen +{bonusDanioCritico}% de daño", $"; critical hits deal +{bonusDanioCritico}% damage", $"; acertos críticos causam +{bonusDanioCritico}% de dano", $"；暴击造成的伤害 +{bonusDanioCritico}%"); }
+            ef += L(".", ".", ".", "。");
+            txtDescripcion = ConstruirDescripcionGrilla(
+                L("Ataques Reveladores ", "Revealing Attacks ", "Ataques Reveladores ", "破绽攻击 ") + sufijoNivel,
+                L("Pasiva: infligir daño a los enemigos los expone a ataques críticos posteriores.", "Passive: Damaging enemies exposes them to critical follow-up attacks.", "Passiva: causar dano aos inimigos os expõe a ataques críticos posteriores.", "被动：对敌人造成伤害会使其暴露于后续的暴击之下。"),
+                new System.Collections.Generic.List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("触发", "对一名敌人造成伤害。"),
-                    LineaDescripcion("效果", $"施加{vulnZh}（持续 {duracion} 回合；可叠加）。"),
-                    LineaDescripcion("暴露", efZh, 1)
+                    FilaGrilla(EtiquetaGrilla.Activacion, L("Inflige daño a un enemigo.", "Deals damage to an enemy.", "Causa dano a um inimigo.", "对一名敌人造成伤害。")),
+                    FilaGrilla(EtiquetaGrilla.Efecto, L($"Aplica {vuln} ({duracion} turnos; acumulable).", $"Applies {vuln} ({duracion} turns; stackable).", $"Aplica {vuln} ({duracion} turnos; acumulável).", $"施加{vuln}（持续 {duracion} 回合；可叠加）。")),
+                    LineaDescripcion(TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta, L("Expuesto", "Exposed", "Exposto", "暴露")), ef)
                 },
-                proxZh);
+                proximaMejora: prox);
             return;
         }
-        if(esPortugues){string vuln=TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta,"Vulnerabilidade Exposta");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +10% de dano crítico sofrido.":NIVEL==2?"Próximo nível: +5% de Crítico contra alvos expostos.":NIVEL==3?"Opção A: +15% de dano crítico sofrido. Opção B: +1 turno de duração.":null;string ef=$"Ataques contra o alvo recebem +{bonusCritPorcentaje}% {crit}";if(bonusDanioCritico>0)ef+=$"; acertos críticos causam +{bonusDanioCritico}% de dano";ef+=".";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Ataques Reveladores "+sufijoNivel,"Passiva: causar dano aos inimigos os expõe a ataques críticos posteriores.",new[]{LineaDescripcion("Ativação","Causa dano a um inimigo."),LineaDescripcion("Efeito",$"Aplica {vuln} ({duracion} turnos; acumulável)."),LineaDescripcion("Exposto",ef,1)},prox,costoSuperior:string.Empty);return;}
-        {string vuln=TerminoDescripcion(TerminoDescripcionId.VulnerabilidadExpuesta,"Vulnerabilidad Expuesta");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +10% de daño crítico recibido.":NIVEL==2?"Próximo nivel: +5% de Crítico contra objetivos expuestos.":NIVEL==3?"Opción A: +15% de daño crítico recibido. Opción B: +1 turno de duración.":null;string ef=$"Los ataques contra el objetivo obtienen +{bonusCritPorcentaje}% {crit}";if(bonusDanioCritico>0)ef+=$"; los impactos críticos infligen +{bonusDanioCritico}% de daño";ef+=".";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Ataques Reveladores "+sufijoNivel,"Pasiva: infligir daño a los enemigos los expone a ataques críticos posteriores.",new[]{LineaDescripcion("Activación","Inflige daño a un enemigo."),LineaDescripcion("Efecto",$"Aplica {vuln} ({duracion} turnos; acumulable)."),LineaDescripcion("Expuesto",ef,1)},prox,costoSuperior:string.Empty);return;}
 
         string cuerpo = "";
         if (esIngles)

@@ -27,6 +27,7 @@ public class Enredar : IAHabilidad
       hAlcance = 4;
       hCooldownMax = 2;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       prioridad = pPrioridad;
       costoAP = 2;
       afectaObstaculos = true;
@@ -73,7 +74,7 @@ public class Enredar : IAHabilidad
    }
 
   public GameObject VFXEstadoPrefab;
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
    
      if(obj is Unidad)

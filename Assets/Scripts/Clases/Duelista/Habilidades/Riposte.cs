@@ -56,6 +56,9 @@ public class Riposte : Habilidad
         string costoSuperior = $"{costoAP} {iconoAP}";
         string contraataque = ConstruirTextoContraataqueRiposte(bonusAtaqueReaccion, -2, esIngles, esPortugues);
 
+        string usosT = TerminoDescripcion(TerminoDescripcionId.Limite, usos.ToString());
+        string bonoT = TerminoDescripcion(TerminoDescripcionId.Defensa, $"+{bonoDefensa}");
+
         if (esIngles)
         {
             string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
@@ -68,21 +71,23 @@ public class Riposte : Habilidad
             }
 
             string contraataqueNormalizado = bonusAtaqueReaccion < 0
-                ? $"Thrust ({bonusAtaqueReaccion} Attack Roll, -2 damage)"
-                : "Thrust (-2 damage)";
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+                ? $"{HabilidadRef("Estocada", "Thrust")} ({bonusAtaqueReaccion} Attack Roll, -2 damage)"
+                : $"{HabilidadRef("Estocada", "Thrust")} (-2 damage)";
+            txtDescripcion = ConstruirDescripcionGrilla(
                 titulo,
                 "Prepares to intercept melee attacks and counterattack misses.",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", "Self"),
-                    LineaDescripcion("Effect", "Prepares Riposte."),
-                    LineaDescripcion("Reaction", $"When an adjacent ally is targeted by a single-target melee attack, swaps with the ally, becomes the target and gains +{bonoDefensa} {defensa} for that hit; when an enemy misses a melee attack against the Duelist, counterattacks with {contraataqueNormalizado}.", 1),
-                    LineaDescripcion("Limit", $"{usos} use{(usos == 1 ? "" : "s")}.", 1),
-                    LineaDescripcion("Ends", seCancelaConDanio ? "After taking damage." : "Taking damage does not end it.", 1),
-                    LineaDescripcion("Use", "Ends the turn")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Self"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Prepares Riposte"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"When an adjacent ally is targeted by a single-target melee attack, swaps with the ally, becomes the target and gains {bonoT} {defensa} for that hit; when an enemy misses a melee attack against the Duelist, counterattacks with {contraataqueNormalizado}."),
+                    FilaGrilla(EtiquetaGrilla.Limite, $"{usosT} use{(usos == 1 ? "" : "s")}"),
+                    FilaGrilla(EtiquetaGrilla.Termina, seCancelaConDanio ? "After taking damage" : "Taking damage does not end it"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Ends the turn")
                 },
-                proximaMejora);
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -102,25 +107,80 @@ public class Riposte : Habilidad
                 : NIVEL == 3 ? "选项A：受到伤害不会取消还击。选项B：每回合次数 +1。"
                 : null;
             string contraZh = bonusAtaqueReaccion < 0
-                ? $"突刺（攻击检定 {bonusAtaqueReaccion}，伤害 -2）"
-                : "突刺（伤害 -2）";
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+                ? $"{HabilidadRef("Estocada", "突刺")}（攻击检定 {bonusAtaqueReaccion}，伤害 -2）"
+                : $"{HabilidadRef("Estocada", "突刺")}（伤害 -2）";
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloZh,
                 "准备拦截近战攻击，并对未命中的攻击进行反击。",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "自身"),
-                    LineaDescripcion("效果", "进入还击预备状态。"),
-                    LineaDescripcion("反应", $"当相邻友军成为单体近战攻击的目标时，与其互换位置并成为目标，该次打击中 {defZh} +{bonoDefensa}；当敌人对决斗者的近战攻击落空时，以{contraZh}进行反击。", 1),
-                    LineaDescripcion("限制", $"{usos} 次。", 1),
-                    LineaDescripcion("结束条件", seCancelaConDanio ? "受到伤害后。" : "受到伤害不会使其结束。", 1),
-                    LineaDescripcion("使用", "结束本回合")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "自身"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "进入还击预备状态"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"当相邻友军成为单体近战攻击的目标时，与其互换位置并成为目标，该次打击中 {defZh} {bonoT}；当敌人对决斗者的近战攻击落空时，以{contraZh}进行反击。"),
+                    FilaGrilla(EtiquetaGrilla.Limite, $"{usosT} 次"),
+                    FilaGrilla(EtiquetaGrilla.Termina, seCancelaConDanio ? "受到伤害后" : "受到伤害不会使其结束"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "结束本回合")
                 },
-                proxZh);
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Defesa no golpe interceptado.":NIVEL==2?"Próximo nível: o contra-ataque perde a penalidade de -1 na Rolagem de Ataque.":NIVEL==3?"Opção A: sofrer dano não cancela Riposte. Opção B: +1 uso por turno.":null;string contra=bonusAtaqueReaccion<0?$"Estocada ({bonusAtaqueReaccion} na Rolagem de Ataque, -2 de dano)":"Estocada (-2 de dano)";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Prepara-se para interceptar ataques corpo a corpo e contra-atacar erros.",new[]{LineaDescripcion("Alvo","A própria Duelista"),LineaDescripcion("Efeito","Prepara Riposte."),LineaDescripcion("Reação",$"Quando um aliado adjacente é alvo de um ataque corpo a corpo de alvo único, troca de posição com ele, torna-se o alvo e recebe +{bonoDefensa} {def} para esse golpe; quando um inimigo erra um ataque corpo a corpo contra a Duelista, contra-ataca com {contra}.",1),LineaDescripcion("Limite",$"{usos} uso{(usos==1?"":"s")}.",1),LineaDescripcion("Termina",seCancelaConDanio?"Após sofrer dano.":"Sofrer dano não encerra o efeito.",1),LineaDescripcion("Uso","Encerra o turno")},prox);return;}
-        {string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Defensa en el golpe interceptado.":NIVEL==2?"Próximo nivel: el contraataque pierde su penalización de -1 a la Tirada de Ataque.":NIVEL==3?"Opción A: recibir daño no cancela Riposte. Opción B: +1 uso por turno.":null;string contra=bonusAtaqueReaccion<0?$"Estocada ({bonusAtaqueReaccion} a la Tirada de Ataque, -2 de daño)":"Estocada (-2 de daño)";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Se prepara para interceptar ataques cuerpo a cuerpo y contraatacar fallos.",new[]{LineaDescripcion("Objetivo","La propia Duelista"),LineaDescripcion("Efecto","Prepara Riposte."),LineaDescripcion("Reacción",$"Cuando un aliado adyacente es objetivo de un ataque cuerpo a cuerpo de un solo objetivo, intercambia posiciones, se convierte en el objetivo y obtiene +{bonoDefensa} {def} para ese golpe; cuando un enemigo falla un ataque cuerpo a cuerpo contra la Duelista, contraataca con {contra}.",1),LineaDescripcion("Límite",$"{usos} uso{(usos==1?"":"s")}.",1),LineaDescripcion("Termina",seCancelaConDanio?"Después de recibir daño.":"Recibir daño no termina el efecto.",1),LineaDescripcion("Uso","Termina el turno")},prox);return;}
+        if (esPortugues)
+        {
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +1 Defesa no golpe interceptado."
+                : NIVEL == 2 ? "Próximo nível: o contra-ataque perde a penalidade de -1 na Rolagem de Ataque."
+                : NIVEL == 3 ? "Opção A: sofrer dano não cancela Riposte. Opção B: +1 uso por turno."
+                : null;
+            string contra = bonusAtaqueReaccion < 0
+                ? $"{HabilidadRef("Estocada", "Estocada")} ({bonusAtaqueReaccion} na Rolagem de Ataque, -2 de dano)"
+                : $"{HabilidadRef("Estocada", "Estocada")} (-2 de dano)";
+            txtDescripcion = ConstruirDescripcionGrilla(
+                titulo,
+                "Prepara-se para interceptar ataques corpo a corpo e contra-atacar erros.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "A própria Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Prepara Riposte"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"Quando um aliado adjacente é alvo de um ataque corpo a corpo de alvo único, troca de posição com ele, torna-se o alvo e recebe {bonoT} {def} para esse golpe; quando um inimigo erra um ataque corpo a corpo contra a Duelista, contra-ataca com {contra}."),
+                    FilaGrilla(EtiquetaGrilla.Limite, $"{usosT} uso{(usos == 1 ? "" : "s")}"),
+                    FilaGrilla(EtiquetaGrilla.Termina, seCancelaConDanio ? "Após sofrer dano" : "Sofrer dano não encerra o efeito"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Encerra o turno")
+                },
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +1 Defensa en el golpe interceptado."
+                : NIVEL == 2 ? "Próximo nivel: el contraataque pierde su penalización de -1 a la Tirada de Ataque."
+                : NIVEL == 3 ? "Opción A: recibir daño no cancela Riposte. Opción B: +1 uso por turno."
+                : null;
+            string contra = bonusAtaqueReaccion < 0
+                ? $"{HabilidadRef("Estocada", "Estocada")} ({bonusAtaqueReaccion} a la Tirada de Ataque, -2 de daño)"
+                : $"{HabilidadRef("Estocada", "Estocada")} (-2 de daño)";
+            txtDescripcion = ConstruirDescripcionGrilla(
+                titulo,
+                "Se prepara para interceptar ataques cuerpo a cuerpo y contraatacar fallos.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "La propia Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Efecto, "Prepara Riposte"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Reaccion, $"Cuando un aliado adyacente es objetivo de un ataque cuerpo a cuerpo de un solo objetivo, intercambia posiciones, se convierte en el objetivo y obtiene {bonoT} {def} para ese golpe; cuando un enemigo falla un ataque cuerpo a cuerpo contra la Duelista, contraataca con {contra}."),
+                    FilaGrilla(EtiquetaGrilla.Limite, $"{usosT} uso{(usos == 1 ? "" : "s")}"),
+                    FilaGrilla(EtiquetaGrilla.Termina, seCancelaConDanio ? "Después de recibir daño" : "Recibir daño no termina el efecto"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Termina el turno")
+                },
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

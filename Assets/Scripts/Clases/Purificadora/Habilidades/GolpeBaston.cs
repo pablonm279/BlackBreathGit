@@ -93,7 +93,7 @@ public class GolpeBaston : Habilidad
             subtitulo,
             new[]
             {
-              LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"),
+              LineaDescripcion("目标", "1 名近战范围内的敌人"),
               LineaDescripcion("效果", $"命中时，造成 {rangoDanio} + {fuerzaZh} 点{danoZh}。"),
               LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{ataqueTxt}{bonusAtaqueTxt} 对抗{defensaZh}。大失败：{pifiaPorcentaje}%。暴击：{criticoPorcentaje}%。", 1)
             },
@@ -129,7 +129,7 @@ public class GolpeBaston : Habilidad
             subtitulo,
             new[]
             {
-              LineaDescripcion("Alvo", "1 alvo ou obstáculo em alcance corpo a corpo"),
+              LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"),
               LineaDescripcion("Efeito", $"Causa {rangoDanio} + {forca} como {danoContundente} ao acertar."),
               LineaDescripcion("Rolagem de ataque", $"1d20 + {forca}{ataqueTxt}{bonusAtaqueTxt} vs {defesa}. Falha crítica: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%.", 1)
             },
@@ -146,7 +146,7 @@ public class GolpeBaston : Habilidad
             subtitulo,
             new[]
             {
-              LineaDescripcion("Objetivo", "1 objetivo u obstáculo en alcance cuerpo a cuerpo"),
+              LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"),
               LineaDescripcion("Efecto", $"Causa {rangoDanio} + {fuerza} como {danioContundente} al impactar."),
               LineaDescripcion("Tirada de ataque", $"1d20 + {fuerza}{ataqueTxt}{bonusAtaqueTxt} vs {defensa}. Pifia: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%.", 1)
             },
@@ -158,21 +158,21 @@ public class GolpeBaston : Habilidad
         if (esIngles)
         {
           cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Melee attack</color>\n";
-          cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in melee range</color>\n";
+          cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in melee range</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Attack Roll:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Strength ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defense. Fumble: {pifiaPorcentaje}%. Crit: {criticoPorcentaje}%</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Strength ({fuerzaActual})</color>. Type: Bludgeoning</color>";
         }
         else if (esPortugues)
         {
           cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque corpo a corpo</color>\n";
-          cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo em alcance corpo a corpo</color>\n";
+          cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo em alcance corpo a corpo</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Forca ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defesa. Falha critica: {pifiaPorcentaje}%. Critico: {criticoPorcentaje}%</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Forca ({fuerzaActual})</color>. Tipo: Contundente</color>";
         }
         else
         {
           cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque melee</color>\n";
-          cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstáculo en alcance melee</color>\n";
+          cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance melee</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>{ataqueTxt}{bonusAtaqueTxt} vs Defensa. Pifia: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%</color>\n";
           cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanio} + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>. Tipo: Contundente</color>";
         }

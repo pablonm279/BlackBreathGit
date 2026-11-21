@@ -67,6 +67,38 @@ public abstract class Habilidad : MonoBehaviour
   public bool poneObstaculo; //Si la habilidad pone obstaculo 
 
   public bool esHostil; //Si es para enemigos o aliados
+
+  [Header("Resistencia Mágica")]
+  [Tooltip("Si es true (y la habilidad es hostil), cada objetivo afectado hace UNA tirada de Resistencia Mágica por uso. Si la supera, ignora toda la aplicación (daño y efectos). Independiente del tipo de daño.")]
+  public bool origenMagico = false;
+
+  private ResistenciaMagicaUso usoResistenciaMagica;
+
+  // Empieza un uso nuevo: las tiradas de RM de los objetivos se vuelven a hacer.
+  public void ReiniciarResistenciaMagica()
+  {
+    if (usoResistenciaMagica == null) { usoResistenciaMagica = new ResistenciaMagicaUso(); }
+    usoResistenciaMagica.Reiniciar();
+  }
+
+  // true = el objetivo resiste la magia y se debe ignorar la aplicación. Una sola tirada por objetivo y por uso.
+  public bool ResisteMagia(object objeto)
+  {
+    if (!origenMagico || !esHostil || scEstaUnidad == null) { return false; }
+
+    Unidad objetivo = objeto as Unidad;
+    if (objetivo == null) { return false; }
+
+    if (usoResistenciaMagica == null) { usoResistenciaMagica = new ResistenciaMagicaUso(); }
+    return usoResistenciaMagica.Resiste(scEstaUnidad, objetivo, nombre);
+  }
+
+  // Punto único de aplicación por objetivo: comprueba la RM y, si no resiste, resuelve la habilidad normalmente.
+  public void AplicarEfectosConResistenciaMagica(object objeto, int tirada, Casilla casillaOrigenTrampa)
+  {
+    if (ResisteMagia(objeto)) { return; }
+    AplicarEfectosHabilidad(objeto, tirada, casillaOrigenTrampa);
+  }
   public bool esDiscreta = false; //No quita sigilo
 
   [Tooltip("0=Sin mostrar probabilidad, 1=Ataque melee (Fuerza), 2=Ataque rango (Agilidad), 3=Ataque magia (Poder)")]
@@ -77,7 +109,7 @@ public abstract class Habilidad : MonoBehaviour
 
   protected const string ColorDescripcionMecanica = "#c8c8c8";
   protected const string ColorDescripcionCostos = "#44d3ec";
-  protected const string ObjetivoMeleeUnitarioIngles = "1 target or obstacle in melee range";
+  protected const string ObjetivoMeleeUnitarioIngles = "1 target in melee range";
 
   private const string ColorNumeroNeutro = "#e0b567";
   private const string ColorNumeroBeneficio = "#9fcf7a";
@@ -181,7 +213,7 @@ public abstract class Habilidad : MonoBehaviour
   // una descripcion generica armada en el momento (ver TerminoHoverDetector.GenerarDescripcionDado).
   private static readonly Regex RegexDadoDescripcion = new Regex(@"(?<![\w.#])(\d+)d(\d+)\b", RegexOptions.Compiled);
 
-  private static readonly Regex RegexClausulaDescripcion = new Regex(@"[^.;]+[.;]?", RegexOptions.Compiled);
+  private static readonly Regex RegexClausulaDescripcion = new Regex(@"[^.;]+[.;]?|[.;]", RegexOptions.Compiled);
 
   private static readonly Regex RegexEtiquetaTmp = new Regex(@"<[^>]*>", RegexOptions.Compiled);
 
@@ -544,6 +576,23 @@ public abstract class Habilidad : MonoBehaviour
     public const string DanioAcido = "acid-damage";
     public const string Critico = "critical-hit";
     public const string PenetracionArmadura = "armor-penetration";
+    public const string ValorAtributo = "attribute-value";
+    public const string Danio = "damage";
+    public const string Objetivo = "targeting";
+    public const string TiradaDeAtaque = "attack-roll";
+    public const string Esfuerzo = "effort";
+    public const string Efecto = "effect";
+    public const string Salvacion = "saving-throw";
+    public const string SalvacionFallida = "failed-save";
+    public const string Trayecto = "path";
+    public const string Requisito = "requirement";
+    public const string Limite = "limit";
+    public const string Uso = "use";
+    public const string Termina = "ends";
+    public const string Bonificacion = "buff";
+    public const string ResistenciaMagica = "magic-resistance"; // id del glosario (entrada pendiente de textos aprobados)
+    public const string Activacion = "trigger";
+    public const string Pifia = "fumble";
     public const string Evasion = "evasion";
     public const string Oculto = "hidden";
     public const string MarcaPresa = "prey-mark";
@@ -737,6 +786,222 @@ public abstract class Habilidad : MonoBehaviour
     return new LineaDescripcionNormalizada(etiqueta, valor, nivel);
   }
 
+  // Rasgos negativos de clase (p. ej. Postura Demandante): el esquema grilla pinta el titulo en rojo y muestra "Debilidad".
+  protected virtual bool EsDebilidad => false;
+
+  // Mencion de otra habilidad dentro de una descripcion: link subrayado que al hacer hover muestra esa habilidad
+  // (ver TerminoHoverDetector / HabilidadRefPopup). nombreTipo es el nombre de la clase C# (ej. "Estocada").
+  protected static string HabilidadRef(string nombreTipo, string textoVisible)
+  {
+    return $"<link=\"skill-ref:{nombreTipo}\">{textoVisible}</link>";
+  }
+
+  // PROTOTIPO de tooltip en grilla (etiqueta tenue | valor), hoy solo lo usa Estocada.
+  // Invariantes que hay que conservar: el titulo va en el primer <b>; el flavor en <color><i> (lo quita
+  // ItemTooltipFormatter); y la fila de dano va primera, con "a-b" seguido de "(atributo)" antes de
+  // cualquier punto (lo lee TryObtenerRangoDanioPreview). Una fila con etiqueta vacia es un hueco.
+  protected string ConstruirDescripcionGrilla(
+    string titulo,
+    string flavor,
+    IReadOnlyList<LineaDescripcionNormalizada> filas,
+    string notaPie = null,
+    string colorTitulo = "#5dade2",
+    bool mostrarIconoMelee = false,
+    string proximaMejora = null,
+    string costoSuperior = null)
+  {
+    const string columna = "33%";
+    const string colorEtiqueta = "#c2b08f";
+    const string colorFlavor = "#8fcaf0";
+    const string colorNotaPie = "#eba73c";
+    const string separador = "<color=#5a6661><size=85%>--------------------------------</size></color>\n";
+    string costo = costoSuperior ?? CostoSuperiorDescripcion();
+    string bloqueCosto = string.IsNullOrEmpty(costo) ? string.Empty : $"<pos=74%><color=#c8c8c8>{costo}</color>";
+    if (EsDebilidad)
+    {
+      const string colorDebilidad = "#e0504a";
+      if (colorTitulo == "#5dade2") { colorTitulo = colorDebilidad; }
+      if (string.IsNullOrEmpty(costo))
+      {
+        int idiomaDebilidad = IdiomaGrilla();
+        string textoDebilidad = idiomaDebilidad == 1 ? "Weakness" : idiomaDebilidad == 2 ? "Fraqueza" : idiomaDebilidad == 3 ? "弱点" : "Debilidad";
+        bloqueCosto = $"<pos=74%><color={colorDebilidad}><size=85%>{TerminoDescripcion(TerminoDescripcionId.Debilidad, textoDebilidad)}</size></color>";
+      }
+    }
+    string tituloVisible = mostrarIconoMelee ? $"{titulo} <sprite name=\"melee\">" : titulo;
+    string hueco = "<size=40%>\n</size>";
+
+    string descripcion = $"<size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n" +
+                         hueco +
+                         separador +
+                         hueco + "<line-height=100%>";
+
+    if (filas != null)
+    {
+      for (int i = 0; i < filas.Count; i++)
+      {
+        LineaDescripcionNormalizada fila = filas[i];
+        if (string.IsNullOrEmpty(fila.Etiqueta))
+        {
+          descripcion += hueco;
+          continue;
+        }
+
+        string valor = SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, fila.Valor));
+        string sangria = string.Empty;
+        for (int nivel = 0; nivel < fila.Nivel; nivel++) { sangria += "<space=1.15em>"; }
+        descripcion += $"<indent={columna}><pos=0>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>{valor}</color></indent>\n";
+      }
+    }
+
+    if (!string.IsNullOrEmpty(notaPie))
+    {
+      descripcion += hueco + $"<size=88%><color={colorNotaPie}>{notaPie}</color></size>\n";
+    }
+
+    if (EsDebilidad && !string.IsNullOrEmpty(flavor))
+    {
+      // El cartel "Debilidad" ya lo dice: se quita el prefijo "Weakness:" del flavor.
+      flavor = Regex.Replace(flavor, @"^\s*(Weakness|Debilidad|Fraqueza|弱点)\s*[:：]\s*", string.Empty, RegexOptions.IgnoreCase);
+      if (flavor.Length > 0) { flavor = char.ToUpperInvariant(flavor[0]) + flavor.Substring(1); }
+    }
+
+    if (!string.IsNullOrEmpty(flavor))
+    {
+      string huecoCorto = "<size=15%>\n</size>";
+      descripcion += huecoCorto + separador + huecoCorto + $"<color={colorFlavor}><i>{flavor}</i></color>";
+    }
+
+    if (!string.IsNullOrEmpty(proximaMejora))
+    {
+      bool esIngles = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaIngles;
+      string bloque = esIngles && !proximaMejora.StartsWith("Next Level:", System.StringComparison.OrdinalIgnoreCase)
+        ? $"Next Level: {proximaMejora}"
+        : proximaMejora;
+      descripcion += hueco + $"<color=#dfea02>{bloque}</color>";
+    }
+
+    return descripcion;
+  }
+
+  // ---- Helpers del esquema grilla (etiquetas localizadas con termino de glosario) ----
+  protected enum EtiquetaGrilla
+  {
+    Danio, Objetivo, TiradaAtaque, Penetracion, Esfuerzo, Efecto, Salvacion, SalvacionFallida,
+    Trayecto, Requisito, Reaccion, Limite, Uso, Termina, Bonificacion, Activacion
+  }
+
+  // Orden de textos: ES, EN, PT, ZH.
+  private static readonly (string Id, string Es, string En, string Pt, string Zh)[] EtiquetasGrilla =
+  {
+    (TerminoDescripcionId.Danio, "Daño", "Damage", "Dano", "伤害"),
+    (TerminoDescripcionId.Objetivo, "Objetivo", "Targeting", "Alvo", "目标"),
+    (TerminoDescripcionId.TiradaDeAtaque, "Tirada", "Attack Roll", "Rolagem", "攻击检定"),
+    (TerminoDescripcionId.PenetracionArmadura, "Penetración", "Penetration", "Penetração", "穿透"),
+    (TerminoDescripcionId.Esfuerzo, "Esfuerzo", "Effort", "Esforço", "耗力"),
+    (TerminoDescripcionId.Efecto, "Efecto", "Effect", "Efeito", "效果"),
+    (TerminoDescripcionId.Salvacion, "Salvación", "Save", "Salvaguarda", "豁免"),
+    (TerminoDescripcionId.SalvacionFallida, "Si falla", "Failed save", "Se falhar", "豁免失败"),
+    (TerminoDescripcionId.Trayecto, "Trayecto", "Path", "Trajeto", "路径"),
+    (TerminoDescripcionId.Requisito, "Requisito", "Requirement", "Requisito", "要求"),
+    (TerminoDescripcionId.Reaccion, "Reacción", "Reaction", "Reação", "反应"),
+    (TerminoDescripcionId.Limite, "Límite", "Limit", "Limite", "限制"),
+    (TerminoDescripcionId.Uso, "Uso", "Use", "Uso", "使用"),
+    (TerminoDescripcionId.Termina, "Termina", "Ends", "Termina", "结束条件"),
+    (TerminoDescripcionId.Bonificacion, "Bonificación", "Buff", "Bônus", "增益"),
+    (TerminoDescripcionId.Activacion, "Activación", "Trigger", "Ativação", "触发"),
+  };
+
+  private static int IdiomaGrilla()
+  {
+    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+    if (idioma == TRADU.IdiomaIngles) { return 1; }
+    if (idioma == TRADU.IdiomaPortugues) { return 2; }
+    if (idioma == TRADU.IdiomaChinoSimplificado) { return 3; }
+    return 0;
+  }
+
+  protected string EtiquetaGrillaTxt(EtiquetaGrilla etiqueta)
+  {
+    var e = EtiquetasGrilla[(int)etiqueta];
+    int idioma = IdiomaGrilla();
+    string texto = idioma == 1 ? e.En : idioma == 2 ? e.Pt : idioma == 3 ? e.Zh : e.Es;
+    return TerminoDescripcion(e.Id, texto);
+  }
+
+  protected LineaDescripcionNormalizada FilaGrilla(EtiquetaGrilla etiqueta, string valor)
+  {
+    return new LineaDescripcionNormalizada(EtiquetaGrillaTxt(etiqueta), valor, 0);
+  }
+
+  protected static LineaDescripcionNormalizada HuecoGrilla()
+  {
+    return new LineaDescripcionNormalizada(string.Empty, string.Empty, 0);
+  }
+
+  // Fila "Crit / Fumble" con un link de glosario por palabra.
+  protected LineaDescripcionNormalizada FilaCriticoPifiaGrilla(int criticoPorcentaje)
+  {
+    int idioma = IdiomaGrilla();
+    string critico = idioma == 1 ? "Crit" : idioma == 2 ? "Crítico" : idioma == 3 ? "暴击" : "Crítico";
+    string pifia = idioma == 1 ? "Fumble" : idioma == 2 ? "Falha" : idioma == 3 ? "大失败" : "Pifia";
+    string separador = idioma == 1 ? " / " : "/";
+    string etiqueta = TerminoDescripcion(TerminoDescripcionId.Critico, critico) + separador + TerminoDescripcion(TerminoDescripcionId.Pifia, pifia);
+    string valor = TerminoDescripcion(TerminoDescripcionId.Critico, $"{criticoPorcentaje}%") + " / " + TerminoDescripcion(TerminoDescripcionId.Pifia, "5%");
+    return new LineaDescripcionNormalizada(etiqueta, valor, 0);
+  }
+
+  protected LineaDescripcionNormalizada FilaEsfuerzoGrilla(int esforzable)
+  {
+    int idioma = IdiomaGrilla();
+    string n = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, esforzable.ToString());
+    string valor = idioma == 1 ? $"Up to {n} AP" : idioma == 2 ? $"Até {n} AP" : idioma == 3 ? $"最多 {n} 点行动点" : $"Hasta {n} AP";
+    return FilaGrilla(EtiquetaGrilla.Esfuerzo, valor);
+  }
+
+  protected string AtributoMixtoGrilla(string fuerzaTxt, string agilidadTxt, int valor)
+  {
+    return $"{fuerzaTxt}/{agilidadTxt} ({TerminoDescripcion(TerminoDescripcionId.ValorAtributo, valor.ToString())})";
+  }
+
+  protected string NotaEscaladoMixtoGrilla(string fuerzaTxt, string agilidadTxt)
+  {
+    int idioma = IdiomaGrilla();
+    return idioma == 1 ? $"Scales with half {fuerzaTxt} + half {agilidadTxt}, rounded up."
+      : idioma == 2 ? $"Escala com metade de {fuerzaTxt} + metade de {agilidadTxt}, arredondado para cima."
+      : idioma == 3 ? $"取{fuerzaTxt}的一半加{agilidadTxt}的一半，向上取整。"
+      : $"Escala con mitad de {fuerzaTxt} + mitad de {agilidadTxt}, redondeado hacia arriba.";
+  }
+
+  private const string ColorTerminoGlosario = "#c8e4ee";
+  private static readonly Regex RegexLinkGlosario = new Regex("(<link=\"skill-(?:term|ref):[^\"]*\">)(.*?)(</link>)", RegexOptions.Singleline);
+
+  // Terminos con tooltip de glosario: subrayados y con un tono apenas distinto (si no traen color propio).
+  private static string SubrayarTerminosGlosario(string valor)
+  {
+    if (string.IsNullOrEmpty(valor))
+    {
+      return valor;
+    }
+
+    return RegexLinkGlosario.Replace(valor, m =>
+    {
+      string interior = m.Groups[2].Value;
+      // Los numeros y dados (amarillos) tienen hover de glosario pero van sin subrayado ni cambio de color.
+      if (Regex.IsMatch(Regex.Replace(interior, "<[^>]*>", string.Empty), @"^[\s\d+\-%.,dD]*$"))
+      {
+        return m.Value;
+      }
+
+      if (!interior.Contains("<color="))
+      {
+        interior = $"<color={ColorTerminoGlosario}>{interior}</color>";
+      }
+
+      return m.Groups[1].Value + "<u>" + interior + "</u>" + m.Groups[3].Value;
+    });
+  }
+
   // Convención de descripciones normalizadas: "Target" solo indica qué puede seleccionarse.
   // El alcance se comunica mediante la previsualización de casillas al seleccionar la habilidad.
   // El daño base expresable como rango usa mínimo-máximo (por ejemplo, 7-22), no notación de dados.
@@ -745,7 +1010,18 @@ public abstract class Habilidad : MonoBehaviour
   // Los costos de 0 AP no se muestran; las pasivas ocultan por completo el bloque superior de costos.
   // Las habilidades revisadas no cuestan Valour; Valour solo se menciona cuando es efecto o recompensa.
   // Las habilidades melee normalizadas muestran el icono de espadas junto al titulo cuando se identifican como tales.
-  // Las melee unitarias usan "Target: 1 target or obstacle in melee range".
+  // Las melee unitarias usan "Target: 1 target in melee range".
+  // Los dos constructores "normalizados" (usados por casi todas las habilidades) ahora dibujan el esquema grilla:
+  // la etiqueta de cada fila se reconoce (en los 4 idiomas) y se reemplaza por la etiqueta estandar con tooltip de glosario.
+  private static bool EsResumenDePasiva(string resumen)
+  {
+    if (string.IsNullOrEmpty(resumen)) { return false; }
+    return resumen.StartsWith("Passive:", System.StringComparison.OrdinalIgnoreCase)
+      || resumen.StartsWith("Pasiva:", System.StringComparison.OrdinalIgnoreCase)
+      || resumen.StartsWith("Passiva:", System.StringComparison.OrdinalIgnoreCase)
+      || resumen.StartsWith("被动", System.StringComparison.Ordinal);
+  }
+
   protected string ConstruirDescripcionNormalizadaIngles(
     string titulo,
     string resumen,
@@ -755,55 +1031,8 @@ public abstract class Habilidad : MonoBehaviour
     string colorTitulo = "#5dade2",
     bool mostrarIconoMelee = false)
   {
-    bool esPasiva = !string.IsNullOrEmpty(resumen)
-      && resumen.StartsWith("Passive:", System.StringComparison.OrdinalIgnoreCase);
-    string costo = esPasiva
-      ? string.Empty
-      : costoSuperior == null ? CostoSuperiorDescripcion() : costoSuperior;
-    string bloqueCosto = string.IsNullOrEmpty(costo) ? string.Empty : $"<pos=74%><color=#c8c8c8>{costo}</color>";
-    string tituloVisible = mostrarIconoMelee ? $"{titulo} <sprite name=\"melee\">" : titulo;
-    string descripcion = $"<size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n\n";
-
-    if (!string.IsNullOrEmpty(resumen))
-    {
-      descripcion += $"<color=#8f8f8f><i>{resumen}</i></color>\n\n";
-    }
-
-    descripcion += "<color=#3f4744><size=85%>--------------------------------</size></color>";
-    if (lineas != null && lineas.Count > 0)
-    {
-      descripcion += "\n\n";
-      for (int i = 0; i < lineas.Count; i++)
-      {
-        LineaDescripcionNormalizada linea = lineas[i];
-        if (i > 0)
-        {
-          descripcion += "\n";
-        }
-
-        if (linea.Nivel > 0)
-        {
-          for (int nivel = 0; nivel < linea.Nivel; nivel++)
-          {
-            descripcion += "<space=1.15em>";
-          }
-        }
-
-        string separadorEtiqueta = linea.Etiqueta.EndsWith(":") || linea.Etiqueta.EndsWith(":</color>") ? string.Empty : ":";
-        string valorResaltado = ResaltarValorDescripcion(linea.Etiqueta, linea.Valor);
-        descripcion += $"<color=#44d3ec><b>{linea.Etiqueta}{separadorEtiqueta}</b></color> <color=#ffffff>{valorResaltado}</color>";
-      }
-    }
-
-    if (!string.IsNullOrEmpty(proximaMejora))
-    {
-      string bloqueProximaMejora = proximaMejora.StartsWith("Next Level:", System.StringComparison.OrdinalIgnoreCase)
-        ? proximaMejora
-        : $"Next Level: {proximaMejora}";
-      descripcion += $"\n\n<color=#dfea02>{bloqueProximaMejora}</color>";
-    }
-
-    return descripcion;
+    return ConstruirDescripcionGrillaDesdeLineas(titulo, resumen, lineas, proximaMejora,
+      EsResumenDePasiva(resumen) ? string.Empty : costoSuperior, colorTitulo, mostrarIconoMelee);
   }
 
   protected string ConstruirDescripcionNormalizadaLocalizada(
@@ -815,46 +1044,175 @@ public abstract class Habilidad : MonoBehaviour
     string colorTitulo = "#5dade2",
     bool mostrarIconoMelee = false)
   {
-    string costo = costoSuperior == null ? CostoSuperiorDescripcion() : costoSuperior;
-    string bloqueCosto = string.IsNullOrEmpty(costo) ? string.Empty : $"<pos=74%><color=#c8c8c8>{costo}</color>";
-    string tituloVisible = mostrarIconoMelee ? $"{titulo} <sprite name=\"melee\">" : titulo;
-    string descripcion = $"<size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n\n";
+    return ConstruirDescripcionGrillaDesdeLineas(titulo, resumen, lineas, proximaMejora,
+      EsResumenDePasiva(resumen) ? string.Empty : costoSuperior, colorTitulo, mostrarIconoMelee);
+  }
 
-    if (!string.IsNullOrEmpty(resumen))
+  private string ConstruirDescripcionGrillaDesdeLineas(
+    string titulo,
+    string resumen,
+    IReadOnlyList<LineaDescripcionNormalizada> lineas,
+    string proximaMejora,
+    string costoSuperior,
+    string colorTitulo,
+    bool mostrarIconoMelee)
+  {
+    var filas = new List<LineaDescripcionNormalizada>();
+    if (lineas != null)
     {
-      descripcion += $"<color=#8f8f8f><i>{resumen}</i></color>\n\n";
-    }
-
-    descripcion += "<color=#3f4744><size=85%>--------------------------------</size></color>";
-    if (lineas != null && lineas.Count > 0)
-    {
-      descripcion += "\n\n";
       for (int i = 0; i < lineas.Count; i++)
       {
         LineaDescripcionNormalizada linea = lineas[i];
-        if (i > 0)
+        string etiqueta = linea.Etiqueta;
+        if (TryMapearEtiquetaGrilla(etiqueta, out EtiquetaGrilla mapeada))
         {
-          descripcion += "\n";
+          etiqueta = EtiquetaGrillaTxt(mapeada);
         }
 
-        for (int nivel = 0; nivel < linea.Nivel; nivel++)
-        {
-          descripcion += "<space=1.15em>";
-        }
-
-        string separadorEtiqueta = linea.Etiqueta.EndsWith(":") || linea.Etiqueta.EndsWith(":</color>") ? string.Empty : ":";
-        string valorResaltado = ResaltarValorDescripcion(linea.Etiqueta, linea.Valor);
-        descripcion += $"<color=#44d3ec><b>{linea.Etiqueta}{separadorEtiqueta}</b></color> <color=#ffffff>{valorResaltado}</color>";
+        filas.Add(new LineaDescripcionNormalizada(etiqueta, linea.Valor, linea.Nivel));
       }
     }
 
-    if (!string.IsNullOrEmpty(proximaMejora))
+    return ConstruirDescripcionGrilla(titulo, resumen, filas, null, colorTitulo, mostrarIconoMelee, proximaMejora, costoSuperior);
+  }
+
+  // Adaptador para descripciones "legacy" (titulo <b>, bloque <i>(Pasiva)...</i> y lineas "Proximo nivel" en amarillo)
+  // que algunas pasivas y habilidades de objeto aun arman a mano: se muestran con el esquema grilla sin tocar su codigo.
+  private static readonly Regex RegexLegacyTitulo = new Regex(@"<b>(.*?)</b>", RegexOptions.Singleline);
+  private static readonly Regex RegexLegacyCursiva = new Regex(@"<i>(.*?)</i>", RegexOptions.Singleline);
+  private static readonly Regex RegexLegacyProxima = new Regex(@"<color=#dfea02>(.*?)</color>", RegexOptions.Singleline);
+  private static readonly Regex RegexLegacyPrefijoPasiva = new Regex(@"^\s*[\(（]\s*(Pasiva|Passive|Passiva|被动)\s*[\)）]\s*", RegexOptions.IgnoreCase);
+
+  // "A aliados: Cura 1-10" -> fila con etiqueta propia; sin ":" corto -> fila "Efecto".
+  private LineaDescripcionNormalizada FilaLegacy(string linea)
+  {
+    int dosPuntos = linea.IndexOf(':');
+    if (dosPuntos > 0 && dosPuntos <= 28)
     {
-      descripcion += $"\n\n<color=#dfea02>{proximaMejora}</color>";
+      string etiqueta = linea.Substring(0, dosPuntos).Trim();
+      string valor = linea.Substring(dosPuntos + 1).Trim();
+      if (TryMapearEtiquetaGrilla(etiqueta, out EtiquetaGrilla mapeada)) { etiqueta = EtiquetaGrillaTxt(mapeada); }
+      return new LineaDescripcionNormalizada(etiqueta, valor, 0);
     }
 
-    return descripcion;
+    return FilaGrilla(EtiquetaGrilla.Efecto, linea);
   }
+
+  public string AdaptarDescripcionLegacy(string descripcion)
+  {
+    if (string.IsNullOrEmpty(descripcion) || descripcion.Contains("<indent="))
+    {
+      return descripcion;
+    }
+
+    if (!descripcion.TrimStart().StartsWith("<color=#5dade2><b>", StringComparison.Ordinal))
+    {
+      return descripcion;
+    }
+
+    Match titulo = RegexLegacyTitulo.Match(descripcion);
+    MatchCollection cursivas = RegexLegacyCursiva.Matches(descripcion);
+    if (!titulo.Success || cursivas.Count == 0)
+    {
+      return descripcion;
+    }
+
+    string bloque = cursivas[0].Groups[1].Value.Trim();
+    bool esPasiva = RegexLegacyPrefijoPasiva.IsMatch(bloque);
+    bloque = RegexLegacyPrefijoPasiva.Replace(bloque, string.Empty);
+
+    var partes = new List<string>();
+    foreach (string parte in bloque.Split('\n'))
+    {
+      if (!string.IsNullOrWhiteSpace(parte)) { partes.Add(parte.Trim()); }
+    }
+
+    if (partes.Count == 0)
+    {
+      return descripcion;
+    }
+
+    string flavor = null;
+    var filas = new List<LineaDescripcionNormalizada>();
+    if (partes.Count >= 2 || cursivas.Count > 1)
+    {
+      // Primera linea = frase descriptiva; el resto (y los bloques en cursiva siguientes) = filas.
+      flavor = partes[0];
+      for (int i = 1; i < partes.Count; i++) { filas.Add(FilaLegacy(partes[i])); }
+      for (int c = 1; c < cursivas.Count; c++)
+      {
+        foreach (string parte in cursivas[c].Groups[1].Value.Split('\n'))
+        {
+          if (!string.IsNullOrWhiteSpace(parte)) { filas.Add(FilaLegacy(parte.Trim())); }
+        }
+      }
+    }
+    else
+    {
+      // Una sola linea: si trae una frase descriptiva seguida de la mecanica ("... abertura. +2 Defensa."), se separan.
+      int corte = partes[0].IndexOf(". ", StringComparison.Ordinal);
+      if (corte > 0 && corte < partes[0].Length - 2)
+      {
+        flavor = partes[0].Substring(0, corte + 1);
+        filas.Add(FilaGrilla(EtiquetaGrilla.Efecto, partes[0].Substring(corte + 2).Trim()));
+      }
+      else
+      {
+        filas.Add(FilaGrilla(EtiquetaGrilla.Efecto, partes[0]));
+      }
+    }
+
+    string proxima = null;
+    foreach (Match m in RegexLegacyProxima.Matches(descripcion))
+    {
+      string linea = m.Groups[1].Value.Trim().TrimStart('-').Trim();
+      if (linea.Length > 0) { proxima = proxima == null ? linea : proxima + "\n" + linea; }
+    }
+
+    return ConstruirDescripcionGrilla(titulo.Groups[1].Value, flavor, filas, null, "#5dade2", false, proxima, esPasiva ? string.Empty : null);
+  }
+
+  private static Dictionary<string, EtiquetaGrilla> sinonimosEtiquetaGrilla;
+
+  private static Dictionary<string, EtiquetaGrilla> SinonimosEtiquetaGrilla()
+  {
+    if (sinonimosEtiquetaGrilla != null) { return sinonimosEtiquetaGrilla; }
+
+    var d = new Dictionary<string, EtiquetaGrilla>();
+    void Agregar(EtiquetaGrilla etiqueta, params string[] textos)
+    {
+      foreach (string t in textos) { d[t] = etiqueta; }
+    }
+
+    Agregar(EtiquetaGrilla.Danio, "damage", "daño", "dano", "伤害");
+    Agregar(EtiquetaGrilla.Objetivo, "target", "targeting", "objetivo", "alvo", "目标");
+    Agregar(EtiquetaGrilla.TiradaAtaque, "attack roll", "tirada de ataque", "rolagem de ataque", "rolagem", "tirada", "roll", "攻击检定", "检定");
+    Agregar(EtiquetaGrilla.Penetracion, "penetration", "penetración", "penetração", "穿透");
+    Agregar(EtiquetaGrilla.Esfuerzo, "effort", "esfuerzo", "esforço", "耗力", "努力施为");
+    Agregar(EtiquetaGrilla.Efecto, "effect", "efecto", "efeito", "效果");
+    Agregar(EtiquetaGrilla.Salvacion, "save", "salvación", "salvaguarda", "豁免", "ts");
+    Agregar(EtiquetaGrilla.SalvacionFallida, "failed save", "salvación fallida", "ts fallida", "falha", "se falhar", "si falla", "豁免失败");
+    Agregar(EtiquetaGrilla.Trayecto, "path", "trayecto", "trajeto", "路径");
+    Agregar(EtiquetaGrilla.Requisito, "requirement", "requisito", "需求", "要求");
+    Agregar(EtiquetaGrilla.Reaccion, "reaction", "reacción", "reação", "反应");
+    Agregar(EtiquetaGrilla.Limite, "limit", "límite", "limite", "限制", "次数限制", "uses", "usos", "使用次数");
+    Agregar(EtiquetaGrilla.Uso, "use", "uso", "使用");
+    Agregar(EtiquetaGrilla.Termina, "ends", "termina", "结束条件");
+    Agregar(EtiquetaGrilla.Bonificacion, "buff", "bonificación", "bônus", "增益");
+    Agregar(EtiquetaGrilla.Activacion, "trigger", "activación", "ativação", "触发");
+    sinonimosEtiquetaGrilla = d;
+    return d;
+  }
+
+  private static bool TryMapearEtiquetaGrilla(string etiqueta, out EtiquetaGrilla mapeada)
+  {
+    mapeada = EtiquetaGrilla.Danio;
+    if (string.IsNullOrEmpty(etiqueta)) { return false; }
+
+    string clave = RegexEtiquetaTmp.Replace(etiqueta, string.Empty).Trim().TrimEnd(':', '：').Trim().ToLowerInvariant();
+    return SinonimosEtiquetaGrilla().TryGetValue(clave, out mapeada);
+  }
+
 
   protected string TerminoDescripcion(string id, string texto, string spriteName = null, string tamanoIcono = "86%")
   {
@@ -1261,6 +1619,7 @@ public abstract class Habilidad : MonoBehaviour
     }
 
     int penetracionAnteriorHabilidad = 0;
+    ContextoHabilidadAtacante contextoAnteriorHabilidad = default(ContextoHabilidadAtacante);
     bool restituirPenetracionHabilidad = false;
     bool focoCamaraAplicado = false;
     if (scEstaUnidad != null)
@@ -1268,7 +1627,19 @@ public abstract class Habilidad : MonoBehaviour
       penetracionAnteriorHabilidad = scEstaUnidad.penetracionArmaduraHabilidadActual;
       scEstaUnidad.penetracionArmaduraHabilidadActual = Mathf.Max(0, penetracionArmadura);
       restituirPenetracionHabilidad = true;
+
+      // Contexto del ataque para las armaduras con proteccion a distancia / cuerpo a cuerpo / area (solo habilidades hostiles).
+      contextoAnteriorHabilidad = scEstaUnidad.contextoHabilidadActual;
+      scEstaUnidad.contextoHabilidadActual = esHostil
+        ? new ContextoHabilidadAtacante { valido = true, melee = esMelee, area = esZonal || enArea > 0 || (Objetivos != null && Objetivos.Count > 1), magico = origenMagico }
+        : default(ContextoHabilidadAtacante);
+
+      // Efectos de equipo al usar una habilidad (Voto de silencio, El precio del poder, Memoria del acero).
+      if (scEstaUnidad.modsArmadura != null) { scEstaUnidad.modsArmadura.AlUsarHabilidad(esHostil); }
     }
+
+    bool sesionArmaProcedural = scEstaUnidad != null && scEstaUnidad.modsArma != null
+      && scEstaUnidad.modsArma.IniciarAtaque(esHostil, seEsforzaria > 0, false);
 
     try
     {
@@ -1289,11 +1660,12 @@ public abstract class Habilidad : MonoBehaviour
 
       int tirada = UnityEngine.Random.Range(1, 21); //la tirada es la misma para toda la habilidad, no para cada objetivo
 
+      ReiniciarResistenciaMagica();
       if (Objetivos != null)
       {
         foreach (var objeto in Objetivos) //puede ser Unidad o Obstaculo
         {
-          AplicarEfectosHabilidad(objeto, tirada, casillaOrigenTrampas);
+          AplicarEfectosConResistenciaMagica(objeto, tirada, casillaOrigenTrampas); //1 tirada de RM por objetivo (solo si origenMagico)
         }
       }
       else
@@ -1306,9 +1678,16 @@ public abstract class Habilidad : MonoBehaviour
     }
     finally
     {
+      if (sesionArmaProcedural && scEstaUnidad != null && scEstaUnidad.modsArma != null)
+      {
+        scEstaUnidad.modsArma.FinalizarAtaque();
+      }
+
       if (restituirPenetracionHabilidad && scEstaUnidad != null)
       {
         scEstaUnidad.penetracionArmaduraHabilidadActual = penetracionAnteriorHabilidad;
+        scEstaUnidad.contextoHabilidadActual = contextoAnteriorHabilidad;
+        if (esHostil) { scEstaUnidad.equipoPrimerAtaqueUsado = true; } // efectos de equipo "primer ataque del combate"
       }
 
       if (focoCamaraAplicado && BattleManager.Instance != null)
@@ -1455,6 +1834,12 @@ public abstract class Habilidad : MonoBehaviour
       return;
     }
 
+    EquipoEfectos.AlUsarEsfuerzo(scEstaUnidad, ref esfuerzo); // Disciplina / Aliento prestado
+    if (esfuerzo <= 0)
+    {
+      return;
+    }
+
     Personaje personajeTraits = ObtenerPersonajeTraitsUsuario();
     if (personajeTraits != null && personajeTraits.TieneRasgo(PersonajeTraitCatalog.TraitEsforzado))
     {
@@ -1493,6 +1878,8 @@ public abstract class Habilidad : MonoBehaviour
       unidadAtacada = objetivoIntercepcion;
       defensaObjetivo = defensaIntercepcion;
     }
+
+    if (unidadAtacada != null) { defensaObjetivo += EquipoEfectos.BonusDefensaContextual(unidadAtacada, scEstaUnidad, esMelee); } // Amparo / Sombra (auras)
 
     float tiradaBase = tirada;
     float iTiradaAtaque = tirada;
@@ -1588,6 +1975,8 @@ public abstract class Habilidad : MonoBehaviour
       return -1;
     }
 
+    if (iDadoSolo < umbralCritico && EquipoEfectos.ProcCritExtra(scEstaUnidad)) { iDadoSolo = 20; } // probabilidad adicional de critico (accesorios)
+
     if (iDadoSolo >= umbralCritico) //Golpe crítico
     {
       textoResultado = TRADU.i.Traducir("Crítico");
@@ -1615,7 +2004,8 @@ public abstract class Habilidad : MonoBehaviour
       return 3;
     }
 
-    float efectosAlAtaque = atributoAtaca + modificadorHabilidadaAtaque + scEstaUnidad.mod_Ataque;
+    float ataqueContraTag = ModificadoresArmaUnidad.BonusAtaqueContraTag(scEstaUnidad, unidadAtacada); // arma "contra tag" (0 si no aplica)
+    float efectosAlAtaque = atributoAtaca + modificadorHabilidadaAtaque + scEstaUnidad.mod_Ataque + ataqueContraTag;
     float iResultadoAtaque = iTiradaAtaque + efectosAlAtaque;
 
     if (iResultadoAtaque > defensaObjetivo)
@@ -1650,7 +2040,7 @@ public abstract class Habilidad : MonoBehaviour
         iTiradaAtaque,
         atributoAtaca,
         modificadorHabilidadaAtaque,
-        scEstaUnidad.mod_Ataque,
+        scEstaUnidad.mod_Ataque + ataqueContraTag,
         defensaObjetivo,
         textoResultado,
         outcome,
@@ -1906,7 +2296,7 @@ public abstract class Habilidad : MonoBehaviour
       atributoAtacante = scEstaUnidad.mod_CarPoder;
     }
 
-    float ataqueTotal = scEstaUnidad.mod_Ataque + atributoAtacante + ObtenerBonusAtaque();
+    float ataqueTotal = scEstaUnidad.mod_Ataque + atributoAtacante + ObtenerBonusAtaque() + ModificadoresArmaUnidad.BonusAtaqueContraTag(scEstaUnidad, objetivo);
     if (tipoAtaquePorcentaje != 1 && CampaignManager.Instance != null)
     {
       // Penalidades de clima a ataques a distancia

@@ -99,7 +99,7 @@ public class IACondenaFerozBruja : IAHabilidad
     await BattleManager.DelayCombateAsync(180);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad objetivo) || objetivo.HP_actual <= 0)
     {
@@ -384,7 +384,7 @@ public class IACondenaFerozBruja : IAHabilidad
   {
     if (materialVfx == null)
     {
-      Shader shader = Shader.Find("Sprites/Default");
+      Shader shader = ShaderCache.Find("Sprites/Default");
       materialVfx = new Material(shader);
     }
 
@@ -395,18 +395,18 @@ public class IACondenaFerozBruja : IAHabilidad
   {
     if (materialParticulasSello == null)
     {
-      Shader shader = Shader.Find("Particles/Standard Unlit");
+      Shader shader = ShaderCache.Find("Particles/Standard Unlit");
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Legacy Shaders/Particles/Additive");
+        shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
       }
       if (shader == null)
       {
-        shader = Shader.Find("Sprites/Default");
+        shader = ShaderCache.Find("Sprites/Default");
       }
 
       materialParticulasSello = new Material(shader);

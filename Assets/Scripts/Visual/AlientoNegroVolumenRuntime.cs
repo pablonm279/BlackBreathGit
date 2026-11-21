@@ -592,7 +592,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
             shaderVolumetrico = Resources.Load<Shader>(RutaShader);
             if (shaderVolumetrico == null)
             {
-                shaderVolumetrico = Shader.Find(NombreShader);
+                shaderVolumetrico = ShaderCache.Find(NombreShader);
             }
         }
 

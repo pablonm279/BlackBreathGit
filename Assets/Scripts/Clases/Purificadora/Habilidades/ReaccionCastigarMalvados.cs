@@ -94,7 +94,7 @@ internal sealed class VFXCastigoSagrado : MonoBehaviour
 
    private void Inicializar(Transform objetivo)
    {
-      Shader shader = Shader.Find("Sprites/Default");
+      Shader shader = ShaderCache.Find("Sprites/Default");
       if (shader == null)
       {
          Destroy(gameObject);

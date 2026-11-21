@@ -78,7 +78,7 @@ public class IALanzamientoDagaRufian : IAHabilidad
         await vuelo.EsperarFinalAsync();
     }
 
-    public override void AplicarEfectosHabilidad(object objetivo)
+    public override void EjecutarEfectosHabilidad(object objetivo)
     {
         AplicarConTirada(objetivo, Random.Range(1, 21));
     }

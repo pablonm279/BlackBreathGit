@@ -181,6 +181,7 @@ public class BattleManager : MonoBehaviour
   private Habilidad habilidadPanelDescripcionFijada;
   private GameObject panelDescripcionHabilidadVisible;
   private readonly Dictionary<GameObject, float> margenVerticalPanelDescripcion = new Dictionary<GameObject, float>();
+  private readonly HashSet<GameObject> panelesDescripcionEnsanchados = new HashSet<GameObject>();
   public bool PanelDescripcionHabilidadIzquierdoVisible =>
     panelhabizquierda != null && panelhabizquierda.activeInHierarchy;
   public bool PanelDescripcionHabilidadDerechoVisible =>
@@ -755,7 +756,7 @@ public class BattleManager : MonoBehaviour
 
     texto.richText = true;
     texto.text = BotonHabilidad.ConstruirDescripcionFormateada(habilidad, spriteAsset);
-    TerminoHoverDetector.AsegurarEn(texto);
+    TerminoHoverDetector.AsegurarEn(texto, habilidad);
     AjustarAlturaPanelDescripcionHabilidad(panel, texto);
 
     GameObject otroPanel = panel == panelhabderecha ? panelhabizquierda : panelhabderecha;
@@ -847,6 +848,16 @@ public class BattleManager : MonoBehaviour
         ? Mathf.Max(0f, textoRect.offsetMin.y - textoRect.offsetMax.y)
         : 36f;
       margenVerticalPanelDescripcion.Add(panel, margenVertical);
+    }
+
+    if (panelesDescripcionEnsanchados.Add(panel))
+    {
+      // +26,5% de ancho (una sola vez), manteniendo fijo el borde exterior para que crezca hacia adentro.
+      float anchoNuevo = panelRect.rect.width * 1.265f;
+      float diferenciaAncho = anchoNuevo - panelRect.rect.width;
+      float signo = panelRect.anchorMin.x < 0.5f ? 1f : -1f;
+      panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, anchoNuevo);
+      panelRect.anchoredPosition += Vector2.right * (signo * diferenciaAncho * 0.5f);
     }
 
     float anchoTexto = Mathf.Max(1f, textoRect.rect.width);
@@ -2000,8 +2011,15 @@ public class BattleManager : MonoBehaviour
       return null;
     }
 
-    return transform.parent.parent.gameObject.GetComponent<AdministradorEscenas>();
+    if (administradorEscenasCacheado == null)
+    {
+      administradorEscenasCacheado = transform.parent.parent.gameObject.GetComponent<AdministradorEscenas>();
+    }
+
+    return administradorEscenasCacheado;
   }
+
+  private AdministradorEscenas administradorEscenasCacheado;
 
   void AplicarEfectosInicioCombate(Unidad u)
   {
@@ -3196,13 +3214,27 @@ public class BattleManager : MonoBehaviour
     // Mostrar AP (sin texto adicional de esfuerzo).
     if (apDisponible != null && unidadActiva != null)
     {
-      apDisponible.text = $"{(int)unidadActiva.ObtenerAPActual()}/{(int)unidadActiva.mod_maxAccionP}";
+      int apActualInt = (int)unidadActiva.ObtenerAPActual();
+      int apMaxInt = (int)unidadActiva.mod_maxAccionP;
+      if (apActualInt != apTextoCacheActual || apMaxInt != apTextoCacheMax || apDisponible.text.Length == 0)
+      {
+        apTextoCacheActual = apActualInt;
+        apTextoCacheMax = apMaxInt;
+        apDisponible.text = $"{apActualInt}/{apMaxInt}";
+      }
     }
     else if (apDisponible != null)
     {
-      apDisponible.text = string.Empty;
+      if (apDisponible.text.Length != 0)
+      {
+        apDisponible.text = string.Empty;
+      }
+      apTextoCacheActual = int.MinValue;
     }
   }
+
+  private int apTextoCacheActual = int.MinValue;
+  private int apTextoCacheMax = int.MinValue;
 
   public bool HoverUnidadesCentralizadoActivo => true;
 
@@ -3704,6 +3736,23 @@ public class BattleManager : MonoBehaviour
     poseTurnoActivoMarcadaPorSeleccion = false;
   }
 
+  private PointerEventData pointerDataReutilizable;
+  private EventSystem eventSystemPointerDataReutilizable;
+
+  // Evita crear un PointerEventData nuevo en cada consulta de hover/click (se llama por frame).
+  private PointerEventData ObtenerPointerDataReutilizable(Vector2 posicion)
+  {
+    EventSystem eventSystemActual = EventSystem.current;
+    if (pointerDataReutilizable == null || eventSystemPointerDataReutilizable != eventSystemActual)
+    {
+      pointerDataReutilizable = new PointerEventData(eventSystemActual);
+      eventSystemPointerDataReutilizable = eventSystemActual;
+    }
+
+    pointerDataReutilizable.position = posicion;
+    return pointerDataReutilizable;
+  }
+
   private bool EstaPunteroSobreUIExterna()
   {
     if (EventSystem.current == null)
@@ -3711,10 +3760,7 @@ public class BattleManager : MonoBehaviour
       return false;
     }
 
-    PointerEventData pointerData = new PointerEventData(EventSystem.current)
-    {
-      position = Input.mousePosition
-    };
+    PointerEventData pointerData = ObtenerPointerDataReutilizable(Input.mousePosition);
 
     resultadosRaycastUnidadBajoMouse.Clear();
     EventSystem.current.RaycastAll(pointerData, resultadosRaycastUnidadBajoMouse);
@@ -3983,10 +4029,7 @@ public class BattleManager : MonoBehaviour
     {
       if (EventSystem.current != null)
       {
-        PointerEventData pointerData = new PointerEventData(EventSystem.current)
-        {
-          position = mousePos
-        };
+        PointerEventData pointerData = ObtenerPointerDataReutilizable(mousePos);
 
         resultadosRaycastUnidadBajoMouse.Clear();
         EventSystem.current.RaycastAll(pointerData, resultadosRaycastUnidadBajoMouse);

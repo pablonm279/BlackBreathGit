@@ -223,6 +223,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invert: 1
+  inclinacionCamara: 0.67
 --- !u!1 &1219174169727234033
 GameObject:
   m_ObjectHideFlags: 0
@@ -640,10 +641,12 @@ MonoBehaviour:
   bonusdam_necro: 0
   bonusdam_divino: 0
   debuffsImpactoArma: []
+  modsArma: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
   resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 15
   espinasDanioPlano: 0
   espinasDanioPorcentaje: 0
   penetracionArmaduraPlano: 0
@@ -826,6 +829,7 @@ MonoBehaviour:
   poneTrampas: 0
   poneObstaculo: 0
   esHostil: 0
+  origenMagico: 0
   esDiscreta: 0
   tipoPorcentaje: 0
   penetracionArmadura: 0
@@ -961,6 +965,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 30
@@ -996,6 +1001,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 0
@@ -1061,6 +1067,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   bonusAtaque: 0
@@ -1096,6 +1103,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
 --- !u!1 &4225752100268397624

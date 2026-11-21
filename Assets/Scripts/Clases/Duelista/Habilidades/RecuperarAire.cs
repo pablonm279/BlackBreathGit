@@ -61,6 +61,12 @@ public class RecuperarAire : Habilidad
         string iconoCooldown = "<space=0.55em><size=150%><voffset=0.34em><sprite name=\"cooldown\"></voffset></size><space=-0.35em>";
         string costoSuperior = $"{costoAP} {iconoAP}  {cooldownMax} {iconoCooldown}";
 
+        string curaRangoT = TerminoDescripcion(TerminoDescripcionId.Curacion, rangoCuracion);
+        string impT = TerminoDescripcion(TerminoDescripcionId.Impulso, $"+{impulso}");
+        string valT = TerminoDescripcion(TerminoDescripcionId.Valentia, $"+{valentia}", "Valentía");
+        string apMaxT = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, $"+{apMax}");
+        string defModT = TerminoDescripcion(TerminoDescripcionId.Defensa, defensa > 0 ? $"+{defensa}" : defensa.ToString());
+
         if (esIngles)
         {
             string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
@@ -76,18 +82,20 @@ public class RecuperarAire : Habilidad
                 else if (NIVEL == 3) proximaMejora = "Option A: +1 Impulse. Option B: +1 Valour.";
             }
 
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloEn,
                 "Recovers in the rear column and prepares for the next turn.",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("Target", "Self"),
-                    LineaDescripcion("Requirement", "Rear column."),
-                    LineaDescripcion("Effect", $"Restores {rangoCuracion} HP as {curacion}; gains +{impulso} {impulsoTermino} and +{valentia} {valentiaTermino}."),
-                    LineaDescripcion("Buff", $"+{apMax} max {ap} (2 turns), {defensa} {defensaTermino} until next turn."),
-                    LineaDescripcion("Use", "Ends the turn.")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "Self"),
+                    FilaGrilla(EtiquetaGrilla.Requisito, "Rear column"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Restores {curaRangoT} HP as {curacion} and gains {impT} {impulsoTermino} and {valT} {valentiaTermino}"),
+                    FilaGrilla(EtiquetaGrilla.Bonificacion, $"{apMaxT} max {ap} (2 turns), {defModT} {defensaTermino} until next turn"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Ends the turn")
                 },
-                proximaMejora);
+                proximaMejora: proximaMejora);
             return;
         }
         if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
@@ -108,22 +116,77 @@ public class RecuperarAire : Habilidad
                 : NIVEL == 2 ? "治疗量 +1-10。"
                 : NIVEL == 3 ? "选项A：冲劲 +1。选项B：勇气 +1。"
                 : null;
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            txtDescripcion = ConstruirDescripcionGrilla(
                 tituloZh,
                 "在后排恢复状态，为下一回合做准备。",
-                new[]
+                new List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("目标", "自身"),
-                    LineaDescripcion("要求", "必须处于后排。"),
-                    LineaDescripcion("效果", $"作为{curaZh}恢复 {rangoCuracion} 点生命值；获得 +{impulso} {impZh} 和 +{valentia} {valZh}。"),
-                    LineaDescripcion("增益", $"最大{apZh} +{apMax}（持续 2 回合），{defensa} {defZh}（直到下一回合）。"),
-                    LineaDescripcion("使用", "结束本回合。")
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "自身"),
+                    FilaGrilla(EtiquetaGrilla.Requisito, "必须处于后排"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"作为{curaZh}恢复 {curaRangoT} 点生命值；获得 {impT} {impZh} 和 {valT} {valZh}"),
+                    FilaGrilla(EtiquetaGrilla.Bonificacion, $"最大{apZh} {apMaxT}（持续 2 回合），{defModT} {defZh}（直到下一回合）"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "结束本回合")
                 },
-                proxZh);
+                proximaMejora: proxZh);
             return;
         }
-        if(esPortugues){string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");string cura=TerminoDescripcion(TerminoDescripcionId.Curacion,"cura");string imp=TerminoDescripcion(TerminoDescripcionId.Impulso,"Impulso");string val=TerminoDescripcion(TerminoDescripcionId.Valentia,"Valentia","Valentía");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Defesa.":NIVEL==2?"Próximo nível: +1-10 de cura.":NIVEL==3?"Opção A: +1 Impulso. Opção B: +1 Valentia.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Recupera-se na coluna traseira e se prepara para o próximo turno.",new[]{LineaDescripcion("Alvo","A própria Duelista"),LineaDescripcion("Requisito","Coluna traseira."),LineaDescripcion("Efeito",$"Restaura {rangoCuracion} HP como {cura}; recebe +{impulso} {imp} e +{valentia} {val}."),LineaDescripcion("Bônus",$"+{apMax} {ap} máximo (2 turnos), {defensa} {def} até o próximo turno."),LineaDescripcion("Uso","Encerra o turno.")},prox);return;}
-        {string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");string cura=TerminoDescripcion(TerminoDescripcionId.Curacion,"curación");string imp=TerminoDescripcion(TerminoDescripcionId.Impulso,"Impulso");string val=TerminoDescripcion(TerminoDescripcionId.Valentia,"Valentía","Valentía");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Defensa.":NIVEL==2?"Próximo nivel: +1-10 de curación.":NIVEL==3?"Opción A: +1 Impulso. Opción B: +1 Valentía.":null;txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Se recupera en la columna trasera y se prepara para el siguiente turno.",new[]{LineaDescripcion("Objetivo","La propia Duelista"),LineaDescripcion("Requisito","Columna trasera."),LineaDescripcion("Efecto",$"Restaura {rangoCuracion} HP como {cura}; obtiene +{impulso} {imp} y +{valentia} {val}."),LineaDescripcion("Bonificación",$"+{apMax} {ap} máximo (2 turnos), {defensa} {def} hasta el próximo turno."),LineaDescripcion("Uso","Termina el turno.")},prox);return;}
+        if (esPortugues)
+        {
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
+            string cura = TerminoDescripcion(TerminoDescripcionId.Curacion, "cura");
+            string imp = TerminoDescripcion(TerminoDescripcionId.Impulso, "Impulso");
+            string val = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentia", "Valentía");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nível: +1 Defesa."
+                : NIVEL == 2 ? "Próximo nível: +1-10 de cura."
+                : NIVEL == 3 ? "Opção A: +1 Impulso. Opção B: +1 Valentia."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloPt,
+                "Recupera-se na coluna traseira e se prepara para o próximo turno.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "A própria Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Requisito, "Coluna traseira"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Restaura {curaRangoT} HP como {cura} e recebe {impT} {imp} e {valT} {val}"),
+                    FilaGrilla(EtiquetaGrilla.Bonificacion, $"{apMaxT} {ap} máximo (2 turnos), {defModT} {def} até o próximo turno"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Encerra o turno")
+                },
+                proximaMejora: prox);
+            return;
+        }
+        {
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
+            string cura = TerminoDescripcion(TerminoDescripcionId.Curacion, "curación");
+            string imp = TerminoDescripcion(TerminoDescripcionId.Impulso, "Impulso");
+            string val = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentía", "Valentía");
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? "Próximo nivel: +1 Defensa."
+                : NIVEL == 2 ? "Próximo nivel: +1-10 de curación."
+                : NIVEL == 3 ? "Opción A: +1 Impulso. Opción B: +1 Valentía."
+                : null;
+            txtDescripcion = ConstruirDescripcionGrilla(
+                tituloEs,
+                "Se recupera en la columna trasera y se prepara para el siguiente turno.",
+                new List<LineaDescripcionNormalizada>
+                {
+                    FilaGrilla(EtiquetaGrilla.Objetivo, "La propia Duelista"),
+                    FilaGrilla(EtiquetaGrilla.Requisito, "Columna trasera"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Efecto, $"Restaura {curaRangoT} HP como {cura} y obtiene {impT} {imp} y {valT} {val}"),
+                    FilaGrilla(EtiquetaGrilla.Bonificacion, $"{apMaxT} {ap} máximo (2 turnos), {defModT} {def} hasta el próximo turno"),
+                    HuecoGrilla(),
+                    FilaGrilla(EtiquetaGrilla.Uso, "Termina el turno")
+                },
+                proximaMejora: prox);
+            return;
+        }
 
         string cuerpo = "";
         if (esIngles)

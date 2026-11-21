@@ -935,8 +935,7 @@ public class MenuPersonajes : MonoBehaviour
           || habilidad is TiroBallestaDeMano;
       case 5:
         return habilidad is REPRESENTACIONSobrecarga
-          || habilidad is AcumularEnergia
-          || habilidad is DescargaArcana;
+          || habilidad is AcumularEnergia;
       case 6:
         return habilidad is REPRESENTACIONPasoLigero
           || habilidad is REPRESENTACIONPosturaDemandante;

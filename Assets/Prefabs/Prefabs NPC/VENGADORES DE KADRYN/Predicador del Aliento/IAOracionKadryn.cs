@@ -57,7 +57,7 @@ public class IAOracionKadryn : IAHabilidad
     await BattleManager.DelayCombateAsync(600);
   }
 
-  public override void AplicarEfectosHabilidad(object objetivo)
+  public override void EjecutarEfectosHabilidad(object objetivo)
   {
     if (BattleManager.Instance == null || BattleManager.Instance.ladoA == null)
     {

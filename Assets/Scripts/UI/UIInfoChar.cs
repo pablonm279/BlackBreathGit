@@ -182,6 +182,7 @@ public class UIInfoChar : MonoBehaviour
    vReflejos.text = ((int)scUnidadMostrada.mod_TSReflejos) + "";
    vFortaleza.text = ((int)scUnidadMostrada.mod_TSFortaleza) + "";
    vMental.text = ((int)scUnidadMostrada.mod_TSMental) + "";
+   ActualizarResistenciaMagica(scUnidadMostrada);
    vResFue.text = ((int)scUnidadMostrada.ObtenerResistenciaA(1)) + "";
    vResHie.text = ((int)scUnidadMostrada.ObtenerResistenciaA(2)) + "";
    vResRay.text = ((int)scUnidadMostrada.ObtenerResistenciaA(3)) + "";
@@ -442,6 +443,94 @@ public class UIInfoChar : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+  }
+
+  // ---- Resistencia Magica (RM) -------------------------------------------------------------
+  // Icono + valor debajo de las salvaciones (Reflejos / Fortaleza / Mental). Se crea por codigo clonando el
+  // icono de Mental (mismo estilo) y solo se muestra cuando la unidad tiene RM > 0.
+  private const string RutaIconoResistenciaMagica = "Imagenes/Estadisticas/ic_resistenciamagica";
+  private const string IdTerminoResistenciaMagica = "magic-resistance";
+  private static readonly Vector2 DesplazamientoIconoResistenciaMagica = new Vector2(0f, -29f);
+  private GameObject vResistenciaMagicaIcono;
+  private TextMeshProUGUI vResistenciaMagicaTexto;
+
+  private void AsegurarIconoResistenciaMagica()
+  {
+    if (vResistenciaMagicaIcono != null || vMental == null || vMental.transform.parent == null)
+    {
+      return;
+    }
+
+    RectTransform iconoMental = vMental.transform.parent as RectTransform;
+    if (iconoMental == null || iconoMental.parent == null)
+    {
+      return;
+    }
+
+    Sprite sprite = Resources.Load<Sprite>(RutaIconoResistenciaMagica);
+    if (sprite == null)
+    {
+      return;
+    }
+
+    GameObject clon = Instantiate(iconoMental.gameObject, iconoMental.parent);
+    clon.name = "imResistenciaMagica";
+
+    // El icono de Mental trae un EventTrigger con su propio tooltip: el clon no debe heredarlo.
+    foreach (UnityEngine.EventSystems.EventTrigger heredado in clon.GetComponents<UnityEngine.EventSystems.EventTrigger>())
+    {
+      heredado.enabled = false;
+      Destroy(heredado);
+    }
+    RectTransform rect = clon.transform as RectTransform;
+    rect.anchoredPosition = iconoMental.anchoredPosition + DesplazamientoIconoResistenciaMagica;
+    rect.sizeDelta = new Vector2(iconoMental.sizeDelta.y, iconoMental.sizeDelta.y); // icono cuadrado
+
+    Image imagen = clon.GetComponent<Image>();
+    if (imagen != null)
+    {
+      imagen.sprite = sprite;
+      imagen.preserveAspect = true;
+      imagen.raycastTarget = true; // recibe el hover del glosario
+    }
+
+    vResistenciaMagicaTexto = clon.GetComponentInChildren<TextMeshProUGUI>(true);
+    if (vResistenciaMagicaTexto != null)
+    {
+      vResistenciaMagicaTexto.enableWordWrapping = false;
+      vResistenciaMagicaTexto.overflowMode = TextOverflowModes.Overflow;
+      vResistenciaMagicaTexto.raycastTarget = false;
+    }
+
+    TooltipTerminoUI tooltip = clon.GetComponent<TooltipTerminoUI>();
+    if (tooltip == null)
+    {
+      tooltip = clon.AddComponent<TooltipTerminoUI>();
+    }
+    tooltip.idTermino = IdTerminoResistenciaMagica;
+
+    vResistenciaMagicaIcono = clon;
+  }
+
+  private void ActualizarResistenciaMagica(Unidad unidad)
+  {
+    AsegurarIconoResistenciaMagica();
+    if (vResistenciaMagicaIcono == null)
+    {
+      return;
+    }
+
+    int rm = unidad != null ? unidad.ObtenerResistenciaMagica() : 0;
+    bool mostrar = rm > 0;
+    if (vResistenciaMagicaIcono.activeSelf != mostrar)
+    {
+      vResistenciaMagicaIcono.SetActive(mostrar);
+    }
+
+    if (mostrar && vResistenciaMagicaTexto != null)
+    {
+      vResistenciaMagicaTexto.text = rm + "%";
+    }
   }
 
   private void ActualizarTags(Unidad unidad, bool esUnidadEnemiga)

@@ -58,7 +58,7 @@ public class IAMiradadeMasacre : IAHabilidad
   
   }
 
-  public override async void AplicarEfectosHabilidad(object _)
+  public override async void EjecutarEfectosHabilidad(object _)
   {
     if (scEstaUnidad?.CasillaPosicion == null)
     {

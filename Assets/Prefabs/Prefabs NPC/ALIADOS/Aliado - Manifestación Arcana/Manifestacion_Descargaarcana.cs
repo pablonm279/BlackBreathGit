@@ -105,7 +105,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
             await BattleManager.DelayCombateAsync(200);
         }
     }
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
 
      if(obj is Unidad)

@@ -26,6 +26,7 @@ public class Perdicion : IAHabilidad
     hAlcance = 3;
     hCooldownMax = 4;
     esHostil = true;
+    origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
     prioridad = pPrioridad;
     costoAP = 2;
     afectaObstaculos = true;
@@ -57,7 +58,7 @@ public class Perdicion : IAHabilidad
     AplicarEfectosHabilidad(Objetivo);
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     if (!(obj is Unidad objetivo))
     {

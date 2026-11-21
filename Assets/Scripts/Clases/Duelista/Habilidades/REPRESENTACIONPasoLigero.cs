@@ -52,37 +52,21 @@ public class REPRESENTACIONPasoLigero : Habilidad
                     ? "Reduz o custo de um movimento diagonal ou troca por turno."
                     : "Reduce el costo de un movimiento diagonal o intercambio por turno.";
 
-        if (esChino)
         {
-            string apZh = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "行动点", "ap");
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            bool esChinoG = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+            string L(string es, string en, string pt, string zh) => esIngles ? en : esChinoG ? zh : esPortugues ? pt : es;
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, L("AP", "AP", "AP", "行动点"), "ap");
+            txtDescripcion = ConstruirDescripcionGrilla(
                 titulo,
-                "被动：每回合减少一次敏捷移动的消耗。",
-                new[]
+                L("Pasiva: reduce el costo de un movimiento ágil por turno.", "Passive: Reduces the cost of one agile movement each turn.", "Passiva: reduz o custo de um movimento ágil por turno.", "被动：每回合减少一次敏捷移动的消耗。"),
+                new System.Collections.Generic.List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("触发", "斜向移动，或与友军互换位置。"),
-                    LineaDescripcion("效果", $"该次移动消耗的{apZh} -1。"),
-                    LineaDescripcion("限制", "每回合一次。")
-                },
-                costoSuperior: string.Empty);
-            return;
-        }
-        if (esIngles)
-        {
-            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
-                titulo,
-                "Passive: Reduces the cost of one agile movement each turn.",
-                new[]
-                {
-                    LineaDescripcion("Trigger", "Moves diagonally or swaps positions with an ally."),
-                    LineaDescripcion("Effect", $"Movement costs 1 less {ap}."),
-                    LineaDescripcion("Limit", "Once per turn.")
+                    FilaGrilla(EtiquetaGrilla.Activacion, L("Se mueve en diagonal o intercambia posiciones con un aliado.", "Moves diagonally or swaps positions with an ally.", "Move-se diagonalmente ou troca de posição com um aliado.", "斜向移动，或与友军互换位置。")),
+                    FilaGrilla(EtiquetaGrilla.Efecto, L($"El movimiento cuesta 1 {ap} menos.", $"Movement costs 1 less {ap}.", $"O movimento custa 1 {ap} a menos.", $"该次移动消耗的{ap} -1。")),
+                    FilaGrilla(EtiquetaGrilla.Limite, L("Una vez por turno.", "Once per turn.", "Uma vez por turno.", "每回合一次。"))
                 });
             return;
         }
-        if (esPortugues){string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Passiva: reduz o custo de um movimento ágil por turno.",new[]{LineaDescripcion("Ativação","Move-se diagonalmente ou troca de posição com um aliado."),LineaDescripcion("Efeito",$"O movimento custa 1 {ap} a menos."),LineaDescripcion("Limite","Uma vez por turno.")},costoSuperior:string.Empty);return;}
-        {string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Pasiva: reduce el costo de un movimiento ágil por turno.",new[]{LineaDescripcion("Activación","Se mueve en diagonal o intercambia posiciones con un aliado."),LineaDescripcion("Efecto",$"El movimiento cuesta 1 {ap} menos."),LineaDescripcion("Límite","Una vez por turno.")},costoSuperior:string.Empty);return;}
 
         string cuerpo = "";
         if (esIngles)

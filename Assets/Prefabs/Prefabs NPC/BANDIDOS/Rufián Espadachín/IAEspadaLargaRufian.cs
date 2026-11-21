@@ -33,7 +33,7 @@ public class IAEspadaLargaRufian : IAHabilidad
         await PrepararInicioAnimacionConImpactoAsync(objetivo);
     }
 
-    public override void AplicarEfectosHabilidad(object objetivo)
+    public override void EjecutarEfectosHabilidad(object objetivo)
     {
         AplicarConTirada(objetivo, -1);
     }

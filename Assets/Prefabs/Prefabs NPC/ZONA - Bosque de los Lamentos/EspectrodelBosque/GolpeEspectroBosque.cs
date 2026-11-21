@@ -81,7 +81,7 @@ public class GolpeEspectroBosque : IAHabilidad
 
     }
     
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
      {
@@ -361,7 +361,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
         ParticleSystemRenderer renderer = vfxTransicionPlano.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
-        Shader shader = Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
+        Shader shader = ShaderCache.Find("Particles/Standard Unlit") ?? ShaderCache.Find("Sprites/Default");
         if (shader != null)
         {
             renderer.material = new Material(shader) { color = Color.white };

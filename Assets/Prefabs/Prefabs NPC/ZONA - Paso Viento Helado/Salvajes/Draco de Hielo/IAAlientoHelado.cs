@@ -94,7 +94,7 @@ public class IAAlientoHelado : IAHabilidad
     }
   }
 
-  public override void AplicarEfectosHabilidad(object objetivo)
+  public override void EjecutarEfectosHabilidad(object objetivo)
   {
     if (objetivo is Unidad unidadObjetivo && unidadObjetivo.HP_actual > 0f)
     {

@@ -24,6 +24,7 @@ public class GolpeFuegoFatuo : IAHabilidad
       hAlcance = 1;
       hCooldownMax = 0;
       esHostil = true;
+      origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       prioridad = 1;
       costoAP = 2;
       afectaObstaculos = true;
@@ -63,7 +64,7 @@ public class GolpeFuegoFatuo : IAHabilidad
    }
 
     
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
      {

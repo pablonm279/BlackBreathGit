@@ -581,7 +581,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 380
+  m_SortingOrder: 388
   m_TargetDisplay: 0
 --- !u!114 &626676684668864424
 MonoBehaviour:
@@ -648,7 +648,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1eeb942031e6594ebe3996066c4653f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CanvasSortingOffset
-  offset: 10
+  offset: 8
 --- !u!1 &5662508880646372543
 GameObject:
   m_ObjectHideFlags: 0

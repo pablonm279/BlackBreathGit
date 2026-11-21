@@ -53,64 +53,33 @@ public class REPRESENTACIONDanzaDelEstoque : Habilidad
 
         string colorTitulo = "#5dade2";
         string colorEncabezado = "#44d3ec";
-        if (esIngles)
         {
-            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
-            string ataque = TerminoDescripcion(TerminoDescripcionId.Ataque, "Attack");
-            string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
-            string danzando = TerminoDescripcion(TerminoDescripcionId.Danzando, "Dancing");
-            string proximaMejora = null;
-            if (DebeMostrarProximaMejoraDescripcion())
-            {
-                if (NIVEL < 2) proximaMejora = "+5% max HP threshold.";
-                else if (NIVEL == 2) proximaMejora = "+5% damage against targets within the threshold.";
-                else if (NIVEL == 3) proximaMejora = "Option A: +1 AP on kill. Option B: Dancing grants +5% Crit.";
-            }
-
-            string buff = $"Stackable; +1 {ataque}, +15% damage";
-            if (bonusCritPorcentaje > 0) buff += $", +{bonusCritPorcentaje}% {critico}";
-            buff += " (1 turn).";
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
-                "Sword Dance " + sufijoNivel,
-                "Passive: Finishes weakened enemies and chains momentum on kills.",
-                new[]
-                {
-                    LineaDescripcion("Effect", $"Deals +{bonusDanio}% damage to enemies at {umbralVida}% max HP or less."),
-                    LineaDescripcion("On kill", $"During the Duelist's turn, immediately gains +{apAlMatar} {ap} and {danzando}."),
-                    LineaDescripcion("Dancing", buff, 1)
-                },
-                proximaMejora);
-            return;
-        }
-        if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
-        {
-            string apZh = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "行动点", "ap");
-            string atkZh = TerminoDescripcion(TerminoDescripcionId.Ataque, "攻击");
-            string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
-            string danzaZh = TerminoDescripcion(TerminoDescripcionId.Danzando, "舞动中");
-            string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null
-                : NIVEL < 2 ? "生命值上限阈值 +5%。"
-                : NIVEL == 2 ? "对阈值内目标的伤害 +5%。"
-                : NIVEL == 3 ? "选项A：击杀时 +1 行动点。选项B：舞动中额外获得暴击率 +5%。"
+            bool esChinoG = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+            string L(string es, string en, string pt, string zh) => esIngles ? en : esChinoG ? zh : esPortugues ? pt : es;
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, L("AP", "AP", "AP", "行动点"), "ap");
+            string atk = TerminoDescripcion(TerminoDescripcionId.Ataque, L("Ataque", "Attack", "Ataque", "攻击"));
+            string crit = TerminoDescripcion(TerminoDescripcionId.Critico, L("Crítico", "Crit", "Crítico", "暴击"), "critico");
+            string danza = TerminoDescripcion(TerminoDescripcionId.Danzando, L("Danzando", "Dancing", "Dançando", "舞动中"));
+            string prox = !DebeMostrarProximaMejoraDescripcion() ? null
+                : NIVEL < 2 ? L("Próximo nivel: +5% al umbral de HP máximo.", "+5% max HP threshold.", "Próximo nível: +5% ao limiar de HP máximo.", "生命值上限阈值 +5%。")
+                : NIVEL == 2 ? L("Próximo nivel: +5% de daño contra objetivos dentro del umbral.", "+5% damage against targets within the threshold.", "Próximo nível: +5% de dano contra alvos dentro do limiar.", "对阈值内目标的伤害 +5%。")
+                : NIVEL == 3 ? L("Opción A: +1 AP al matar. Opción B: Danzando otorga +5% de Crítico.", "Option A: +1 AP on kill. Option B: Dancing grants +5% Crit.", "Opção A: +1 AP ao matar. Opção B: Dançando concede +5% de Crítico.", "选项A：击杀时 +1 行动点。选项B：舞动中额外获得暴击率 +5%。")
                 : null;
-            string buffZh = $"可叠加；{atkZh} +1，伤害 +15%";
-            if (bonusCritPorcentaje > 0) { buffZh += $"，{critZh} +{bonusCritPorcentaje}%"; }
-            buffZh += "（持续 1 回合）。";
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
-                "刺剑之舞 " + sufijoNivel,
-                "被动：终结虚弱的敌人，并在击杀后延续攻势。",
-                new[]
+            string buff = L($"Acumulable; +1 {atk}, +15% de daño", $"Stackable; +1 {atk}, +15% damage", $"Acumulável; +1 {atk}, +15% de dano", $"可叠加；{atk} +1，伤害 +15%");
+            if (bonusCritPorcentaje > 0) { buff += L($", +{bonusCritPorcentaje}% {crit}", $", +{bonusCritPorcentaje}% {crit}", $", +{bonusCritPorcentaje}% {crit}", $"，{crit} +{bonusCritPorcentaje}%"); }
+            buff += L(" (1 turno).", " (1 turn).", " (1 turno).", "（持续 1 回合）。");
+            txtDescripcion = ConstruirDescripcionGrilla(
+                L("Danza de la Espada ", "Sword Dance ", "Dança da Espada ", "刺剑之舞 ") + sufijoNivel,
+                L("Pasiva: remata enemigos debilitados y encadena impulso al matar.", "Passive: Finishes weakened enemies and chains momentum on kills.", "Passiva: finaliza inimigos enfraquecidos e encadeia impulso ao matar.", "被动：终结虚弱的敌人，并在击杀后延续攻势。"),
+                new System.Collections.Generic.List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("效果", $"对生命值不高于最大值 {umbralVida}% 的敌人造成的伤害 +{bonusDanio}%。"),
-                    LineaDescripcion("击杀时", $"在决斗者的回合中，立即获得 +{apAlMatar} {apZh} 并进入{danzaZh}。"),
-                    LineaDescripcion("舞动中", buffZh, 1)
+                    FilaGrilla(EtiquetaGrilla.Efecto, L($"Inflige +{bonusDanio}% de daño a enemigos con {umbralVida}% del HP máximo o menos.", $"Deals +{bonusDanio}% damage to enemies at {umbralVida}% max HP or less.", $"Causa +{bonusDanio}% de dano a inimigos com {umbralVida}% do HP máximo ou menos.", $"对生命值不高于最大值 {umbralVida}% 的敌人造成的伤害 +{bonusDanio}%。")),
+                    LineaDescripcion(L("Al matar", "On kill", "Ao matar", "击杀时"), L($"Durante el turno de la Duelista, obtiene inmediatamente +{apAlMatar} {ap} y {danza}.", $"During the Duelist's turn, immediately gains +{apAlMatar} {ap} and {danza}.", $"Durante o turno da Duelista, recebe imediatamente +{apAlMatar} {ap} e {danza}.", $"在决斗者的回合中，立即获得 +{apAlMatar} {ap} 并进入{danza}。")),
+                    LineaDescripcion(danza, buff)
                 },
-                proxZh,
-                costoSuperior: string.Empty);
+                proximaMejora: prox);
             return;
         }
-        if(esPortugues){string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string atk=TerminoDescripcion(TerminoDescripcionId.Ataque,"Ataque");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string danca=TerminoDescripcion(TerminoDescripcionId.Danzando,"Dançando");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +5% ao limiar de HP máximo.":NIVEL==2?"Próximo nível: +5% de dano contra alvos dentro do limiar.":NIVEL==3?"Opção A: +1 AP ao matar. Opção B: Dançando concede +5% de Crítico.":null;string buff=$"Acumulável; +1 {atk}, +15% de dano";if(bonusCritPorcentaje>0)buff+=$", +{bonusCritPorcentaje}% {crit}";buff+=" (1 turno).";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Dança da Espada "+sufijoNivel,"Passiva: finaliza inimigos enfraquecidos e encadeia impulso ao matar.",new[]{LineaDescripcion("Efeito",$"Causa +{bonusDanio}% de dano a inimigos com {umbralVida}% do HP máximo ou menos."),LineaDescripcion("Ao matar",$"Durante o turno da Duelista, recebe imediatamente +{apAlMatar} {ap} e {danca}."),LineaDescripcion("Dançando",buff,1)},prox,costoSuperior:string.Empty);return;}
-        {string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string atk=TerminoDescripcion(TerminoDescripcionId.Ataque,"Ataque");string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico");string danza=TerminoDescripcion(TerminoDescripcionId.Danzando,"Danzando");string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +5% al umbral de HP máximo.":NIVEL==2?"Próximo nivel: +5% de daño contra objetivos dentro del umbral.":NIVEL==3?"Opción A: +1 AP al matar. Opción B: Danzando otorga +5% de Crítico.":null;string buff=$"Acumulable; +1 {atk}, +15% de daño";if(bonusCritPorcentaje>0)buff+=$", +{bonusCritPorcentaje}% {crit}";buff+=" (1 turno).";txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Danza de la Espada "+sufijoNivel,"Pasiva: remata enemigos debilitados y encadena impulso al matar.",new[]{LineaDescripcion("Efecto",$"Inflige +{bonusDanio}% de daño a enemigos con {umbralVida}% del HP máximo o menos."),LineaDescripcion("Al matar",$"Durante el turno de la Duelista, obtiene inmediatamente +{apAlMatar} {ap} y {danza}."),LineaDescripcion("Danzando",buff,1)},prox,costoSuperior:string.Empty);return;}
 
         string cuerpo = "";
         if (esIngles)

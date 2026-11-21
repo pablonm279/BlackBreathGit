@@ -4,6 +4,8 @@ public class REPRESENTACIONPosturaDemandante : Habilidad
 {
     public bool seusoEsteTurno = false;
 
+    protected override bool EsDebilidad => true;
+
     public override void Awake()
     {
         nombre = "Postura Demandante";
@@ -53,41 +55,23 @@ public class REPRESENTACIONPosturaDemandante : Habilidad
                     ? "Golpes pesados deixam a Duelista cambaleando por um turno."
                     : "Los golpes fuertes dejan a la Duelista tambaleando por un turno.";
 
-        if (esChino)
         {
-            string tambZh = TerminoDescripcion(TerminoDescripcionId.Tambaleando, "踉跄");
-            string apZh = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "行动点", "ap");
-            string defZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
-            txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
+            bool esChinoG = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+            string L(string es, string en, string pt, string zh) => esIngles ? en : esChinoG ? zh : esPortugues ? pt : es;
+            string tamb = TerminoDescripcion(TerminoDescripcionId.Tambaleando, L("Tambaleante", "Staggering", "Cambaleante", "踉跄"));
+            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, L("AP", "AP", "AP", "行动点"), "ap");
+            string def = TerminoDescripcion(TerminoDescripcionId.Defensa, L("Defensa", "Defense", "Defesa", "防御"), "IconoDefensa");
+            txtDescripcion = ConstruirDescripcionGrilla(
                 titulo,
-                "被动：受到重击会使决斗者踉跄。",
-                new[]
+                L("Pasiva: los golpes fuertes dejan a la Duelista tambaleante.", "Passive: Heavy hits leave the Duelist staggered.", "Passiva: golpes pesados deixam a Duelista cambaleante.", "被动：受到重击会使决斗者踉跄。"),
+                new System.Collections.Generic.List<LineaDescripcionNormalizada>
                 {
-                    LineaDescripcion("触发", "受到超过最大生命值 20% 的一次打击。"),
-                    LineaDescripcion("效果", $"获得{tambZh}：最大{apZh} -1，{defZh} -2（持续 1 回合）。"),
-                    LineaDescripcion("限制", "每回合一次。")
-                },
-                costoSuperior: string.Empty);
-            return;
-        }
-        if (esIngles)
-        {
-            string tambaleando = TerminoDescripcion(TerminoDescripcionId.Tambaleando, "Staggering");
-            string ap = TerminoDescripcion(TerminoDescripcionId.PuntosAccion, "AP", "ap");
-            string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
-            txtDescripcion = ConstruirDescripcionNormalizadaIngles(
-                titulo,
-                "Passive: Heavy hits leave the Duelist staggered.",
-                new[]
-                {
-                    LineaDescripcion("Trigger", "A hit deals more than 20% max HP."),
-                    LineaDescripcion("Effect", $"Gains {tambaleando}: -1 max {ap}, -2 {defensa} (1 turn)."),
-                    LineaDescripcion("Limit", "Once per turn.")
+                    FilaGrilla(EtiquetaGrilla.Activacion, L("Un golpe inflige más del 20% del HP máximo.", "A hit deals more than 20% max HP.", "Um golpe causa mais de 20% do HP máximo.", "受到超过最大生命值 20% 的一次打击。")),
+                    FilaGrilla(EtiquetaGrilla.Efecto, L($"Obtiene {tamb}: -1 {ap} máximo, -2 {def} (1 turno).", $"Gains {tamb}: -1 max {ap}, -2 {def} (1 turn).", $"Recebe {tamb}: -1 {ap} máximo, -2 {def} (1 turno).", $"获得{tamb}：最大{ap} -1，{def} -2（持续 1 回合）。")),
+                    FilaGrilla(EtiquetaGrilla.Limite, L("Una vez por turno.", "Once per turn.", "Uma vez por turno.", "每回合一次。"))
                 });
             return;
         }
-        if(esPortugues){string tamb=TerminoDescripcion(TerminoDescripcionId.Tambaleando,"Cambaleante");string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa");txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Passiva: golpes pesados deixam a Duelista cambaleante.",new[]{LineaDescripcion("Ativação","Um golpe causa mais de 20% do HP máximo."),LineaDescripcion("Efeito",$"Recebe {tamb}: -1 {ap} máximo, -2 {def} (1 turno)."),LineaDescripcion("Limite","Uma vez por turno.")},costoSuperior:string.Empty);return;}
-        {string tamb=TerminoDescripcion(TerminoDescripcionId.Tambaleando,"Tambaleante");string ap=TerminoDescripcion(TerminoDescripcionId.PuntosAccion,"AP","ap");string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa");txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Pasiva: los golpes fuertes dejan a la Duelista tambaleante.",new[]{LineaDescripcion("Activación","Un golpe inflige más del 20% del HP máximo."),LineaDescripcion("Efecto",$"Obtiene {tamb}: -1 {ap} máximo, -2 {def} (1 turno)."),LineaDescripcion("Límite","Una vez por turno.")},costoSuperior:string.Empty);return;}
 
         string cuerpo = "";
         if (esIngles)

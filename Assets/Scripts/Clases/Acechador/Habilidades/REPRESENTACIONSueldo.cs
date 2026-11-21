@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class REPRESENTACIONSueldo : Habilidad
 {
+    protected override bool EsDebilidad => true;
+
    public override void  Awake()
     {
       imHab = Resources.Load<Sprite>("imHab/Acechador_Sueldo");

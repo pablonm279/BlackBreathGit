@@ -9,6 +9,8 @@ public class btnItemInventario : MonoBehaviour
     
     public Item itemRepresentado;
     public bool mostrarComparacionAlPasarMouse = true;
+    // El inventario nuevo se queda abierto al equipar; el comportamiento anterior (cerrar) es el de por defecto.
+    public bool cerrarAlEquipar = true;
     public float escalaTooltipHabilidad = 0.8f;
 
     public Image imageMuestraItem;
@@ -33,6 +35,27 @@ public class btnItemInventario : MonoBehaviour
       imageMuestraItem.color = oscurecido ? colorItemOscurecido : colorItemNormal;
     }
 
+    private void FinalizarEquipado()
+    {
+        if (cerrarAlEquipar)
+        {
+            scMenuPersonajes.scEquipo.CerrarInventario();
+            Invoke("ActualizarInfoDelay", 0.1f);
+            return;
+        }
+
+        // Con la ventana abierta la fila puede reutilizarse: la actualizacion corre en MenuPersonajes, que sigue activo.
+        scMenuPersonajes.StartCoroutine(ActualizarInfoTrasEquipar(scMenuPersonajes));
+        scMenuPersonajes.scEquipo.RefrescarInventarioSiAbierto();
+    }
+
+    private static IEnumerator ActualizarInfoTrasEquipar(MenuPersonajes menu)
+    {
+        yield return new WaitForSeconds(0.1f);
+        menu.ActualizarInfo();
+        menu.ActualizarListaHabilidades();
+    }
+
     public void ClickearItem()
     {
        TooltipItems.Instance.HideTooltip();
@@ -43,8 +66,7 @@ public class btnItemInventario : MonoBehaviour
       {
         if (!scMenuPersonajes.EquiparArmaDesdeInventario((Arma)itemRepresentado)) { return; }
         RuntimeAnalytics.TrackDesign("characters", "equip", RuntimeAnalytics.ItemToken(itemRepresentado));
-        scMenuPersonajes.scEquipo.CerrarInventario();
-        Invoke("ActualizarInfoDelay", 0.1f);
+        FinalizarEquipado();
         return;
       }
 
@@ -52,8 +74,7 @@ public class btnItemInventario : MonoBehaviour
         {
           if (!scMenuPersonajes.EquiparArmaduraDesdeInventario((Armadura)itemRepresentado)) { return; }
           RuntimeAnalytics.TrackDesign("characters", "equip", RuntimeAnalytics.ItemToken(itemRepresentado));
-          scMenuPersonajes.scEquipo.CerrarInventario();
-          Invoke("ActualizarInfoDelay", 0.1f);
+          FinalizarEquipado();
           return;
         }
 
@@ -61,8 +82,7 @@ public class btnItemInventario : MonoBehaviour
         {
           if (!scMenuPersonajes.EquiparAccesorioDesdeInventario((Accesorio)itemRepresentado)) { return; }
           RuntimeAnalytics.TrackDesign("characters", "equip", RuntimeAnalytics.ItemToken(itemRepresentado));
-          scMenuPersonajes.scEquipo.CerrarInventario();
-          Invoke("ActualizarInfoDelay", 0.1f);
+          FinalizarEquipado();
           return;
         }
 
@@ -70,8 +90,7 @@ public class btnItemInventario : MonoBehaviour
         {
           if (!scMenuPersonajes.EquiparConsumibleDesdeInventario((Consumible)itemRepresentado)) { return; }
           RuntimeAnalytics.TrackDesign("characters", "equip", RuntimeAnalytics.ItemToken(itemRepresentado));
-          scMenuPersonajes.scEquipo.CerrarInventario();
-          Invoke("ActualizarInfoDelay", 0.1f);
+          FinalizarEquipado();
           return;
         }
 
@@ -93,10 +112,10 @@ public class btnItemInventario : MonoBehaviour
     if (n == 1)
     {
       Vector3 pos = Input.mousePosition;
-      string total = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true);
       Item itemEquipado = mostrarComparacionAlPasarMouse
         ? scMenuPersonajes.ObtenerItemEquipadoQueReemplazaria(itemRepresentado)
         : null;
+      string total = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true, null, itemEquipado);
       if (itemEquipado != null)
       {
         string totalEquipado = ItemTooltipFormatter.ConstruirTooltip(itemEquipado, true, "(Equipped)");

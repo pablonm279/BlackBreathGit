@@ -78,7 +78,7 @@ public class IAGolpeHachaTribal : IAHabilidad
 
     }
     
-    public override void AplicarEfectosHabilidad(object obj)
+    public override void EjecutarEfectosHabilidad(object obj)
   {
     if (obj is Unidad)
     {

@@ -146,7 +146,7 @@ public class IAPisoton : IAHabilidad
     await BattleManager.DelayCombateAsync(Mathf.RoundToInt(350 * factorTiempo));
   }
 
-  public override void AplicarEfectosHabilidad(object obj)
+  public override void EjecutarEfectosHabilidad(object obj)
   {
     List<Unidad> objetivos = obj as List<Unidad>;
     if (objetivos == null)

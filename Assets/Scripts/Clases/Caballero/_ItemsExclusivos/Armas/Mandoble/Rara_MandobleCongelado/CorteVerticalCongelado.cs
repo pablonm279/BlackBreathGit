@@ -124,7 +124,7 @@ public class CorteVerticalCongelado : Habilidad
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "一记冰封打击，暴击时会扩散冰霜伤害。", new[]
         {
-          LineaDescripcion("目标", "1 名近战范围内的敌人或障碍物"), LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{cortanteZh}。"),
+          LineaDescripcion("目标", "1 名近战范围内的敌人"), LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{cortanteZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defensaZh}。大失败：10%。{criticoZh}：{criticoPorcentaje}%。", 1),
           LineaDescripcion("武器效果", $"单位额外受到 1-10 点{frioZh}。"), LineaDescripcion("暴击时", $"相邻敌人受到 1-6 点{frioSinIconoZh}。", 1)
         }, mostrarIconoMelee: true); return;
@@ -135,7 +135,7 @@ public class CorteVerticalCongelado : Habilidad
         string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Força ({stats.Fuerza})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante"); string frio = TerminoDescripcion(TerminoDescripcionId.DanioFrio, "dano de Frio", "dano_hielo"); string frioSemIcone = TerminoDescripcion(TerminoDescripcionId.DanioFrio, "dano de Frio"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Um golpe congelante que espalha dano de Frio em acertos críticos.", new[]
         {
-          LineaDescripcion("Alvo", "1 alvo ou obstáculo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {cortante}."),
+          LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {cortante}."),
           LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 10%. {critico}: {criticoPorcentaje}%.", 1),
           LineaDescripcion("Efeito da arma", $"Unidades sofrem 1-10 adicional como {frio}."), LineaDescripcion("Em acerto crítico", $"Inimigos adjacentes sofrem 1-6 como {frioSemIcone}.", 1)
         }, mostrarIconoMelee: true); return;
@@ -144,7 +144,7 @@ public class CorteVerticalCongelado : Habilidad
         string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Fuerza ({stats.Fuerza})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante"); string frio = TerminoDescripcion(TerminoDescripcionId.DanioFrio, "daño de Frío", "dano_hielo"); string frioSinIcono = TerminoDescripcion(TerminoDescripcionId.DanioFrio, "daño de Frío"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Un golpe congelante que propaga daño de Frío con los impactos críticos.", new[]
         {
-          LineaDescripcion("Objetivo", "1 objetivo u obstáculo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {cortante}."),
+          LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {cortante}."),
           LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 10%. {critico}: {criticoPorcentaje}%.", 1),
           LineaDescripcion("Efecto del arma", $"Las unidades sufren 1-10 adicional como {frio}."), LineaDescripcion("Con impacto crítico", $"Los enemigos adyacentes sufren 1-6 como {frioSinIcono}.", 1)
         }, mostrarIconoMelee: true); return;
@@ -154,7 +154,7 @@ public class CorteVerticalCongelado : Habilidad
       if (esIngles)
       {
         cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Melee attack</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy or obstacle in frontal melee range</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> <color={colorValor}>1 enemy in frontal melee range</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defense. Fumble: 10%. Crit: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Type: Slashing</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Weapon effect:</b></color> <color={colorValor}>{efecto}</color>";
@@ -162,7 +162,7 @@ public class CorteVerticalCongelado : Habilidad
       else if (esPortugues)
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque corpo a corpo</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo ou obstaculo no alcance frontal corpo a corpo</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> <color={colorValor}>1 inimigo no alcance frontal corpo a corpo</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defesa. Falha critica: 10%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Cortante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Efeito da arma:</b></color> <color={colorValor}>{efecto}</color>";
@@ -170,7 +170,7 @@ public class CorteVerticalCongelado : Habilidad
       else
       {
         cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Ataque melee</color>\n";
-        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo u obstaculo en alcance melee frontal</color>\n";
+        cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> <color={colorValor}>1 enemigo en alcance melee frontal</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + {atributo}{bonusTirada} vs Defensa. Pifia: 10%. Critico: {criticoPorcentaje}%</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> <color={colorValor}>{rangoDanio} + {atributo}. Tipo: Cortante</color>\n";
         cuerpo += $"<color={colorEncabezado}><b>Efecto del arma:</b></color> <color={colorValor}>{efecto}</color>";

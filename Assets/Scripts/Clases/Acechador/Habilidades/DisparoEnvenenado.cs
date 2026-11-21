@@ -222,7 +222,7 @@ public class DisparoEnvenenado : Habilidad
       }
       var lineas = new List<LineaDescripcionNormalizada>
       {
-        LineaDescripcion("Target", "1 target or obstacle"),
+        LineaDescripcion("Target", "1 target"),
         LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {agilidad} as {danioPerforante}."),
         LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
         LineaDescripcion("Save", $"Target's {fortaleza} vs DC {dcBase}.", 1),
@@ -252,7 +252,7 @@ public class DisparoEnvenenado : Habilidad
       string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null : NIVEL < 2 ? "下一级：豁免失败时中毒 +1。" : NIVEL == 2 ? "下一级：豁免难度 +1。" : NIVEL == 3 ? "选项A：中毒 +2。选项B：冷却时间 -1。" : null;
       var lZh = new List<LineaDescripcionNormalizada>
       {
-        LineaDescripcion("目标", "1 个目标或障碍物"),
+        LineaDescripcion("目标", "1 个目标"),
         LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {agiZh} 点{danoZh}。"),
         LineaDescripcion("攻击检定", $"1d20 + {agiZh}{bonusTirada}，对抗{defZh}。大失败：5%。{critZh}：{criticoPorcentaje}%。"),
         LineaDescripcion("豁免", $"目标进行 {fortZh} 豁免，对抗难度 {dcBase}。", 1),
@@ -268,17 +268,17 @@ public class DisparoEnvenenado : Habilidad
 
     if (esPortugues)
     {
-      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Veneno em uma falha.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +2 Veneno. Opção B: -1 de recarga.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo ou obstáculo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase}.",1),LineaDescripcion("Falha",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Besta de Mão (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,$"Ataque com besta de mão. Dispara um virote {venRes} que pode afligir o alvo.",l,prox); return;
+      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Veneno em uma falha.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +2 Veneno. Opção B: -1 de recarga.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase}.",1),LineaDescripcion("Falha",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Besta de Mão (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,$"Ataque com besta de mão. Dispara um virote {venRes} que pode afligir o alvo.",l,prox); return;
     }
     {
-      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Veneno con una salvación fallida.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +2 Veneno. Opción B: -1 de enfriamiento.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo u obstáculo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase}.",1),LineaDescripcion("Salvación fallida",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Ballesta de Mano (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,$"Ataque con ballesta de mano. Dispara un virote {venRes} que puede afectar al objetivo.",l,prox); return;
+      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Veneno con una salvación fallida.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +2 Veneno. Opción B: -1 de enfriamiento.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase}.",1),LineaDescripcion("Salvación fallida",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Ballesta de Mano (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,$"Ataque con ballesta de mano. Dispara un virote {venRes} que puede afectar al objetivo.",l,prox); return;
     }
 
     string cuerpo = "";
     if (esIngles)
     {
       cuerpo += $"<color={colorEncabezado}><b>Type:</b></color> Ranged attack ({hAlcance} range)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy or obstacle in range\n";
+      cuerpo += $"<color={colorEncabezado}><b>Target:</b></color> 1 enemy in range\n";
       cuerpo += $"<color={colorEncabezado}><b>Roll:</b></color> 1d20 + {atributo}{bonusTirada} vs Defense\n";
       cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Type:</b></color> Piercing\n";
@@ -292,7 +292,7 @@ public class DisparoEnvenenado : Habilidad
     else if (esPortugues)
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} de alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo ou obstaculo no alcance\n";
+      cuerpo += $"<color={colorEncabezado}><b>Alvo:</b></color> 1 inimigo no alcance\n";
       cuerpo += $"<color={colorEncabezado}><b>Rolagem:</b></color> 1d20 + {atributo}{bonusTirada} vs Defesa\n";
       cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perfurante\n";
@@ -306,7 +306,7 @@ public class DisparoEnvenenado : Habilidad
     else
     {
       cuerpo += $"<color={colorEncabezado}><b>Tipo:</b></color> Ataque a distancia ({hAlcance} alcance)\n";
-      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo u obstáculo en rango\n";
+      cuerpo += $"<color={colorEncabezado}><b>Objetivo:</b></color> 1 enemigo en rango\n";
       cuerpo += $"<color={colorEncabezado}><b>Tirada:</b></color> 1d20 + {atributo}{bonusTirada} vs Defensa\n";
       cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributo}. <color={colorEncabezado}><b>Tipo:</b></color> Perforante\n";

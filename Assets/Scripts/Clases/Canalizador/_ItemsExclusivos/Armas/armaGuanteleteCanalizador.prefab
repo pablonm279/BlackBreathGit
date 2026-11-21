@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1853524507057952700
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4083842565114252318}
+  - component: {fileID: 6195944714986258832}
+  m_Layer: 0
+  m_Name: DescargaArcana
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4083842565114252318
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1853524507057952700}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5963937019959644137}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6195944714986258832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1853524507057952700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ca526279e1c5a24b816d4eb89ed60bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DescargaArcana
+  nombre: 
+  costoAP: 0
+  vfxImpacto: {fileID: 0}
+  vfxCasteo: {fileID: 0}
+  requiereRecurso: 0
+  costoPM: 0
+  Usuario: {fileID: 0}
+  scEstaUnidad: {fileID: 0}
+  NIVEL: -1
+  IDenClase: 0
+  agregaDesdeArmaUI: {fileID: 0}
+  txtDescripcion: 
+  imHab: {fileID: 0}
+  lCasillasafectadas: []
+  esZonal: 0
+  targetEspecial: 0
+  enArea: 0
+  esforzable: 0
+  esCargable: 0
+  esMelee: 0
+  bAfectaObstaculos: 0
+  fuerzaPoseAtaque: 0
+  forzarPoseHabilidad: 0
+  omitirAnimacionDeUso: 0
+  omitirFocoCamara: 0
+  intensidadFocoCamara: 1
+  poneTrampas: 0
+  poneObstaculo: 0
+  esHostil: 0
+  origenMagico: 0
+  esDiscreta: 0
+  tipoPorcentaje: 0
+  penetracionArmadura: 0
+  seEsforzaria: 0
+  VFXenObjetivo: {fileID: 0}
+  bonusAtaque: 0
+  XdDanio: 0
+  daniodX: 0
+  criticoRangoHab: 0
+  tipoDanio: 0
+--- !u!1 &4654921711632295734
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5963937019959644137}
+  - component: {fileID: 2143656171236290168}
+  m_Layer: 0
+  m_Name: armaGuanteleteCanalizador
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5963937019959644137
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4654921711632295734}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4083842565114252318}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2143656171236290168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4654921711632295734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87918b2718cf2034e92160bef1632011, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArmaGuanteleteCanalizador
+  persistentItemId: 
+  imItem: {fileID: 21300000, guid: 346ec91d63ff6784abdab2f9a8ea12ab, type: 3}
+  sNombreItem: Guantelete Canalizador
+  IDEfectoEspecial: 0
+  IDClasesQuePuedenUsarEsteItem: 05000000
+  iPrecio: 90
+  itemDescripcion: Un guantelete de cuero reforzado con hilos conductores. El punto
+    de partida de todo Canalizador.
+  iRareza: 0
+  nivelMejora: 0
+  barreraInicioCombate: 0
+  evasionInicioCombate: 0
+  bonusDanioFuegoInicioCombate: 0
+  bonusDanioHieloInicioCombate: 0
+  bonusDanioRayoInicioCombate: 0
+  bonusDanioAcidoInicioCombate: 0
+  bonusDanioArcanoInicioCombate: 0
+  bonusDanioNecroInicioCombate: 0
+  bonusDanioDivinoInicioCombate: 0
+  regeneracionVidaInicioCombate: 0
+  regeneracionArmaduraInicioCombate: 0
+  reduccionDanioRecibidoPorcentaje: 0
+  reduccionDanioCriticoRecibidoPorcentaje: 0
+  resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 0
+  espinasDanioPlano: 0
+  espinasDanioPorcentaje: 0
+  habilidadAtaque: {fileID: 6195944714986258832}
+  habilidadExtra1: {fileID: 0}
+  habilidadExtra2: {fileID: 0}
+  requisitoFue: 0
+  requisitoAgi: 0
+  requisitoPoder: 2
+  debuffsImpactoArma: []
+  procedural:
+    baseItemId: 
+    rareza: 0
+    positivos: []
+    negativos: []
+    nombreA: 0
+    nombreB: 0
+    precio: 0
+    aplicado: 0
+  modificadoresEquipo: []
+  buffFuerza: 0
+  buffAgi: 0
+  buffPoder: 0
+  buffIniciativa: 0
+  buffApMax: 0
+  buffValMax: 0
+  buffhpMax: 0
+  buffArmadura: 0
+  buffDefensa: 0
+  buffTSReflejo: 0
+  buffTSFortaleza: 0
+  buffTSMental: 0
+  buffResFuego: 0
+  buffResRayo: 0
+  buffResHielo: 0
+  buffResArcano: 0
+  buffResAcido: 0
+  buffResNecro: 0
+  buffResDivino: 0
