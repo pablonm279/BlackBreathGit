@@ -61,6 +61,7 @@ public static class SequitoPanelVisual
         if (sequito.ID == 1)
         {
             OcultarArte(sequito.imSplashart);
+            CrearBotonEchar(panel);
             ConfigurarAcciones(sequito.ID, panel, ObtenerFuenteTitulo(sequito));
             HerreriaVentana.AsegurarEnSequito(sequito, panel);
             return;
@@ -99,6 +100,44 @@ public static class SequitoPanelVisual
         }
 
         ConfigurarAcciones(sequito.ID, panel, fuenteTitulo);
+    }
+
+    // El prefab de Herreros no trae boton de echar: se crea aca y despues recibe el mismo estilo y lugar que los demas.
+    static void CrearBotonEchar(RectTransform panel)
+    {
+        if (BuscarHijoDirecto(panel, "BtnEchar") != null)
+        {
+            return;
+        }
+
+        GameObject go = new GameObject("BtnEchar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        go.transform.SetParent(panel, false);
+        go.GetComponent<Button>().targetGraphic = go.GetComponent<Image>();
+
+        GameObject textoGo = new GameObject("Text (TMP)", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        textoGo.transform.SetParent(go.transform, false);
+        TextMeshProUGUI texto = textoGo.GetComponent<TextMeshProUGUI>();
+        texto.text = TRADU.i != null ? TRADU.i.Traducir("Echar") : "Echar";
+        texto.raycastTarget = false;
+
+        go.GetComponent<Button>().onClick.AddListener(EcharHerreros);
+    }
+
+    static void EcharHerreros()
+    {
+        CampaignManager cm = CampaignManager.Instance;
+        if (cm == null || cm.scMenuSequito == null)
+        {
+            return;
+        }
+
+        int idioma = CatalogoModificadoresArma.IdiomaActual();
+        cm.EscribirLog(idioma == 1
+            ? "-The Blacksmith Retinue has left the caravan. -10 Civilians"
+            : idioma == 2
+                ? "-O Séquito de Ferreiros abandonou a caravana. -10 Civis"
+                : "-El Séquito de Herreros ha abandonado la caravana. -10 Civiles");
+        cm.scMenuSequito.RemoverSequito(1);
     }
 
     // Refresca el nombre del encabezado (el menu lo traduce despues de instanciar el prefab).

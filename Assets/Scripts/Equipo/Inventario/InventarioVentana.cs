@@ -11,14 +11,14 @@ using UnityEngine.UI;
 public class InventarioVentana : MonoBehaviour
 {
     private const float Ancho = 600f;
-    private const float Alto = 640f;
+    private const float Alto = 656f;
     private const float Margen = 16f;
     private const float AltoFila = 62f;
     private const float SeparacionFila = 4f;
     private const float AnchoBarra = 8f;
-    private const float YPestanias = 62f;
-    private const float YHerramientas = 104f;
-    private const float YLista = 146f;
+    private const float YPestanias = 78f;
+    private const float YHerramientas = 120f;
+    private const float YLista = 162f;
     private const float AltoPie = 54f;
 
     internal static readonly Color ColorBronce = new Color(0.79f, 0.66f, 0.42f, 1f);
@@ -193,11 +193,11 @@ public class InventarioVentana : MonoBehaviour
         marcoImg.raycastTarget = false;
 
         // Cabecera
-        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 28f, ColorBronce, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, Margen + 6f, 16f, 300f, 40f);
-        txtResumen = Texto("Resumen", raiz, string.Empty, 13f, ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Normal, fuenteTexto, Ancho - 270f - 54f, 22f, 270f, 24f);
-        InventarioBoton cerrar = Boton("Cerrar", raiz, "X", Ancho - 50f, 16f, 30f, 28f, 17f, () => equipo.CerrarInventario());
+        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 28f, ColorBronce, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, Margen + 6f, 30f, 300f, 40f);
+        txtResumen = Texto("Resumen", raiz, string.Empty, 13f, ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Normal, fuenteTexto, Ancho - 270f - 62f, 36f, 270f, 24f);
+        InventarioBoton cerrar = Boton("Cerrar", raiz, "X", Ancho - 58f, 32f, 30f, 28f, 17f, () => equipo.CerrarInventario());
         cerrar.ModoTexto();
-        Linea(raiz, Margen, 56f, Ancho - Margen * 2f);
+        Linea(raiz, Margen, 70f, Ancho - Margen * 2f);
 
         // Pestanas
         string[] nombres =
@@ -212,6 +212,7 @@ public class InventarioVentana : MonoBehaviour
             InventarioBoton b = InventarioBoton.Crear("Pestania" + tipo, raiz, nombres[i], Margen + anchoPestania * i, YPestanias, anchoPestania - 4f, 34f, 13.5f, fuenteTitulo, () => CambiarPestania(tipo));
             b.Datos = nombres[i];
             b.ModoTexto();
+            b.AutoAjustar(10f); // "ACCESSORIES" / "CONSUMABLES" son largos en ingles
             pestanias.Add(b);
         }
 
@@ -786,6 +787,15 @@ public class InventarioBoton : MonoBehaviour, IPointerEnterHandler, IPointerExit
     }
 
     public void SetTexto(string valor) { texto.text = valor; }
+
+    // El texto se achica solo si no entra en el ancho del boton.
+    public void AutoAjustar(float tamanoMinimo)
+    {
+        texto.enableAutoSizing = true;
+        texto.fontSizeMax = texto.fontSize;
+        texto.fontSizeMin = tamanoMinimo;
+        texto.textWrappingMode = TextWrappingModes.NoWrap;
+    }
 
     // Color de acento propio (Herreria): texto elegido, subrayado y resaltado al pasar el mouse. Llamar despues de ModoTexto.
     public void SetAcento(Color acento)

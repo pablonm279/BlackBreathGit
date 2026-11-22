@@ -55,6 +55,7 @@ public static class HerreriaServicio
         int costo = HerreriaMejoras.Costo(item);
         if (cm.GetOroActuales() < costo) { return ResultadoHerreria.SinOro; }
 
+        string nombre = HerreriaMejoras.NombreSinMejora(item);
         if (!HerreriaMejoras.Aplicar(item, ItemSaveCatalog.GetRuntimeItemDatabase(cm))) { return ResultadoHerreria.NoDisponible; }
 
         cm.CambiarOroActual(-costo);
@@ -62,7 +63,6 @@ public static class HerreriaServicio
         RuntimeAnalytics.TrackResourceSink("gold", costo, "smith_upgrade", token);
         RuntimeAnalytics.TrackDesign("smith", "upgrade", token);
 
-        string nombre = !string.IsNullOrWhiteSpace(item.sNombreItem) ? (TRADU.i != null ? TRADU.i.Traducir(item.sNombreItem.Trim()) : item.sNombreItem.Trim()) : "item";
         int idioma = Idioma();
         cm.EscribirLog(idioma == 1
             ? "-The Blacksmith upgraded " + nombre + " to +" + item.nivelMejora + " for " + costo + " gold."
@@ -110,7 +110,8 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private const float AnchoBarra = 8f;
     private const float Margen = 30f;
     private const float AnchoPopup = 620f;
-    private const float AltoPopup = 736f;
+    private const float AltoPopup = 756f;
+    private const float DesplazamientoPopup = 20f; // lugar extra arriba: el marco del juego ocupa el borde superior
     private const float SegundosConfirmacion = 3.5f;
     private const float SegundosAviso = 3f;
 
@@ -137,6 +138,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private float anchoCuerpo;
     private float anchoFila;
     private float reservaInferior;
+    private float oy;   // desplazamiento vertical del cuerpo (solo en la ventana emergente)
     private Equipo equipo;
 
     // ---- Widgets
@@ -337,16 +339,19 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
                 if (!hijo.name.StartsWith("Seq") && hijo.name != "BtnEchar") { hijo.gameObject.SetActive(false); }
             }
 
-            reservaInferior = SequitoPanelVisual.MargenAcciones + SequitoPanelVisual.AltoAcciones + 8f;
+            // Solo se reserva lugar abajo si el prefab trae boton de echar (el de Herreros no lo trae).
+            bool hayEchar = panel.Find("BtnEchar") != null;
+            reservaInferior = hayEchar ? SequitoPanelVisual.MargenAcciones + SequitoPanelVisual.AltoAcciones + 8f : 10f;
         }
         else
         {
             ConstruirMarcoEmergente();
             reservaInferior = 22f; // el marco del juego ocupa el borde de la ventana
+            oy = DesplazamientoPopup;
         }
 
         // Recursos
-        txtRecursos = InventarioVentana.Texto("HerrRecursos", panel, string.Empty, 19f, InventarioVentana.ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 64f, anchoCuerpo, 28f);
+        txtRecursos = InventarioVentana.Texto("HerrRecursos", panel, string.Empty, 19f, InventarioVentana.ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 64f + oy, anchoCuerpo, 28f);
 
         // Pestanas
         int cantidadPestanias = esSequito ? 3 : 2;
@@ -356,13 +361,13 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         if (esSequito) { btnMantenimiento = CrearPestania("HerrTabMant", 2, anchoTab, () => CambiarPestania(Pestania.Mantenimiento)); }
 
         // Linea de brasa bajo las pestanas y nota de la pestana
-        RectTransform brasa = InventarioVentana.Rect("HerrLineaBrasa", panel, Margen + 12f, 136f, anchoCuerpo - 24f, 1f);
+        RectTransform brasa = InventarioVentana.Rect("HerrLineaBrasa", panel, Margen + 12f, 136f + oy, anchoCuerpo - 24f, 1f);
         Image brasaImg = brasa.gameObject.AddComponent<Image>();
         brasaImg.color = new Color(ColorBrasaApagada.r, ColorBrasaApagada.g, ColorBrasaApagada.b, 0.7f);
         brasaImg.raycastTarget = false;
-        txtNota = InventarioVentana.Texto("HerrNota", panel, string.Empty, 13.5f, ColorBrasa, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, 142f, anchoCuerpo, 20f);
+        txtNota = InventarioVentana.Texto("HerrNota", panel, string.Empty, 13.5f, ColorBrasa, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, 142f + oy, anchoCuerpo, 20f);
 
-        float yLista = 168f;
+        float yLista = 168f + oy;
         float yPie = H - reservaInferior - 34f;
         float altoLista = yPie - 6f - yLista;
 
@@ -413,7 +418,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
     private InventarioBoton CrearPestania(string nombre, int indice, float anchoTab, Action alClic)
     {
-        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, Margen + indice * (anchoTab + 6f), 98f, anchoTab, 34f, 19f, fuenteTitulo, alClic);
+        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, Margen + indice * (anchoTab + 6f), 98f + oy, anchoTab, 34f, 19f, fuenteTitulo, alClic);
         b.ModoTexto();
         b.SetAcento(ColorBrasa);
         return b;
@@ -435,13 +440,13 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         marcoImg.sprite = Resources.Load<Sprite>("tooltiptopbar");
         marcoImg.raycastTarget = false;
 
-        InventarioVentana.Texto("HerrTitulo", panel, T3("HERRERÍA", "BLACKSMITH", "FERRARIA"), 28f, InventarioVentana.ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 14f, anchoCuerpo, 40f);
-        RectTransform sep = InventarioVentana.Rect("HerrSeparadorTitulo", panel, (W - 440f) * 0.5f, 56f, 440f, 18f);
+        InventarioVentana.Texto("HerrTitulo", panel, T3("HERRERÍA", "BLACKSMITH", "FERRARIA"), 26f, InventarioVentana.ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 32f, anchoCuerpo, 36f);
+        RectTransform sep = InventarioVentana.Rect("HerrSeparadorTitulo", panel, (W - 440f) * 0.5f, 68f, 440f, 18f);
         Image sepImg = sep.gameObject.AddComponent<Image>();
         sepImg.sprite = spriteSeparador;
         sepImg.raycastTarget = false;
 
-        InventarioBoton cerrar = InventarioBoton.Crear("HerrCerrar", panel, "X", W - 56f, 18f, 32f, 30f, 18f, fuenteTitulo, () => gameObject.SetActive(false));
+        InventarioBoton cerrar = InventarioBoton.Crear("HerrCerrar", panel, "X", W - 60f, 34f, 32f, 30f, 18f, fuenteTitulo, () => gameObject.SetActive(false));
         cerrar.ModoTexto();
     }
 

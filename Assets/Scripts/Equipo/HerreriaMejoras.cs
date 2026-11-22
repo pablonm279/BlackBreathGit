@@ -97,6 +97,14 @@ public static class HerreriaMejoras
         item.sNombreItem = (nombre.Length > 0 ? nombre + " " : string.Empty) + "+" + despues;
     }
 
+    // Nombre traducido y sin el "+N" final (para los mensajes del registro).
+    public static string NombreSinMejora(Item item)
+    {
+        if (item == null || string.IsNullOrWhiteSpace(item.sNombreItem)) { return "item"; }
+        string nombre = System.Text.RegularExpressions.Regex.Replace(item.sNombreItem.Trim(), @"\s*\+\d+$", string.Empty);
+        return TRADU.i != null ? TRADU.i.Traducir(nombre) : nombre;
+    }
+
     private static string T3(string es, string en, string pt)
     {
         int i = CatalogoModificadoresArma.IdiomaActual();
