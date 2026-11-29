@@ -6397,16 +6397,15 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2022 <b>Condemned:</b> Each <b>X</b> adds one Turn to the counter. When
-    the counter reaches zero, the Unit suffers True Damage equal to 15% of its Maximum
-    Health.\n\n\u2022 <b>Bleeding:</b> Each <b>X</b> negates 2 points of Healing
-    and is removed in the process. In addition, at the start of each Turn, the Unit
-    loses 1 point of Maximum Health per <b>X</b>. The effect decreases by 1 per Turn.\n\n\u2022
-    <b>Poisoned:</b> Each <b>X</b> deals 1 Damage per Turn to the Unit. The Unit
-    must then make a Fortitude Saving Throw against <b>7 + X</b>. If it fails, the
-    Poison increases by 1; if it succeeds, it is cured.\n\nThere are several other,
-    simpler Status Effects not detailed here, each of which is described appropriately
-    within the combat interface."
+  m_text: "\u2022 <b>Condemned:</b> each <b>X</b> is one turn of countdown. When
+    it reaches 0, the unit takes true damage equal to 10% of its max Health for each
+    turn it was Condemned. If it stays Condemned for 10 turns in a row, it dies.\n\n\u2022
+    <b>Bleeding:</b> at the start of its turn it loses 2 max Health per <b>X</b>
+    and drops 1 <b>X</b>. Each <b>X</b> takes 2 off any healing, and healing also
+    removes stacks.\n\n\u2022 <b>Poisoned:</b> at the start of its turn it takes
+    1 damage per <b>X</b> and rolls Fortitude against 7 + <b>X</b>. On a success
+    it is fully cured; on a failure it gains 1 <b>X</b>.\n\nThere are other, simpler
+    Statuses; the combat interface explains them when you hover over them."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -12275,13 +12274,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "El <b>Aliento Negro</b> es la principal amenaza para la caravana. Se propaga
-    desde que el Liche Kadryn fue destruido, matando y corrompiendo a todo ser vivo
-    que no consiga escapar.\n\n<b>---Tiempo acumulado</b>\n\n\u2022Acumula 1 h por
-    cada hora de campa\xF1a.\n\n\u2022Durante descansos en Claros acumula tiempo
-    al 50%.\n\n\u2022Una derrota contra Corrompidos suma 5 h.\n\n\u2022Eventos y
-    nodos pueden sumar o restar cantidades expl\xEDcitas en horas.\n\nLa flecha muestra
-    su distancia actual en horas."
+  m_text: "El <b>Aliento Negro</b> se extiende desde la ca\xEDda del Liche Kadryn,
+    matando o corrompiendo a todo lo que no logra escapar, y avanza detr\xE1s de
+    la caravana.\n\n<b>---C\xF3mo avanza</b>\n\n\u2022Avanza 1 h por cada hora que
+    pasa.\n\n\u2022Si descansas en un Claro, avanza a la mitad.\n\n\u2022Perder contra
+    Corrompidos lo acerca 10 h.\n\n\u2022Algunos eventos y Nodos lo acercan o lo
+    alejan."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -12554,16 +12552,22 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "The <b>Passive Exploration</b> is the Caravan\u2019s ability to reveal
-    the Type of an adjacent <b>Unknown Node</b>.\r\n\r\nIt consists of a % Chance
-    Roll for each adjacent Node, made every time the Caravan reaches a new Node or
-    rests.\r\n\r\nIf the roll succeeds, the Type of that Node will be revealed.\r\n\r\nAdditionally,
-    a new Roll will be made from the position of the revealed Node, but with -30%
-    chance. Therefore, it is possible to reveal Nodes beyond the adjacent ones.\r\n\r\nIf
-    the roll fails, the Node will become a <b>Mysterious Node</b>, and its Type will
-    only be revealed by traveling to it or through <b>Active Exploration</b>.\r\n\r\n<b>Passive
-    Exploration</b> can be increased through character <b>Activities</b>, Caravan
-    upgrades, etc.\r\n"
+  m_text: 'Passive Exploration reveals what lies in nearby <b>Unknown Nodes</b>.
+
+
+    Every
+    time you reach a Node or rest, one roll is made for each adjacent Node (75% base).
+    On a success, that Node is revealed and a new roll is made from it with 15% less,
+    so you can see several Nodes ahead, up to your vision range.
+
+
+    On a failure,
+    the Node becomes a <b>Mysterious Node</b>: you''ll only know what it is when
+    you get there or through <b>Active Exploration</b>.
+
+
+    Night and fog make
+    it worse; <b>Activities</b>, caravan upgrades and High Alert improve it.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -24018,16 +24022,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Variations</b>\n\nFor both Fumbles and Critical Hits, some Units
-    have their range passively modified.\nFor example, the Knight has the detrimental
-    passive \u201CLimiting Armor\u201D, which increases the Fumble range by 1.\nAs
-    a result, if their 1d20 roll is a 2, it still counts as a Fumble.\n\n<b>---Saving
-    Throws (ST)</b>\n\nSome Abilities apply negative effects only if the target fails
-    a Saving Throw.\nThis roll functions similarly to an Attack vs Defense check,
-    but in this case, the target\u2019s ST value is tested against the DC (Difficulty
-    Class) of the enemy Ability.\nIf the result equals or exceeds the DC, the target
-    resists the effect.\n\nThere are three types of Saving Throws:\nFortitude, Reflex,
-    and Mind, each protecting against different kinds of effects."
+  m_text: "<b>---Variations</b>\n\nSome units have better odds of a critical or a
+    fumble. The Knight, for example, has \u201CLimiting Armor\u201D: they fumble
+    on a 1 or a 2.\n\n<b>---Saving Throws (ST)</b>\n\nMany negative effects only
+    apply if the target fails a Saving Throw. It rolls 1d20 + its ST against the
+    ability's difficulty: if it matches or beats it, it shrugs the effect off.\n\nThere
+    are three: Fortitude, Reflexes and Mental. Each protects against different kinds
+    of effects."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -32222,16 +32223,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Habilidades</b>\n\nTanto los Personajes de la Caravana como los
-    Enemigos tienen diversas Habilidades que pueden realizar en su Turno.\nCada habilidad
-    tiene su costo de PA, sus Efectos, su Alcance, y su <b>Enfriamiento</b>.\n\nLas
-    habilidades con <b>Enfriamiento</b> no pueden usarse hasta que este termine.\nEj:
-    Si una habilidad tiene 3 Turnos de Enfriamiento, se reducir\xE1 en 1 por Ronda
-    y podr\xE1 volver a utilizarse cuando llegue a 0.\n\n<b>---Esfuerzo</b>\n\nAlgunas
-    Habilidades permiten tomar \"prestado\" hasta cierta cantidad de PA del turno
-    siguiente. Esto permitir\xE1 realizar Habilidades por m\xE1s que los PA no alcancen,
-    pero esos PA prestados, ser\xE1n descontados en el Turno siguiente de la Unidad.\n\nAdem\xE1s,
-    una criatura Esforzada, tendr\xE1 su Defensa reducida hasta el Turno siguiente.\n\n\n"
+  m_text: "<b>---Habilidades</b>\n\nPersonajes y enemigos usan habilidades en su
+    turno. Cada una tiene su costo en PA, su efecto, su alcance y su <b>Enfriamiento</b>.\n\nUna
+    habilidad en Enfriamiento no se puede usar hasta que termine. Si tiene 3 turnos,
+    baja 1 por ronda y vuelve a estar lista en 0.\n\n<b>---Esfuerzo</b>\n\nAlgunas
+    habilidades te dejan pedir prestados PA del turno siguiente para usarlas aunque
+    no te alcance. Esos PA se descuentan en tu pr\xF3ximo turno y, hasta entonces,
+    tienes -2 de Defensa por cada uno."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -32903,13 +32901,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Descanso</b>\n\nUn descanso normal dura 8 h y permite seleccionar
-    una <b>Tarea Civil</b>. Quien descansa recupera 4% de Vida m\xE1xima por hora;
-    quien realiza otra Actividad, 2%. Se consume una raci\xF3n completa y las Actividades
-    siguen progresando. El <b>Aliento Negro</b> acumula 8 h, o 4 h en un Claro.\n\nAl
-    finalizar se restablece la Fatiga y se aplican la Tarea Civil, el evento y la
-    exploraci\xF3n. Sus resultados discretos conservan las condiciones capturadas
-    al iniciar el descanso."
+  m_text: "<b>---Descanso</b>\n\nAl descansar eliges una <b>Tarea Civil</b>. El descanso
+    dura 8 h (6 con Estado de Alerta y 10 con D\xEDa Libre). Quien descansa recupera
+    4% de su Vida m\xE1xima por hora; quien hace otra Actividad, 2%.\n\nAl terminar
+    se consume una raci\xF3n (1 Suministro por Civil y 2 por Buey) y se resuelven
+    la Tarea Civil, la exploraci\xF3n y un posible evento. El Aliento avanza tantas
+    horas como dure el descanso, o la mitad si est\xE1s en un Claro.\n\nPuede haber
+    una emboscada en pleno descanso. El riesgo sube de noche y con el Aliento cerca."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -34463,17 +34461,15 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "A <b>Explora\xE7\xE3o Passiva</b> \xE9 a capacidade da Caravana de revelar
-    o Tipo de um <b>N\xF3 Desconhecido</b> adjacente \xE0 sua posi\xE7\xE3o.\r\n\r\nEla
-    consiste em uma Rolagem de % de chance para cada N\xF3 adjacente, realizada sempre
-    que a Caravana chega a um novo N\xF3 ou descansa.\r\n\r\nSe a rolagem for bem-sucedida,
-    o Tipo desse N\xF3 ser\xE1 revelado.\r\n\r\nAl\xE9m disso, uma nova Rolagem ser\xE1
-    feita a partir da posi\xE7\xE3o do N\xF3 revelado, mas com -30% de chance. Portanto,
-    \xE9 poss\xEDvel revelar N\xF3s al\xE9m dos adjacentes.\r\n\r\nSe a rolagem falhar,
-    o N\xF3 passar\xE1 a ser um <b>N\xF3 Misterioso</b>, e seu Tipo s\xF3 ser\xE1
-    revelado ao viajar at\xE9 ele ou por meio da <b>Explora\xE7\xE3o Ativa</b>.\r\n\r\nA
-    <b>Explora\xE7\xE3o Passiva</b> pode ser aumentada por meio de <b>Atividades</b>
-    de personagens, melhorias da Caravana, etc.\r\n"
+  m_text: "A Explora\xE7\xE3o Passiva revela o que h\xE1 nos <b>N\xF3s Desconhecidos</b>
+    pr\xF3ximos.\n\nSempre que voc\xEA chega a um N\xF3 ou descansa, \xE9 feita uma
+    rolagem para cada N\xF3 adjacente (75% de base). Se der certo, o N\xF3 \xE9 revelado
+    e uma nova rolagem \xE9 feita a partir dele com 15% a menos, ent\xE3o voc\xEA
+    pode ver v\xE1rios N\xF3s \xE0 frente, at\xE9 sua dist\xE2ncia de vis\xE3o.\n\nSe
+    falhar, o N\xF3 vira um <b>N\xF3 Misterioso</b>: voc\xEA s\xF3 saber\xE1 o que
+    \xE9 ao chegar ou com uma <b>Explora\xE7\xE3o Ativa</b>.\n\nA noite e a neblina
+    a pioram; as <b>Atividades</b>, as melhorias da caravana e o Estado de Alerta
+    a melhoram."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -49061,16 +49057,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Uma batalha acontece quando a caravana entra em algum nodo de combate,
-    ou por diversos eventos.\n\nA cena muda para o Campo de Batalha e n\xE3o volta
-    ao mapa da campanha at\xE9 que o combate tenha sido resolvido, seja com derrota
-    ou vit\xF3ria.\n\nO objetivo do combate \xE9 derrotar os inimigos na grade da
-    direita antes que todos os seus Personagens caiam.\n\nEm geral, se voc\xEA sair
-    vitorioso do combate, os Personagens participantes ganhar\xE3o experi\xEAncia
-    e voc\xEA obter\xE1 recursos. Al\xE9m disso, ser\xE1 permitido continuar a viagem.
-    Se for derrotado, al\xE9m dos Ferimentos que os Personagens receber\xE3o, voc\xEA
-    perder\xE1 v\xE1rios Civis e Recursos. Em Emboscadas de caravana e Chefes, se
-    perder, a caravana fracassar\xE1 e voc\xEA perder\xE1 a partida."
+  m_text: "H\xE1 combate quando a caravana entra em um N\xF3 de batalha ou por algum
+    evento. A cena passa para o Campo de Batalha e n\xE3o volta ao mapa at\xE9 que
+    ele se resolva.\n\nVoc\xEA vence se derrotar todos os inimigos da grade da direita
+    antes que todos os seus Personagens caiam.\n\nCom a vit\xF3ria, quem lutou recebe
+    experi\xEAncia, voc\xEA obt\xE9m recursos e segue viagem. Se perder, al\xE9m
+    dos Ferimentos, voc\xEA perde Civis e recursos. Nas emboscadas \xE0 caravana
+    e contra Chefes, perder encerra a partida."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -59970,12 +59963,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Effects</b>\n\nAt the beginning of a Unit\u2019s Turn, it will receive
-    the effects of any Status conditions it currently has. For example, if the Unit
-    is on fire, it will take the appropriate damage at the start of its turn.\n\nAs
-    for Buffs and Debuffs (attribute-altering effects, positive or negative), their
-    duration is reduced at the end of the Unit\u2019s Turn. When a Buff\u2019s duration
-    reaches 0, it is removed."
+  m_text: '<b>---Effects</b>
+
+
+    At the start of its turn, a unit suffers the Statuses
+    it has. If it is burning, for example, it takes the damage at that moment.
+
+
+    Buffs
+    and Debuffs (temporary attribute changes) lose 1 duration <b>at the end</b> of
+    the unit''s turn and disappear when they reach 0.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -60623,7 +60620,7 @@ Transform:
   m_GameObject: {fileID: 140518861}
   serializedVersion: 2
   m_LocalRotation: {x: -0.6432447, y: -0, z: -0, w: 0.7656607}
-  m_LocalPosition: {x: 0.069, y: -3.39, z: -0.004}
+  m_LocalPosition: {x: 0.069, y: -3.95, z: 0.014}
   m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -76690,16 +76687,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Cada regi\xF3n representa un \xE1rea por la cual la caravana necesitar\xE1
-    cruzar para avanzar en su viaje hacia el <b>Puerto de Serria</b>.\n\nEn una partida
-    completa de <b>El Aliento Negro</b>, la caravana necesitar\xE1 cruzar con vida
-    por 3 Regiones diferentes.\n\nAl completar una Regi\xF3n, se mostrar\xE1n dos
-    opciones aleatorias para la siguiente. Y si es la tercera regi\xF3n que atraviesa,
-    se considera que la caravana lleg\xF3 con \xE9xito al <b>Puerto de Serria</b>, 
-    sumando la cantidad de Civiles y Personajes a la ciudad que se prepara para partir.\n\n<b>----Climas</b>\n\nCada
-    Regi\xF3n posee distintos tipos de climas posibles (a veces hasta climas exclusivos)
-    que cambiar\xE1 cada vez que la caravana descanse. Estos climas tendr\xE1n distintos
-    efectos en el viaje.\n\n\n\n\n\n"
+  m_text: "La caravana tiene que atravesar 3 Regiones para llegar al <b>Puerto de
+    Serria</b>.\n\nAl terminar una Regi\xF3n eliges por d\xF3nde seguir. Cuando cruzas
+    la tercera, la caravana llega al puerto y todos los Civiles y Personajes que
+    sigan con vida se suman a la ciudad.\n\n<b>---Climas</b>\n\nCada Regi\xF3n tiene
+    sus propios climas, y algunos solo se ven ah\xED. El clima cambia cada d\xEDa
+    al amanecer y afecta la recolecci\xF3n, la exploraci\xF3n, el riesgo de emboscada
+    y algunos combates."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -130953,13 +130947,20 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "The main purpose of your caravan is to safely escort as many Civilians
-    as possible to the city <b>Port of Serria</b>.\n\nThese Civilians will later
-    become an important resource for your future runs, as they will provide various
-    forms of assistance to upcoming caravans; forming part of the game\u2019s meta-progression
-    system.\n\nTherefore, ensuring their well-being is very important.\n\n\n\n<b>---Supplies</b>\n\nWhen
-    resting, each Civilian consumes 1 Supply. If you don\u2019t have enough, they
-    will begin to starve and Hope will drop drastically. (Each Ox consumes 2 Supplies.)"
+  m_text: 'Your goal is to bring as many Civilians as possible alive to the <b>Port
+    of Serria</b>.
+
+
+    Those who make it stay in the city and help the caravans
+    of your future runs.
+
+
+    <b>---Supplies</b>
+
+
+    On each rest, every Civilian
+    eats 1 Supply and every Ox eats 2. If there isn''t enough, you lose 1 Hope for
+    each missing Supply and 1 Civilian dies for every 20 missing.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -131096,16 +131097,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2022<b>Condenado:</b> Cada <b>X</b> adiciona 1 Turno ao contador. Quando
-    o contador chegar a zero, a Unidade sofrer\xE1, como Dano Verdadeiro, 15% da
-    sua Vida M\xE1xima.\n\n\u2022<b>Sangramento:</b> Cada <b>X</b> nega 2 de Cura
-    e \xE9 removido ao faz\xEA-lo. Al\xE9m disso, a cada Turno, a Unidade perde 1
-    de Vida M\xE1xima por <b>X</b>. Diminui em 1 a cada turno.\n\n\u2022<b>Veneno:</b>
-    Cada <b>X</b> causa 1 de Dano por Turno \xE0 Unidade. Al\xE9m disso, realiza
-    um Teste de Resist\xEAncia de Fortaleza contra <b>7+X</b>. Se falhar, o Veneno
-    aumenta em 1; se passar, \xE9 curado.\n\nH\xE1 v\xE1rios outros Estados mais
-    simples que n\xE3o explicaremos aqui, mas que ter\xE3o sua descri\xE7\xE3o adequada
-    na interface de combate."
+  m_text: "\u2022<b>Condenado:</b> cada <b>X</b> \xE9 um turno de contagem regressiva.
+    Ao chegar a 0, recebe dano verdadeiro igual a 10% da Vida m\xE1xima por cada
+    turno em que esteve Condenado. Se passar 10 turnos seguidos Condenado, morre.\n\n\u2022<b>Sangramento:</b>
+    no in\xEDcio do turno perde 2 de Vida m\xE1xima por <b>X</b> e reduz 1 <b>X</b>.
+    Cada <b>X</b> tira 2 de qualquer cura, e ser curado tamb\xE9m remove ac\xFAmulos.\n\n\u2022<b>Veneno:</b>
+    no in\xEDcio do turno recebe 1 de dano por <b>X</b> e rola Fortaleza contra 7
+    + <b>X</b>. Se passar, fica totalmente curado; se falhar, soma 1 <b>X</b>.\n\nH\xE1
+    outros Estados mais simples; a interface de combate os explica ao passar o mouse."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -131485,15 +131484,15 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Indiv\xEDduos que, embora tenham como objetivo escapar do <b>Respiro Negro</b>
-    junto com a caravana, possuem meios suficientes para defend\xEA-la e contribuir
-    com a causa.\n\nOs atributos relevantes para o combate, como defesa, testes de
-    resist\xEAncia etc., ser\xE3o explicados na se\xE7\xE3o do Manual de Combate.\n\n<b>---Progresso</b>\n\nCada
-    classe de personagem possui um conjunto de habilidades intr\xEDnsecas (sempre
-    ativas) e 8 Habilidades Comuns.\nCada personagem come\xE7a com 2 Habilidades
-    Comuns aleat\xF3rias de sua Classe.\n\n\xC0 medida que os personagens sobem de
-    n\xEDvel, desbloquear\xE3o novas habilidades comuns, al\xE9m de 2 habilidades
-    superiores exclusivas de sua classe."
+  m_text: "Pessoas que tamb\xE9m fogem do <b>Respiro Negro</b>, mas que sabem lutar
+    e podem defender a caravana.\n\nSeus atributos de combate (Defesa, testes de
+    resist\xEAncia etc.) s\xE3o explicados no Manual de Combate.\n\n<b>---Progresso</b>\n\nCada
+    classe tem habilidades pr\xF3prias sempre ativas e 8 Habilidades Comuns. Cada
+    personagem come\xE7a com 2 delas, aleat\xF3rias.\n\nAo subir de n\xEDvel, voc\xEA
+    ganha pontos para melhorar habilidades e, em alguns n\xEDveis, atributos, testes
+    de resist\xEAncia ou PA. Nos n\xEDveis 3 e 6 voc\xEA escolhe uma nova Habilidade
+    Comum, e no 10 o personagem aprende, ao acaso, uma das duas Definitivas da sua
+    classe."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -137766,131 +137765,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 286012188}
   m_Mesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &286261220
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 286261222}
-  - component: {fileID: 286261221}
-  m_Layer: 0
-  m_Name: CONS20_AceiteTormenta(Clone)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &286261221
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 286261220}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 678a8b3ddc342ad468b974a204244880, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  persistentItemId: 
-  imItem: {fileID: 21300000, guid: 74d1ec9ab35255943a9ef893b0711204, type: 3}
-  sNombreItem: Aceite de Tormenta
-  IDEfectoEspecial: 0
-  IDClasesQuePuedenUsarEsteItem: ffffffff
-  iPrecio: 260
-  itemDescripcion: Aumenta dano de rayo y penetracion de armadura.
-  iRareza: 3
-  nivelMejora: 0
-  mejorasHerrero: 0
-  barreraInicioCombate: 0
-  evasionInicioCombate: 0
-  bonusDanioFuegoInicioCombate: 0
-  bonusDanioHieloInicioCombate: 0
-  bonusDanioRayoInicioCombate: 0
-  bonusDanioAcidoInicioCombate: 0
-  bonusDanioArcanoInicioCombate: 0
-  bonusDanioNecroInicioCombate: 0
-  bonusDanioDivinoInicioCombate: 0
-  regeneracionVidaInicioCombate: 0
-  regeneracionArmaduraInicioCombate: 0
-  reduccionDanioRecibidoPorcentaje: 0
-  reduccionDanioCriticoRecibidoPorcentaje: 0
-  resistenciaEstadosPorcentaje: 0
-  resistenciaMagicaPorcentaje: 0
-  espinasDanioPlano: 0
-  espinasDanioPorcentaje: 0
-  efectoConsumible:
-    curacionBase: 0
-    curacionDadosCantidad: 0
-    curacionDadosCaras: 0
-    curacionPorcentajeHPMax: 0
-    removerDebuffs: 0
-    removerBuffs: 0
-    removerEstadosNegativos: 0
-    modificarRegeneracionVida: 0
-    modificarRegeneracionArmadura: 0
-    modificarEvasion: 0
-    aplicarBuff: 1
-    nombreBuff: Tormenta Cargada
-    buffEsBeneficio: 1
-    duracionBuffRondas: 3
-    buffReferencia: {fileID: 0}
-    buff:
-      cantAtFue: 0
-      cantAtAgi: 0
-      cantAtPod: 0
-      cantIniciativa: 0
-      cantAPMax: 0
-      cantPMMax: 0
-      cantHPMax: 0
-      cantArmadura: 0
-      cantDefensa: 0
-      cantAtaque: 0
-      cantDanioPorcentaje: 0
-      cantCritDado: 0
-      cantCritDanio: 0
-      cantTsReflejos: 0
-      cantTsFortaleza: 0
-      cantTsMental: 0
-      cantResFue: 0
-      cantResHie: 0
-      cantResRay: 0
-      cantResAci: 0
-      cantResArc: 0
-      cantResNec: 0
-      cantResDiv: 0
-      cantBarrera: 0
-      cantDamBonusElementalFue: 0
-      cantDamBonusElementalHie: 0
-      cantDamBonusElementalRay: 5
-      cantDamBonusElementalAci: 0
-      cantDamBonusElementalArc: 0
-      cantDamBonusElementalNec: 0
-      cantDamBonusElementalDiv: 0
-      cantPenetracionArmadura: 2
-      cantReduccionDanioRecibidoPorcentaje: 0
-      cantReduccionDanioCriticoRecibidoPorcentaje: 0
-      cantResistenciaEstadosPorcentaje: 0
-      cantEspinasDanioPlano: 0
-      cantEspinasDanioPorcentaje: 0
---- !u!4 &286261222
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 286261220}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &286982827
 GameObject:
   m_ObjectHideFlags: 0
@@ -138062,7 +137936,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 25.359863, y: -7.940735}
+  m_AnchoredPosition: {x: 25.359863, y: -7.940674}
   m_SizeDelta: {x: 250.30005, y: -484.57}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &287637062
@@ -174072,15 +173946,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Quando uma rolagem de Ataque \xE9 bem-sucedida, ocorre em seguida a rolagem
-    de Dano no alvo. Ela \xE9 definida pela Habilidade utilizada e determinar\xE1
-    a quantidade de dano recebido pelo alvo.\n\n<b>---Armadura</b>\n\nEm ataques
-    do Tipo F\xEDsico (Perfurante, Cortante e Contundente), o dano recebido ser\xE1
-    reduzido pelo valor de Armadura do alvo. Al\xE9m disso, sempre que a Armadura
-    reduzir o dano recebido pela Unidade, seu valor diminui em 1.\n\n<b>---Resist\xEAncias
-    / Fraquezas</b>\n\nExiste um valor de Resist\xEAncia para cada tipo de dano n\xE3o
-    f\xEDsico. Essa resist\xEAncia diminuir\xE1 o dano recebido desse tipo, ou o
-    aumentar\xE1, caso se trate de uma Fraqueza."
+  m_text: "Se o ataque entrar, rola-se o dano indicado pela habilidade.\n\n<b>---Armadura</b>\n\nO
+    dano f\xEDsico (Perfurante, Cortante e Contundente) \xE9 reduzido pela Armadura
+    do alvo. Cada vez que a Armadura segura um golpe, ela diminui 1.\n\n<b>---Resist\xEAncias
+    e Fraquezas</b>\n\nCada tipo de dano n\xE3o f\xEDsico tem sua pr\xF3pria Resist\xEAncia,
+    que reduz esse dano. Se for negativa, \xE9 uma Fraqueza e o aumenta."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -195285,16 +195155,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Tipos de Da\xF1os / Cr\xEDticos</b>\nCada tipo de Da\xF1o tiene
-    un efecto especial en el objetivo si adem\xE1s el ataque es Cr\xEDtico, aclarados
-    a continuaci\xF3n:\n\n\u2022<b>Cortante:</b> Produce Sangrado en el objetivo.\n\u2022<b>Perforante:</b>
-    Ignora Armadura.\n\u2022<b>Contundente:</b> Reduce 1 el AP del objetivo.\n\n\u2022<b>Fuego:</b>
-    Produce Ardiendo en el objetivo.\n\u2022<b>Fr\xEDo:</b> Produce Congelado en
-    el objetivo.\n\u2022<b>Rayo:</b> Produce Aturdido en el objetivo.\n\u2022<b>\xC1cido:</b>
-    Reduce Armadura.\n\u2022<b>Arcano:</b> Reduce Resistencias elementales.\n\u2022<b>Necro:</b>
-    Leves chances de matar instant\xE1neamente.\n\u2022<b>Divino:</b> Produce Condenado
-    en el objetivo.\n\n\n\nLos estados mencionados arriba y sus efectos se aclaran
-    en la pesta\xF1a de Estados."
+  m_text: "<b>---Cr\xEDticos seg\xFAn el tipo de da\xF1o</b>\n\n\u2022<b>Cortante:</b>
+    deja Sangrado.\n\u2022<b>Perforante:</b> ignora la Armadura.\n\u2022<b>Contundente:</b>
+    quita 1 PA.\n\n\u2022<b>Fuego:</b> deja Ardiendo.\n\u2022<b>Fr\xEDo:</b> deja
+    Congelado.\n\u2022<b>Rayo:</b> deja Aturdido.\n\u2022<b>\xC1cido:</b> baja la
+    Armadura.\n\u2022<b>Arcano:</b> baja las Resistencias.\n\u2022<b>Necro:</b> puede
+    matar en el acto; cuanto m\xE1s da\xF1o, m\xE1s chances.\n\u2022<b>Divino:</b>
+    puede dejar Condenado.\n\nLos Estados se explican en su propia pesta\xF1a."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -201572,14 +201439,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "O Mapa representa a regi\xE3o atual pela qual a caravana viajar\xE1 para
-    chegar ao \xFAltimo nodo da regi\xE3o.\nEle \xE9 composto por v\xE1rios nodos
-    conectados entre si por caminhos gerados de forma procedural.\n\n<b>---Nodos</b>\n\nCada
-    trecho de viagem dura 5 h como base. Durante esse tempo, o <b>Respiro Negro</b>
-    acumula 5 h; o clima pode alterar a velocidade, mas o resultado discreto do nodo
-    conserva as condi\xE7\xF5es do in\xEDcio da viagem.\n\n<b>---Fadiga</b>\n\nA
-    caravana ganha 1 de Fadiga ao concluir cada viagem. Sem descanso, a Fadiga afeta
-    gradualmente a caravana de forma negativa."
+  m_text: "O Mapa mostra a Regi\xE3o atual: uma rede de N\xF3s ligados por caminhos.
+    Seu objetivo \xE9 chegar ao \xFAltimo N\xF3.\n\n<b>---Viajar</b>\n\nCada trecho
+    entre N\xF3s dura 5 h, e o <b>Respiro Negro</b> avan\xE7a o mesmo tanto. O clima
+    e a carga podem deixar voc\xEA mais lento. A noite vai das 21 \xE0s 6 h.\n\n<b>---Fadiga</b>\n\nCada
+    trecho soma 1 de Fadiga. A partir de Agitados(4), continuar viajando custa Esperan\xE7a
+    e alguns Bois podem morrer. Descansar a zera."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -209505,17 +209370,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Habilidades</b>\nTanto os Personagens da Caravana quanto os Inimigos
-    possuem diversas Habilidades que podem usar em seu Turno.\nCada habilidade tem
-    seu custo em PA, seus Efeitos, seu Alcance e seu <b>Tempo de Recarga</b>.\n\nAs
-    habilidades com <b>Tempo de Recarga</b> n\xE3o podem ser usadas at\xE9 que ele
-    termine.\nEx.: se uma habilidade tiver 3 Turnos de Tempo de Recarga, ele ser\xE1
-    reduzido em 1 por Rodada e a habilidade poder\xE1 ser usada novamente quando
-    chegar a 0.\n\n<b>---Esfor\xE7o</b>\nAlgumas Habilidades permitem tomar \u201Cemprestado\u201D
-    at\xE9 uma certa quantidade de PA do turno seguinte. Isso permitir\xE1 usar Habilidades
-    mesmo quando os PA n\xE3o forem suficientes, mas esses PA emprestados ser\xE3o
-    descontados no Turno seguinte da Unidade.\n\nAl\xE9m disso, uma criatura Esfor\xE7ada
-    ter\xE1 sua Defesa reduzida at\xE9 o turno seguinte."
+  m_text: "<b>---Habilidades</b>\n\nPersonagens e inimigos usam habilidades no seu
+    turno. Cada uma tem seu custo em PA, seu efeito, seu alcance e seu <b>Tempo de
+    Recarga</b>.\n\nUma habilidade em Tempo de Recarga n\xE3o pode ser usada at\xE9
+    que ele termine. Se for de 3 turnos, diminui 1 por rodada e a habilidade fica
+    pronta de novo em 0.\n\n<b>---Esfor\xE7o</b>\n\nAlgumas habilidades deixam voc\xEA
+    pegar PA emprestado do turno seguinte para us\xE1-las mesmo sem PA suficiente.
+    Esses PA s\xE3o descontados no seu pr\xF3ximo turno e, at\xE9 l\xE1, voc\xEA
+    tem -2 de Defesa por cada um."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -217485,14 +217347,23 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\nWhen an Attack Roll is successful, a Damage Roll is then made against
-    the target.\nThe type of roll and the amount of damage dealt are determined by
-    the Ability used.\n\n<b>Armor</b>\n\nFor Physical Attacks (Piercing, Slashing,
-    and Blunt), the damage received is reduced by the target\u2019s Armor value.\nAdditionally,
-    each time Armor reduces incoming damage, its value decreases by 1.\n\n<b>Resistances
-    / Weaknesses</b>\n\nEach non-physical damage type has its own Resistance value,
-    which decreases (or increases, if it is a Weakness) the amount of damage received
-    from that type."
+  m_text: 'If the attack lands, the damage shown by the ability is rolled.
+
+
+    <b>---Armor</b>
+
+
+    Physical
+    damage (Piercing, Slashing and Blunt) is reduced by the target''s Armor. Each
+    time Armor stops a hit, it drops by 1.
+
+
+    <b>---Resistances and Weaknesses</b>
+
+
+    Each
+    non-physical damage type has its own Resistance, which reduces that damage. If
+    it''s negative, it''s a Weakness and increases it.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -251814,7 +251685,7 @@ Transform:
   m_GameObject: {fileID: 513616541}
   serializedVersion: 2
   m_LocalRotation: {x: -0.6432447, y: -0, z: -0, w: 0.7656607}
-  m_LocalPosition: {x: 0.069, y: -3.39, z: -0.004}
+  m_LocalPosition: {x: 0.021, y: -4.29, z: -0.0031}
   m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -257696,12 +257567,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Efeitos</b>\n\nSempre que o Turno de uma Unidade come\xE7ar, ela
-    receber\xE1 os efeitos dos Estados que possuir. Por exemplo, se a Unidade estiver
-    em chamas, receber\xE1 o dano apropriado no in\xEDcio do seu turno.\n\nQuanto
-    aos Buffs/Debuffs (efeitos positivos ou negativos que alteram atributos), sua
-    dura\xE7\xE3o ser\xE1 reduzida <b>ao final</b> do Turno da Unidade. Se a dura\xE7\xE3o
-    de um Buff chegar a 0, ele ser\xE1 removido."
+  m_text: "<b>---Efeitos</b>\n\nNo in\xEDcio do turno, a unidade sofre os Estados
+    que tiver. Se estiver em chamas, por exemplo, recebe o dano nesse momento.\n\nOs
+    Buffs e Debuffs (mudan\xE7as tempor\xE1rias de atributos) perdem 1 de dura\xE7\xE3o
+    <b>ao final</b> do turno da unidade e desaparecem ao chegar a 0."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -264607,25 +264476,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'As mentioned earlier, the Battlefield is divided into two opposing 3x5
-    Grids: the left one (Caravan) and the right one (Enemies).
+  m_text: 'As mentioned, the field is two facing 3x5 grids: the caravan''s on the
+    left and the enemy''s on the right.
 
 
-
-    The position
-    of each character on the Grid determines, according to their abilities, which
-    enemies they can target and which can target them in return. In addition, within
-    the same Grid, certain support abilities have variable range to reach allied
-    units.
+    Each character''s position decides
+    whom they can attack and who can attack them. Support abilities have a range
+    too, so it matters where each ally stands.
 
 
-
-    The terrain is not merely a backdrop; it is a resource. Coordination
-    between positions, the use of cover, and mastery of space make the difference
-    between survival and ruin.
-
-
-'
+    Obstacles provide cover, and
+    some tiles cost more to move into, such as mud.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -265599,16 +265460,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Cada regi\xE3o representa uma \xE1rea que a caravana deve atravessar para
-    avan\xE7ar em sua jornada rumo ao <b>Porto de Serria</b>.\n\nEm uma campanha
-    completa de <b>The Black Breath</b>, a caravana precisar\xE1 sobreviver \xE0
-    travessia de 3 regi\xF5es diferentes.\n\nAo concluir uma regi\xE3o, duas op\xE7\xF5es
-    aleat\xF3rias aparecer\xE3o para a pr\xF3xima. Se for a terceira regi\xE3o atravessada,
-    isso significa que a caravana chegou com sucesso ao <b>Porto de Serria</b>, somando
-    o n\xFAmero total de Civis e Personagens \xE0 cidade que se prepara para partir.\n\n<b>----Climas</b>\n\nCada
-    regi\xE3o apresenta diferentes tipos poss\xEDveis de clima, \xE0s vezes at\xE9
-    exclusivos, que mudar\xE3o sempre que a caravana descansar. Esses climas ter\xE3o
-    diversos efeitos sobre a jornada."
+  m_text: "A caravana precisa atravessar 3 Regi\xF5es para chegar ao <b>Porto de
+    Serria</b>.\n\nAo terminar uma Regi\xE3o, voc\xEA escolhe por onde seguir. Quando
+    cruza a terceira, a caravana chega ao porto e todos os Civis e Personagens ainda
+    vivos se juntam \xE0 cidade.\n\n<b>---Climas</b>\n\nCada Regi\xE3o tem seus pr\xF3prios
+    climas, e alguns s\xF3 aparecem nela. O clima muda todo dia ao amanhecer e afeta
+    a coleta, a explora\xE7\xE3o, o risco de emboscada e alguns combates."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -279581,14 +279438,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "El Mapa representa la Regi\xF3n actual en la cual la caravana viajar\xE1
-    para llegar al \xFAltimo nodo de la Regi\xF3n.\nEst\xE1 compuesto por varios
-    Nodos conectados por caminos procedimentales.\n\n<b>---Nodos</b>\n\nCada tramo
-    de viaje dura 5 h como base. Durante ese tiempo, el <b>Aliento Negro</b> acumula
-    5 h; el clima puede modificar la velocidad, pero el resultado discreto del nodo
-    conserva las condiciones del inicio del viaje.\n\n<b>---Fatiga</b>\n\nLa caravana
-    gana 1 de Fatiga al completar cada viaje. Sin descanso, la Fatiga impacta gradualmente
-    de forma negativa a la caravana."
+  m_text: "El Mapa muestra la Regi\xF3n actual: una red de Nodos unidos por caminos.
+    Tu objetivo es llegar al \xFAltimo Nodo.\n\n<b>---Viajar</b>\n\nCada tramo entre
+    Nodos dura 5 h, y el <b>Aliento Negro</b> avanza lo mismo. El clima y la carga
+    pueden hacerte m\xE1s lento. La noche dura de 21 a 6 h.\n\n<b>---Fatiga</b>\n\nCada
+    tramo suma 1 de Fatiga. A partir de Agitados(4), seguir viajando cuesta Esperanza
+    y algunos Bueyes pueden morir. Descansar la devuelve a 0."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -282446,13 +282301,22 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Structure</b>\n\nThe Battlefield is divided into two Grids of 3
-    Columns by 5 Rows.\n\nOn the left Grid are your Characters and Allies, sometimes,
-    along with various Obstacles and hazardous tiles (or traps).\n\nOn the right
-    Grid are the enemies you must defeat to claim victory.\n\nCharacters remain within
-    their own Grid throughout the battle and cannot move into the enemy\u2019s side.\n\nMastering
-    the terrain, coordinating your party, and exploiting enemy positioning are key
-    to survival.\n\nFurther details are explained in the <b>Grids</b> section."
+  m_text: '<b>---Structure</b>
+
+
+    The field is split into two grids of 3 columns
+    by 5 rows. Your Characters and allies stand on the left, along with obstacles
+    and hazardous tiles. The enemies stand on the right.
+
+
+    No one crosses into
+    the other grid. What matters is how you position yourself on yours and where
+    the enemies end up.
+
+
+    From the third round, escape routes open in your rear
+    in case you need to get someone out. Enemies, on the other hand, may receive
+    reinforcements.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -291183,15 +291047,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Enemigos</b>\n\nDurante el viaje, la caravana enfrentar\xE1 enemigos
-    espec\xEDficos de la Regi\xF3n actual mezcaldos con enemigos generales que pueden
-    tocar en cualqueir regi\xF3n (ej. Bandidos).\n\n\n<b>---Mec\xE1nicas</b>\n\nCada
-    Regi\xF3n tiene una mec\xE1nica de juego que representa la tem\xE1tica principal
-    de la Regi\xF3n. Estas mec\xE1nicas har\xE1n que cada una se sienta como un desaf\xEDo
-    distinto.\n\n\n<b>---Modificadores</b>\n\nA veces las Regiones contar\xE1n con
-    modificadores aleatorios que alterar\xE1n ciertos aspectos espec\xEDficos de
-    la misma. Estos se aclarar\xE1n con anticipaci\xF3n para que el jugador pueda
-    elegir acorde a esa informaci\xF3n."
+  m_text: "<b>---Enemigos</b>\n\nCada Regi\xF3n tiene criaturas y facciones propias,
+    que se mezclan con enemigos que aparecen en cualquier lado, como los Bandidos.\n\n<b>---Mec\xE1nicas</b>\n\nCada
+    Regi\xF3n tiene una regla propia que cambia la forma de viajar. En el Bosque
+    Ardiente, por ejemplo, el fuego se va extendiendo por el mapa.\n\n<b>---Presagios</b>\n\nAntes
+    de elegir una Regi\xF3n puedes ver sus Presagios: dos modificadores al azar que
+    la hacen m\xE1s f\xE1cil o m\xE1s dif\xEDcil en algo puntual, como los caminos,
+    los recursos o el comercio."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -292357,17 +292219,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Bravery</b>\n\nBravery is an Attribute unique to Caravan Characters.
-    It increases or decreases depending on how the battle unfolds, rising with success
-    and falling under pressure.\n\nWhen Bravery reaches certain positive or negative
-    thresholds, it affects the Character\u2019s performance in combat.\nIt also serves
-    as a Resource used by certain abilities.\n\n<b>---Status Effects</b> (<b>X</b>
-    = stacks)\n\n\u2022 <b>Burning:</b> Each <b>X</b> deals 2 damage to the Unit
-    at the start of its Turn.\nThe Unit is also forced to spend AP to extinguish
-    the flames, removing 3 <b>X</b> per AP spent.\n\n\u2022 <b>Frozen:</b> Each <b>X</b>
-    reduces the Unit\u2019s AP by 1, and the effect decreases by 1 per Turn.\n\n\u2022
-    <b>Stunned:</b> Each <b>X</b> causes the Unit to skip one Turn. The effect decreases
-    by 1 per Turn."
+  m_text: "<b>---Bravery</b>\n\nCaravan characters start every battle at 0 Bravery.
+    It rises when the fight goes well and drops when it goes badly. At 3 they become
+    Motivated and at 5, Euphoric; at -3, Demotivated and at -5, Hopeless.\n\nSome
+    abilities also spend it.\n\n<b>---Statuses</b>  (<b>X</b> = stacks)\n\n\u2022
+    <b>Burning:</b> at the start of its turn it takes 2 fire damage per <b>X</b>
+    and loses 1 <b>X</b>. Ice damage puts it out.\n\n\u2022 <b>Frozen:</b> at the
+    start of its turn it loses 1 AP per <b>X</b> and drops 1 <b>X</b>. It has -2
+    Defense, and +2 Armor per <b>X</b>. Hits that aren't ice remove 1 <b>X</b>; fire
+    removes all of it.\n\n\u2022 <b>Stunned:</b> it loses its turn and drops 1 <b>X</b>.
+    While it lasts, -5 Defense."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -293908,17 +293769,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Ataque vs Defensa</b>\nAl realizarse un Ataque contra una Unidad
-    se realiza una Tirada de Dado de 1d20 + Ataque del Usuario vs la Defensa de la
-    Unidad atacada. Los siguientes resultados pueden darse:\n\n\u2022<b>Si la Tirada
-    de Dado da 1:</b> Se considera Pifia, la Habilidad no tiene efectos y se pierde
-    1 Val y PA Extra.\n\u2022<b>Si la Tirada Total es Menor a la Defensa:</b> Se
-    considera Fallo y la Habilidad no tiene efectos.\n\u2022<b>Si la Tirada Total
-    es Igual a la Defensa:</b> Se considera Roce y se har\xE1 la mitad del da\xF1o.\n\u2022<b>Si
-    la Tirada Total es Mayor a la Defensa:</b> Se considera Golpe y se aplican los
-    efectos de la Habilidad normalmente.\n\u2022<b>Si la Tirada de Dado es  20:</b>
-    Cr\xEDtico: se har\xE1 un 50% de da\xF1o extra.\n\n<b>Independientemente del
-    resultado, cada Ataque recibido baja en 1 la Defensa del objetivo por el Turno</b>\n\n"
+  m_text: "<b>---Ataque contra Defensa</b>\nPara atacar se tira 1d20 + Ataque contra
+    la Defensa del objetivo:\n\n\u2022<b>Si el dado sale 1:</b> Pifia. El ataque
+    no hace nada y el atacante pierde 1 de Valent\xEDa y 1 PA.\n\u2022<b>Si el total
+    es menor a la Defensa:</b> Fallo.\n\u2022<b>Si es igual:</b> Roce, hace la mitad
+    del da\xF1o.\n\u2022<b>Si es mayor:</b> Golpe, efecto completo.\n\u2022<b>Si
+    el dado sale 19 o 20:</b> Cr\xEDtico. Pega siempre y aplica el efecto especial
+    de su tipo de da\xF1o.\n\n<b>Cada ataque recibido, pegue o no, baja 1 la Defensa
+    del objetivo hasta su pr\xF3ximo turno (como m\xE1ximo -3).</b>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -294636,15 +294494,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Individuos que si bien tienen como meta escapar del <b>Aliento Negro</b>
-    junto con la caravana, cuentan con suficientes medios para defenderla y aportar
-    a la causa.\n\nLos atributos relevantes para el combate, como defensa, tiradas
-    de salvaci\xF3n etc. Se explicar\xE1n en el apartado del Manual de combate.\n\n\n<b>---Progreso
-    </b>\n\nCada clase de personaje posee un conjunto de habilidades intr\xEDnsecas
-    (siempre activas) y 8 Habilidades Comunes.\nCada personaje empieza con 2 Habilidades
-    Comunes aleatorias de su Clase.\n\nA medida que los personajes suben de nivel,
-    desbloquear\xE1n nuevas habilidades comunes, adem\xE1s de 2 habilidades superiores
-    exclusivas de su clase.\n\n"
+  m_text: "Gente que tambi\xE9n huye del <b>Aliento Negro</b>, pero que sabe pelear
+    y puede defender la caravana.\n\nSus atributos de combate (Defensa, salvaciones,
+    etc.) se explican en el Manual de Combate.\n\n<b>---Progreso</b>\n\nCada clase
+    tiene habilidades propias que siempre est\xE1n activas y 8 Habilidades Comunes.
+    Cada personaje empieza con 2 de ellas al azar.\n\nAl subir de nivel ganas puntos
+    para mejorar habilidades y, en algunos niveles, atributos, salvaciones o PA.
+    En los niveles 3 y 6 eliges una Habilidad Com\xFAn nueva, y en el 10 el personaje
+    aprende, al azar, una de las dos Definitivas de su clase."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -294900,15 +294757,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Bueyes</b>\n\nLos Bueyes acompa\xF1an a la caravana y son utilizados
-    como bestias de carga.\n\nCada Buey brinda 25 de <b>Capacidad de Carga</b>, mientras
-    que cada Suministro ocupa 1 y cada Material  2.\n\nEs importante mantener la
-    <b>Capacidad de Carga</b> sin excedentes ya que si se viaja con exceso de carga,
-    la velocidad de viaje se reducir\xE1 un 30%.\n\nPara combatir el exceso de carga
-    puedes abandonar Suministros (bajar\xE1 algo de Esperanza), o abandonar Materiales,
-    sin costo de Esperanza.\n\nAdem\xE1s, en momentos cr\xEDticos, puedes sacrificar
-    Bueyes para obtener Suministros, esto bajar\xE1 en 2 la Esperanza por cada Buey.\n
-    \nCada Buey sacrificado da 20 de Suministros."
+  m_text: "<b>---Bueyes</b>\n\nCargan con todo. Cada Buey da 25 de <b>Capacidad de
+    Carga</b>; cada Suministro ocupa 1 y cada Material, 3.\n\nSi llevas m\xE1s de
+    lo que puedes cargar, viajas un 30% m\xE1s lento y pierdes 10 de Esperanza por
+    tramo.\n\nPara aligerar puedes tirar Suministros (5 por vez, -1 Esperanza) o
+    Materiales (2 por vez, sin costo).\n\nEn un apuro, puedes sacrificar un Buey:
+    da 20 Suministros y cuesta 2 de Esperanza."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -309321,15 +309175,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Ouro</b>\n\nApesar da situa\xE7\xE3o catastr\xF3fica, o Ouro continua
-    sendo a principal forma de troca entre as pessoas. Ele \xE9 usado para contratar
-    servi\xE7os ou comprar bens ao longo do caminho.\nCada moeda que voc\xEA n\xE3o
-    usar durante a viagem poder\xE1 ser utilizada no <b>Porto de Serria</b>.\n\n<b>---Suprimentos</b>\n\nProvis\xF5es
-    essenciais para a sobreviv\xEAncia da Caravana. Ao descansar, os Civis consumir\xE3o
-    1 e os Bois, 2.\n\n<b>---Materiais</b>\n\nElementos usados em melhorias gerais
-    para a caravana e para retentores espec\xEDficos.\n\nTanto os Suprimentos quanto
-    os Materiais podem ser coletados em Nodos de Recursos ou por meio de uma <b>Tarefa
-    Civil</b>."
+  m_text: "<b>---Ouro</b>\n\nMesmo em plena cat\xE1strofe, o Ouro continua sendo
+    a moeda de todos. Serve para comprar e contratar pelo caminho, e o que voc\xEA
+    n\xE3o gastar poder\xE1 ser usado no <b>Porto de Serria</b>.\n\n<b>---Suprimentos</b>\n\nA
+    comida da caravana. A cada descanso, cada Civil come 1 e cada Boi, 2.\n\n<b>---Materiais</b>\n\nUsados
+    para melhorar a caravana e alguns Retentores.\n\nSuprimentos e Materiais s\xE3o
+    obtidos em N\xF3s de Recursos ou com uma <b>Tarefa Civil</b>."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -320717,11 +320568,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>-----Exploraci\xF3n Activa</b>\n\nLa Exploraci\xF3n Activa sirve para
-    revelar un <b>Nodo Misterioso</b> adyacente y cuesta 5 Civiles. Se activa con
-    el <b>Bot\xF3n Derecho</b>.\n\nLa expedici\xF3n dura 5 h, durante las cuales
-    el Aliento Negro acumula 5 h y las Actividades siguen progresando. El resultado
-    se aplica al finalizar; si falla, los Civiles no regresar\xE1n."
+  m_text: "<b>---Exploraci\xF3n Activa</b>\n\nCon el <b>Bot\xF3n Derecho</b> sobre
+    un Nodo desconocido adyacente, mandas exploradores a revelarlo. Cuesta 50 de
+    Oro y 5 Civiles, y necesitas tener al menos 30 Civiles.\n\nLa expedici\xF3n dura
+    3 h (el Aliento avanza lo mismo) y sale bien el 80% de las veces. Si sale bien,
+    los Civiles vuelven y a veces traen recursos. Si sale mal, algunos no vuelven
+    y la Esperanza baja."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -352133,14 +351985,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "El motivo principal de tu caravana es llevar a salvo a la mayor cantidad
-    de Civiles a la Ciudad <b>Puerto de Serria</b>. \n\nEstos Civiles ser\xE1n luego
-    un recurso importante para tus siguientes partidas ya que brindar\xE1n ayudas
-    diversas a las futuras caravanas en el aspecto de meta progresi\xF3n del juego.\n\nPor
-    lo tanto, asegurar su bienestar es muy importante.\n\n\n\n<b>---Suministros</b>\n\nAl
-    descansar, cada Civil consumir\xE1 1 Suministro. Si no posees la cantidad necesaria,
-    comenzar\xE1n a morir de hambre y la Esperanza bajar\xE1 dr\xE1sticamente. (Cada
-    Buey consume 2 Suministros)\n\n\n\n\n\n"
+  m_text: "Tu objetivo es llevar la mayor cantidad posible de Civiles con vida al
+    <b>Puerto de Serria</b>.\n\nLos que lleguen se quedan en la ciudad y ayudan a
+    las caravanas de tus pr\xF3ximas partidas.\n\n<b>---Suministros</b>\n\nEn cada
+    descanso, cada Civil come 1 Suministro y cada Buey, 2. Si no alcanza, pierdes
+    1 de Esperanza por cada Suministro que falte y muere 1 Civil por cada 20."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -352510,26 +352359,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '
-
-    During its Turn, a Unit has a certain number of <b>Action Points
-    (AP)</b>.
-
-    Each action performed during the Turn consumes AP, and once no
-    AP remain, the Unit can no longer act and must end its Turn.
-
+  m_text: 'On its turn, each unit has <b>Action Points (AP)</b>. Everything it does
+    costs AP; once it runs out, its turn ends.
 
 
     <b>---Movement</b>
 
 
-    To
-    move a Unit under your control to another tile, left-click on an <b>adjacent</b>
-    tile. If the Unit has enough AP, it will move to that position.
-
-    Moving to
-    an orthogonally adjacent tile (in a cross) costs 1 AP, while moving to a diagonally
-    adjacent tile costs 2 AP.'
+    Left-click
+    an <b>adjacent</b> tile to move. Moving orthogonally costs 1 AP; diagonally,
+    2. If an ally is on that tile, you swap places.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -352666,14 +352505,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\nComo se ha mencionado anteriormente, el Campo de Batalla est\xE1 dividido
-    en dos Grillas de 3x5 enfrentadas; la izquierda (Caravana) vs la derecha (Enemigos).\n\n\nLa
-    posici\xF3n de cada personaje en la Grilla determinar\xE1 (seg\xFAn sus habilidades)
-    qu\xE9 enemigos podr\xE1 atacar y viceversa. Adem\xE1s, dentro de la misma Grilla,
-    algunas habilidades de apoyo tendr\xE1n alcance variable para llegar a sus aliados.\n\n\n\nEl
-    terreno no es solo un escenario: es un recurso. La coordinaci\xF3n entre posiciones,
-    el aprovechamiento de las coberturas y el control del espacio determinan la diferencia
-    entre la supervivencia y la ruina."
+  m_text: "Como ya se vio, el campo son dos grillas de 3x5 enfrentadas: la de la
+    caravana a la izquierda y la enemiga a la derecha.\n\nLa posici\xF3n de cada
+    personaje decide a qui\xE9n puede atacar y qui\xE9n puede atacarlo. Las habilidades
+    de apoyo tambi\xE9n tienen alcance, as\xED que importa d\xF3nde est\xE1 cada
+    aliado.\n\nLos obst\xE1culos sirven de cobertura, y en algunas casillas cuesta
+    m\xE1s moverse, como en el barro."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -359702,18 +359539,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\n<b>---Attack vs Defense</b>\n\nWhen an Attack is made against a Unit,
-    a roll of 1d20 + the attacker\u2019s Attack value (modified by the Ability used)
-    is made against the target\u2019s Defense. The following outcomes may occur:\n\n\u2022
-    <b>If the die roll is 1:</b> It is considered a Fumble. The Ability has no effect,
-    and the unit loses 1 AP.\n\u2022 <b>If the total roll is lower than the Defense:</b>
-    It is considered a Miss, and the Ability has no effect.\n\u2022 <b>If the total
-    roll equals the Defense:</b> It is considered a Graze, dealing half damage.\n\u2022
-    <b>If the total roll is higher than the Defense:</b> It is considered a Hit,
-    and the Ability\u2019s effects are applied normally.\n\u2022 <b>If the die roll
-    is 20:</b> It is considered a Critical Hit, dealing 50% additional damage.\n\n<b>Regardless
-    of the Result, each Attack received by a unit will decrease its Defense by 1
-    until his next turn</b>\n\n"
+  m_text: "<b>---Attack vs Defense</b>\nTo attack, roll 1d20 + Attack against the
+    target's Defense:\n\n\u2022 <b>If the die shows 1:</b> Fumble. The attack does
+    nothing and the attacker loses 1 Bravery and 1 AP.\n\u2022 <b>If the total is
+    lower than the Defense:</b> Miss.\n\u2022 <b>If it's equal:</b> Graze, half damage.\n\u2022
+    <b>If it's higher:</b> Hit, full effect.\n\u2022 <b>If the die shows 19 or 20:</b>
+    Critical Hit. It always lands and applies the special effect of its damage type.\n\n<b>Every
+    attack received, hit or not, lowers the target's Defense by 1 until its next
+    turn (up to -3).</b>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -360924,16 +360757,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Alcance</b>\n\nAs habilidades de Alcance podem atingir alvos dentro
-    do alcance indicado em sua descri\xE7\xE3o, levando em conta a quantidade de
-    Colunas e Linhas entre o usu\xE1rio e o alvo para determinar a dist\xE2ncia.\n\n<b>---Corpo
-    a Corpo</b>\n\nSomente se o usu\xE1rio estiver na Coluna frontal:\n\nAs habilidades
-    corpo a corpo normalmente atingem o primeiro inimigo que estiver \xE0 frente
-    do usu\xE1rio.\nConsidera-se \u201C\xE0 frente\u201D a mesma linha e as linhas
-    adjacentes (uma acima e uma abaixo).\nDentro dessa frente, o ataque s\xF3 pode
-    afetar inimigos localizados na coluna ocupada mais pr\xF3xima, nunca os que estiverem
-    atr\xE1s deles.\n\nPor exemplo: se o inimigo estiver na \xFAltima coluna e n\xE3o
-    houver outros oponentes bloqueando o caminho, ele poder\xE1 ser atingido."
+  m_text: "<b>---Alcance</b>\n\nAs habilidades \xE0 dist\xE2ncia atingem o que estiver
+    dentro do alcance indicado na descri\xE7\xE3o, contando colunas e linhas entre
+    o usu\xE1rio e o alvo.\n\n<b>---Corpo a Corpo</b>\n\nS\xF3 podem ser usadas a
+    partir da coluna da frente.\n\nAtingem o primeiro inimigo \xE0 sua frente: na
+    sua mesma linha ou nas duas vizinhas, e s\xF3 na coluna mais pr\xF3xima que tenha
+    algu\xE9m. Voc\xEA n\xE3o alcan\xE7a quem est\xE1 atr\xE1s de outro inimigo;
+    se n\xE3o houver ningu\xE9m na frente dele, alcan\xE7a."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -362133,17 +361963,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Variaciones</b>\n\nTanto para la Pifia como para el Cr\xEDtico,
-    algunas Unidades tienen el Rango incrementado pasivamente. Por ejemplo, el Caballero
-    tiene la Pasiva perjudicial \"Armadura Limitante\" que incrementa en 1 el Rango
-    de Pifia, por lo tanto si su dado de 1d20 es 2, Pifia igual. \n\n<b>---Tiradas
-    de Salvaci\xF3n (TS)</b>\n\nAlgunas Habilidades aplican efectos negativos solo
-    si el objetivo falla una Tirada de Salvaci\xF3n.\nEsta tirada funciona de manera
-    similar a un Ataque contra Defensa, pero en este caso el valor de la TS del objetivo
-    se enfrenta a la DC (Dificultad de la Habilidad enemiga).\nSi el resultado iguala
-    o supera la DC, el objetivo se libra del efecto.\n\nHay 3 tipos distintos de
-    TS.\nFortaleza, Reflejos y Mental, cada una defiende contra distintos tipos de
-    efectos.\n\n"
+  m_text: "<b>---Variaciones</b>\n\nAlgunas unidades tienen m\xE1s chances de cr\xEDtico
+    o de pifia. El Caballero, por ejemplo, tiene \u201CArmadura Limitante\u201D:
+    pifia con 1 o 2.\n\n<b>---Tiradas de Salvaci\xF3n (TS)</b>\n\nMuchos efectos
+    negativos solo entran si el objetivo falla una Tirada de Salvaci\xF3n. Tira 1d20
+    + su TS contra la dificultad de la habilidad: si la iguala o la supera, se libra.\n\nHay
+    tres: Fortaleza, Reflejos y Mental. Cada una protege contra distintos tipos de
+    efecto."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -369311,16 +369137,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Rasgos </b>\n\nCada personaje obtendr\xE1, aleatoriamente, distintos
-    rasgos que modificar\xE1n para bien o para mal, sus capacidades generales, tanto
-    en campa\xF1a como en combate. \n\n\n<b>---Actividades </b>\n\nUn personaje pueden
-    realizar diversas Actividades mientras viaja junto a la caravana. \n\nDescansar,
-    Entrenar y Guardia son generales y pueden realizarlas todos. A esas actividades
-    se les sumar\xE1n 2 exclusivas de la clase del personaje (de entre 3).\nEs importante
-    definir bien la Actividad de cada personaje seg\xFAn la situaci\xF3n lo pida.
-    Por ejemplo, si un personaje est\xE1 herido, se recuperar\xE1 m\xE1s r\xE1pido
-    al descansar, o si hay riesgo de emboscada, un personaje en Guardia puede ser
-    de ayuda.\n\n \n\n \n"
+  m_text: "<b>---Rasgos</b>\n\nCada personaje tiene rasgos al azar que lo ayudan
+    o lo perjudican, en campa\xF1a o en combate.\n\n<b>---Heridas</b>\n\nSi un personaje
+    cae en combate, queda Herido. Si vuelve a caer estando Herido, muere para siempre.
+    La Herida se cura cuando recupera toda su Vida.\n\n<b>---Actividades</b>\n\nMientras
+    viaja, cada personaje hace una Actividad. Descansar, Entrenar y Guardia las puede
+    hacer cualquiera; adem\xE1s tiene 2 propias de su clase.\n\nConviene ajustarla:
+    un herido se cura m\xE1s r\xE1pido descansando, y uno en Guardia ayuda si hay
+    riesgo de emboscada."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -393817,13 +393641,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\nThe <b>Black Breath</b> is the caravan's main threat. It has spread
-    since the Lich Kadryn was destroyed, killing and corrupting every living being
-    that fails to escape.\n\n<b>---Accumulated time</b>\n\n\u2022It accumulates 1
-    h per campaign hour.\n\n\u2022During rests in Clearings, it accumulates time
-    at 50%.\n\n\u2022A defeat against the Corrupted adds 5 h.\n\n\u2022Events and
-    nodes may add or subtract explicit amounts in hours.\n\nThe arrow shows its current
-    distance in hours."
+  m_text: "The <b>Black Breath</b> has been spreading since the fall of the Lich
+    Kadryn, killing or corrupting everything that fails to escape, and it moves right
+    behind the caravan.\n\n<b>---How it advances</b>\n\n\u2022It advances 1 h for
+    every hour that passes.\n\n\u2022If you rest in a Glade, it advances at half
+    speed.\n\n\u2022Losing to the Corrupted brings it 10 h closer.\n\n\u2022Some
+    events and Nodes bring it closer or push it back."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -399183,15 +399006,32 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Traits</b>\n\nEach character will randomly acquire different traits
-    that can either improve or hinder their overall capabilities, both during the
-    campaign and in combat.\n\n<b>---Activities</b>\n\nA character can perform various
-    Activities while traveling with the caravan.\n\nRest, Training, and Guard are
-    general activities available to everyone. In addition to these, each class has
-    2 exclusive activities (randomized from 3 options).\n\nIt\u2019s important to
-    assign each character\u2019s Activity carefully depending on the situation. For
-    example, an injured character will recover faster while resting, or if there\u2019s
-    a risk of ambush, assigning someone to Guard duty can be very helpful."
+  m_text: '<b>---Traits</b>
+
+
+    Each character has random traits that help or hinder
+    them, on the road or in battle.
+
+
+    <b>---Wounds</b>
+
+
+    If a character falls
+    in battle, they become Wounded. If they fall again while Wounded, they die for
+    good. The Wound heals once they recover all their Health.
+
+
+    <b>---Activities</b>
+
+
+    While
+    traveling, each character does an Activity. Anyone can Rest, Train or stand Guard;
+    each also has 2 Activities of their own class.
+
+
+    Adjust them as needed: a
+    wounded character heals faster while resting, and someone on Guard helps if an
+    ambush is likely.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -401147,16 +400987,21 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Each zone represents an area that the caravan must cross in order to advance
-    on its journey toward the <b>Port of Serria</b>.\n\nIn a full playthrough of
-    <b>The Black Breath</b>, the caravan will need to make it through 3 different
-    Regions alive.\n\nUpon completing a Region, two random options will appear for
-    the next one. If it\u2019s the third Region crossed, it means the caravan has
-    successfully reached the <b>Port of Serria</b>, adding the total number of Civilians
-    and Characters to the city that prepares to depart.\n\n<b>----Climates</b>\n\nEach
-    Region features different possible weather types (sometimes even exclusive ones)
-    that will change every time the caravan rests. These climates will have various
-    effects on the journey."
+  m_text: 'The caravan has to cross 3 Regions to reach the <b>Port of Serria</b>.
+
+
+    When
+    you finish a Region, you choose where to go next. Once you cross the third one,
+    the caravan reaches the port, and every Civilian and Character still alive joins
+    the city.
+
+
+    <b>---Weather</b>
+
+
+    Each Region has its own weather, and
+    some types only appear there. The weather changes every day at dawn and affects
+    gathering, exploration, ambush risk and some battles.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -401324,16 +401169,15 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2022<b>Condenado:</b> Cada <b>X</b> agrega un Turno al contador, cuando
-    el Contador llegue a cero, la Unidad sufrir\xE1 como Da\xF1o Verdadero un 15%
-    de su Vida M\xE1xima.\n\n\u2022<b>Sangrado:</b> Cada <b>X</b> niega 2 de Curaci\xF3n
-    y es eliminado al hacerlo. Adem\xE1s, cada Turno, la Unidad pierde 1 de Vida
-    M\xE1xima por <b>X</b>.  Disminuye en 1 cada turno.\n\n\u2022<b>Veneno:</b> Cada
-    <b>X</b> hace 1 de Da\xF1o por Turno a la Unidad. Adem\xE1s, realiza una Tirada
-    de Salvaci\xF3n de Fortaleza conta  <b>7+X</b>. Si no se Salva, el Veneno aumenta
-    en 1, si se salva, se cura.\n\n\nHay varios otros Estados mas simples que no
-    explicaremos aqu\xED, pero que tendr\xE1n su adecuada descripci\xF3n en la interfaz
-    de combate."
+  m_text: "\u2022<b>Condenado:</b> cada <b>X</b> es un turno de cuenta regresiva.
+    Al llegar a 0, recibe da\xF1o verdadero igual al 10% de su Vida m\xE1xima por
+    cada turno que estuvo Condenado. Si pasa 10 turnos seguidos Condenado, muere.\n\n\u2022<b>Sangrado:</b>
+    al empezar su turno pierde 2 de Vida m\xE1xima por <b>X</b> y baja 1 <b>X</b>.
+    Cada <b>X</b> le quita 2 a cualquier curaci\xF3n, y curarse tambi\xE9n elimina
+    acumulaciones.\n\n\u2022<b>Veneno:</b> al empezar su turno recibe 1 de da\xF1o
+    por <b>X</b> y tira Fortaleza contra 7 + <b>X</b>. Si la pasa, se cura del todo;
+    si falla, suma 1 <b>X</b>.\n\nHay otros Estados m\xE1s simples; los explica la
+    interfaz de combate al pasar el mouse."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -401826,18 +401670,22 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '<b>---Rest</b>
+  m_text: '<b>---Resting</b>
 
 
-    A normal rest lasts 8 h and lets you select a <b>Civil
-    Task</b>. A resting Character recovers 4% maximum Health per hour; one performing
-    another Activity recovers 2%. One full ration is consumed and Activities keep
-    progressing. The <b>Black Breath</b> accumulates 8 h, or 4 h in a Clearing.
+    When you rest, you choose a <b>Civil Task</b>.
+    A rest lasts 8 h (6 with High Alert and 10 with Day Off). Characters who rest
+    recover 4% of their max Health per hour; those doing another Activity, 2%.
 
 
-    At
-    the end, Fatigue resets and the Civil Task, event, and exploration results are
-    applied. Their discrete results keep the conditions captured when the rest began.'
+    When
+    it ends, one ration is eaten (1 Supply per Civilian and 2 per Ox) and the Civil
+    Task, exploration and a possible event are resolved. The Breath advances as many
+    hours as the rest lasts, or half that in a Glade.
+
+
+    You can be ambushed in
+    the middle of a rest. The risk goes up at night and when the Breath is close.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -420974,16 +420822,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Nocividade do Respiro</b>\n\nQuanto menor for a dist\xE2ncia entre
-    o Respiro e a caravana, maior ser\xE1 seu impacto mortal sobre ela. Se a caravana
-    viajar a uma dist\xE2ncia segura, isso a animar\xE1, concedendo Esperan\xE7a
-    gradualmente. Por outro lado, se o Respiro alcan\xE7ar a caravana, Civis e Bois
-    come\xE7ar\xE3o a morrer, enquanto a Esperan\xE7a desmorona. Al\xE9m disso, os
-    <b>Corrompidos</b> se tornar\xE3o mais frequentes.\n\n<b>---Corrompidos</b>\n\nCriaturas
-    alteradas pela presen\xE7a do Respiro, perderam sua vontade e agora vagueiam
-    de forma feroz, movidas por seu sofrimento f\xEDsico.\nEles podem surgir de surpresa
-    em qualquer combate, mas sua frequ\xEAncia e poder aumentam consideravelmente
-    quando a caravana est\xE1 envolta pelo Respiro."
+  m_text: "<b>---Dist\xE2ncia</b>\n\nQuanto mais perto, pior. Se voc\xEA viajar com
+    folga, a caravana se anima e ganha Esperan\xE7a. Se ele alcan\xE7ar voc\xEAs,
+    morrem Civis e Bois, a Esperan\xE7a desaba e os Corrompidos aparecem com mais
+    frequ\xEAncia.\n\n<b>---Corrompidos</b>\n\nCriaturas que o Respiro deformou at\xE9
+    tirar-lhes a vontade. Podem aparecer em qualquer combate, mas s\xE3o mais frequentes
+    e mais fortes quanto mais perto o Respiro estiver."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -421834,15 +421678,25 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Abilities</b>\n\nBoth Caravan Characters and Enemies possess various
-    Abilities they can use during their Turn.\nEach Ability has its own AP cost,
-    Effects, Range, and <b>Cooldown</b>.\n\nAbilities with a <b>Cooldown</b> cannot
-    be used again until it expires.\nExample: If an Ability has a 3-Turn Cooldown,
-    it will decrease by 1 each Round and can be used again once it reaches 0.\n\n<b>---Exertion</b>\n\nSome
-    Abilities allow borrowing a limited amount of AP from the next Turn.\nThis lets
-    a Unit use an Ability even without enough AP, but the borrowed points will be
-    subtracted from the Unit\u2019s AP on its following Turn.\n\nAdditionally, a
-    Unit under Exertion will have its Defense reduced until next turn."
+  m_text: '<b>---Abilities</b>
+
+
+    Characters and enemies use abilities on their
+    turn. Each one has an AP cost, an effect, a range and a <b>Cooldown</b>.
+
+
+    An
+    ability on Cooldown can''t be used until it ends. A 3-turn Cooldown drops by
+    1 each round and the ability is ready again at 0.
+
+
+    <b>---Exertion</b>
+
+
+    Some
+    abilities let you borrow AP from your next turn to use them even if you''re short.
+    That AP is taken from your next turn and, until then, you have -2 Defense for
+    each point borrowed.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -423801,15 +423655,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\nDurante su turno, una Unidad posee una cierta cantidad de <b>Puntos
-    de Acci\xF3n (PA)</b>.\nCada acci\xF3n que decida hacer durante el turno tendr\xE1
-    su costo en PA, y cuando no tenga mas PA, no podr\xE1 realizar mas acciones y
-    deber\xE1 terminar su Turno.\n\n\n\n<b>---Movimiento</b>\n\nPara mover a una
-    Unidad bajo tu control a otra casilla, deber\xE1s hacer click con el bot\xF3n
-    izquierdo del mouse, en una casilla <b>Adyacente</b>. Si la Unidad posee los
-    PA suficientes se mover\xE1 a esa Casilla.\nEl desplazamiento a una casilla adyacente
-    ortogonal (en cruz) tiene un costo de 1 PA, mientras que moverse a una casilla
-    adyacente diagonal requiere 2 PA.\n\n\n\n\n "
+  m_text: "En su turno, cada unidad tiene <b>Puntos de Acci\xF3n (PA)</b>. Todo lo
+    que hace cuesta PA; cuando se queda sin PA, termina su turno.\n\n<b>---Movimiento</b>\n\nHaz
+    click izquierdo en una casilla <b>adyacente</b> para moverte. En cruz cuesta
+    1 PA; en diagonal, 2. Si la casilla tiene un aliado, intercambian lugares."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -456590,15 +456439,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "O principal objetivo da sua caravana \xE9 levar em seguran\xE7a o maior
-    n\xFAmero poss\xEDvel de Civis at\xE9 a cidade do <b>Porto de Serria</b>.\n\nEsses
-    Civis depois se tornar\xE3o um recurso importante para suas pr\xF3ximas partidas,
-    pois oferecer\xE3o diferentes tipos de ajuda \xE0s futuras caravanas no aspecto
-    de metaprogress\xE3o do jogo.\n\nPor isso, garantir o bem-estar deles \xE9 muito
-    importante.\n\n<b>---Suprimentos</b>\n\nAo descansar, cada Civil consumir\xE1
-    1 Suprimento. Se voc\xEA n\xE3o tiver a quantidade necess\xE1ria, eles come\xE7ar\xE3o
-    a morrer de fome e a Esperan\xE7a cair\xE1 drasticamente.\n(Cada Boi consome
-    2 Suprimentos)"
+  m_text: "Seu objetivo \xE9 levar o maior n\xFAmero poss\xEDvel de Civis com vida
+    ao <b>Porto de Serria</b>.\n\nOs que chegarem ficam na cidade e ajudam as caravanas
+    das suas pr\xF3ximas partidas.\n\n<b>---Suprimentos</b>\n\nA cada descanso, cada
+    Civil come 1 Suprimento e cada Boi, 2. Se n\xE3o houver o suficiente, voc\xEA
+    perde 1 de Esperan\xE7a por Suprimento que faltar e morre 1 Civil a cada 20 que
+    faltarem."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -462424,8 +462270,10 @@ MonoBehaviour:
   debugIniciarConEstadosCaravana: 0
   debugForzarCombateFinalBosqueAlIniciar: 0
   debugForzarCombateJefeGulekGulAlIniciar: 0
+  debugMatarPersonajeAlIniciar: 0
   debugForzarAuroraPasoVientoHelado: 0
   debugIgnorarCombates: 0
+  debugForzarTipoNodoAlLlegar: 0
   debugMostrarTodosLosCaminosMapa: 0
   debugIniciarConCaballeroCompleto: 0
   debugIniciarConExploradorCompleto: 0
@@ -462531,7 +462379,7 @@ MonoBehaviour:
   usarTextoFlotanteManager: 0
   yStackOffset: 50
   duracionEntradaTextoFlotante: 0.35
-  duracionVisibleTextoFlotante: 6
+  duracionVisibleTextoFlotante: 7.5
   duracionSalidaTextoFlotante: 1
   maxTextosFlotantesVisibles: 5
   asentamientoManager: {fileID: 1864502516}
@@ -462612,6 +462460,7 @@ MonoBehaviour:
   clima_auroraboreal: {fileID: 21300000, guid: 08c9d3102f37fb2408fb6c282949e554, type: 3}
   clima_NedukazalNormal: {fileID: 21300000, guid: 77984fbe3c95873408880259839b5eae, type: 3}
   clima_NedukazalMasacre: {fileID: 21300000, guid: 75e9b4e3d4c4d8b4cb10841b56428672, type: 3}
+  clima_tormentaNieve: {fileID: 0}
   climaTooltip: {fileID: 1496817027}
   textClimaTooltip: {fileID: 1255550196}
   UIEvetos: {fileID: 403665995}
@@ -473457,15 +473306,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Estructura </b> \n\nEl Campo de Batalla est\xE1 dividido en dos
-    Grillas de 3 Columnas por 5 Filas. En la Grilla de la izquierda ir\xE1n tus Personajes
-    y Aliados, adem\xE1s de diversos Obst\xE1culos y casillas peligrosas (o trampas).\n\nEn
-    la Grilla de la derecha, estar\xE1n los enemigos que deber\xE1s vencer para salir
-    victorioso. \n\nLos personajes permanecer\xE1n en su Grilla durante todo el combate
-    y no podr\xE1n moverse a la Grilla enemiga. \n\n\nEl control del terreno, la
-    coordinaci\xF3n entre tus personajes y el aprovechamiento del posicionamiento
-    enemigo son las claves para sobrevivir. Se explicar\xE1n m\xE1s detalles en la
-    secci\xF3n <b>Grillas</b>."
+  m_text: "<b>---Estructura</b>\n\nEl campo se divide en dos grillas de 3 columnas
+    por 5 filas. En la izquierda est\xE1n tus Personajes y aliados, junto con obst\xE1culos
+    y casillas peligrosas. En la derecha, los enemigos.\n\nNadie cruza a la grilla
+    contraria. Lo que importa es c\xF3mo te ubicas dentro de la tuya y d\xF3nde quedan
+    los enemigos.\n\nDesde la tercera ronda se abren v\xEDas de escape en tu retaguardia,
+    por si necesitas sacar a alguien. Los enemigos, en cambio, pueden recibir refuerzos."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -474272,14 +474118,30 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Gold</b>\n\nDespite the catastrophic situation, Gold remains the
-    main form of exchange between survivors. It is used to hire services or purchase
-    goods along the way.\nAny coins you don\u2019t spend during the journey can be
-    used later at the <b>Port of Serria</b>.\n\n<b>---Supplies</b>\n\nEssential provisions
-    for the Caravan\u2019s survival. When resting, Civilians consume 1, while Oxen
-    consume 2.\n\n<b>---Materials</b>\n\nResources used for general upgrades to the
-    caravan and specific retinues.\n\nBoth Supplies and Materials can be gathered
-    from Resource Nodes or through a <b>Civil Task</b>."
+  m_text: '<b>---Gold</b>
+
+
+    Even in the middle of a catastrophe, everyone still
+    trades in Gold. Use it to buy and hire along the way; whatever you don''t spend
+    can be used at the <b>Port of Serria</b>.
+
+
+    <b>---Supplies</b>
+
+
+    The
+    caravan''s food. On each rest, every Civilian eats 1 and every Ox eats 2.
+
+
+    <b>---Materials</b>
+
+
+    Used
+    to upgrade the caravan and some Retinues.
+
+
+    Supplies and Materials can be
+    found at Resource Nodes or gathered with a <b>Civil Task</b>.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -492342,16 +492204,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Nocividad del Aliento</b>\n\nMientras menor la distancia del Aliento
-    a la caravana, mayor ser\xE1 su impacto mortal en la misma. Si se viaja a una
-    distancia segura, esto animar\xE1 a la caravana, dando Esperanza gradualmente.
-    Por otro lado, si el Aliento alcanza a la caravana, comenzar\xE1n a morir Civiles
-    y Bueyes, mientras la Esperanza se desmorona, adem\xE1s, los <b>Corrompidos</b>
-    ser\xE1n m\xE1s frecuentes.\n\n\n<b>---Corrompidos </b>\n\nCriaturas alteradas
-    por la presencia del Aliento, han perdido su voluntad y ahora deambulan feroces,
-    impulsados por su sufrimiento f\xEDsico. \nPueden aparecer en cualquier combate
-    sorpresivamente pero su frecuencia y poder aumenta considerablemente cuando la
-    caravana est\xE1 envuelta en el Aliento.\n\n"
+  m_text: "<b>---Distancia</b>\n\nMientras m\xE1s cerca est\xE1, peor. Si viajas
+    con distancia de sobra, la caravana se anima y gana Esperanza. Si te alcanza,
+    mueren Civiles y Bueyes, la Esperanza se derrumba y los Corrompidos aparecen
+    m\xE1s seguido.\n\n<b>---Corrompidos</b>\n\nCriaturas que el Aliento deform\xF3
+    hasta quitarles la voluntad. Pueden aparecer en cualquier combate, pero son m\xE1s
+    frecuentes y m\xE1s fuertes cuanto m\xE1s cerca est\xE1 el Aliento."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -495521,13 +495379,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "O <b>Respiro Negro</b> \xE9 a principal amea\xE7a para a caravana. Ele
-    se espalha desde que o Lich Kadryn foi destru\xEDdo, matando e corrompendo todo
-    ser vivo que n\xE3o consiga escapar.\n\n<b>---Tempo acumulado</b>\n\n\u2022Acumula
-    1 h por hora de campanha.\n\n\u2022Durante descansos em Clareiras, acumula tempo
-    a 50%.\n\n\u2022Uma derrota contra Corrompidos soma 5 h.\n\n\u2022Eventos e nodos
-    podem somar ou subtrair quantidades expl\xEDcitas em horas.\n\nA seta mostra
-    sua dist\xE2ncia atual em horas."
+  m_text: "O <b>Respiro Negro</b> se espalha desde a queda do Lich Kadryn, matando
+    ou corrompendo tudo o que n\xE3o consegue escapar, e avan\xE7a logo atr\xE1s
+    da caravana.\n\n<b>---Como avan\xE7a</b>\n\n\u2022Avan\xE7a 1 h a cada hora que
+    passa.\n\n\u2022Se voc\xEA descansar em uma Clareira, avan\xE7a pela metade.\n\n\u2022Perder
+    para os Corrompidos o aproxima 10 h.\n\n\u2022Alguns eventos e N\xF3s o aproximam
+    ou o afastam."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -496505,13 +496362,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Descanso</b>\n\nUm descanso normal dura 8 h e permite selecionar
-    uma <b>Tarefa Civil</b>. Quem descansa recupera 4% da Vida m\xE1xima por hora;
-    quem realiza outra Atividade recupera 2%. Uma ra\xE7\xE3o completa \xE9 consumida
-    e as Atividades continuam progredindo. O <b>Respiro Negro</b> acumula 8 h, ou
-    4 h em uma Clareira.\n\nAo terminar, a Fadiga \xE9 restaurada e os resultados
-    da Tarefa Civil, do evento e da explora\xE7\xE3o s\xE3o aplicados. Seus resultados
-    discretos mant\xEAm as condi\xE7\xF5es capturadas no in\xEDcio do descanso."
+  m_text: "<b>---Descanso</b>\n\nAo descansar, voc\xEA escolhe uma <b>Tarefa Civil</b>.
+    O descanso dura 8 h (6 com Estado de Alerta e 10 com Dia Livre). Quem descansa
+    recupera 4% da Vida m\xE1xima por hora; quem faz outra Atividade, 2%.\n\nAo terminar,
+    consome-se uma ra\xE7\xE3o (1 Suprimento por Civil e 2 por Boi) e se resolvem
+    a Tarefa Civil, a explora\xE7\xE3o e um poss\xEDvel evento. O Respiro avan\xE7a
+    tantas horas quanto durar o descanso, ou metade disso em uma Clareira.\n\nPode
+    haver uma emboscada no meio do descanso. O risco aumenta \xE0 noite e com o Respiro
+    por perto."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -501806,15 +501664,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Como j\xE1 foi mencionado anteriormente, o Campo de Batalha \xE9 dividido
-    em duas Grades de 3x5 voltadas uma para a outra: a da esquerda (Caravana) contra
-    a da direita (Inimigos).\n\nA posi\xE7\xE3o de cada personagem na Grade determinar\xE1,
-    de acordo com suas habilidades, quais inimigos ele poder\xE1 atacar, e vice-versa.
-    Al\xE9m disso, dentro da pr\xF3pria Grade, algumas habilidades de apoio ter\xE3o
-    alcance vari\xE1vel para alcan\xE7ar seus aliados.\n\nO terreno n\xE3o \xE9 apenas
-    um cen\xE1rio: \xE9 um recurso. A coordena\xE7\xE3o entre posi\xE7\xF5es, o aproveitamento
-    das coberturas e o controle do espa\xE7o determinam a diferen\xE7a entre a sobreviv\xEAncia
-    e a ru\xEDna."
+  m_text: "Como j\xE1 foi visto, o campo s\xE3o duas grades de 3x5 frente a frente:
+    a da caravana \xE0 esquerda e a inimiga \xE0 direita.\n\nA posi\xE7\xE3o de cada
+    personagem decide quem ele pode atacar e quem pode atac\xE1-lo. As habilidades
+    de apoio tamb\xE9m t\xEAm alcance, ent\xE3o importa onde cada aliado est\xE1.\n\nOs
+    obst\xE1culos servem de cobertura, e em algumas casas custa mais se mover, como
+    na lama."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -514332,131 +514187,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1128379222}
   m_CullTransparentMesh: 1
---- !u!1 &1130472669
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1130472671}
-  - component: {fileID: 1130472670}
-  m_Layer: 0
-  m_Name: CONS12_AmpollaAislante(Clone)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1130472670
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1130472669}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 678a8b3ddc342ad468b974a204244880, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  persistentItemId: 
-  imItem: {fileID: 21300000, guid: d5ef45456de2a2f488190902d3a1ac56, type: 3}
-  sNombreItem: Ampolla Aislante
-  IDEfectoEspecial: 0
-  IDClasesQuePuedenUsarEsteItem: ffffffff
-  iPrecio: 90
-  itemDescripcion: Otorga resistencia alta al rayo.
-  iRareza: 1
-  nivelMejora: 0
-  mejorasHerrero: 0
-  barreraInicioCombate: 0
-  evasionInicioCombate: 0
-  bonusDanioFuegoInicioCombate: 0
-  bonusDanioHieloInicioCombate: 0
-  bonusDanioRayoInicioCombate: 0
-  bonusDanioAcidoInicioCombate: 0
-  bonusDanioArcanoInicioCombate: 0
-  bonusDanioNecroInicioCombate: 0
-  bonusDanioDivinoInicioCombate: 0
-  regeneracionVidaInicioCombate: 0
-  regeneracionArmaduraInicioCombate: 0
-  reduccionDanioRecibidoPorcentaje: 0
-  reduccionDanioCriticoRecibidoPorcentaje: 0
-  resistenciaEstadosPorcentaje: 0
-  resistenciaMagicaPorcentaje: 0
-  espinasDanioPlano: 0
-  espinasDanioPorcentaje: 0
-  efectoConsumible:
-    curacionBase: 0
-    curacionDadosCantidad: 0
-    curacionDadosCaras: 0
-    curacionPorcentajeHPMax: 0
-    removerDebuffs: 0
-    removerBuffs: 0
-    removerEstadosNegativos: 0
-    modificarRegeneracionVida: 0
-    modificarRegeneracionArmadura: 0
-    modificarEvasion: 0
-    aplicarBuff: 1
-    nombreBuff: Aislamiento Electrico
-    buffEsBeneficio: 1
-    duracionBuffRondas: 3
-    buffReferencia: {fileID: 0}
-    buff:
-      cantAtFue: 0
-      cantAtAgi: 0
-      cantAtPod: 0
-      cantIniciativa: 0
-      cantAPMax: 0
-      cantPMMax: 0
-      cantHPMax: 0
-      cantArmadura: 0
-      cantDefensa: 0
-      cantAtaque: 0
-      cantDanioPorcentaje: 0
-      cantCritDado: 0
-      cantCritDanio: 0
-      cantTsReflejos: 0
-      cantTsFortaleza: 0
-      cantTsMental: 0
-      cantResFue: 0
-      cantResHie: 0
-      cantResRay: 6
-      cantResAci: 0
-      cantResArc: 0
-      cantResNec: 0
-      cantResDiv: 0
-      cantBarrera: 0
-      cantDamBonusElementalFue: 0
-      cantDamBonusElementalHie: 0
-      cantDamBonusElementalRay: 0
-      cantDamBonusElementalAci: 0
-      cantDamBonusElementalArc: 0
-      cantDamBonusElementalNec: 0
-      cantDamBonusElementalDiv: 0
-      cantPenetracionArmadura: 0
-      cantReduccionDanioRecibidoPorcentaje: 0
-      cantReduccionDanioCriticoRecibidoPorcentaje: 0
-      cantResistenciaEstadosPorcentaje: 0
-      cantEspinasDanioPlano: 0
-      cantEspinasDanioPorcentaje: 0
---- !u!4 &1130472671
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1130472669}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1131210141
 GameObject:
   m_ObjectHideFlags: 0
@@ -524219,25 +523949,24 @@ MonoBehaviour:
   m_text: '<b>---Enemies</b>
 
 
-    During the journey, the caravan will face enemies
-    specific to the current Region, mixed with general enemies that can appear in
-    any area (e.g. Bandits).
+    Each Region has its own creatures and factions,
+    mixed with enemies that can show up anywhere, such as Bandits.
 
 
     <b>---Mechanics</b>
 
 
-    Each Region features
-    a gameplay mechanic that reflects its main theme. These mechanics make every
-    Region feel like a distinct challenge.
+    Each
+    Region has a rule of its own that changes how you travel. In the Burning Forest,
+    for example, fire keeps spreading across the map.
 
 
-    <b>---Modifiers</b>
+    <b>---Omens</b>
 
 
-    At times,
-    Regions may include random modifiers that alter certain specific aspects of that
-    area. These will be revealed beforehand so the player can choose accordingly.'
+    Before
+    choosing a Region you can see its Omens: two random modifiers that make it easier
+    or harder in one specific area, such as roads, resources or trade.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -540399,16 +540128,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Esperanza</b>\n\nExpresa el optimismo general de los Civiles en
-    llegar al puerto con vida. Seg\xFAn distintos sucesos vayan d\xE1ndose en el
-    viaje, la Esperanza cambiar\xE1 para bien o para mal.\n\nLa Esperanza en s\xED,
-    cada vez que se de un <b>Evento Aleatorio</b> ya sea por un Nodo o al Descansar,
-    determinar\xE1 las probabilidades de que este Evento sea positivo o negativo.
-    Mayor Esperanza mayor chances de que sea positivo, y viceversa. \n\n<b>---S\xE9quitos</b>\n\nLos
-    S\xE9quitos son grupos de Civiles especializados que ir\xE1s encontrando en el
-    camino. Cada S\xE9quito tiene una cantidad de Civiles asociados y cuentan para
-    el objetivo final. \nAdem\xE1s, cada uno tiene mec\xE1nicas propias que pueden
-    ayudar a la caravana.\n\n\n\n\n\n"
+  m_text: "<b>---Esperanza</b>\n\nMide cu\xE1nto creen los Civiles que van a llegar
+    con vida. Sube y baja con lo que pasa en el viaje.\n\nCuanta m\xE1s Esperanza,
+    m\xE1s probable es que los eventos salgan bien. Por debajo de 20, algunos Civiles
+    abandonan la caravana al descansar; con 80 o m\xE1s, donan Oro.\n\n<b>---S\xE9quitos</b>\n\nGrupos
+    de Civiles con un oficio que vas encontrando en el camino. Cuentan para el total
+    que llega al puerto y cada uno aporta algo propio a la caravana."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -541774,16 +541499,19 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "A battle takes place when the caravan enters a Combat Node or by diverse
-    events.\n\nThe scene transitions to the Battlefield and will not return to the
-    campaign map until the fight is resolved, whether in victory or defeat.\n\nThe
-    objective of a battle is to defeat the enemies on the right-side grid before
-    all your Characters fall.\n\nIn general, if you emerge victorious, the participating
-    Characters will gain experience and you\u2019ll obtain resources. You\u2019ll
-    then be allowed to continue your journey.\n\nIf you are defeated, beyond the
-    Injuries your Characters will suffer, you\u2019ll lose several Civilians and
-    Resources.\n\nIn Caravan Ambush and Boss battles, a defeat means the caravan
-    has failed, and the game is over."
+  m_text: 'A battle starts when the caravan enters a battle Node or through some
+    event. The scene switches to the Battlefield and doesn''t return to the map until
+    it''s resolved.
+
+
+    You win by defeating every enemy on the right grid before
+    all your Characters fall.
+
+
+    With a victory, those who fought earn experience,
+    you get resources and you keep traveling. If you lose, on top of the Wounds you
+    lose Civilians and resources. In caravan ambushes and against Bosses, losing
+    ends the run.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -555061,16 +554789,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Valent\xEDa</b>\n\nLa Valent\xEDa es un Atributo de los Personajes
-    de la Caravana. Va disminuyendo/aumentando seg\xFAn la batalla fluya en contra
-    o a favor.\n\nCada vez que la Valent\xEDa alcanza ciertos Valores (Positivos
-    o Negativos), tendr\xE1 efectos en el desempe\xF1o del Personaje en Combate.
-    Ej: \"Motivado\".\n\nAdem\xE1s, es un Recurso que algunas habilidades utilizan.\n\n<b>---Estados</b> 
-    (<b>X</b> = acumulaciones)\n\n\u2022<b>Ardiendo:</b> Cada <b>X</b> da\xF1ar\xE1
-    en 2 a la Unidad al comienzo de su Turno, adem\xE1s la Unidad se ver\xE1 forzada
-    a gastar PA hasta apagarlo. -3 <b>X</b> por PA gastado. \n\n\u2022<b>Congelado:</b>
-    Cada <b>X</b> reduce 1 PA de la Unidad, y cada Turno disminuye en 1.\n\n\u2022<b>Aturdido:</b>
-    Cada <b>X</b> hace que la Unidad pierda un turno. Disminuye en 1 cada turno.\n\n\n\n"
+  m_text: "<b>---Valent\xEDa</b>\n\nLos personajes de la caravana empiezan cada combate
+    con 0 de Valent\xEDa. Sube cuando la pelea va bien y baja cuando va mal. Con
+    3 quedan Motivados y con 5, Euf\xF3ricos; con -3, Desmotivados y con -5, Desesperanzados.\n\nAlgunas
+    habilidades adem\xE1s la gastan.\n\n<b>---Estados</b>  (<b>X</b> = acumulaciones)\n\n\u2022<b>Ardiendo:</b>
+    al empezar su turno recibe 2 de da\xF1o de fuego por <b>X</b> y pierde 1 <b>X</b>.
+    El da\xF1o de hielo lo apaga.\n\n\u2022<b>Congelado:</b> al empezar su turno
+    pierde 1 PA por <b>X</b> y baja 1 <b>X</b>. Tiene -2 de Defensa, y +2 de Armadura
+    por <b>X</b>. Los golpes que no son de hielo le quitan 1 <b>X</b>; el fuego,
+    todo.\n\n\u2022<b>Aturdido:</b> pierde el turno y baja 1 <b>X</b>. Mientras dure,
+    -5 de Defensa."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -555483,11 +555211,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>-----Explora\xE7\xE3o Ativa</b>\n\nA Explora\xE7\xE3o Ativa serve para
-    revelar um <b>N\xF3 Misterioso</b> adjacente e custa 5 Civis. Ela \xE9 ativada
-    com o <b>Bot\xE3o Direito</b>.\n\nA expedi\xE7\xE3o dura 5 h, durante as quais
-    o Respiro Negro acumula 5 h e as Atividades continuam progredindo. O resultado
-    \xE9 aplicado ao terminar; se falhar, os Civis n\xE3o retornar\xE3o."
+  m_text: "<b>---Explora\xE7\xE3o Ativa</b>\n\nCom o <b>Bot\xE3o Direito</b> sobre
+    um N\xF3 desconhecido adjacente, voc\xEA envia exploradores para revel\xE1-lo.
+    Custa 50 de Ouro e 5 Civis, e voc\xEA precisa ter pelo menos 30 Civis.\n\nA expedi\xE7\xE3o
+    dura 3 h (o Respiro avan\xE7a o mesmo tanto) e d\xE1 certo em 80% das vezes.
+    Se der certo, os Civis voltam, \xE0s vezes trazendo recursos. Se der errado,
+    alguns n\xE3o voltam e a Esperan\xE7a cai."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -569222,21 +568951,24 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'The Map represents the current Region through which the caravan must travel
-    to reach its final node. It is composed of Nodes connected by procedurally generated
-    paths.
+  m_text: 'The Map shows the current Region: a network of Nodes joined by roads.
+    Your goal is to reach the last Node.
 
-    <b>---Nodes</b>
 
-    Each travel section takes 5 h as a base. During
-    that time, the <b>Black Breath</b> accumulates 5 h; weather may alter speed,
-    but the discrete node result keeps the conditions captured when the journey began.
+    <b>---Traveling</b>
+
+
+    Each leg
+    between Nodes takes 5 h, and the <b>Black Breath</b> advances just as much. Weather
+    and load can slow you down. Night lasts from 21 to 6 h.
+
 
     <b>---Fatigue</b>
 
-    The
-    caravan gains 1 Fatigue upon completing each journey. Without rest, Fatigue gradually
-    affects the caravan negatively.'
+
+    Each
+    leg adds 1 Fatigue. From Agitated(4) onward, traveling on costs Hope and some
+    Oxen may die. Resting brings it back to 0.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -569688,12 +569420,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Efectos </b>\n\nCada vez que comienza el Turno de una Unidad, recibir\xE1
-    los efectos de los Estados que posea, por ejemplo, si la Unidad est\xE1 prendida
-    fuego, recibir\xE1 el da\xF1o apropiado al comenzar su turno.\n\nEn cuanto a
-    los Buffs/Debuffs (efectos de alteraci\xF3n de atributos, positivos/negativos),
-    reducir\xE1n su duraci\xF3n <b>al final</b> del Turno de la Unidad, si la duraci\xF3n
-    de un Buff llega a 0, se eliminar\xE1. "
+  m_text: "<b>---Efectos</b>\n\nAl empezar su turno, la unidad sufre los Estados
+    que tenga. Si est\xE1 ardiendo, por ejemplo, recibe el da\xF1o en ese momento.\n\nLos
+    Buffs y Debuffs (cambios temporales de atributos) pierden 1 de duraci\xF3n <b>al
+    final</b> del turno de la unidad, y desaparecen al llegar a 0."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -570774,17 +570504,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Ataque vs Defesa</b>\nAo realizar um Ataque contra uma Unidade,
-    \xE9 feita uma rolagem de 1d20 + Ataque do Usu\xE1rio contra a Defesa da Unidade
-    atacada. Os seguintes resultados podem ocorrer:\n\n\u2022<b>Se a rolagem do dado
-    resultar em 1:</b> considera-se uma Falha Cr\xEDtica; a Habilidade n\xE3o tem
-    efeito, -1 PA.\n\u2022<b>Se o resultado total for menor que a Defesa:</b> considera-se
-    uma Falha, e a Habilidade n\xE3o tem efeito.\n\u2022<b>Se o resultado total for
-    igual \xE0 Defesa:</b> considera-se um Rasp\xE3o, e ser\xE1 causado metade do
-    dano.\n\u2022<b>Se o resultado total for maior que a Defesa:</b> considera-se
-    um Acerto, e os efeitos da Habilidade s\xE3o aplicados normalmente.\n\u2022<b>Se
-    a rolagem do dado resultar em 20:</b> Cr\xEDtico: causa 50% de dano extra.\n\n<b>Independentemente
-    do resultado, cada Ataque recebido reduz em 1 a Defesa do alvo durante o Turno.</b>"
+  m_text: "<b>---Ataque contra Defesa</b>\nPara atacar, rola-se 1d20 + Ataque contra
+    a Defesa do alvo:\n\n\u2022<b>Se o dado der 1:</b> Falha Cr\xEDtica. O ataque
+    n\xE3o faz nada e o atacante perde 1 de Valentia e 1 PA.\n\u2022<b>Se o total
+    for menor que a Defesa:</b> Falha.\n\u2022<b>Se for igual:</b> Rasp\xE3o, metade
+    do dano.\n\u2022<b>Se for maior:</b> Acerto, efeito completo.\n\u2022<b>Se o
+    dado der 19 ou 20:</b> Cr\xEDtico. Sempre acerta e aplica o efeito especial do
+    seu tipo de dano.\n\n<b>Cada ataque recebido, acertando ou n\xE3o, reduz em 1
+    a Defesa do alvo at\xE9 o pr\xF3ximo turno dele (no m\xE1ximo -3).</b>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -570921,14 +570648,24 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Oxen</b>\n\nThe Oxen accompany the caravan and serve as beasts of
-    burden.\n\nEach Ox provides 25 <b>Carrying Capacity</b>, while each Supply takes
-    up 1 and each Material takes up 2.\n\nIt\u2019s important to keep the <b>Carrying
-    Capacity</b> within limits, since traveling while overburdened reduces travel
-    speed by 30%.\n\nTo deal with excess weight, you can discard Supplies (this slightly
-    lowers Hope) or abandon Materials, which has no Hope penalty.\n\n\nIn critical
-    moments, you may also sacrifice Oxen to obtain Supplies. \nEach sacrificed Ox
-    provides 20 Supplies and lowers the Hope by 2."
+  m_text: '<b>---Oxen</b>
+
+
+    They carry everything. Each Ox gives 25 <b>Carrying
+    Capacity</b>; each Supply takes 1 and each Material, 3.
+
+
+    If you carry more
+    than you can hold, you travel 30% slower and lose 10 Hope per leg.
+
+
+    To lighten
+    the load you can dump Supplies (5 at a time, -1 Hope) or Materials (2 at a time,
+    no cost).
+
+
+    In a pinch, you can sacrifice an Ox: it gives 20 Supplies and
+    costs 2 Hope.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -604170,15 +603907,25 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Hope</b>\n\nExpresses the Civilians\u2019 overall optimism about
-    reaching the port alive. As different events occur during the journey, Hope will
-    shift for better or worse.\n\nHope itself, whenever a <b>Random Event</b> is
-    triggered (whether by a Node or when Resting), will determine the odds of that
-    Event being positive or negative. Higher Hope means greater chances of a positive
-    outcome, and vice versa.\n\n<b>---Retinues</b>\n\nRetinues are groups of specialized
-    Civilians you\u2019ll encounter along the way. Each Retinue has a number of associated
-    Civilians and counts toward the final objective.\nIn addition, each one has its
-    own mechanics that can help the caravan."
+  m_text: '<b>---Hope</b>
+
+
+    It measures how much the Civilians believe they''ll
+    make it alive. It rises and falls with what happens on the road.
+
+
+    The more
+    Hope, the more likely events are to turn out well. Below 20, some Civilians leave
+    the caravan when you rest; at 80 or more, they donate Gold.
+
+
+    <b>---Retinues</b>
+
+
+    Groups
+    of Civilians with a trade that you''ll meet along the way. They count toward
+    the total that reaches the port, and each one brings something of its own to
+    the caravan.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -604315,15 +604062,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Las Batallas son realizadas por Turnos.\nEsto significa, que cada Unidad
-    act\xFAa solamente cuando le toca su momento, y mientras una Unidad act\xFAa,
-    ninguna otra Unidad podr\xE1 hacerlo (salvo con Reacciones).\n\n<b>---Rondas</b>\n\nUna
-    Ronda representa el ciclo en el cual todas las Unidades realizan su Turno.\nUna
-    vez que esto sucede, una nueva Ronda comenzar\xE1.\n\n<b>---Iniciativa</b>\n\nLa
-    Iniciativa es una caracter\xEDstica de cada Unidad. Al comenzar el Combate, todos
-    los participantes realizan una Tirada de dados de 1d20 + Iniciativa. Seg\xFAn
-    los resultados, se ordena de mayor a menor, el orden de actuaci\xF3n de las Unidades
-    dentro de la Ronda. Este orden perdurar\xE1 todo el combate.\n\n\n\n\n\n"
+  m_text: "El combate es por turnos: cada unidad act\xFAa cuando le toca y nadie
+    m\xE1s puede hacerlo mientras tanto, salvo con Reacciones.\n\n<b>---Rondas</b>\n\nUna
+    Ronda termina cuando todas las unidades jugaron su turno. Entonces empieza la
+    siguiente.\n\n<b>---Iniciativa</b>\n\nAl empezar el combate, cada unidad tira
+    1d20 + Iniciativa. De mayor a menor, ese es el orden en que act\xFAan, y se mantiene
+    todo el combate. En una emboscada, quien embosca juega primero en la primera
+    ronda."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -606096,16 +605841,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Rango</b>\n\nLas habilidades de Rango pueden alcanzar objetivos
-    dentro del alcance indicado en su descripci\xF3n, tomando en cuenta la cantidad
-    de Columnas y Filas entre el usuario y el objetivo para determinar la distancia.\n\n<b>---Mele\xE9
-    (Cuerpo a Cuerpo)</b>\n\nS\xF3lo si el suuario est\xE1 en la Columna frontal:\n\nLas
-    habilidades cuerpo a cuerpo alcanzan normalmente al primer enemigo que se encuentre
-    en frente del usuario.\nSe considera \u201Cfrente\u201D la misma fila y las filas
-    adyacentes (una arriba y una abajo).\nDentro del frente, el ataque solo puede
-    afectar a enemigos ubicados en la columna ocupada pr\xF3xima, nunca a los que
-    est\xE9n detr\xE1s de ellos.\n\nPor ejemplo: Si el enemigo est\xE1 en la \xFAltima
-    columna y no hay otros oponentes bloqueando, podr\xE1 ser alcanzado.\n\n\n\n\n"
+  m_text: "<b>---Rango</b>\n\nLas habilidades a distancia alcanzan lo que est\xE9
+    dentro del rango que indica su descripci\xF3n, contando columnas y filas entre
+    el usuario y el objetivo.\n\n<b>---Cuerpo a Cuerpo</b>\n\nSolo se pueden usar
+    desde la columna de adelante.\n\nAlcanzan al primer enemigo que tengas en frente:
+    en tu misma fila o en las dos de al lado, y solo en la columna m\xE1s cercana
+    que tenga a alguien. Al de atr\xE1s no llegas si hay otro tap\xE1ndolo; si no
+    hay nadie adelante, s\xED."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -624418,8 +624160,6 @@ GameObject:
   - component: {fileID: 1443532856}
   - component: {fileID: 1443532858}
   - component: {fileID: 1443532857}
-  - component: {fileID: 1443532860}
-  - component: {fileID: 1443532859}
   m_Layer: 5
   m_Name: Contenido
   m_TagString: Untagged
@@ -624485,42 +624225,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1443532855}
   m_CullTransparentMesh: 1
---- !u!95 &1443532859
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1443532855}
-  m_Enabled: 0
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 738d2c21cba966940a533b5dd83716d6, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
---- !u!114 &1443532860
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1443532855}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9da03a03d8336941a5fb52a4a797785, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  animator: {fileID: 1443532859}
-  stateName: 
 --- !u!1 &1444340403
 GameObject:
   m_ObjectHideFlags: 0
@@ -630703,14 +630407,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Inimigos</b>\n\nDurante a jornada, a caravana enfrentar\xE1 inimigos
-    espec\xEDficos da regi\xE3o atual, misturados com inimigos gerais que podem aparecer
-    em qualquer \xE1rea, como bandidos.\n\n<b>---Mec\xE2nicas</b>\n\nCada regi\xE3o
-    possui uma mec\xE2nica de jogabilidade que reflete seu tema principal. Essas
-    mec\xE2nicas fazem com que cada regi\xE3o pare\xE7a um desafio distinto.\n\n<b>---Modificadores</b>\n\n\xC0s
-    vezes, as regi\xF5es podem incluir modificadores aleat\xF3rios que alteram certos
-    aspectos espec\xEDficos daquela \xE1rea. Eles ser\xE3o revelados com anteced\xEAncia,
-    para que o jogador possa escolher de acordo."
+  m_text: "<b>---Inimigos</b>\n\nCada Regi\xE3o tem criaturas e fac\xE7\xF5es pr\xF3prias,
+    que se misturam com inimigos que aparecem em qualquer lugar, como os Bandidos.\n\n<b>---Mec\xE2nicas</b>\n\nCada
+    Regi\xE3o tem uma regra pr\xF3pria que muda o jeito de viajar. Na Floresta Ardente,
+    por exemplo, o fogo vai se espalhando pelo mapa.\n\n<b>---Press\xE1gios</b>\n\nAntes
+    de escolher uma Regi\xE3o, voc\xEA pode ver seus Press\xE1gios: dois modificadores
+    aleat\xF3rios que a deixam mais f\xE1cil ou mais dif\xEDcil em algo pontual,
+    como os caminhos, os recursos ou o com\xE9rcio."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -665834,15 +665537,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Damage Types / Critical Effects</b>\n\nEach Damage Type has a special
-    effect on the target when the attack is also a Critical Hit, as detailed below:\n\n\u2022
-    <b>Slashing:</b> Inflicts Bleeding on the target.\n\u2022 <b>Piercing:</b> Ignores
-    Armor.\n\u2022 <b>Blunt:</b> Reduces the target\u2019s AP by 1.\n\n\u2022 <b>Fire:</b>
-    Inflicts Burning.\n\u2022 <b>Frost:</b> Inflicts Frozen.\n\u2022 <b>Lightning:</b>
-    Inflicts Stunned.\n\u2022 <b>Acid:</b> Reduces Armor.\n\u2022 <b>Arcane:</b>
-    Reduces elemental Resistances.\n\u2022 <b>Necro:</b> Small chance to instantly
-    kill the target.\n\u2022 <b>Divine:</b> Inflicts Condemned.\n\nThe status effects
-    mentioned above and their descriptions are detailed in the Status section."
+  m_text: "<b>---Criticals by damage type</b>\n\n\u2022 <b>Slashing:</b> causes Bleeding.\n\u2022
+    <b>Piercing:</b> ignores Armor.\n\u2022 <b>Blunt:</b> removes 1 AP.\n\n\u2022
+    <b>Fire:</b> causes Burning.\n\u2022 <b>Frost:</b> causes Frozen.\n\u2022 <b>Lightning:</b>
+    causes Stunned.\n\u2022 <b>Acid:</b> lowers Armor.\n\u2022 <b>Arcane:</b> lowers
+    Resistances.\n\u2022 <b>Necro:</b> may kill outright; the more damage, the higher
+    the chance.\n\u2022 <b>Divine:</b> may cause Condemned.\n\nStatuses are explained
+    in their own tab."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -674814,31 +674515,21 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '<b>---Breath''s Toxicity</b>
+  m_text: '<b>---Distance</b>
 
 
-    The closer the Breath is to the caravan,
-    the greater its deadly impact will be.
-
-    If the caravan travels at a safe
-    distance, this will lift their spirits, gradually restoring Hope.
-
-    However,
-    if the Breath reaches the caravan, Civilians and Oxen will begin to die, Hope
-    will crumble, and <b>Corrupted</b> encounters will become far more frequent.
+    The closer it is, the worse. If you travel with
+    plenty of distance, the caravan''s spirits rise and it gains Hope. If it catches
+    up, Civilians and Oxen die, Hope collapses and the Corrupted show up more often.
 
 
+    <b>---The
+    Corrupted</b>
 
-    <b>---Corrupted</b>
 
-
-    Creatures
-    twisted by the presence of the Breath, they have lost all will and now wander
-    violently, driven by their physical torment.
-
-    They may appear unexpectedly
-    in any battle, but their frequency and strength increase dramatically when the
-    caravan is engulfed by the Breath.'
+    Creatures the Breath has twisted until no will is left. They
+    can appear in any battle, but they are more common and stronger the closer the
+    Breath is.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -693468,15 +693159,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Estrutura</b>\n\nO Campo de Batalha \xE9 dividido em duas Grades
-    de 3 Colunas por 5 Linhas. Na Grade da esquerda ficar\xE3o seus Personagens e
-    Aliados, al\xE9m de diversos Obst\xE1culos e casas perigosas (ou armadilhas).\n\nNa
-    Grade da direita estar\xE3o os inimigos que voc\xEA dever\xE1 vencer para sair
-    vitorioso.\n\nOs personagens permanecer\xE3o em sua Grade durante todo o combate
-    e n\xE3o poder\xE3o se mover para a Grade inimiga.\n\nO controle do terreno,
-    a coordena\xE7\xE3o entre seus personagens e o aproveitamento do posicionamento
-    inimigo s\xE3o as chaves para sobreviver. Mais detalhes ser\xE3o explicados na
-    se\xE7\xE3o <b>Grades</b>."
+  m_text: "<b>---Estrutura</b>\n\nO campo se divide em duas grades de 3 colunas por
+    5 linhas. Na da esquerda ficam seus Personagens e aliados, junto com obst\xE1culos
+    e casas perigosas. Na da direita, os inimigos.\n\nNingu\xE9m passa para a grade
+    do outro lado. O que importa \xE9 como voc\xEA se posiciona na sua e onde os
+    inimigos ficam.\n\nA partir da terceira rodada, abrem-se rotas de fuga na sua
+    retaguarda, caso voc\xEA precise tirar algu\xE9m. J\xE1 os inimigos podem receber
+    refor\xE7os."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -702628,15 +702317,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Tipos de Dano / Cr\xEDticos</b>\n\nCada tipo de Dano possui um efeito
-    especial no alvo caso o ataque tamb\xE9m seja Cr\xEDtico, conforme descrito abaixo:\n\n\u2022<b>Cortante:</b>
-    provoca Sangramento no alvo.\n\u2022<b>Perfurante:</b> ignora Armadura.\n\u2022<b>Contundente:</b>
-    reduz em 1 o PA do alvo.\n\n\u2022<b>Fogo:</b> provoca Ardendo no alvo.\n\u2022<b>Frio:</b>
-    provoca Congelado no alvo.\n\u2022<b>Raio:</b> provoca Atordoado no alvo.\n\u2022<b>\xC1cido:</b>
-    reduz a Armadura.\n\u2022<b>Arcano:</b> reduz as Resist\xEAncias elementais.\n\u2022<b>Necro:</b>
-    pequena chance de matar instantaneamente.\n\u2022<b>Divino:</b> provoca Condenado
-    no alvo.\n\nOs estados mencionados acima e seus efeitos s\xE3o explicados na
-    aba de Estados."
+  m_text: "<b>---Cr\xEDticos por tipo de dano</b>\n\n\u2022<b>Cortante:</b> causa
+    Sangramento.\n\u2022<b>Perfurante:</b> ignora a Armadura.\n\u2022<b>Contundente:</b>
+    tira 1 PA.\n\n\u2022<b>Fogo:</b> causa Em Chamas.\n\u2022<b>Frio:</b> causa Congelado.\n\u2022<b>Raio:</b>
+    causa Atordoado.\n\u2022<b>\xC1cido:</b> reduz a Armadura.\n\u2022<b>Arcano:</b>
+    reduz as Resist\xEAncias.\n\u2022<b>Necro:</b> pode matar na hora; quanto mais
+    dano, maior a chance.\n\u2022<b>Divino:</b> pode causar Condenado.\n\nOs Estados
+    s\xE3o explicados na sua pr\xF3pria aba."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -703826,16 +703513,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Una batalla se lleva a cabo cuando la caravana entra a alg\xFAn nodo de
-    combate, o por diversos eventos.\n\nLa escena cambia al Campo de Batalla y no
-    vuelve al mapa de campa\xF1a hasta que el combate se haya resuelto, ya sea derrota
-    o victoria. \n\nEl objetivo del combate es derrotar a los enemigos en la grilla
-    de la derecha antes de que todos tus Personajes caigan. \n\nEn general, si sales
-    victorioso del combate, los Personajes participantes ganar\xE1n experiencia y
-    obtendr\xE1s recursos. Adem\xE1s, se te permitir\xE1 continuar el viaje. Si eres
-    derrotado, mas all\xE1 de las Heridas que obtendr\xE1n los Personajes, perder\xE1s
-    varios Civiles y Recursos. En las Emboscadas  de caravana y Jefes, si pierdes,
-    la caravana fracasar\xE1 y perder\xE1s la partida."
+  m_text: "Hay combate cuando la caravana entra a un Nodo de batalla o por alg\xFAn
+    evento. La escena pasa al Campo de Batalla y no vuelve al mapa hasta que se resuelve.\n\nGanas
+    si derrotas a todos los enemigos de la grilla derecha antes de que caigan todos
+    tus Personajes.\n\nCon la victoria, los que pelearon reciben experiencia, obtienes
+    recursos y sigues viaje. Si pierdes, adem\xE1s de las Heridas pierdes Civiles
+    y recursos. En las emboscadas a la caravana y contra los Jefes, perder termina
+    la partida."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -730409,17 +730093,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Varia\xE7\xF5es</b>\n\nTanto na Falha Cr\xEDtica quanto no Cr\xEDtico,
-    algumas Unidades t\xEAm esse intervalo aumentado passivamente. Por exemplo, o
-    Cavaleiro possui a Passiva prejudicial \"Armadura Limitante\", que aumenta em
-    1 o intervalo de Falha Cr\xEDtica. Portanto, se o resultado do seu dado de 1d20
-    for 2, ainda assim ser\xE1 uma Falha Cr\xEDtica.\n\n<b>---Testes de Resist\xEAncia
-    (TR)</b>\n\nAlgumas Habilidades aplicam efeitos negativos apenas se o alvo falhar
-    em um Teste de Resist\xEAncia.\nEsse teste funciona de forma semelhante a um
-    Ataque contra Defesa, mas, neste caso, o valor de TR do alvo \xE9 confrontado
-    com a CD (Dificuldade da Habilidade inimiga).\nSe o resultado igualar ou superar
-    a CD, o alvo evita o efeito.\n\nExistem 3 tipos diferentes de TR:\nFortaleza,
-    Reflexos e Mental. Cada um protege contra diferentes tipos de efeitos."
+  m_text: "<b>---Varia\xE7\xF5es</b>\n\nAlgumas unidades t\xEAm mais chances de cr\xEDtico
+    ou de falha cr\xEDtica. O Cavaleiro, por exemplo, tem \u201CArmadura Limitante\u201D:
+    tem falha cr\xEDtica com 1 ou 2.\n\n<b>---Testes de Resist\xEAncia (TR)</b>\n\nMuitos
+    efeitos negativos s\xF3 entram se o alvo falhar em um Teste de Resist\xEAncia.
+    Ele rola 1d20 + seu TR contra a dificuldade da habilidade: se igualar ou superar,
+    escapa do efeito.\n\nS\xE3o tr\xEAs: Fortaleza, Reflexos e Mental. Cada um protege
+    contra tipos diferentes de efeito."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -785169,15 +784849,25 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Range</b>\n\nRanged abilities can target enemies within the range
-    specified in their description, taking into account the number of Columns and
-    Rows between the user and the target to determine distance.\n\n<b>---Melee (Close
-    Combat)</b>\n\nOnly if the user is in the first Column:\n\nMelee abilities normally
-    reach the first enemy directly in front of the user.\n\u201CFront\u201D is considered
-    the same Row and the adjacent ones (one above and one below).\n\nOn that Front,
-    these attacks can only affect enemies located in the next occupied Column and
-    never those positioned behind them.\n\nFor example: if the enemy is in the last
-    Column and there are no other opponents blocking the way, it can be targeted."
+  m_text: '<b>---Range</b>
+
+
+    Ranged abilities reach anything within the range
+    shown in their description, counting the columns and rows between the user and
+    the target.
+
+
+    <b>---Melee</b>
+
+
+    They can only be used from the front
+    column.
+
+
+    They reach the first enemy in front of you: in your own row or
+    the two next to it, and only in the closest column that has someone in it. You
+    can''t reach an enemy standing behind another one; if nobody is in front of it,
+    you can.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -785440,7 +785130,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1758757108
 Transform:
   m_ObjectHideFlags: 0
@@ -794780,15 +794470,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Bois</b>\n\nOs Bois acompanham a caravana e s\xE3o usados como animais
-    de carga.\nCada Boi concede 25 de <b>Capacidade de Carga</b>, enquanto cada Suprimento
-    ocupa 1 e cada Material, 2.\n\n\xC9 importante manter a <b>Capacidade de Carga</b>
-    sem excessos, pois viajar com carga excedente reduz a velocidade da viagem em
-    30%.\n\nPara combater o excesso de carga, voc\xEA pode abandonar Suprimentos
-    (isso reduzir\xE1 um pouco a Esperan\xE7a) ou abandonar Materiais, sem custo
-    de Esperan\xE7a.\n\nAl\xE9m disso, em momentos cr\xEDticos, voc\xEA pode sacrificar
-    Bois para obter Suprimentos. Isso reduzir\xE1 a Esperan\xE7a em 2 para cada Boi
-    sacrificado.\n\nCada Boi sacrificado fornece 20 de Suprimentos."
+  m_text: "<b>---Bois</b>\n\nCarregam tudo. Cada Boi d\xE1 25 de <b>Capacidade de
+    Carga</b>; cada Suprimento ocupa 1 e cada Material, 3.\n\nSe voc\xEA levar mais
+    do que pode carregar, viaja 30% mais devagar e perde 10 de Esperan\xE7a por trecho.\n\nPara
+    aliviar a carga, voc\xEA pode descartar Suprimentos (5 por vez, -1 Esperan\xE7a)
+    ou Materiais (2 por vez, sem custo).\n\nEm um aperto, voc\xEA pode sacrificar
+    um Boi: ele d\xE1 20 Suprimentos e custa 2 de Esperan\xE7a."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -795897,15 +795584,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "As Batalhas acontecem por Turnos.\nIsso significa que cada Unidade age
-    apenas quando chega o seu momento e, enquanto uma Unidade estiver agindo, nenhuma
-    outra poder\xE1 faz\xEA-lo, salvo por meio de Rea\xE7\xF5es.\n\n<b>---Rodadas</b>\n\nUma
-    Rodada representa o ciclo em que todas as Unidades realizam seu Turno.\nQuando
-    isso acontece, uma nova Rodada come\xE7a.\n\n<b>---Iniciativa</b>\n\nA Iniciativa
-    \xE9 uma caracter\xEDstica de cada Unidade. No in\xEDcio do Combate, todos os
-    participantes fazem uma rolagem de 1d20 + Iniciativa. De acordo com os resultados,
-    a ordem de atua\xE7\xE3o das Unidades dentro da Rodada \xE9 organizada do maior
-    para o menor. Essa ordem permanecer\xE1 durante todo o combate.\n"
+  m_text: "O combate \xE9 por turnos: cada unidade age quando chega sua vez, e ningu\xE9m
+    mais pode agir enquanto isso, exceto com Rea\xE7\xF5es.\n\n<b>---Rodadas</b>\n\nUma
+    Rodada termina quando todas as unidades jogaram seu turno. Ent\xE3o come\xE7a
+    a seguinte.\n\n<b>---Iniciativa</b>\n\nNo in\xEDcio do combate, cada unidade
+    rola 1d20 + Iniciativa. Do maior para o menor, essa \xE9 a ordem em que agem,
+    e ela se mant\xE9m durante todo o combate. Em uma emboscada, quem embosca joga
+    primeiro na primeira rodada."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -816117,17 +815802,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '<b>-----Active Exploration</b>
+  m_text: '<b>---Active Exploration</b>
 
 
-    Active Exploration reveals an adjacent
-    <b>Mysterious Node</b>, costs 5 Civilians, and is activated with the <b>Right
-    Mouse Button</b>.
+    <b>Right-click</b> an unknown adjacent
+    Node to send scouts to reveal it. It costs 50 Gold and 5 Civilians, and you need
+    at least 30 Civilians.
 
 
-    The expedition lasts 5 h. During it, the Black Breath
-    accumulates 5 h and Activities keep progressing. The result is applied at the
-    end; on failure, the Civilians do not return.'
+    The expedition takes 3 h (the Breath advances just
+    as much) and succeeds 80% of the time. On a success, the Civilians come back,
+    sometimes with resources. On a failure, some don''t return and Hope drops.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -816624,28 +816309,24 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Battles are turn-based.
-
-    This means that each Unit acts only when
-    it is their Turn, and while one Unit is acting, no other Unit can do so (except
-    through Reactions).
+  m_text: 'Combat is turn-based: each unit acts when its turn comes, and no one else
+    can act meanwhile, except through Reactions.
 
 
-    <b>Initiative</b>
+    <b>---Rounds</b>
 
 
-    Initiative is an attribute
-    unique to each Unit. At the start of combat, all participants roll a 1d20 + Initiative
-    check. Based on the results, Units are ordered from highest to lowest, determining
-    the sequence of actions within the Round. This order remains the same throughout
-    the entire battle.
+    A Round
+    ends once every unit has taken its turn. Then the next one begins.
 
 
-    <b>Rounds</b>
+    <b>---Initiative</b>
 
 
-    A Round represents the cycle in
-    which all Units have taken their Turn. Once that occurs, a new Round begins.'
+    When
+    combat starts, each unit rolls 1d20 + Initiative. From highest to lowest, that
+    is the order in which they act, and it stays the same for the whole battle. In
+    an ambush, the ambushing side goes first in the first round.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -826660,15 +826341,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Cuando una Tirada de Ataque es efectiva se produce luego la Tirada de
-    Da\xF1o en el objetivo. Esta est\xE1 definida por la Habilidad utilizada y definir\xE1
-    la cantidad de da\xF1o recibido por el objetivo.\n\n\n<b>---Armadura</b>\n\nEn
-    ataques de Tipo F\xEDsico (Perforante, Cortante y Contundente) el da\xF1o recibido
-    se reducir\xE1 por el valor de Armadura del objetivo. Adem\xE1s, cada vez que
-    la Armadura disminuye el da\xF1o recibido por la Unidad, su valor baja en 1.\n\n\n<b>---Resistencias
-    / Debilidades</b>\nHay un valor de Resistencia para cada tipo de da\xF1o no f\xEDsico,
-    esta resistencia disminuir\xE1(o aumentar\xE1 si es Debilidad) el da\xF1o recibido
-    de ese tipo.\n\n\n\n"
+  m_text: "Si el ataque entra, se tira el da\xF1o que indica la habilidad.\n\n<b>---Armadura</b>\n\nEl
+    da\xF1o f\xEDsico (Perforante, Cortante y Contundente) se reduce seg\xFAn la
+    Armadura del objetivo. Cada vez que la Armadura frena un golpe, baja 1.\n\n<b>---Resistencias
+    y Debilidades</b>\n\nCada tipo de da\xF1o no f\xEDsico tiene su propia Resistencia,
+    que reduce ese da\xF1o. Si es negativa, es una Debilidad y lo aumenta."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -863538,14 +863215,26 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\nIndividuals who, while sharing the caravan\u2019s goal of escaping the
-    <b>Black Breath</b>, possess the means to defend it and contribute to the cause.\n\nCombat-related
-    attributes, such as defense, saving throws, etc., are explained in the Combat
-    Handbook section.\n\n<b>---Progress</b>\n\nEach character class possesses a set
-    of intrinsic abilities (always active) and 8 Common Abilities.\nEach character
-    starts with 2 random Common Abilities from their class.\n\nAs characters level
-    up, they will unlock new Common Abilities, as well as 2 superior abilities exclusive
-    to their class."
+  m_text: 'People who are also fleeing the <b>Black Breath</b>, but who know how
+    to fight and can defend the caravan.
+
+
+    Their combat attributes (Defense,
+    saves, etc.) are explained in the Combat Handbook.
+
+
+    <b>---Progress</b>
+
+
+    Each
+    class has its own always-active abilities and 8 Common Abilities. Every character
+    starts with 2 of them at random.
+
+
+    Leveling up gives points to improve abilities
+    and, at some levels, attributes, saves or AP. At levels 3 and 6 you choose a
+    new Common Ability, and at level 10 the character learns one of the class''s
+    two Ultimates at random.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -863682,17 +863371,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "La Exploraci\xF3n Pasiva es la capacidad que tiene la Caravana para revelar
-    el Tipo de un <b>Nodo Desconocido</b> adyacente a su posici\xF3n.\n\nSe trata
-    de una Tirada de % de chances por Nodo adyacente que se hace cada vez que la
-    caravana llega a un nuevo Nodo, o descansa.\n\nSi la tirada es exitosa, se revelar\xE1
-    el Tipo de nodo del nodo en cuesti\xF3n.\nAdem\xE1s, se har\xE1 una nueva Tirada
-    desde la posici\xF3n del Nodo revelado pero con -30% chances. Por lo tanto, se
-    puede revelar mas all\xE1 de los Nodos adyacentes.\n\nSi la tirada falla, el
-    Nodo pasar\xE1 a ser un <b>Nodo Misterioso</b>, y su Tipo solo ser\xE1 revelado
-    al viajar o mediante la <b>Exploraci\xF3n Activa</b>.\n\nLa <b>Exploraci\xF3n
-    Pasiva</b> puede ser incrementada con <b>Actividades</b> de personajes, mejoras
-    de caravana etc."
+  m_text: "La Exploraci\xF3n Pasiva revela qu\xE9 hay en los <b>Nodos Desconocidos</b>
+    cercanos.\n\nCada vez que llegas a un Nodo o descansas, se tira una vez por cada
+    Nodo adyacente (75% de base). Si sale bien, el Nodo se revela y se vuelve a tirar
+    desde ah\xED con 15% menos, as\xED que puedes ver varios Nodos hacia adelante,
+    hasta tu Distancia de Visi\xF3n.\n\nSi falla, el Nodo queda como <b>Nodo Misterioso</b>:
+    solo sabr\xE1s qu\xE9 es al llegar o con una <b>Exploraci\xF3n Activa</b>.\n\nLa
+    noche y la niebla la empeoran; las <b>Actividades</b>, las mejoras de caravana
+    y el Estado de Alerta la mejoran."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -870981,16 +870667,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Tra\xE7os</b>\n\nCada personagem receber\xE1, de forma aleat\xF3ria,
-    diferentes tra\xE7os que modificar\xE3o, para melhor ou para pior, suas capacidades
-    gerais, tanto na campanha quanto no combate.\n\n<b>---Atividades</b>\n\nUm personagem
-    pode realizar diversas Atividades enquanto viaja com a caravana.\n\nDescansar,
-    Treinar e Guarda s\xE3o gerais e podem ser realizadas por todos. A essas atividades
-    se somar\xE3o 2 exclusivas da classe do personagem (entre 3).\n\xC9 importante
-    definir bem a Atividade de cada personagem conforme a situa\xE7\xE3o exigir.
-    Por exemplo, se um personagem estiver ferido, ele se recuperar\xE1 mais r\xE1pido
-    ao descansar, ou, se houver risco de emboscada, um personagem em Guarda pode
-    ser de ajuda."
+  m_text: "<b>---Tra\xE7os</b>\n\nCada personagem tem tra\xE7os aleat\xF3rios que
+    o ajudam ou o prejudicam, na campanha ou no combate.\n\n<b>---Ferimentos</b>\n\nSe
+    um personagem cair em combate, fica Ferido. Se cair de novo estando Ferido, morre
+    para sempre. A Ferida sara quando ele recupera toda a Vida.\n\n<b>---Atividades</b>\n\nEnquanto
+    viaja, cada personagem realiza uma Atividade. Descansar, Treinar e Guarda qualquer
+    um pode fazer; al\xE9m disso, cada um tem 2 pr\xF3prias da sua classe.\n\nVale
+    ajust\xE1-las: um ferido se recupera mais r\xE1pido descansando, e algu\xE9m
+    de Guarda ajuda se houver risco de emboscada."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -872800,16 +872484,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Valentia</b>\n\nA Valentia \xE9 um Atributo dos Personagens da Caravana.
-    Ela vai diminuindo ou aumentando conforme a batalha se desenrola a favor ou contra
-    eles.\n\nSempre que a Valentia alcan\xE7a certos Valores (Positivos ou Negativos),
-    ela passa a ter efeitos no desempenho do Personagem em Combate. Ex.: \"Motivado\".\n\nAl\xE9m
-    disso, \xE9 um Recurso utilizado por algumas habilidades.\n\n<b>---Estados</b>
-    (<b>X</b> = ac\xFAmulos)\n\u2022<b>Ardendo:</b> Cada <b>X</b> causar\xE1 2 de
-    dano \xE0 Unidade no in\xEDcio do seu Turno. Al\xE9m disso, a Unidade ser\xE1
-    for\xE7ada a gastar PA at\xE9 apag\xE1-lo. -3 <b>X</b> por PA gasto.\n\n\u2022<b>Congelado:</b>
-    Cada <b>X</b> reduz em 1 o PA da Unidade, e a cada Turno diminui em 1.\n\n\u2022<b>Atordoado:</b>
-    Cada <b>X</b> faz com que a Unidade perca um turno. Diminui em 1 a cada turno."
+  m_text: "<b>---Valentia</b>\n\nOs personagens da caravana come\xE7am cada combate
+    com 0 de Valentia. Ela sobe quando a luta vai bem e cai quando vai mal. Com 3
+    ficam Motivados e com 5, Euf\xF3ricos; com -3, Desmotivados e com -5, Sem Esperan\xE7a.\n\nAlgumas
+    habilidades tamb\xE9m a gastam.\n\n<b>---Estados</b>  (<b>X</b> = ac\xFAmulos)\n\n\u2022<b>Em
+    Chamas:</b> no in\xEDcio do turno recebe 2 de dano de fogo por <b>X</b> e perde
+    1 <b>X</b>. Dano de gelo apaga o fogo.\n\n\u2022<b>Congelado:</b> no in\xEDcio
+    do turno perde 1 PA por <b>X</b> e reduz 1 <b>X</b>. Tem -2 de Defesa, e +2 de
+    Armadura por <b>X</b>. Golpes que n\xE3o s\xE3o de gelo tiram 1 <b>X</b>; o fogo
+    tira tudo.\n\n\u2022<b>Atordoado:</b> perde o turno e reduz 1 <b>X</b>. Enquanto
+    durar, -5 de Defesa."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -873382,16 +873066,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Esperan\xE7a</b>\n\nEla representa o otimismo geral dos Civis em
-    chegar vivos ao porto. Conforme diferentes acontecimentos ocorram durante a viagem,
-    a Esperan\xE7a mudar\xE1 para melhor ou para pior.\n\nA pr\xF3pria Esperan\xE7a,
-    sempre que ocorrer um <b>Evento Aleat\xF3rio</b>, seja em um Nodo ou ao Descansar,
-    determinar\xE1 as chances de esse Evento ser positivo ou negativo. Quanto maior
-    a Esperan\xE7a, maiores as chances de que seja positivo, e vice-versa.\n\n<b>---Retentores</b>\n\nOs
-    Retentores s\xE3o grupos de Civis especializados que voc\xEA encontrar\xE1 ao
-    longo do caminho. Cada Retentor possui uma quantidade de Civis associada e conta
-    para o objetivo final.\nAl\xE9m disso, cada um possui mec\xE2nicas pr\xF3prias
-    que podem ajudar a caravana."
+  m_text: "<b>---Esperan\xE7a</b>\n\nMede o quanto os Civis acreditam que v\xE3o
+    chegar vivos. Sobe e desce conforme o que acontece na viagem.\n\nQuanto mais
+    Esperan\xE7a, maior a chance de os eventos sa\xEDrem bem. Abaixo de 20, alguns
+    Civis abandonam a caravana ao descansar; com 80 ou mais, doam Ouro.\n\n<b>---Retentores</b>\n\nGrupos
+    de Civis com um of\xEDcio que voc\xEA vai encontrando pelo caminho. Contam para
+    o total que chega ao porto, e cada um traz algo pr\xF3prio para a caravana."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -891993,15 +891673,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Durante seu turno, uma Unidade possui uma certa quantidade de <b>Pontos
-    de A\xE7\xE3o (PA)</b>.\nCada a\xE7\xE3o que ela decidir realizar durante o turno
-    ter\xE1 seu custo em PA e, quando n\xE3o tiver mais PA, n\xE3o poder\xE1 realizar
-    mais a\xE7\xF5es e dever\xE1 encerrar seu Turno.\n\n<b>---Movimento</b>\n\nPara
-    mover uma Unidade sob seu controle para outra casa, voc\xEA dever\xE1 clicar
-    com o bot\xE3o esquerdo do mouse em uma casa <b>Adjacente</b>. Se a Unidade tiver
-    PA suficientes, ela se mover\xE1 para essa Casa.\nO deslocamento para uma casa
-    adjacente ortogonal (em cruz) tem custo de 1 PA, enquanto mover-se para uma casa
-    adjacente diagonal requer 2 PA."
+  m_text: "No seu turno, cada unidade tem <b>Pontos de A\xE7\xE3o (PA)</b>. Tudo
+    o que ela faz custa PA; quando fica sem PA, seu turno termina.\n\n<b>---Movimento</b>\n\nClique
+    com o bot\xE3o esquerdo em uma casa <b>adjacente</b> para se mover. Em cruz custa
+    1 PA; na diagonal, 2. Se houver um aliado na casa, voc\xEAs trocam de lugar."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -892636,15 +892311,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>---Oro</b>\n\nPese a la catastr\xF3fica situaci\xF3n, el Oro sigue
-    siendo la forma principal de intercambio entre pares. Utilizada para contratar
-    servicios o comprar bienes en el camino. \nCada moneda que no utilices en el
-    viaje podr\xE1 ser utilizada en el <b>Puerto de Serria</b>.\n\n\n<b>---Suministros</b>\n\nProvisiones
-    escenciales para la supervivencia de la Caravana, al descansar, los Civiles consumir\xE1n
-    1, los Bueyes 2.\n\n\n<b>---Materiales</b>\n\nElementos utilizados en mejoras
-    generales para la caravana y s\xE9quitos espec\xEDficos. \n\nTanto los Suministros
-    como los Materiales pueden ser recolectados en Nodos de Recursos o con una <b>Tarea
-    Civil</b>.\n\n\n\n"
+  m_text: "<b>---Oro</b>\n\nSigue siendo la moneda de todos, aun en plena cat\xE1strofe.
+    Sirve para comprar y contratar en el camino, y el que no gastes podr\xE1s usarlo
+    en el <b>Puerto de Serria</b>.\n\n<b>---Suministros</b>\n\nLa comida de la caravana.
+    En cada descanso, cada Civil come 1 y cada Buey, 2.\n\n<b>---Materiales</b>\n\nSe
+    usan para mejorar la caravana y algunos S\xE9quitos.\n\nSuministros y Materiales
+    se consiguen en Nodos de Recursos o con una <b>Tarea Civil</b>."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -896466,7 +896138,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -2.8380127, y: -15.671814}
+  m_AnchoredPosition: {x: -2.8380127, y: -15.671875}
   m_SizeDelta: {x: 224.154, y: 172.417}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2122046958
@@ -912033,7 +911705,7 @@ Transform:
   m_GameObject: {fileID: 3834121873643237400}
   serializedVersion: 2
   m_LocalRotation: {x: -0.6432447, y: -0, z: -0, w: 0.7656607}
-  m_LocalPosition: {x: 0.069, y: -3.39, z: -0.004}
+  m_LocalPosition: {x: 0.069, y: -3.45, z: -0.004}
   m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -919309,5 +918981,3 @@ SceneRoots:
   - {fileID: 462911531}
   - {fileID: 770857627}
   - {fileID: 91558164}
-  - {fileID: 286261222}
-  - {fileID: 1130472671}

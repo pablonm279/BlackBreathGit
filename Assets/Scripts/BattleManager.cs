@@ -101,6 +101,11 @@ public class BattleManager : MonoBehaviour
   public List<Obstaculo> lObstaculosPosiblesHabilidadActiva = new List<Obstaculo>();
   private readonly HashSet<Unidad> unidadesObjetivoValidoBarraVida = new HashSet<Unidad>();
   private readonly HashSet<Unidad> unidadesConFadeHoverObjetivoHabilidad = new HashSet<Unidad>();
+  private const int ColumnaFrontalBotonObjetivo = 3;
+  private const float AlphaGrupoBotonObjetivo = 0.20f;
+  private Unidad unidadHoverBotonObjetivo;
+  private HashSet<Unidad> unidadesConFadeGrupoBotonObjetivo = new HashSet<Unidad>();
+  private HashSet<Unidad> bufferFadeGrupoBotonObjetivo = new HashSet<Unidad>();
   private readonly HashSet<Unidad> unidadesConFadeAliadoDebajoUnidadActivaFrontal = new HashSet<Unidad>();
   private readonly HashSet<Unidad> nuevasConFadeAliadoDebajoBuffer = new HashSet<Unidad>();
   public event EventHandler OnRondaNueva;
@@ -281,6 +286,11 @@ public class BattleManager : MonoBehaviour
   {
     aplicacionCerrandose = true;
     CancelarCambioEstadoPausaDelay();
+  }
+
+  private void OnDisable()
+  {
+    ActualizarFadeGrupoBotonObjetivo(null, null);
   }
 
   private void OnDestroy()
@@ -730,10 +740,11 @@ public class BattleManager : MonoBehaviour
       return true;
     }
 
-    bool mostrarPanelHostilALaDerecha = fijar
-      && habilidad.esHostil
+    // Al seleccionar una habilidad (hostil o no) el panel va a la derecha para no tapar
+    // a los objetivos del lado del jugador, salvo que haya objetivos enemigos en retaguardia.
+    bool mostrarPanelALaDerecha = fijar
       && !HayObjetivoHostilEnRetaguardia();
-    GameObject panel = mostrarPanelHostilALaDerecha ? panelhabderecha : panelhabizquierda;
+    GameObject panel = mostrarPanelALaDerecha ? panelhabderecha : panelhabizquierda;
     if (panel == null)
     {
       return false;
@@ -756,7 +767,7 @@ public class BattleManager : MonoBehaviour
 
     texto.richText = true;
     texto.text = BotonHabilidad.ConstruirDescripcionFormateada(habilidad, spriteAsset);
-    TerminoHoverDetector.AsegurarEn(texto, habilidad);
+    TerminoHoverDetector.AsegurarEn(texto, habilidad, () => TryMostrarPanelDescripcionHabilidad(habilidad, habilidadPanelDescripcionFijada == habilidad));
     AjustarAlturaPanelDescripcionHabilidad(panel, texto);
 
     GameObject otroPanel = panel == panelhabderecha ? panelhabizquierda : panelhabderecha;
@@ -1082,6 +1093,8 @@ public class BattleManager : MonoBehaviour
     EscribirLog(rondaInicio, false);
 
     OnRondaNueva?.Invoke(this, EventArgs.Empty);
+    if (RondaNro <= 1) { BitacoraArchivo.IniciarBatalla(); }
+    BitacoraArchivo.RegistrarEncuentros(ladoA, CampaignManager.Instance != null ? CampaignManager.Instance.numeroTurno : 1); // Bestiario
     ObtenerAdministradorEscenasActual()?.ProcesarTraitsInicioRonda();
     GenerarViasEscapeRondaTres();
 
@@ -2025,25 +2038,7 @@ public class BattleManager : MonoBehaviour
   {
     //Aca van los efectos y controles a aplicar que deben recibir los refuerzos.
     //Kale'Tav fuerza
-    int repeticiones = CampaignManager.Instance.scAtributosZona.PasoVientoHelado_FuerzaKaleTav;
-    for (int i = 0; i < repeticiones; i++)
-    {
-      if (u.TieneTag("Kale'Tav") && CampaignManager.Instance.scAtributosZona.ID == 2)
-      {
-        // BUFF ---- Así se aplica un buff/debuff
-        Buff buff = new Buff();
-        buff.buffNombre = "Fuerza Kale'Tav";
-        buff.boolfDebufftBuff = true;
-        buff.DuracionBuffRondas = -1;
-        buff.cantDanioPorcentaje += 10;
-        buff.cantHPMax += 10;
-        buff.cantTsMental += 1;
-        buff.cantTsFortaleza += 1;
-        buff.AplicarBuff(u);
-        // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
-        Buff buffComponent = ComponentCopier.CopyComponent(buff, u.gameObject);
-      }
-    }
+    KaleTavRituales.AplicarBuffFuerza(u);
 
     //Zarkil Masacre
     if (u.TieneTag("Zarkil") && CampaignManager.Instance.scAtributosZona.ID == 3 && CampaignManager.Instance.intTipoClima == 9)
@@ -2670,6 +2665,10 @@ public class BattleManager : MonoBehaviour
     {
       if (seleccionandoObjetivo == value) { return; }
       seleccionandoObjetivo = value;
+      if (!value)
+      {
+        ActualizarFadeGrupoBotonObjetivo(null, null);
+      }
       ActualizarVisibilidadBarrasVidaObjetivos();
     }
   }
@@ -2685,6 +2684,7 @@ public class BattleManager : MonoBehaviour
       }
 
       LimpiarFadeHoverObjetivoHabilidad();
+      ActualizarFadeGrupoBotonObjetivo(null, null);
       LimpiarPreviewHoverHostil();
       _habilidadActiva?.LimpiarPreviewCasilla();
       _habilidadActiva?.LimpiarMarcasUnidadesPosibles();
@@ -2924,9 +2924,13 @@ public class BattleManager : MonoBehaviour
     }
 
     float alpha = 1f;
-    if (unidadesConFadeHoverObjetivoHabilidad.Contains(unidad))
+    if (unidadesConFadeGrupoBotonObjetivo.Contains(unidad))
     {
-      alpha = Mathf.Min(alpha, alphaHoverObjetivoNoAfectado);
+      alpha = AlphaGrupoBotonObjetivo;
+    }
+    else if (unidad != unidadHoverBotonObjetivo && unidadesConFadeHoverObjetivoHabilidad.Contains(unidad))
+    {
+      alpha = alphaHoverObjetivoNoAfectado;
     }
 
     if (unidadesConFadeAliadoDebajoUnidadActivaFrontal.Contains(unidad))
@@ -3259,7 +3263,7 @@ public class BattleManager : MonoBehaviour
   public bool TryRedirigirClickUnidadCentralizado(Unidad unidadQueRecibioClick)
   {
     if (!redirigiendoClickUnidadCentralizado
-      && frameUltimoClickUnidadCentralizado == Time.frameCount)
+      && (frameUltimoClickUnidadCentralizado == Time.frameCount || TryProcesarClickBotonObjetivo()))
     {
       return true;
     }
@@ -3311,7 +3315,7 @@ public class BattleManager : MonoBehaviour
   public bool TryRedirigirClickCasillaAUnidadGrande(Casilla casillaQueRecibioClick)
   {
     if (!redirigiendoClickUnidadCentralizado
-      && frameUltimoClickUnidadCentralizado == Time.frameCount)
+      && (frameUltimoClickUnidadCentralizado == Time.frameCount || TryProcesarClickBotonObjetivo()))
     {
       return true;
     }
@@ -3354,7 +3358,7 @@ public class BattleManager : MonoBehaviour
   public bool TryRedirigirClickObstaculoCentralizado(Obstaculo obstaculoQueRecibioClick)
   {
     if (!redirigiendoClickUnidadCentralizado
-      && frameUltimoClickUnidadCentralizado == Time.frameCount)
+      && (frameUltimoClickUnidadCentralizado == Time.frameCount || TryProcesarClickBotonObjetivo()))
     {
       return true;
     }
@@ -3427,6 +3431,8 @@ public class BattleManager : MonoBehaviour
   private void ProcesarClickUnidadCentralizadoSinCollider()
   {
     if (!Input.GetMouseButtonDown(0)
+      || frameUltimoClickUnidadCentralizado == Time.frameCount
+      || TryProcesarClickBotonObjetivo()
       || TutorialCombateActivo()
       || vistaTacticaActiva
       || !SeleccionandoObjetivo
@@ -3552,23 +3558,315 @@ public class BattleManager : MonoBehaviour
     return cantidad;
   }
 
+  private readonly Dictionary<Casilla, RawImage> botonesObjetivo = new Dictionary<Casilla, RawImage>();
+  private Canvas canvasBotonesObjetivo;
+  private Texture2D texturaBotonObjetivo;
+  private static readonly Color ColorBaseBotonObjetivo = new Color(0.95f, 0.84f, 0.84f, 0.88f);
+  private static readonly Color ColorBrilloBotonObjetivo = new Color(1f, 0.98f, 0.98f, 0.98f);
+
+  private bool BotonesObjetivoHabilitados => SeleccionandoObjetivo
+    && HabilidadActiva != null
+    && unidadActiva != null
+    && unidadActiva.GetComponent<IAUnidad>() == null
+    && !bOcupado
+    && !PausaCombateActiva
+    && !vistaTacticaActiva
+    && !PreviewHoverHostilActivo()
+    && !HabilidadActiva.poneObstaculo;
+
+  private Unidad ObtenerEnemigoFrontalVisible(Casilla casilla)
+  {
+    return casilla != null && casilla.posX == ColumnaFrontalBotonObjetivo
+      && casilla.isActiveAndEnabled && casilla.Presente != null
+      && casilla.Presente.TryGetComponent(out Unidad unidad)
+      && unidad.HP_actual > 0f && !unidad.EstaOcultoVisualmenteParaJugador()
+      && !EsAliadaDeUnidadActiva(unidad)
+        ? unidad
+        : null;
+  }
+
+  private Unidad ObtenerUnidadParaBotonObjetivo(Casilla casilla)
+  {
+    Unidad unidad = ObtenerEnemigoFrontalVisible(casilla);
+    if (unidad == null || !EsUnidadObjetivoVisualHabilidadActiva(unidad)
+      || (HabilidadActiva.esMelee && unidad.estado_Volando)
+      || (HabilidadActiva.esHostil && unidad.ObtenerEstaEscondido() > 0)
+      || (HabilidadActivaSeleccionaCasilla() && !HabilidadActiva.lCasillasafectadas.Contains(casilla)))
+    {
+      return null;
+    }
+    return unidad;
+  }
+
+  private bool EsObjetivoAgrupadoParaBoton(Casilla casilla)
+  {
+    Unidad objetivo = ObtenerUnidadParaBotonObjetivo(casilla);
+    if (objetivo == null)
+    {
+      return false;
+    }
+
+    foreach (Casilla vecina in casilla.ObtenerCasillasAdyacentesEnColumna())
+    {
+      Unidad otroObjetivo = ObtenerUnidadParaBotonObjetivo(vecina);
+      if (otroObjetivo != null && otroObjetivo != objetivo)
+      {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private void ActualizarBotonesObjetivo()
+  {
+    Camera camara = BotonesObjetivoHabilitados ? Camera.main : null;
+    if (camara == null)
+    {
+      if (canvasBotonesObjetivo != null)
+      {
+        canvasBotonesObjetivo.gameObject.SetActive(false);
+      }
+      return;
+    }
+
+    float diametro = Mathf.Clamp(camara.pixelHeight * 0.024f, 18f, 36f) * 1.15f;
+    foreach (Casilla casilla in lCasillasTotal)
+    {
+      if (casilla == null)
+      {
+        continue;
+      }
+
+      botonesObjetivo.TryGetValue(casilla, out RawImage boton);
+      if (!EsObjetivoAgrupadoParaBoton(casilla)
+        || !TryUbicarBotonObjetivo(casilla, camara, diametro, out Vector2 posicion))
+      {
+        if (boton != null)
+        {
+          boton.gameObject.SetActive(false);
+        }
+        continue;
+      }
+
+      if (boton == null)
+      {
+        if (canvasBotonesObjetivo == null)
+        {
+          texturaBotonObjetivo = Resources.Load<Texture2D>("BotonObjetivoCombate");
+          if (texturaBotonObjetivo == null)
+          {
+            return;
+          }
+          GameObject capa = new GameObject("Botones de objetivo", typeof(Canvas));
+          capa.transform.SetParent(transform, false);
+          canvasBotonesObjetivo = capa.GetComponent<Canvas>();
+          canvasBotonesObjetivo.renderMode = RenderMode.ScreenSpaceOverlay;
+          canvasBotonesObjetivo.sortingOrder = -1;
+        }
+
+        boton = new GameObject("Objetivo " + casilla.name, typeof(RawImage)).GetComponent<RawImage>();
+        boton.transform.SetParent(canvasBotonesObjetivo.transform, false);
+        boton.rectTransform.anchorMin = boton.rectTransform.anchorMax = Vector2.zero;
+        boton.texture = texturaBotonObjetivo;
+        boton.raycastTarget = false;
+        botonesObjetivo.Add(casilla, boton);
+      }
+
+      boton.rectTransform.anchoredPosition = posicion;
+      boton.rectTransform.sizeDelta = Vector2.one * diametro;
+      boton.gameObject.SetActive(true);
+    }
+
+    if (canvasBotonesObjetivo != null)
+    {
+      canvasBotonesObjetivo.gameObject.SetActive(true);
+      Casilla bajoMouse = EstaPunteroSobreUIExterna(soloPantalla: true) ? null : ObtenerBotonObjetivoBajoMouse();
+      float pulso = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (2f * Mathf.PI / 2.2f));
+      Color colorEnReposo = Color.Lerp(ColorBaseBotonObjetivo, ColorBrilloBotonObjetivo, pulso);
+      foreach (KeyValuePair<Casilla, RawImage> par in botonesObjetivo)
+      {
+        par.Value.color = par.Key == bajoMouse ? Color.white : colorEnReposo;
+      }
+    }
+  }
+
+  private bool TryUbicarBotonObjetivo(Casilla casilla, Camera camara, float diametro, out Vector2 posicion)
+  {
+    posicion = default;
+    LadoManager lado = casilla.ladoOpuesto != null ? casilla.ladoOpuesto.GetComponent<LadoManager>() : null;
+    Casilla opuesta = lado != null
+      ? lado.ObtenerCasillaPorIndex(ColumnaFrontalBotonObjetivo, casilla.posY)
+      : null;
+    if (opuesta == null)
+    {
+      return false;
+    }
+
+    // La raíz de la casilla puede tener un renderer sin malla. El borde sí define su ancho visual.
+    MeshRenderer mallaBorde = casilla.Borde != null ? casilla.Borde.GetComponent<MeshRenderer>() : null;
+    Transform referencia;
+    Bounds bordes;
+    if (mallaBorde != null && mallaBorde.localBounds.size.x > 0f)
+    {
+      referencia = mallaBorde.transform;
+      bordes = mallaBorde.localBounds;
+    }
+    else if (casilla.TryGetComponent(out BoxCollider superficie))
+    {
+      referencia = superficie.transform;
+      Vector3 centroSuelo = superficie.center - Vector3.up * (superficie.size.y * 0.5f);
+      bordes = new Bounds(centroSuelo, superficie.size);
+    }
+    else
+    {
+      return false;
+    }
+
+    Vector3 centroOpuesto = referencia.InverseTransformPoint(opuesta.transform.position);
+    float sentido = Mathf.Sign(centroOpuesto.x - bordes.center.x);
+    Vector3 bordeFrontal = bordes.center + Vector3.right * (bordes.extents.x * sentido);
+    Vector3 proyectado = camara.WorldToScreenPoint(referencia.TransformPoint(bordeFrontal));
+    Vector3 centroPantalla = camara.WorldToScreenPoint(referencia.TransformPoint(bordes.center));
+    float ladoPantalla = Mathf.Sign(proyectado.x - centroPantalla.x);
+    posicion = (Vector2)proyectado + Vector2.right * ladoPantalla * (diametro * 0.62f);
+    return proyectado.z > 0f && camara.pixelRect.Contains(posicion);
+  }
+
+  private Casilla ObtenerBotonObjetivoBajoMouse()
+  {
+    if (!BotonesObjetivoHabilitados || canvasBotonesObjetivo == null || !canvasBotonesObjetivo.isActiveAndEnabled)
+    {
+      return null;
+    }
+
+    Casilla masCercana = null;
+    float menorDistancia = float.PositiveInfinity;
+    Vector2 mouse = Input.mousePosition;
+    foreach (KeyValuePair<Casilla, RawImage> par in botonesObjetivo)
+    {
+      if (!par.Value.gameObject.activeInHierarchy)
+      {
+        continue;
+      }
+
+      RectTransform rect = par.Value.rectTransform;
+      float distancia = (mouse - rect.anchoredPosition).sqrMagnitude;
+      float radio = rect.sizeDelta.x * 0.5f;
+      if (distancia <= radio * radio && distancia <= menorDistancia && EsObjetivoAgrupadoParaBoton(par.Key))
+      {
+        menorDistancia = distancia;
+        masCercana = par.Key;
+      }
+    }
+    return masCercana;
+  }
+
+  private bool TryProcesarClickBotonObjetivo()
+  {
+    if (!Input.GetMouseButtonDown(0) || EntradaBatallaBloqueadaPorUI)
+    {
+      return false;
+    }
+
+    Casilla casilla = ObtenerBotonObjetivoBajoMouse();
+    if (casilla == null || EstaPunteroSobreUIExterna(soloPantalla: true))
+    {
+      return false;
+    }
+
+    frameUltimoClickUnidadCentralizado = Time.frameCount;
+    redirigiendoClickUnidadCentralizado = true;
+    try
+    {
+      if (HabilidadActivaSeleccionaCasilla())
+      {
+        casilla.OnMouseOver();
+        casilla.OnMouseDown();
+      }
+      else
+      {
+        ObtenerUnidadParaBotonObjetivo(casilla).OnMouseDown();
+      }
+    }
+    finally
+    {
+      redirigiendoClickUnidadCentralizado = false;
+    }
+    return true;
+  }
+
+  private void ActualizarFadeGrupoBotonObjetivo(Casilla casilla, Unidad objetivo)
+  {
+    bufferFadeGrupoBotonObjetivo.Clear();
+    if (casilla != null && objetivo != null)
+    {
+      // Un enemigo fuera del alcance de la habilidad también puede tapar al objetivo.
+      for (int sentido = -1; sentido <= 1; sentido += 2)
+      {
+        for (int fila = casilla.posY + sentido; ; fila += sentido)
+        {
+          Casilla vecinaFrontal = lCasillasTotal.Find(candidata => candidata != null
+            && candidata.lado == casilla.lado && candidata.posX == casilla.posX && candidata.posY == fila);
+          Unidad vecina = ObtenerEnemigoFrontalVisible(vecinaFrontal);
+          if (vecina == null)
+          {
+            break;
+          }
+          if (vecina != objetivo)
+          {
+            bufferFadeGrupoBotonObjetivo.Add(vecina);
+          }
+        }
+      }
+    }
+
+    Unidad objetivoAnterior = unidadHoverBotonObjetivo;
+    unidadHoverBotonObjetivo = objetivo;
+    (unidadesConFadeGrupoBotonObjetivo, bufferFadeGrupoBotonObjetivo) =
+      (bufferFadeGrupoBotonObjetivo, unidadesConFadeGrupoBotonObjetivo);
+
+    foreach (Unidad unidad in bufferFadeGrupoBotonObjetivo)
+    {
+      if (!unidadesConFadeGrupoBotonObjetivo.Contains(unidad))
+      {
+        AplicarAlphaVisualCompuesto(unidad);
+      }
+    }
+    if (objetivoAnterior != objetivo)
+    {
+      AplicarAlphaVisualCompuesto(objetivoAnterior);
+    }
+
+    foreach (Unidad unidad in unidadesConFadeGrupoBotonObjetivo)
+    {
+      AplicarAlphaVisualCompuesto(unidad);
+    }
+    AplicarAlphaVisualCompuesto(objetivo);
+  }
+
   private void ActualizarHoverUnidadBajoMouse()
   {
     UIInfoChar infoChar = scUIInfoChar;
     bool tutorialCombateActivo = TutorialCombateActivo();
-    bool punteroSobreUIExterna = EstaPunteroSobreUIExterna();
+    Casilla casillaBoton = ObtenerBotonObjetivoBajoMouse();
+    bool punteroSobreUIExterna = EstaPunteroSobreUIExterna(soloPantalla: casillaBoton != null);
     Unidad nuevaUnidadHover = null;
     if (!vistaTacticaActiva)
     {
       if (!punteroSobreUIExterna)
       {
-        nuevaUnidadHover = ObtenerUnidadHoverCentralizada();
+        nuevaUnidadHover = casillaBoton != null
+          ? ObtenerUnidadParaBotonObjetivo(casillaBoton)
+          : ObtenerUnidadHoverCentralizada();
       }
       else if (tutorialCombateActivo && SeleccionandoObjetivo)
       {
         nuevaUnidadHover = ObtenerUnidadBajoMouse(true, MargenHoverUnidadPixeles);
       }
     }
+
+    ActualizarFadeGrupoBotonObjetivo(casillaBoton, casillaBoton != null && !punteroSobreUIExterna ? nuevaUnidadHover : null);
 
     if (nuevaUnidadHover != unidadHoverBajoMouse)
     {
@@ -3753,7 +4051,7 @@ public class BattleManager : MonoBehaviour
     return pointerDataReutilizable;
   }
 
-  private bool EstaPunteroSobreUIExterna()
+  private bool EstaPunteroSobreUIExterna(bool soloPantalla = false)
   {
     if (EventSystem.current == null)
     {
@@ -3769,6 +4067,16 @@ public class BattleManager : MonoBehaviour
       GameObject go = resultadosRaycastUnidadBajoMouse[i].gameObject;
       if (go == null)
       {
+        continue;
+      }
+
+      if (soloPantalla)
+      {
+        Canvas canvasGrafico = go.GetComponentInParent<Canvas>();
+        if (canvasGrafico != null && canvasGrafico.rootCanvas.renderMode != RenderMode.WorldSpace)
+        {
+          return true;
+        }
         continue;
       }
 
@@ -3876,6 +4184,10 @@ public class BattleManager : MonoBehaviour
   {
     if (EntradaBatallaBloqueadaPorUI)
     {
+      if (canvasBotonesObjetivo != null)
+      {
+        canvasBotonesObjetivo.gameObject.SetActive(false);
+      }
       LimpiarPreviewAmenazaMeleeIA();
       LimpiarInteraccionCampoPorUI();
       return;
@@ -3885,6 +4197,7 @@ public class BattleManager : MonoBehaviour
 
     FiltrarObjetivosActivosMeleePorInmovilizacion();
 
+    ActualizarBotonesObjetivo();
     ActualizarHoverUnidadBajoMouse();
     SincronizarMarcasHabilidadActiva();
     ActualizarTextoSeleccionObjetivo();
@@ -3910,6 +4223,7 @@ public class BattleManager : MonoBehaviour
   private void LimpiarInteraccionCampoPorUI()
   {
     LimpiarFadeHoverObjetivoHabilidad();
+    ActualizarFadeGrupoBotonObjetivo(null, null);
     LimpiarPreviewHoverHostil();
 
     if (unidadMarcadaHoverObjetivoHabilidad != null)
@@ -4002,7 +4316,13 @@ public class BattleManager : MonoBehaviour
       return;
     }
 
-    Casilla casillaBajoMouse;
+    Casilla casillaBajoMouse = ObtenerBotonObjetivoBajoMouse();
+    if (casillaBajoMouse != null && !EstaPunteroSobreUIExterna(soloPantalla: true))
+    {
+      casillaBajoMouse.OnMouseOver();
+      return;
+    }
+
     if (!TutorialCombateActivo() && HabilidadActivaSeleccionaCasilla())
     {
       casillaBajoMouse = ObtenerCasillaBajoMouse();
@@ -4363,7 +4683,11 @@ public class BattleManager : MonoBehaviour
       return;
     }
 
-    if (!hayObjetivos)
+    bool permiteCasillaVacia = HabilidadActiva is CorteHorizontal
+      && HabilidadActiva.lCasillasafectadas.Count > 0
+      && !DebeRestringirMeleePorInmovilizacion(unidadActiva, HabilidadActiva.esMelee)
+      && (unidadActiva == null || unidadActiva.ObtenerProvocadorVigente() == null);
+    if (!hayObjetivos && !permiteCasillaVacia)
     {
       if (HabilidadActiva.esHostil)
       {
@@ -4852,6 +5176,14 @@ public class BattleManager : MonoBehaviour
     float fovDeltaAjustado = focoCamaraFovDelta - (distanciaYFoco * focoCamaraFovDeltaPorDistanciaY);
     float multiplicadorZoomPorAlcance = esMelee ? 0.9f : 0.68f;
     float fovObjetivo = Mathf.Clamp(fovOrigenFocoCamara + (fovDeltaAjustado * intensidad * 1.15f * 2.028f * 0.81f * multiplicadorZoomPorAlcance), 25f, 80f);
+    // Encuadre: bajar a los actores en pantalla segun la fila del objetivo (filas 1-5: 0%, 0%, 3%, 7%, 10%).
+    float porcentajeBajadaEncuadre = ObtenerPorcentajeBajadaEncuadrePorFila(objetivos);
+    if (porcentajeBajadaEncuadre > 0f)
+    {
+      float distanciaEncuadre = Mathf.Max(0.5f, Vector3.Dot(centro - (posicionOrigenFocoCamara + offsetObjetivo), camaraTransform.forward));
+      float altoEncuadre = 2f * distanciaEncuadre * Mathf.Tan(fovObjetivo * 0.5f * Mathf.Deg2Rad);
+      offsetObjetivo += camaraTransform.up * (altoEncuadre * porcentajeBajadaEncuadre);
+    }
     Quaternion rotacionObjetivo = CalcularRotacionFocoHabilidad(objetivos);
 
     if (corrutinaTiltCamara != null)
@@ -5009,6 +5341,44 @@ public class BattleManager : MonoBehaviour
     }
 
     return cantidad;
+  }
+
+  private float ObtenerPorcentajeBajadaEncuadrePorFila(List<object> objetivos)
+  {
+    if (objetivos == null)
+    {
+      return 0f;
+    }
+
+    int cantidad = 0;
+    float acumuladoY = 0f;
+    foreach (object objetivo in objetivos)
+    {
+      if (TryObtenerPosYFoco(objetivo, out int objetivoY))
+      {
+        acumuladoY += objetivoY;
+        cantidad++;
+      }
+    }
+
+    if (cantidad == 0)
+    {
+      return 0f;
+    }
+
+    // posY 1 = fila delantera (abajo en pantalla), posY 5 = fila del fondo.
+    int fila = Mathf.RoundToInt(acumuladoY / cantidad);
+    if (fila >= 5)
+    {
+      return 0.10f;
+    }
+
+    if (fila == 4)
+    {
+      return 0.07f;
+    }
+
+    return fila == 3 ? 0.03f : 0f;
   }
 
   private float CalcularDistanciaYFoco(Unidad usuario, List<object> objetivos)
@@ -5718,6 +6088,15 @@ public class BattleManager : MonoBehaviour
         case 2: textClimaTooltip.text = TRADU.i.Traducir("Calor: todas las unidades obtienen 'Acalorado'."); break;
         case 3: textClimaTooltip.text = TRADU.i.Traducir("Lluvia: todas las unidades obtienen 'Mojado'."); break;
         case 4: textClimaTooltip.text = TRADU.i.Traducir("Nieve: todas las unidades obtienen 'Frío'."); break;
+        case 10:
+        {
+          int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+          textClimaTooltip.text = idioma == TRADU.IdiomaIngles ? "Snowstorm: all units gain 'Cold', -2 Reflex Save. -2 Attack to ranged abilities."
+            : idioma == TRADU.IdiomaPortugues ? "Tempestade de Neve: todas as unidades recebem 'Frio' e -2 TR Reflexos. -2 Ataque em habilidades à distância."
+            : idioma == TRADU.IdiomaChinoSimplificado ? "暴风雪：所有单位获得“寒冷”，反射豁免 -2。远程技能攻击 -2。"
+            : "Tormenta de Nieve: todas las unidades obtienen 'Frío' y -2 TS Reflejos. -2 Ataque a habilidades de rango.";
+          break;
+        }
         case 5: textClimaTooltip.text = TRADU.i.Traducir("Niebla: -1 Ataque a habilidades de rango."); break;
       }
 

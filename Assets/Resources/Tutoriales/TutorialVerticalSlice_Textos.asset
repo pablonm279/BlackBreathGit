@@ -990,34 +990,34 @@ MonoBehaviour:
       feridos e doentes.\u201D"
   - key: tutorial.sequitos3.body
     es: "El <b>S\xE9quito de Curanderos</b> mejora la curaci\xF3n pasiva de los personajes
-      a medida que el tiempo pasa, cada Nivel de mejora, aumentar\xE1 el \xEDndice
-      de curaci\xF3n.\n\nAdem\xE1s, los Curanderos pueden tratar a Personajes con
-      el estado <b>Herido</b>, aunque hacerlo no ser\xE1 barato.\n\n<color=#A94444><size=95%><i>Un
-      Personaje queda Herido si cae en combate. Si vuelve a caer mientras ya tiene
-      una Herida, morir\xE1.</i></size></color>\n\n<color=#FFD54A><b>Haz click en
-      la flecha para continuar.</b></color>"
+      a medida que el tiempo pasa; cada Nivel de mejora aumentar\xE1 el \xEDndice
+      de curaci\xF3n.\n\nAdem\xE1s, tiene <b>camillas</b> para los heridos y prepara
+      Pociones de Curaci\xF3n o Ung\xFCentos que borran Cicatrices.\n\n<color=#A94444><size=95%><i>Un
+      Personaje que cae en combate puede quedar Herido o Moribundo, y cada ca\xEDda
+      le deja una Cicatriz. Un Moribundo que no llega a una camilla, muere.</i></size></color>\n\n<color=#FFD54A><b>Haz
+      click en la flecha para continuar.</b></color>"
     en: 'The <b>Healers'' Retinue</b> improves the passive healing of characters
       as time passes. Each upgrade Level increases the healing rate.
 
 
-      In addition,
-      the Healers can treat Characters with the <b>Wounded</b> status, although doing
-      so will not be cheap.
+      It also
+      has <b>stretchers</b> for the wounded and prepares Healing Potions or Salves
+      that remove Scars.
 
 
-      <color=#A94444><size=95%><i>A Character becomes
-      Wounded if they fall in combat. If they fall again while already Wounded, they
-      will die.</i></size></color>
+      <color=#A94444><size=95%><i>A Character who falls
+      in combat may end up Wounded or Dying, and every fall leaves a Scar. A Dying
+      character who does not reach a stretcher will die.</i></size></color>
 
 
-      <color=#FFD54A><b>Click on the arrow to
-      continue.</b></color>'
+      <color=#FFD54A><b>Click
+      on the arrow to continue.</b></color>'
     pt: "O <b>S\xE9quito de Curandeiros</b> melhora a cura passiva dos Personagens
       com o passar do tempo. Cada N\xEDvel de melhoria aumenta a taxa de cura.\n\nAl\xE9m
-      disso, os Curandeiros podem tratar Personagens com o estado <b>Ferido</b>,
-      embora isso n\xE3o seja barato.\n\n<color=#A94444><size=95%><i>Um Personagem
-      fica Ferido se cair em combate. Se cair novamente enquanto j\xE1 estiver Ferido,
-      morrer\xE1.</i></size></color>"
+      disso, tem <b>macas</b> para os feridos e prepara Po\xE7\xF5es de Cura ou Unguentos
+      que removem Cicatrizes.\n\n<color=#A94444><size=95%><i>Um Personagem que cai
+      em combate pode ficar Ferido ou Moribundo, e cada queda deixa uma Cicatriz.
+      Um Moribundo que n\xE3o chega a uma maca morre.</i></size></color>"
   - key: tutorial.sequitos4.narrator
     es: "\u201CLos carros de los mercaderes ofrecen objetos que podr\xEDan ser \xFAtiles
       para nuestros combatientes. No cuentan con demasiada variedad, pero conviene

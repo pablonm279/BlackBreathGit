@@ -145,8 +145,9 @@ public class SunController : MonoBehaviour
         {
             AmbientePasoVientoHelado.EvaluarHora(hora, out intensidad, out color, out ambiente);
             float nubosidad = ClimasPasoVientoHelado.CoberturaLuz;
-            intensidad *= Mathf.Lerp(1f, .82f, nubosidad);
-            ambiente *= Mathf.Lerp(1f, .93f, nubosidad);
+            // Sin clamp: la Tormenta de Nieve pasa de 1 y oscurece mas que la nevada comun.
+            intensidad *= Mathf.LerpUnclamped(1f, .82f, nubosidad);
+            ambiente *= Mathf.LerpUnclamped(1f, .93f, nubosidad);
             return;
         }
 

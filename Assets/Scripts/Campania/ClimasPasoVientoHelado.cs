@@ -13,9 +13,10 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     Camera camara;
     SunController sol;
     GameObject raiz;
+    AudioVientoTormentaNieve audioTormenta;
     Texture2D ruido;
-    Material matCopos, matGrano, matLluvia, matBruma, matImpactos, matDestellos;
-    ParticleSystem copos, grano, lluvia, bruma, impactos, destellos;
+    Material matCopos, matGrano, matLluvia, matBruma, matImpactos, matDestellos, matCortinas;
+    ParticleSystem copos, grano, lluvia, bruma, impactos, destellos, cortinas;
     readonly Dictionary<Renderer, bool> renderersOriginales = new Dictionary<Renderer, bool>();
     readonly Dictionary<ParticleSystem, bool> emisionesOriginales = new Dictionary<ParticleSystem, bool>();
     readonly Dictionary<ParticleSystemRenderer, Material> materialesAuroraOriginales = new Dictionary<ParticleSystemRenderer, Material>();
@@ -26,6 +27,7 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     Vector3 centro;
     Vector4 mezcla; // lluvia, nieve, niebla, aurora
     float cobertura, factorCalidad, acumuladorImpactos, acumuladorDestellos;
+    float tormenta; // 0..1: Tormenta de Nieve (clima 10) exagera la nevada y las rafagas; Despejado y Nieve llevan una parte leve
     bool preparado;
     static float coberturaLuz;
 
@@ -33,7 +35,7 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     public int ClimaVisualActual => ObtenerClima();
     public Texture2D RuidoVisual => ruido;
     public int CantidadParticulas => Contar(copos) + Contar(grano) + Contar(lluvia)
-        + Contar(bruma) + Contar(impactos) + Contar(destellos);
+        + Contar(bruma) + Contar(impactos) + Contar(destellos) + Contar(cortinas);
 
 #if UNITY_EDITOR
     // Vista visual aislada para comparar perfiles sin tocar clima, reloj ni RNG de campaña.
@@ -43,7 +45,8 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         climaVistaPrevia = clima;
         if (vista != null) camara = vista;
         mezcla = Perfil(clima, out cobertura);
-        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos })
+        tormenta = NivelTormenta(clima);
+        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos, cortinas })
             if (ps != null) ps.Clear(false);
     }
 #endif
@@ -78,10 +81,22 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         matBruma.renderQueue = 2950;
         matImpactos = MaterialParticulas(shader, "Impactos de lluvia", 2, new Color(.60f,.73f,.82f,.24f), .12f);
         matDestellos = MaterialParticulas(shader, "Cristales iluminados", 4, new Color(.72f,.90f,1,.34f), .1f);
-        copos = CrearParticulas("Nevada - copos", matCopos, 700, .035f, .085f, 6f,
+        matCortinas = MaterialParticulas(shader, "Cortinas de ventisca", 3, new Color(.80f,.87f,.95f,.30f), 2.5f);
+        matCortinas.renderQueue = 2950;
+        // Topes altos para la Tormenta de Nieve; la nevada normal sigue limitada por su tasa.
+        copos = CrearParticulas("Nevada - copos", matCopos, 2600, .035f, .085f, 6f,
             new Vector3(-.75f,-.90f,.18f), new Vector3(24,8,18), 101);
-        grano = CrearParticulas("Nevada - grano fino", matGrano, 400, .014f, .035f, 5f,
+        grano = CrearParticulas("Nevada - grano fino", matGrano, 1800, .014f, .035f, 5f,
             new Vector3(-1.25f,-.48f,.27f), new Vector3(42,4,26), 211);
+        var rendererGrano = grano.GetComponent<ParticleSystemRenderer>();
+        rendererGrano.renderMode = ParticleSystemRenderMode.Stretch; // sin velocidad extra se ve igual que antes
+        rendererGrano.lengthScale = 1; rendererGrano.velocityScale = 0;
+        cortinas = CrearParticulas("Tormenta - cortinas de ventisca", matCortinas, 90, 2.5f, 5.5f, 2.6f,
+            new Vector3(-6f,-.3f,1.3f), new Vector3(44,3.5f,30), 743);
+        var rendererCortinas = cortinas.GetComponent<ParticleSystemRenderer>();
+        rendererCortinas.renderMode = ParticleSystemRenderMode.Stretch;
+        rendererCortinas.lengthScale = 1.6f; rendererCortinas.velocityScale = .25f;
+        rendererCortinas.maxParticleSize = .38f;
         lluvia = CrearParticulas("Lluvia - gotas inclinadas", matLluvia, 900, .025f, .055f, 1.8f,
             new Vector3(-.60f,-7.4f,.15f), new Vector3(36,.8f,24), 307);
         var rendererLluvia = lluvia.GetComponent<ParticleSystemRenderer>();
@@ -112,7 +127,8 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         preparado = true;
         CapturarYDesactivarHeredados();
         mezcla = Perfil(ObtenerClima(), out cobertura);
-        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos }) ps.Play(false);
+        tormenta = NivelTormenta(ObtenerClima());
+        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos, cortinas }) ps.Play(false);
     }
 
     Material MaterialParticulas(Shader shader, string nombre, int modo, Color color, float suavidad)
@@ -234,10 +250,17 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         {
             case 3: nubes=.85f; return new Vector4(1,0,.10f,0);
             case 4: nubes=.72f; return new Vector4(0,1,.18f,0);
+            case 10: nubes=1.6f; return new Vector4(0,1,.62f,0); // Tormenta de Nieve: cielo cerrado y blanqueado
             case 5: nubes=.55f; return new Vector4(0,.04f,1,0);
             case 7: nubes=0; return new Vector4(0,0,0,1);
             default: nubes=0; return Vector4.zero;
         }
+    }
+
+    // Parte de la Tormenta de Nieve (viento y nevada) que lleva cada clima en el mapa de campaña.
+    public static float NivelTormenta(int clima)
+    {
+        return clima == 10 ? 1f : clima == 4 ? .25f : clima == 1 ? .15f : 0f;
     }
 
     void Update()
@@ -246,11 +269,14 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         if (camara == null || !camara.isActiveAndEnabled) camara = Camera.main;
         if (camara == null) return;
         camara.depthTextureMode |= DepthTextureMode.Depth;
-        Vector4 objetivo = Perfil(ObtenerClima(), out float nubes);
+        int climaActual = ObtenerClima();
+        Vector4 objetivo = Perfil(climaActual, out float nubes);
         float t = 1-Mathf.Exp(-Time.unscaledDeltaTime*.8f);
         mezcla = Vector4.Lerp(mezcla,objetivo,t); cobertura = Mathf.Lerp(cobertura,nubes,t);
+        tormenta = Mathf.Lerp(tormenta,NivelTormenta(climaActual),t);
+        float cieloTormenta = Mathf.InverseLerp(.25f,1f,tormenta); // el blanqueo del cielo es solo de la tormenta plena
         coberturaLuz = cobertura;
-        Shader.SetGlobalVector("_PasoClimaVisual",new Vector4(cobertura,mezcla.z,mezcla.y,mezcla.w));
+        Shader.SetGlobalVector("_PasoClimaVisual",new Vector4(cobertura,mezcla.z+cieloTormenta*.7f,mezcla.y,mezcla.w));
         float hora = CampaignManager.Instance != null ? CampaignManager.Instance.ObtenerHoraActual() : 12;
 #if UNITY_EDITOR
         if (ambiente != null && ambiente.horaVistaPrevia >= 0) hora = ambiente.horaVistaPrevia;
@@ -289,16 +315,32 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         float rafaga = VientoPasoVientoHelado.Activo
             ? Mathf.Lerp(.72f,1.27f,Mathf.Clamp01(VientoPasoVientoHelado.FuerzaEn(centro)))
             : .72f + Mathf.Pow(.5f+.5f*Mathf.Sin(Time.unscaledTime*.31f),2)*.55f;
-        Tasa(copos,75*mezcla.y*rafaga); Tasa(grano,53*mezcla.y*rafaga);
-        Tasa(lluvia,230*mezcla.x); Tasa(bruma,3.2f*mezcla.z);
+        // Tormenta: la nevada llega en oleadas que siguen a las rachas del viento.
+        float fuerzaLocal = VientoPasoVientoHelado.Activo ? VientoPasoVientoHelado.FuerzaEn(centro) : .6f;
+        float oleada = Mathf.InverseLerp(.4f,2.3f,fuerzaLocal);
+        if (tormenta > .01f && audioTormenta == null && Application.isPlaying)
+            audioTormenta = raiz.AddComponent<AudioVientoTormentaNieve>();
+        if (audioTormenta != null)
+            audioTormenta.VolumenObjetivo = tormenta > .01f ? Mathf.Lerp(.46f,.72f,oleada)*tormenta : 0f;
+        rafaga = Mathf.Lerp(rafaga,Mathf.Lerp(.55f,1.9f,oleada),tormenta);
+        // Con tormenta parcial (Despejado/Nieve) la nevada tiende a la de la tormenta en esa proporcion.
+        Tasa(copos,75*rafaga*Mathf.Lerp(mezcla.y,3.4f,tormenta)); Tasa(grano,53*rafaga*Mathf.Lerp(mezcla.y,4.2f,tormenta));
+        Tasa(lluvia,230*mezcla.x); Tasa(bruma,3.2f*mezcla.z*(1+cieloTormenta*1.2f));
+        Tasa(cortinas,tormenta*(1.8f+11f*Mathf.Pow(oleada,1.5f)));
+        var nCopos = copos.noise; nCopos.strength = .22f+tormenta*.55f;
+        var nGrano = grano.noise; nGrano.strength = .12f+tormenta*.30f;
+        grano.GetComponent<ParticleSystemRenderer>().velocityScale = Mathf.Lerp(.09f,.115f,oleada)*tormenta; // estelas de ventisca
+        CaidaVertical(copos,Mathf.Lerp(-.90f,-1.9f,tormenta));
+        CaidaVertical(grano,Mathf.Lerp(-.48f,-.95f,tormenta));
         if (VientoPasoVientoHelado.Activo)
         {
             var dir = VientoPasoVientoHelado.Direccion;
             float fuerza = VientoPasoVientoHelado.FuerzaEn(centro);
-            VientoHorizontal(copos,dir*(.4f+fuerza));
-            VientoHorizontal(grano,dir*(.7f+fuerza*1.3f));
+            VientoHorizontal(copos,dir*(.4f+fuerza)*(1+tormenta*1.6f));
+            VientoHorizontal(grano,dir*(.7f+fuerza*1.3f)*(1+tormenta*2f));
             VientoHorizontal(lluvia,dir*(.45f+fuerza*.35f));
-            VientoHorizontal(bruma,dir*(.06f+fuerza*.10f));
+            VientoHorizontal(bruma,dir*(.06f+fuerza*.10f)*(1+tormenta*3f));
+            VientoHorizontal(cortinas,dir*(4.5f+fuerza*3.2f));
         }
         EmitirSuelo(impactos,ref acumuladorImpactos,12*mezcla.x);
         float despejado = Mathf.Clamp01(1-mezcla.x-mezcla.y-mezcla.z);
@@ -318,6 +360,11 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         grano.transform.position = centro+Vector3.up*2;
         lluvia.transform.position = centro+Vector3.up*10;
         bruma.transform.position = centro+Vector3.up*1.6f;
+        // En tormenta los emisores se corren contra el viento para que la deriva no vacie la vista.
+        Vector3 contraViento = -VientoPasoVientoHelado.Direccion;
+        copos.transform.position += contraViento*(6*tormenta);
+        grano.transform.position += contraViento*(8*tormenta);
+        cortinas.transform.position = centro+Vector3.up*1.8f+contraViento*14;
     }
 
     void Tasa(ParticleSystem ps, float tasa)
@@ -328,6 +375,11 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     static void VientoHorizontal(ParticleSystem ps, Vector3 viento)
     {
         var v = ps.velocityOverLifetime; v.x = viento.x; v.z = viento.z;
+    }
+
+    static void CaidaVertical(ParticleSystem ps, float y)
+    {
+        var v = ps.velocityOverLifetime; v.y = y;
     }
 
     void EmitirSuelo(ParticleSystem ps, ref float acumulador, float tasa)
@@ -349,7 +401,7 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         if (!preparado) return;
         if (raiz != null) raiz.SetActive(true);
         CapturarYDesactivarHeredados();
-        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos })
+        foreach (var ps in new[] { copos, grano, lluvia, bruma, impactos, destellos, cortinas })
             if (ps != null) ps.Play(false);
     }
     void OnDisable()

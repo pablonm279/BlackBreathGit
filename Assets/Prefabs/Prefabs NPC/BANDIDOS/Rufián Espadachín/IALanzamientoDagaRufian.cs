@@ -94,6 +94,7 @@ public class IALanzamientoDagaRufian : IAHabilidad
                 scEstaUnidad.mod_CriticoRangoDado,
                 unidadObjetivo,
                 tiradaCompartida);
+                EnemigoVfx.Golpe(EnemigoVfx.Estilo.Daga, scEstaUnidad, unidadObjetivo, resultado);
 
             if (resultado <= 0)
             {

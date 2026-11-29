@@ -371,6 +371,7 @@ public class HojaDeEnergia : Habilidad
        if(resultadoTirada == -1)
        {//PIFIA 
          print("Pifia");
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, -1);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
          //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -378,12 +379,14 @@ public class HojaDeEnergia : Habilidad
        else if (resultadoTirada == 0)
        {//FALLO
          print("Fallo");
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 0);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
        }
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 1);
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -399,6 +402,7 @@ public class HojaDeEnergia : Habilidad
        else if (resultadoTirada == 2)
        {//GOLPE
          print("Golpe");
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 2);
 
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -412,6 +416,7 @@ public class HojaDeEnergia : Habilidad
        else if (resultadoTirada == 3)
        {//CRITICO
          print("Crítico");
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 3);
 
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);

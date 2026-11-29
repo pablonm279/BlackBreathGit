@@ -55,6 +55,7 @@ public class IAEspadaLargaRufian : IAHabilidad
                 unidadObjetivo,
                 tiradaCompartida);
 
+            EnemigoVfx.Golpe(EnemigoVfx.Estilo.Espada, scEstaUnidad, unidadObjetivo, resultado);
             if (resultado <= 0)
             {
                 unidadObjetivo.FalloAtaqueRecibido(scEstaUnidad, true);

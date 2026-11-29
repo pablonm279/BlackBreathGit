@@ -523,6 +523,58 @@ public class TRADU : MonoBehaviour
                     ? "Atualmente estão Agitados(4), -10 Esperança, e alguns Bois podem morrer se você viajar."
                     : "They are currently Agitated(4): -10 Hope, and a few Oxen may die if you travel.";
                 return true;
+            // Campamento en el Camino
+            case "La caravana divisa un campamento improvisado. Sus miembros no tienen lo necesario para escapar del Aliento Negro.":
+                traduccion = portugues
+                    ? "A caravana avista um acampamento improvisado. Seus membros não têm o necessário para escapar do Respiro Negro."
+                    : "The caravan spots a makeshift camp. Its people lack what they need to escape the Black Breath.";
+                return true;
+            case "No hay espacio suficiente":
+                traduccion = portugues ? "Não há espaço suficiente" : "Not enough space";
+                return true;
+            case "-La Caravana soborna a los del campamento. -500 Oro.":
+                traduccion = portugues
+                    ? "-A Caravana suborna o pessoal do acampamento. -500 de Ouro."
+                    : "-The Caravan bribes the people at the camp. -500 Gold.";
+                return true;
+            case "-La Caravana pasa cinco horas intentando convencer a los del campamento del peligro.":
+                traduccion = portugues
+                    ? "-A Caravana passa cinco horas tentando convencer o acampamento do perigo."
+                    : "-The Caravan spends five hours trying to convince the camp of the danger.";
+                return true;
+            case "-La Caravana no logró proteger el campamento. Nadie se une a la Caravana.":
+                traduccion = portugues
+                    ? "-A Caravana não conseguiu proteger o acampamento. Ninguém se junta à Caravana."
+                    : "-The Caravan failed to protect the camp. No one joins the Caravan.";
+                return true;
+            case "El campamento se perdió. Nadie se une a la Caravana.":
+                traduccion = portugues
+                    ? "O acampamento foi perdido. Ninguém se junta à Caravana."
+                    : "The camp was lost. No one joins the Caravan.";
+                return true;
+            case "-La Caravana somete al protector del campamento y se queda con su séquito. -20 Esperanza.":
+                traduccion = portugues
+                    ? "-A Caravana subjuga o protetor do acampamento e fica com seu séquito. -20 Esperança."
+                    : "-The Caravan subdues the camp's protector and takes its retinue. -20 Hope.";
+                return true;
+            case "-No hay espacio suficiente en la Caravana: el protector del campamento no se une.":
+                traduccion = portugues
+                    ? "-Não há espaço suficiente na Caravana: o protetor do acampamento não se junta."
+                    : "-There is not enough space in the Caravan: the camp's protector does not join.";
+                return true;
+            case "-El séquito del campamento ya formaba parte de la Caravana.":
+                traduccion = portugues
+                    ? "-O séquito do acampamento já fazia parte da Caravana."
+                    : "-The camp's retinue was already part of the Caravan.";
+                return true;
+            case "El séquito del campamento ya formaba parte de la Caravana.":
+                traduccion = portugues
+                    ? "O séquito do acampamento já fazia parte da Caravana."
+                    : "The camp's retinue was already part of the Caravan.";
+                return true;
+            case "Se une: ":
+                traduccion = portugues ? "Junta-se: " : "Joins: ";
+                return true;
         }
 
         traduccion = null;
@@ -5167,6 +5219,88 @@ public class TRADU : MonoBehaviour
             case "Empujón Rufián":
                 r = "Shove";
                 break;
+            // Bestiario: nombres de habilidades, pasivas y enemigos (EN)
+            case "Influencia del Aliento Negro":
+                r = "Black Breath Influence";
+                break;
+            case "Emboscada":
+                r = "Ambush";
+                break;
+            case "Tajo de Espada Larga":
+                r = "Longsword Slash";
+                break;
+            case "Daga Rasante":
+                r = "Skimming Dagger";
+                break;
+            case "Oportunista":
+                r = "Opportunist";
+                break;
+            case "Evasión inicial":
+                r = "Starting Evasion";
+                break;
+            case "Enfurecido":
+                r = "Enraged";
+                break;
+            case "Movimiento costoso":
+                r = "Costly Movement";
+                break;
+            case "Explosión Ácida":
+                r = "Acid Explosion";
+                break;
+            case "Explosión póstuma":
+                r = "Death Explosion";
+                break;
+            case "Regeneración":
+                r = "Regeneration";
+                break;
+            case "Escudado":
+                r = "Shielded";
+                break;
+            case "Plano etéreo":
+                r = "Ethereal Plane";
+                break;
+            case "Muerte de manada":
+                r = "Pack's Death";
+                break;
+            case "Ojo de raíz":
+                r = "Root Eye";
+                break;
+            case "Regeneración de armadura":
+                r = "Armor Regeneration";
+                break;
+            case "Condena":
+                r = "Condemnation";
+                break;
+            case "Fuerza descomunal":
+                r = "Overwhelming Strength";
+                break;
+            case "Voluntad férrea":
+                r = "Iron Will";
+                break;
+            case "Martillo inestable":
+                r = "Unsteady Hammer";
+                break;
+            case "Vuelo frágil":
+                r = "Fragile Flight";
+                break;
+            case "Ojo de Zarkil":
+                r = "Zarkil Eye";
+                break;
+            case "Escurridizo":
+                r = "Elusive";
+                break;
+            case "Oído agudo":
+                r = "Keen Hearing";
+                break;
+            case "Banquete de sangre":
+                r = "Blood Feast";
+                break;
+            case "Rufián Espadachín":
+                r = "Swordsman Grunt";
+                break;
+            case "Lancero Kale'Tav":
+                r = "Kale'Tav Spearman";
+                break;
             case "Mazo Rufián":
                 r = "Mace Strike";
                 break;
@@ -5467,6 +5601,9 @@ public class TRADU : MonoBehaviour
             case "Efigie Animada":
                 r = "Animated Effigy";
                 break;
+            case "Tótem Ritual":
+                r = "Ritual Totem";
+                break;
             case "Reacción: Al morir condena al enemigo que dió el último golpe.":
                 r = "REACTION: Upon death, it condemns the enemy that dealt the final blow.";
                 break;
@@ -5484,6 +5621,9 @@ public class TRADU : MonoBehaviour
                 break;
             case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
                 r = "<i>Raised with the dark magic of the Kale'Tav, these effigies are spread throughout their territory as the first line of defense against those who dare to cross the Pass.</i>\n\n<color=#199F10>-Upon destruction, it condemns its attacker.\n-Causes bleeding.</color>\n<color=#EE0000>-Weak.</color>";
+                break;
+            case "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>":
+                r = "<i>Carved from bone and frozen wood by the Kale'Tav witches, the totem channels the ritual's profane music. As long as it stands, the ritual advances.</i>\n\n<color=#199F10>-Heals the Kale'Tav at each stage.\n-Harms the minds of intruders.</color>\n<color=#EE0000>-Immobile.\n-If it falls, the Kale'Tav may flee.</color>";
                 break;
             case "Levantar Martillo":
                 r = "Raise Hammer";
@@ -5754,6 +5894,9 @@ public class TRADU : MonoBehaviour
                 break;
             case "Fuerza Kale'Tav":
                 r = "Kale'Tav Strength";
+                break;
+            case "Maldición Kale'Tav":
+                r = "Kale'Tav Curse";
                 break;
             case "Manual":
                 r = "Handbook";
@@ -12657,6 +12800,76 @@ public class TRADU : MonoBehaviour
             case "Empujón Rufián":
                 r = "Empurrão de Rufião";
                 break;
+            // Bestiario: nombres de habilidades, pasivas y enemigos (PT)
+            case "Influencia del Aliento Negro":
+                r = "Influência do Respiro Negro";
+                break;
+            case "Tajo de Espada Larga":
+                r = "Golpe de Espada Longa";
+                break;
+            case "Daga Rasante":
+                r = "Adaga Rasante";
+                break;
+            case "Evasión inicial":
+                r = "Evasão Inicial";
+                break;
+            case "Movimiento costoso":
+                r = "Movimento Custoso";
+                break;
+            case "Explosión Ácida":
+                r = "Explosão Ácida";
+                break;
+            case "Explosión póstuma":
+                r = "Explosão Póstuma";
+                break;
+            case "Regeneración":
+                r = "Regeneração";
+                break;
+            case "Plano etéreo":
+                r = "Plano Etéreo";
+                break;
+            case "Muerte de manada":
+                r = "Morte da Matilha";
+                break;
+            case "Ojo de raíz":
+                r = "Olho de Raiz";
+                break;
+            case "Regeneración de armadura":
+                r = "Regeneração de Armadura";
+                break;
+            case "Condena":
+                r = "Condenação";
+                break;
+            case "Fuerza descomunal":
+                r = "Força Descomunal";
+                break;
+            case "Voluntad férrea":
+                r = "Vontade de Ferro";
+                break;
+            case "Martillo inestable":
+                r = "Martelo Instável";
+                break;
+            case "Vuelo frágil":
+                r = "Voo Frágil";
+                break;
+            case "Ojo de Zarkil":
+                r = "Olho de Zarkil";
+                break;
+            case "Escurridizo":
+                r = "Esquivo";
+                break;
+            case "Oído agudo":
+                r = "Audição Aguçada";
+                break;
+            case "Banquete de sangre":
+                r = "Banquete de Sangue";
+                break;
+            case "Rufián Espadachín":
+                r = "Rufião Espadachim";
+                break;
+            case "Lancero Kale'Tav":
+                r = "Lanceiro Kale'Tav";
+                break;
             case "Mazo Rufián":
                 r = "Golpe de Maça de Rufião";
                 break;
@@ -12670,7 +12883,7 @@ public class TRADU : MonoBehaviour
                 r = "Devorar Sangue";
                 break;
             case "Garra de Devorador":
-                r = "Garra de Devorador";
+                r = "Garra do Devorador";
                 break;
             case "Ataque de Garra":
                 r = "Ataque de Garra";
@@ -12712,7 +12925,7 @@ public class TRADU : MonoBehaviour
                 r = "Rajada de Espinhos";
                 break;
             case "Golpe de Espectro":
-                r = "Golpe de Espectro";
+                r = "Golpe do Espectro";
                 break;
             case "Golpe de Fuego Fatuo":
                 r = "Golpe de Fogo-Fátuo";
@@ -12727,7 +12940,7 @@ public class TRADU : MonoBehaviour
                 r = "Reação: ao morrer, enfurecerá outros Lobos Espectrais.";
                 break;
             case "Golpe Enredado":
-                r = "Golpe Enredado";
+                r = "Golpe Emaranhado";
                 break;
             case "Lobo Espectral":
                 r = "Lobo Espectral";
@@ -12957,6 +13170,9 @@ public class TRADU : MonoBehaviour
             case "Efigie Animada":
                 r = "Efígie Animada";
                 break;
+            case "Tótem Ritual":
+                r = "Totem Ritual";
+                break;
             case "Reacción: Al morir condena al enemigo que dió el último golpe.":
                 r = "REAÇíÆ’O: ao morrer, condena o inimigo que deu o golpe final.";
                 break;
@@ -12974,6 +13190,9 @@ public class TRADU : MonoBehaviour
                 break;
             case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
                 r = "<i>Erguidas pela magia sombria dos Kale'Tav, estas efígies estão espalhadas por todo o seu território como primeira linha de defesa contra aqueles que ousam cruzar a Passagem.</i>\n\n<color=#199F10>-Ao ser destruída, condena seu atacante.\n-Causa sangramento.</color>\n<color=#EE0000>-Fracas.</color>";
+                break;
+            case "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>":
+                r = "<i>Entalhado em osso e madeira congelada pelas bruxas Kale'Tav, o totem canaliza a música profana do ritual. Enquanto estiver de pé, o ritual avança.</i>\n\n<color=#199F10>-Cura os Kale'Tav a cada etapa.\n-Fere a mente dos intrusos.</color>\n<color=#EE0000>-Imóvel.\n-Se cair, os Kale'Tav podem fugir.</color>";
                 break;
             case "Levantar Martillo":
                 r = "Erguer Martelo";
@@ -13239,6 +13458,9 @@ public class TRADU : MonoBehaviour
             case "Fuerza Kale'Tav":
                 r = "Força Kale'Tav";
                 break;
+            case "Maldición Kale'Tav":
+                r = "Maldição Kale'Tav";
+                break;
             case "Manual":
                 r = "Manual";
                 break;
@@ -13387,7 +13609,7 @@ public class TRADU : MonoBehaviour
                 r = "Massacre: Nedukazal está sendo atacada. -10 Esperança. +10% Emboscada. Os Zarkil estão fortalecidos.";
                 break;
             case "Garra Zarkil":
-                r = "Garra Zarkil";
+                r = "Garra de Zarkil";
                 break;
             case "Zarkil Acechador":
                 r = "Zarkil Espreitador";
@@ -15415,6 +15637,11 @@ public class TRADU : MonoBehaviour
         {
             original = txt.text;
             textosOriginalesTMP[txt] = original;
+        }
+
+        if (string.IsNullOrEmpty(original))
+        {
+            continue;
         }
 
         string traducido = original;

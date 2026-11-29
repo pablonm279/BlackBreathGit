@@ -458,6 +458,7 @@ public class CargaDeEstoque : Habilidad
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int bonusAtaqueTotal = bonusAtaqueBase + bonusAtaquePorCasilla * casillasAvanzadasUltimoUso;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaqueTotal, criticoRango, objetivo, 0);
+        DuelistaVfx.CargaDeEstoque(scEstaUnidad, objetivo, resultadoTirada);
 
         if (resultadoTirada == -1)
         {

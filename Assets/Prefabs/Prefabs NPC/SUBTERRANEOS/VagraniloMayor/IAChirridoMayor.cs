@@ -60,6 +60,7 @@ public class IAChirridoMayor : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
     scEstaUnidad.ReproducirAnimacionAtaque();
+    EnemigoVfx.ChirridoCarga(scEstaUnidad);
 
 
      object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
@@ -184,6 +185,7 @@ public class IAChirridoMayor : IAHabilidad
      {
        Unidad obj = (Unidad)objetivo;
            VFXAplicar(obj.gameObject);
+           EnemigoVfx.Chirrido(scEstaUnidad, obj);
          if(obj.TiradaSalvacion(3, 12))
           {
             /////////////////////////////////////////////

@@ -130,9 +130,10 @@ public class IALevantarMartillo : IAHabilidad
 
   public override List<object> ListaHayObjetivosAlAlcance() //necesario para self buffearse
   {
-    if (scEstaUnidad.TieneBuffNombre("Martillo Listo"))
+    // Ya lo tiene levantado, o esta descansando (sin AP el proximo turno): levantarlo seria inutil.
+    if (scEstaUnidad.TieneBuffNombre("Martillo Listo") || scEstaUnidad.TieneBuffNombre("Descansando"))
     {
-      return new List<object>(); // ya tiene el martillo levantado: no es una accion posible
+      return new List<object>(); // no es una accion posible
     }
 
     return new List<object> { scEstaUnidad };

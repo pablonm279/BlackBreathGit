@@ -20,7 +20,9 @@ public static class GeneradorArmadurasProcedurales
 
     // Tira modificadores sobre una armadura recien obtenida (tienda / recompensa). Devuelve true si la modifico.
     // No hace nada si ya es procedural, si su rareza no tiene presupuesto o si no se puede resolver su id base (guardado).
-    public static bool TryAplicarAArmaduraObtenida(Armadura armadura, ItemDatabase db, System.Random rng)
+    // presupuestoCompleto = true (tiendas): usa todo el presupuesto de la rareza para modificadores, sin descontar la Mejora
+    // que la armadura ya trae de fabrica ni sortear una Mejora nueva. Asi las armaduras "+N" tambien salen con modificadores.
+    public static bool TryAplicarAArmaduraObtenida(Armadura armadura, ItemDatabase db, System.Random rng, bool presupuestoCompleto = false)
     {
         // Unity serializa el campo "procedural" como un objeto vacio (no null) en los prefabs: "ya es procedural" = tiene baseItemId.
         if (armadura == null || db == null || rng == null
@@ -41,7 +43,7 @@ public static class GeneradorArmadurasProcedurales
         }
 
         ArmaProceduralData data = GeneradorArmasProcedurales.GenerarDatos(
-            armadura.IDClasesQuePuedenUsarEsteItem, armadura.iRareza, rng, baseId, 0, true, false, true, armadura.nivelMejora);
+            armadura.IDClasesQuePuedenUsarEsteItem, armadura.iRareza, rng, baseId, 0, true, false, !presupuestoCompleto, presupuestoCompleto ? 0 : armadura.nivelMejora);
         if (data == null || !data.TieneModificadores())
         {
             return false;

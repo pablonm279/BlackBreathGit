@@ -89,6 +89,7 @@ public class FerenesiDeAsesinato : IAHabilidad
         Unidad objetivo = (Unidad)obj;
 
         VFXAplicar(objetivo.gameObject);
+        EnemigoSoporteVfx.Frenesi(objetivo);
 
        // BUFF ---- Así se aplica un buff/debuff
        Buff buff = new Buff();

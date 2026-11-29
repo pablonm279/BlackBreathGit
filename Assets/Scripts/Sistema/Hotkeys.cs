@@ -305,10 +305,16 @@ public static class Hotkeys
 
   private static bool Suppressed()
   {
-    return Capturing || Time.frameCount <= captureEndFrame;
+    return Capturing || Time.frameCount <= captureEndFrame || EntradaTextoUI.BloquearAtajos;
   }
 
-  private static bool IsKeyDown(KeyCode key) { return key != KeyCode.None && Input.GetKeyDown(key); }
+  private static bool IsKeyDown(KeyCode key)
+  {
+    if (key == KeyCode.None) { return false; }
+    // Con una descripcion de habilidad abierta, la tecla del modo compacto/extendido no dispara otras acciones.
+    if (key == ModoDescripcionHabilidad.Tecla && TerminoHoverDetector.HayDescripcionConModo()) { return false; }
+    return Input.GetKeyDown(key);
+  }
   private static bool IsKeyHeld(KeyCode key) { return key != KeyCode.None && Input.GetKey(key); }
 
   private static KeyCode[] Resolve(HotkeyAction action)

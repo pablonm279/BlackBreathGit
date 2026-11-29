@@ -106,6 +106,7 @@ public class IAMiradadeMasacre : IAHabilidad
 
    
        hActualCooldown = 1;
+      EnemigoVfx.MiradaMasacre(casillaObjetivo);
       TrampaMiradamasacre trampa = casillaObjetivo.gameObject.AddComponent<TrampaMiradamasacre>();
       trampa.InicializarCreador(scEstaUnidad);
     }

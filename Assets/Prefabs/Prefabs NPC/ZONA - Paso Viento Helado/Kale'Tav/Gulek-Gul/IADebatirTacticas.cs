@@ -65,6 +65,7 @@ public class IADebatirTacticas : IAHabilidad
     await BattleManager.DelayCombateAsync(450);
     hActualCooldown = hCooldownMax;
     VFXAplicar(this.gameObject);
+    EnemigoSoporteVfx.Tacticas(scEstaUnidad);
 
     // El VFX dura ~3 s y sigue solo; la accion se resuelve a mitad de camino y termina dentro del
     // margen de tiempo del IA (HabilidadTimeoutMs + gracia), para no disparar el "tiempo limite".
@@ -101,12 +102,14 @@ public class IADebatirTacticas : IAHabilidad
   private int ElegirTactica(Unidad objetivo)
   {
     bool vidaBaja = objetivo.HP_actual < objetivo.mod_maxHP * UmbralDescansoPorcentaje;
+    // Descansar cuesta el proximo turno entero: con el martillo ya levantado se desperdiciaria el golpe.
+    bool martilloLevantado = objetivo.TieneBuffNombre("Martillo Listo");
 
     List<int> candidatas = new List<int>();
     if (!objetivo.TieneBuffNombre("Enfoque Defensivo")) { candidatas.Add(TacticaDefensiva); }
     if (!objetivo.TieneBuffNombre("Enfoque Agresivo")) { candidatas.Add(TacticaAgresiva); }
 
-    if (vidaBaja)
+    if (vidaBaja && !martilloLevantado)
     {
       candidatas.Add(TacticaDescanso);
     }

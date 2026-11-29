@@ -78,6 +78,7 @@ public class IAGarraOsoEspectral : IAHabilidad
           float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
           int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo,-1,1) ;
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.GarraPesada, scEstaUnidad, objetivo, resultadoTirada);
 
 
 

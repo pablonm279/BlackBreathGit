@@ -144,7 +144,7 @@ public class EventosAdmin : MonoBehaviour
     // asi que no afecta el juego normal.
     private void Update()
     {
-        if (!debugModoCicladoActivo)
+        if (!debugModoCicladoActivo || EntradaTextoUI.BloquearAtajos)
         {
             return;
         }
@@ -206,6 +206,9 @@ public class EventosAdmin : MonoBehaviour
     public void EmpezarEvento(int ID)
     {
         eventoActual = ID;
+        CampaignManager.Instance?.RegistrarLlegadaEventoNodoSiPendiente(ID); // Bitacora: linea propia del evento de nodo
+        (string Relato, string Botin, string Descanso, bool Nedukazal) recursos = default;
+        (string Relato, string Efectos) claro = default;
         botonA.SetActive(true);
         botonB.SetActive(true);
 
@@ -711,7 +714,9 @@ public class EventosAdmin : MonoBehaviour
 
             txtDescripcion.text = TRADU.i.Traducir("La Caravana encuentra un tótem recién erigido, cubierto con sangre seca y cintas agitadas por el viento.\n\n");
             txtDescripcion.text += TRADU.i.Traducir("Los Civiles entienden enseguida que no están cruzando un desierto vacío, sino un territorio que alguien defiende con fanatismo.\n\n");
-            txtDescripcion.text += TRADU.i.Traducir("<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -3 Esperanza.</b></color>");
+            txtDescripcion.text += KaleTavRituales.FuerzaActual < KaleTavRituales.FuerzaMaxima
+                ? TRADU.i.Traducir("<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -3 Esperanza.</b></color>")
+                : "<color=#ba3fef><b>" + BitacoraTextos.T("-3 Esperanza.", "-3 Hope.", "-3 Esperança.", "-3 希望。") + "</b></color>";
 
             botonA.SetActive(false);
             textBotonB.text = TRADU.i.Traducir("Continuar");
@@ -1326,7 +1331,9 @@ public class EventosAdmin : MonoBehaviour
 
             txtDescripcion.text = TRADU.i.Traducir("Una efigie Kale'Tav yace derribada a un lado del camino, partida por la mitad y cubierta de nieve.\n\n");
             txtDescripcion.text += TRADU.i.Traducir("La imagen corre rápido entre los Civiles: por una vez, algo del Paso parece menos invencible.\n\n");
-            txtDescripcion.text += TRADU.i.Traducir("<color=#a0e812><b>-1 Fuerza Kale'Tav, +5 Esperanza.</b></color>");
+            txtDescripcion.text += KaleTavRituales.FuerzaActual > KaleTavRituales.FuerzaInicial
+                ? TRADU.i.Traducir("<color=#a0e812><b>-1 Fuerza Kale'Tav, +5 Esperanza.</b></color>")
+                : "<color=#a0e812><b>" + BitacoraTextos.T("+5 Esperanza.", "+5 Hope.", "+5 Esperança.", "+5 希望。") + "</b></color>";
 
             botonA.SetActive(false);
             textBotonB.text = TRADU.i.Traducir("Continuar");
@@ -1661,7 +1668,9 @@ public class EventosAdmin : MonoBehaviour
 
             txtDescripcion.text = TRADU.i.Traducir("Muy cerca de las tiendas aparece un símbolo Kale'Tav trazado durante la noche sobre la nieve endurecida.\n\n");
             txtDescripcion.text += TRADU.i.Traducir("La marca deja claro que la Caravana fue observada mientras dormía.\n\n");
-            txtDescripcion.text += TRADU.i.Traducir("<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -2 Esperanza.</b></color>");
+            txtDescripcion.text += KaleTavRituales.FuerzaActual < KaleTavRituales.FuerzaMaxima
+                ? TRADU.i.Traducir("<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -2 Esperanza.</b></color>")
+                : "<color=#ba3fef><b>" + BitacoraTextos.T("-2 Esperanza.", "-2 Hope.", "-2 Esperança.", "-2 希望。") + "</b></color>";
 
             botonA.SetActive(false);
             textBotonB.text = TRADU.i.Traducir("Continuar");
@@ -2057,17 +2066,18 @@ public class EventosAdmin : MonoBehaviour
         }
 
         // EVENTOS ESPECIFICOS (que no toquen al azar)  401 a ++
-        if (ID == 401) //
+        if (ID == IdsEventoCampania.Claro)
         {
             imRetrato.sprite = Evento201;
             txtTitulo.text = TRADU.i.Traducir("Claro");
 
-            txtDescripcion.text = TRADU.i.Traducir("Has llegado a un hermoso claro que la corrupción y la pestilencia parecen no haber tocado.\n");
-            txtDescripcion.text += TRADU.i.Traducir("Es un excelente lugar para descansar y recuperar fuerzas.\n\n\n\n\n");
+            claro.Relato = TRADU.i.Traducir("Has llegado a un hermoso claro que la corrupción y la pestilencia parecen no haber tocado.\n");
+            claro.Relato += TRADU.i.Traducir("Es un excelente lugar para descansar y recuperar fuerzas.\n\n\n\n\n");
 
             //El efecto de los eventos se aplica al apretar el boton de salir o de opcion
-            txtDescripcion.text += TRADU.i.Traducir("<color=#a0e812><b>+5 Esperanza.\n\nDescansar en este lugar tendrá también beneficios adicionales:\n-El Aliento Negro avanzará menos.\n-+10% curación recibida.\n-El evento será positivo.</b></color>");
+            claro.Efectos = TRADU.i.Traducir("<color=#a0e812><b>+5 Esperanza.\n\nDescansar en este lugar tendrá también beneficios adicionales:\n-El Aliento Negro avanzará menos.\n-+10% curación recibida.\n-El evento será positivo.</b></color>");
 
+            txtDescripcion.text = claro.Relato + claro.Efectos;
             botonA.SetActive(false);
 
             textBotonB.text = TRADU.i.Traducir("Continuar");
@@ -2094,21 +2104,23 @@ public class EventosAdmin : MonoBehaviour
 
 
         }
-        if (ID == 403) //
+        if (ID == IdsEventoCampania.Recursos)
         {
             imRetrato.sprite = Evento201;
             txtTitulo.text = TRADU.i.Traducir("Recursos");
 
-            txtDescripcion.text = TRADU.i.Traducir("Has llegado a un lugar rico en recursos naturales. Los Civiles recolectaron lo que pudieron.");
+            recursos.Relato = TRADU.i.Traducir("Has llegado a un lugar rico en recursos naturales. Los Civiles recolectaron lo que pudieron.");
 
-            if (CampaignManager.Instance.scAtributosZona.ID == 3)//Nedukazal
-            { txtDescripcion.text += TRADU.i.Traducir("\nSe conseguirán 25-40 Materiales y 60-85 Suministros."); }
+            recursos.Nedukazal = CampaignManager.Instance.scAtributosZona.ID == 3;
+            if (recursos.Nedukazal)
+            { recursos.Botin = TRADU.i.Traducir("\nSe conseguirán 25-40 Materiales y 60-85 Suministros."); }
             else
-            { txtDescripcion.text += TRADU.i.Traducir("\nSe conseguirán 18-30 Materiales y 70-110 Suministros."); }
+            { recursos.Botin = TRADU.i.Traducir("\nSe conseguirán 18-30 Materiales y 70-110 Suministros."); }
 
             //El efecto de los eventos se aplica al apretar el boton de salir o de opcion
-            txtDescripcion.text += TRADU.i.Traducir("<color=#a0e812><b>\n\nDescansar en este lugar tendrá beneficios adicionales: +20% efectividad a tareas de Recolección.</b></color>");
+            recursos.Descanso = TRADU.i.Traducir("<color=#a0e812><b>\n\nDescansar en este lugar tendrá beneficios adicionales: +20% efectividad a tareas de Recolección.</b></color>");
 
+            txtDescripcion.text = recursos.Relato + recursos.Botin + recursos.Descanso;
             botonA.SetActive(false);
 
             textBotonB.text = TRADU.i.Traducir("Continuar");
@@ -2486,9 +2498,164 @@ public class EventosAdmin : MonoBehaviour
             AplicarClavesColorSemanticas(ID);
         }
         AplicarIconosAConsecuencias();
-
-        
+        bool mostrado = ID switch
+        {
+            IdsEventoCampania.Claro => MostrarClaro(claro.Relato, claro.Efectos),
+            IdsEventoCampania.Recursos => MostrarNodoRecursos(recursos.Relato, recursos.Descanso, recursos.Nedukazal),
+            _ => false
+        };
+        if (!mostrado)
+            MostrarPanelEventos(ID);
    }
+
+    private PanelEventosCampania panelEventos;
+    private PanelNodoRecursos panelNodoRecursos;
+    private PanelClaroCampania panelClaro;
+
+    private bool MostrarClaro(string relato, string efectos)
+    {
+        if (panelClaro == null)
+        {
+            panelClaro = PanelClaroCampania.Crear(this, txtDescripcion.font, spriteAssetRecursos);
+            if (panelClaro == null)
+                return false;
+
+            OcultarPresentacionAnterior();
+        }
+
+        if (!panelClaro.Mostrar(txtTitulo.text, relato, efectos, textBotonB.text))
+            return false;
+
+        ActivarVistaEvento(panelClaro);
+        return true;
+    }
+
+    private void ActivarVistaEvento(Component vista)
+    {
+        if (panelEventos != null)
+            panelEventos.gameObject.SetActive(panelEventos == vista);
+        if (panelNodoRecursos != null)
+            panelNodoRecursos.gameObject.SetActive(panelNodoRecursos == vista);
+        if (panelClaro != null)
+            panelClaro.gameObject.SetActive(panelClaro == vista);
+    }
+
+    private bool MostrarNodoRecursos(string relato, string descanso, bool nedukazal)
+    {
+        if (panelNodoRecursos == null)
+        {
+            panelNodoRecursos = PanelNodoRecursos.Crear(this, txtDescripcion.font, spriteAssetRecursos);
+            if (panelNodoRecursos == null)
+                return false;
+
+            OcultarPresentacionAnterior();
+        }
+
+        ActivarVistaEvento(panelNodoRecursos);
+        var rangos = RangosNodoRecursos(nedukazal);
+        panelNodoRecursos.Mostrar(txtTitulo.text, relato, descanso, textBotonB.text, rangos.Materiales, rangos.Suministros);
+        return true;
+    }
+
+    private static (Vector2Int Materiales, Vector2Int Suministros) RangosNodoRecursos(bool nedukazal)
+    {
+        return nedukazal
+            ? (new Vector2Int(25, 40), new Vector2Int(60, 85))
+            : (new Vector2Int(18, 30), new Vector2Int(70, 110));
+    }
+
+    private void OcultarPresentacionAnterior()
+    {
+        // Los controles serializados siguen proporcionando texto, estado y retratos al evento.
+        var fondoAnterior = GetComponent<Image>();
+        if (fondoAnterior != null)
+            fondoAnterior.enabled = false;
+
+        foreach (Transform hijo in transform)
+        {
+            if (hijo.TryGetComponent<PanelEventosCampania>(out _) ||
+                hijo.TryGetComponent<PanelNodoRecursos>(out _) ||
+                hijo.TryGetComponent<PanelClaroCampania>(out _))
+                continue;
+
+            if (!hijo.TryGetComponent<CanvasGroup>(out var grupo))
+                grupo = hijo.gameObject.AddComponent<CanvasGroup>();
+            grupo.alpha = 0;
+            grupo.interactable = false;
+            grupo.blocksRaycasts = false;
+        }
+    }
+
+    private void MostrarPanelEventos(int id)
+    {
+        if (panelEventos == null)
+        {
+            panelEventos = PanelEventosCampania.Crear(this, txtDescripcion.font, spriteAssetRecursos);
+            if (panelEventos == null)
+                return;
+
+            OcultarPresentacionAnterior();
+        }
+
+        ActivarVistaEvento(panelEventos);
+        string accionA = botonA.activeSelf ? textBotonA.text : null;
+        string accionB = botonB.activeSelf ? textBotonB.text : null;
+        string relato = txtDescripcion.text.Trim();
+        string detalleA = null;
+        string detalleB = null;
+        int inicio = ObtenerInicioConsecuencias(relato);
+        if (inicio >= 0)
+        {
+            // La línea puede empezar con <b> u otra etiqueta anterior al color.
+            inicio = inicio == 0 ? 0 : relato.LastIndexOf('\n', inicio - 1) + 1;
+            string consecuencias = relato.Substring(inicio).Trim();
+            string[] bloques = consecuencias.Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (accionA == null || accionB == null)
+            {
+                if (accionA != null)
+                    detalleA = consecuencias;
+                else
+                    detalleB = consecuencias;
+            }
+            else if (TieneConsecuenciasEnOrdenDeOpciones(id) && bloques.Length == 2)
+            {
+                detalleA = bloques[0];
+                detalleB = bloques[1];
+            }
+            else if ((id == 14 || id == 15 || id == 212 || id == 215) && bloques.Length == 1)
+            {
+                detalleB = bloques[0];
+            }
+
+            // Las consecuencias compartidas o sin una opción explícita se mantienen en el relato.
+            if (detalleA != null || detalleB != null)
+                relato = relato.Substring(0, inicio).TrimEnd();
+        }
+
+        panelEventos.Mostrar(txtTitulo.text, AdaptarTintaAlPapiro(relato),
+            accionA, AdaptarTintaAlPapiro(detalleA), accionB, AdaptarTintaAlPapiro(detalleB),
+            retratoParticipante1.activeSelf ? participanteEvento1?.spRetrato : null, participanteEvento1?.sNombre,
+            retratoParticipante2.activeSelf ? participanteEvento2?.spRetrato : null, participanteEvento2?.sNombre);
+    }
+
+    private static bool TieneConsecuenciasEnOrdenDeOpciones(int id)
+    {
+        return id is 3 or 4 or 6 or 7 or 8 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19
+            or 81 or 82 or 83 or 84 or 85 or 87 or 91 or 92 or 94 or 96 or 97 or 98
+            or 102 or 103 or 105 or 112 or 116 or 117 or 121
+            or 211 or 212 or 213 or 214 or 215 or 216 or 217 or 218 or 219
+            or 282 or 284 or 292 or 295 or 296 or 297 or 303 or 305 or 312 or 316 or 324;
+    }
+
+    private static string AdaptarTintaAlPapiro(string texto)
+    {
+        return texto?
+            .Replace(ColorBeneficio, "#273513")
+            .Replace(ColorPerjuicio, "#4A2635")
+            .Replace(ColorRiesgo, "#422713")
+            .Replace(ColorNeutral, "#2E261E")
+            .Replace("#d1006f", "#4A2821");
+    }
 
     private void Awake()
     {
@@ -2738,6 +2905,8 @@ public class EventosAdmin : MonoBehaviour
         if (personaje.Accesorio1 != null) total += personaje.Accesorio1.buffTSReflejo;
         if (personaje.Accesorio2 != null) total += personaje.Accesorio2.buffTSReflejo;
         if (personaje.EstaBendecido()) total += 3;
+        total += ObituarioHomenajes.PenalizacionTSDe(personaje);
+        total += KaleTavRituales.PenalizacionTSDe(personaje);
 
         return total;
     }
@@ -2756,6 +2925,8 @@ public class EventosAdmin : MonoBehaviour
         if (personaje.Accesorio1 != null) total += personaje.Accesorio1.buffTSFortaleza;
         if (personaje.Accesorio2 != null) total += personaje.Accesorio2.buffTSFortaleza;
         if (personaje.EstaBendecido()) total += 3;
+        total += ObituarioHomenajes.PenalizacionTSDe(personaje);
+        total += KaleTavRituales.PenalizacionTSDe(personaje);
 
         return total;
     }
@@ -2774,6 +2945,8 @@ public class EventosAdmin : MonoBehaviour
         if (personaje.Accesorio1 != null) total += personaje.Accesorio1.buffTSMental;
         if (personaje.Accesorio2 != null) total += personaje.Accesorio2.buffTSMental;
         if (personaje.EstaBendecido()) total += 3;
+        total += ObituarioHomenajes.PenalizacionTSDe(personaje);
+        total += KaleTavRituales.PenalizacionTSDe(personaje);
 
         return total;
     }
@@ -2807,7 +2980,7 @@ public class EventosAdmin : MonoBehaviour
         }
 
         bool yaEstabaHerido = personaje.Camp_Herido;
-        personaje.Camp_Herido = true;
+        SistemaHeridasCampania.AplicarHeridaLeveDeEvento(personaje);
         if (!yaEstabaHerido)
         {
             RuntimeAnalytics.TrackCharacterState(personaje, "injured", "campaign_event");
@@ -3094,8 +3267,7 @@ public class EventosAdmin : MonoBehaviour
             return;
         }
 
-        int fuerzaActual = CampaignManager.Instance.scAtributosZona.PasoVientoHelado_FuerzaKaleTav;
-        CampaignManager.Instance.scAtributosZona.PasoVientoHelado_FuerzaKaleTav = Mathf.Max(0, fuerzaActual + delta);
+        KaleTavRituales.CambiarFuerza(delta);
     }
 
     void OtorgarEstadoCaravana(TipoEstadoCaravana tipo, string textoLog, int stacks = 1)
@@ -5145,24 +5317,25 @@ public class EventosAdmin : MonoBehaviour
         }
 
 
-        if (eventoActual == 403) //Recursos
+        if (eventoActual == IdsEventoCampania.Recursos)
         {
-            if (CampaignManager.Instance.scAtributosZona.ID == 3)//Nedukazal
-            {
-                int suministros = UnityEngine.Random.Range(60, 86);
-                CampaignManager.Instance.CambiarSuministrosActuales(suministros);
-                int materiales = UnityEngine.Random.Range(25, 41);
-                CampaignManager.Instance.CambiarMaterialesActuales(materiales);
+            bool nedukazal = CampaignManager.Instance.scAtributosZona.ID == 3;
+            var rangos = RangosNodoRecursos(nedukazal);
+            int suministros = UnityEngine.Random.Range(rangos.Suministros.x, rangos.Suministros.y + 1);
+            CampaignManager.Instance.CambiarSuministrosActuales(suministros);
+            int materiales = UnityEngine.Random.Range(rangos.Materiales.x, rangos.Materiales.y + 1);
+            CampaignManager.Instance.CambiarMaterialesActuales(materiales);
+            int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+            CampaignManager.Instance.EscribirLog(SeleccionarTextoLocal(
+                $"Has obtenido {materiales} materiales y {suministros} suministros en el nodo de recursos.",
+                $"You obtained {materiales} materials and {suministros} supplies at the resource node.",
+                $"Você obteve {materiales} materiais e {suministros} suprimentos no nó de recursos.",
+                idioma,
+                $"你在资源节点获得了 {materiales} 份材料和 {suministros} 份补给。"));
 
+            if (nedukazal)
                 gameObject.SetActive(false);
-            }
-            else
-            {
-                int suministros = UnityEngine.Random.Range(70, 111);
-                CampaignManager.Instance.CambiarSuministrosActuales(suministros);
-                int materiales = UnityEngine.Random.Range(18, 31);
-                CampaignManager.Instance.CambiarMaterialesActuales(materiales);
-            }
+
             TutorialEvents.Emit(new TutorialEventPayload(TutorialEventNames.CampaignResourceNodeContinued, gameObject)
                 .Add("campaignEventId", eventoActual)
                 .Add("type", 5));

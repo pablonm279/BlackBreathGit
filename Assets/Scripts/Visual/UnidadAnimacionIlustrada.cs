@@ -16,6 +16,7 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     private Sprite ultimoFrame;
     private float tiempo;
     private float? impactoHabilidad;
+    private bool corteHorizontal;
     private float tiempoRespiracion;
     private float faseReposo;
     private float recuperacionDash;
@@ -29,6 +30,7 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     public bool Disponible => !detenido && (!esIA || (unidad != null && !unidad.esInmobil))
         && (perfil != null ? perfil.Coincide(controlador) : esIA);
     public Sprite PosePreparacion => Disponible && perfil != null ? perfil.preparacion : null;
+    public Sprite PoseSiguesTu => Disponible && perfil != null ? perfil.poseSiguesTu : null;
 
     public static UnidadAnimacionIlustrada IntentarCrear(UnidadPoseController destino)
     {
@@ -86,7 +88,12 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
         pose = nuevaPose;
         origen = spriteOrigen;
         aplicando = Disponible;
-        if (cambio || reiniciar) { tiempo = 0f; impactoHabilidad = null; }
+        if (cambio || reiniciar)
+        {
+            tiempo = 0f;
+            impactoHabilidad = null;
+            corteHorizontal = false;
+        }
         if (aplicando) AplicarFrame();
         else ultimoFrame = null;
         if (graphic != null) graphic.SetVerticesDirty();
@@ -99,10 +106,15 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
         if (graphic != null) graphic.SetVerticesDirty();
     }
 
-    public void EsperarImpactoHabilidad()
+    public void EsperarImpactoHabilidad(bool usarCorteHorizontal = false)
     {
-        if (Disponible && pose == UnidadPoseController.TipoPoseActual.Atacar)
-            impactoHabilidad = float.PositiveInfinity;
+        if (!Disponible || pose != UnidadPoseController.TipoPoseActual.Atacar) return;
+        if (usarCorteHorizontal && (perfil == null || perfil.anticipacionCorteHorizontal == null
+            || perfil.impactoCorteHorizontal == null)) return;
+
+        corteHorizontal = usarCorteHorizontal;
+        impactoHabilidad = float.PositiveInfinity;
+        if (corteHorizontal) AplicarFrame();
     }
 
     public void ConfirmarImpactoHabilidad()
@@ -119,6 +131,7 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
         detenido = false;
         tiempo = 0f;
         impactoHabilidad = null;
+        corteHorizontal = false;
         tiempoRespiracion = 0f;
         recuperacionDash = 0f;
     }
@@ -156,7 +169,7 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     private void AplicarFrame()
     {
         if (UsaSpritesOriginalesIA) { ultimoFrame = imagen.sprite; return; }
-        ultimoFrame = EvaluarFrame(perfil, pose, tiempo, controlador, origen, impactoHabilidad);
+        ultimoFrame = EvaluarFrame(perfil, pose, tiempo, controlador, origen, impactoHabilidad, corteHorizontal);
         if (imagen.sprite != ultimoFrame) imagen.sprite = ultimoFrame;
     }
 
@@ -183,7 +196,8 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     }
 
     public static Sprite EvaluarFrame(PerfilAnimacionIlustrada datos, UnidadPoseController.TipoPoseActual estado,
-        float segundos, UnidadPoseController destino, Sprite spriteOrigen = null, float? impactoHabilidad = null)
+        float segundos, UnidadPoseController destino, Sprite spriteOrigen = null, float? impactoHabilidad = null,
+        bool corteHorizontal = false)
     {
         switch (estado)
         {
@@ -192,8 +206,10 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
             case UnidadPoseController.TipoPoseActual.Atacar:
                 // Usa el mismo instante de impacto que las habilidades existentes.
                 float impactoSeg = impactoHabilidad ?? MeleeTimingUtility.CalcularPreImpactoMs(destino) / 1000f;
-                if (segundos < impactoSeg) return datos.anticipacion;
-                if (segundos < impactoSeg + 0.18f) return datos.impacto;
+                if (segundos < impactoSeg)
+                    return corteHorizontal && datos.anticipacionCorteHorizontal != null ? datos.anticipacionCorteHorizontal : datos.anticipacion;
+                if (segundos < impactoSeg + 0.18f)
+                    return corteHorizontal && datos.impactoCorteHorizontal != null ? datos.impactoCorteHorizontal : datos.impacto;
                 return ResolverReposo(datos, destino);
             case UnidadPoseController.TipoPoseActual.Habilidad:
                 return spriteOrigen != null ? spriteOrigen : destino.poseHabilidad;
@@ -226,8 +242,11 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
                 apoyo.y = Mathf.Min(apoyo.y, baseVertice.position.y);
             }
         }
-        bool frameNuevo = perfil != null && (ultimoFrame == perfil.reposo || ultimoFrame == perfil.anticipacion
-            || ultimoFrame == perfil.impacto || ultimoFrame == perfil.preparacion);
+        bool frameCorteHorizontal = perfil != null && (ultimoFrame == perfil.anticipacionCorteHorizontal
+            || ultimoFrame == perfil.impactoCorteHorizontal);
+        bool frameNuevo = frameCorteHorizontal || (perfil != null && (ultimoFrame == perfil.reposo || ultimoFrame == perfil.anticipacion
+            || ultimoFrame == perfil.impacto || ultimoFrame == perfil.preparacion
+            || ultimoFrame == perfil.poseSiguesTu));
         // Las poses originales ya tienen el encuadre del prefab.
         if (!frameNuevo && perfil != null) apoyo.x += rect.width * perfil.desplazamientoHorizontal;
         float estirar = 0f;
@@ -256,13 +275,15 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
                 : -0.022f * Mathf.Clamp01(1f - (tiempo - impactoSeg) / 0.22f);
         }
 
+        // El barrido usa mas lienzo lateral que los sprites de perfil de 1024 px.
+        float anchoRelativo = frameCorteHorizontal ? ultimoFrame.rect.width / 1024f : 1f;
         UIVertex vertice = default;
         for (int i = 0; i < vh.currentVertCount; i++)
         {
             vh.PopulateUIVertex(ref vertice, i);
             float altura = vertice.position.y - apoyo.y;
             if (frameNuevo)
-                vertice.position.x = apoyo.x + (vertice.position.x - apoyo.x) * perfil.escalaHorizontal
+                vertice.position.x = apoyo.x + (vertice.position.x - apoyo.x) * perfil.escalaHorizontal * anchoRelativo
                     + rect.width * perfil.desplazamientoHorizontal;
             vertice.position.y += altura * estirar;
             vertice.position.x += altura * inclinar;

@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+[DisallowMultipleComponent]
+public partial class BitacoraPestanas : MonoBehaviour
+{
+    public enum Pestana { Viaje, Bestiario, Obituario, Manual }
+
+    public static BitacoraPestanas Instance { get; private set; }
+    public bool EstaAbierta => raiz != null && raiz.gameObject.activeSelf;
+
+    private const float EscalaLibro = 0.65f;
+    private const float AnchoSolapa = 222f;
+    private const float PasoSolapa = 232f;
+    private const float BaseSolapas = 68f;
+    private static readonly Vector2 Tamano = new Vector2(1600, 900);
+    private static readonly Color Tinta = new Color32(38, 27, 21, 255);
+    private static readonly Color Tenue = new Color32(91, 67, 53, 255);
+    private static readonly Color Bordo = new Color32(113, 38, 41, 255);
+    private static readonly Color Papel = new Color32(246, 229, 200, 255);
+    private static readonly Color Raya = new Color32(102, 75, 54, 102);
+    private static readonly Color Seleccion = new Color32(129, 48, 53, 36);
+
+    private LogDeCampania log;
+    private CampaignManager campania;
+    private AdministradorEscenas administrador;
+    private CanvasGroup logOculto;
+    private float alphaAnterior;
+    private bool bloqueosAnteriores;
+    private bool interactivoAnterior;
+    private RectTransform raiz, libro, lista, detalle, filtros;
+    private ScrollRect scrollLista, scrollDetalle;
+    private TMP_FontAsset fuente;
+    private AudioSource sonidoPapel;
+    private Material grafito;
+    private Material bordeLibro;
+    private Sprite solapaActiva;
+    private Sprite solapaInactiva;
+    private TextMeshProUGUI titulo, subtitulo, tituloDetalle;
+    private readonly Image[] fondosPestana = new Image[4];
+    private readonly TextMeshProUGUI[] textosPestana = new TextMeshProUGUI[4];
+    private readonly TextMeshProUGUI[] textosFiltro = new TextMeshProUGUI[4];
+    private readonly Image[] rayasFiltro = new Image[4];
+    private readonly List<(Image fondo, Image marca)> filas = new List<(Image, Image)>();
+    private Pestana actual;
+    private MenuDescanso descansoDeTributos;
+    private bool cambiando;
+    private int version, idioma = -1;
+
+    public static void Asegurar(LogDeCampania logCampania)
+    {
+        if (Instance != null || logCampania == null)
+            return;
+        var objeto = new GameObject(nameof(BitacoraPestanas));
+        objeto.transform.SetParent(logCampania.transform, false);
+        Instance = objeto.AddComponent<BitacoraPestanas>();
+        Instance.log = logCampania;
+    }
+
+    private void OnDestroy()
+    {
+        RestaurarLog();
+        if (grafito != null)
+            Destroy(grafito);
+        if (bordeLibro != null)
+            Destroy(bordeLibro);
+        if (raiz != null)
+            Destroy(raiz.gameObject);
+        if (Instance == this)
+            Instance = null;
+    }
+
+    private void Update()
+    {
+        if (!Preparar())
+            return;
+        if (administrador != null && administrador.escenaActual != 0)
+        {
+            Cerrar();
+            return;
+        }
+        bool logAbierto = campania.LogEstaAbierto();
+        if (logAbierto && (!EstaAbierta || actual != Pestana.Viaje))
+            Mostrar(Pestana.Viaje);
+        else if (EstaAbierta && actual == Pestana.Viaje && !logAbierto)
+            Cerrar();
+
+        if (!EstaAbierta)
+            return;
+        AjustarEscala();
+        if (ayuda != null && ayuda.gameObject.activeSelf)
+            PosicionarAyuda();
+        if (idioma != BitacoraTextos.Idioma || version != VersionActual())
+            Refrescar();
+        if (actual == Pestana.Viaje)
+            NavegarDias();
+    }
+
+    private bool Preparar()
+    {
+        if (campania == null)
+            campania = CampaignManager.Instance;
+        if (administrador == null)
+            administrador = FindFirstObjectByType<AdministradorEscenas>(FindObjectsInactive.Include);
+        return log != null && campania != null && campania.GoLog != null;
+    }
+
+    public bool AlternarManual()
+    {
+        if (!Preparar() || (administrador != null && administrador.escenaActual != 0))
+            return false;
+        if (EstaAbierta && actual == Pestana.Manual)
+            Cerrar();
+        else
+            Mostrar(Pestana.Manual);
+        return true;
+    }
+
+    public bool CerrarSiEstaEnOtraPestana()
+    {
+        if (!EstaAbierta || actual == Pestana.Viaje)
+            return false;
+        Cerrar();
+        return true;
+    }
+
+    public void CerrarPorMenuExterno() => Cerrar();
+
+    public void Cerrar()
+    {
+        if (!EstaAbierta || cambiando)
+            return;
+        cambiando = true;
+        OcultarAyuda();
+        if (actual == Pestana.Viaje && campania != null && campania.GoLog != null)
+            campania.GoLog.SetActive(false);
+        RestaurarLog();
+        descansoDeTributos = null;
+        raiz.gameObject.SetActive(false);
+        if (administrador == null || administrador.escenaActual == 0)
+            ReproducirPapel(0.58f, 0.82f);
+        cambiando = false;
+    }
+
+    public void Mostrar(Pestana pestana) => Mostrar(pestana, null);
+
+    private void Mostrar(Pestana pestana, MenuDescanso origen)
+    {
+        if (cambiando || !Preparar() || (administrador != null && administrador.escenaActual != 0))
+            return;
+        if (EstaAbierta && actual == pestana)
+        {
+            if (descansoDeTributos != origen || origen != null)
+            {
+                descansoDeTributos = origen;
+                Refrescar();
+            }
+            return;
+        }
+        descansoDeTributos = origen;
+        cambiando = true;
+        bool abriendo = !EstaAbierta;
+        if (abriendo)
+            diaSeleccionado = 0;
+        if (raiz == null)
+            Construir();
+        actual = pestana;
+        raiz.gameObject.SetActive(true);
+        if (pestana == Pestana.Viaje)
+        {
+            OcultarLog();
+            campania.GoLog.SetActive(true);
+        }
+        else
+        {
+            campania.GoLog.SetActive(false);
+            RestaurarLog();
+        }
+        administrador?.CerrarHandbookCampania();
+        AjustarEscala();
+        Refrescar();
+        if (abriendo)
+            ReproducirPapel(0.68f, 0.95f);
+        else
+            ReproducirPapel(0.48f, 1.12f);
+        cambiando = false;
+    }
+
+    private void PrepararSonidoPapel()
+    {
+        AudioSource plantilla = GameObject.Find("Clickpapel")?.GetComponent<AudioSource>();
+        AudioClip clip = plantilla != null ? plantilla.clip : null;
+        if (clip == null)
+            clip = Resources.Load<AudioClip>("Sonidos/Efectos/papel");
+        if (clip == null)
+            return;
+
+        // La fuente vive en el controlador para que el cierre suene después de ocultar el libro.
+        sonidoPapel = gameObject.AddComponent<AudioSource>();
+        sonidoPapel.playOnAwake = false;
+        sonidoPapel.spatialBlend = 0f;
+        sonidoPapel.clip = clip;
+        if (plantilla != null)
+            sonidoPapel.outputAudioMixerGroup = plantilla.outputAudioMixerGroup;
+    }
+
+    private void ReproducirPapel(float volumen, float tono)
+    {
+        if (sonidoPapel == null || !sonidoPapel.isActiveAndEnabled)
+            return;
+
+        // Una sola voz evita superponer hojas al navegar rápido.
+        sonidoPapel.Stop();
+        sonidoPapel.pitch = tono;
+        AjustesAudio.AplicarVolumenSfx(sonidoPapel, volumen);
+        sonidoPapel.Play();
+    }
+
+    private void PasarPagina()
+    {
+        ReproducirPapel(0.30f, 1.24f);
+    }
+
+    private void OcultarLog()
+    {
+        logOculto = campania.GoLog.GetComponent<CanvasGroup>();
+        if (logOculto == null)
+            logOculto = campania.GoLog.AddComponent<CanvasGroup>();
+        alphaAnterior = logOculto.alpha;
+        bloqueosAnteriores = logOculto.blocksRaycasts;
+        interactivoAnterior = logOculto.interactable;
+        logOculto.alpha = 0;
+        logOculto.blocksRaycasts = false;
+        logOculto.interactable = false;
+    }
+
+    private void RestaurarLog()
+    {
+        if (logOculto == null)
+            return;
+        logOculto.alpha = alphaAnterior;
+        logOculto.blocksRaycasts = bloqueosAnteriores;
+        logOculto.interactable = interactivoAnterior;
+        logOculto = null;
+    }
+
+    private void Construir()
+    {
+        PrepararSonidoPapel();
+        raiz = Rect("CanvasLog_Bitacora", campania.GoLog.transform.parent);
+        Interior(raiz);
+        var canvas = raiz.gameObject.AddComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 6;
+        raiz.gameObject.AddComponent<GraphicRaycaster>();
+        var fondo = Imagen("Fondo", raiz, new Color32(14, 12, 11, 182));
+        fondo.raycastTarget = true;
+        Interior(fondo.rectTransform);
+
+        fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
+        Shader shader = Resources.Load<Shader>("Bitacora/Grafito");
+        if (shader != null)
+            grafito = new Material(shader);
+
+        libro = Rect("Libro", raiz);
+        libro.sizeDelta = Tamano;
+        var papel = Rect("Encuadernacion", libro).gameObject.AddComponent<RawImage>();
+        papel.texture = Resources.Load<Texture2D>("Bitacora/Libro");
+        papel.color = papel.texture != null ? Color.white : Papel;
+        papel.raycastTarget = false;
+        Shader shaderBorde = Resources.Load<Shader>("Bitacora/BordeLibro");
+        if (papel.texture != null && shaderBorde != null)
+        {
+            bordeLibro = new Material(shaderBorde);
+            papel.material = bordeLibro;
+        }
+        Interior(papel.rectTransform);
+
+        solapaActiva = Resources.Load<Sprite>("Bitacora/SolapaActiva");
+        solapaInactiva = Resources.Load<Sprite>("Bitacora/Solapa");
+        for (int i = 0; i < fondosPestana.Length; i++)
+        {
+            Pestana pestana = (Pestana)i;
+            var tab = Imagen("Pestana_" + pestana, libro, Color.white);
+            Button boton = Boton(tab, () => Mostrar(pestana));
+            ColorBlock colores = boton.colors;
+            colores.highlightedColor = new Color32(242, 212, 166, 46);
+            colores.pressedColor = new Color32(99, 62, 40, 65);
+            boton.colors = colores;
+            fondosPestana[i] = tab;
+            textosPestana[i] = Texto(tab.rectTransform, "", 30, FontStyles.Bold, HorizontalAlignmentOptions.Center);
+            Interior(textosPestana[i].rectTransform, 9, 5, 9, 6);
+        }
+
+        var izquierda = Rect("HojaIzquierda", libro);
+        var derecha = Rect("HojaDerecha", libro);
+        Caja(izquierda, 188, 101, 557, 735);
+        Caja(derecha, 860, 101, 550, 735);
+        titulo = Texto(izquierda, "", 55, FontStyles.Bold);
+        Caja(titulo.rectTransform, 0, 0, 557, 60);
+        subtitulo = Texto(izquierda, "", 27, FontStyles.Italic, color: Tenue);
+        Caja(subtitulo.rectTransform, 0, 61, 557, 36);
+        Linea(izquierda, 103);
+        tituloDetalle = Texto(derecha, "", 49, FontStyles.Bold);
+        tituloDetalle.enableAutoSizing = true;
+        tituloDetalle.fontSizeMin = 30;
+        tituloDetalle.fontSizeMax = 49;
+        Caja(tituloDetalle.rectTransform, 0, 0, 550, 78);
+        Linea(derecha, 84);
+
+        filtros = Rect("Filtros", izquierda);
+        Caja(filtros, 0, 59, 557, 43);
+        for (int i = 0; i < textosFiltro.Length; i++)
+        {
+            FiltroBitacora filtro = (FiltroBitacora)i;
+            var control = Imagen("Filtro_" + filtro, filtros, Color.clear);
+            Caja(control.rectTransform, 139 * i, 0, 133, 42);
+            Boton(control, () =>
+            {
+                if (log.FiltroActual != filtro)
+                    PasarPagina();
+                log.EstablecerFiltro(filtro);
+                Refrescar();
+            });
+            textosFiltro[i] = Texto(control.rectTransform, "", 24, FontStyles.Italic, HorizontalAlignmentOptions.Center);
+            Interior(textosFiltro[i].rectTransform);
+            rayasFiltro[i] = Imagen("Seleccion", control.rectTransform, Bordo);
+            Caja(rayasFiltro[i].rectTransform, 10, 38, 113, 3);
+        }
+
+        scrollLista = CrearScroll(izquierda, 117, out lista);
+        scrollDetalle = CrearScroll(derecha, 98, out detalle);
+        var cerrar = Imagen("Cerrar", libro, Color.clear);
+        Caja(cerrar.rectTransform, 1398, 75, 54, 47);
+        Boton(cerrar, Cerrar);
+        var cruz = Texto(cerrar.rectTransform, "×", 37, FontStyles.Normal, HorizontalAlignmentOptions.Center, Bordo);
+        Interior(cruz.rectTransform);
+    }
+
+    private void AjustarEscala()
+    {
+        Vector2 espacio = raiz.rect.size;
+        float escala = EscalaLibro * Mathf.Min(espacio.x / Tamano.x, espacio.y / Tamano.y);
+        libro.localScale = new Vector3(escala, escala, 1);
+    }
+
+    private int VersionActual() => actual == Pestana.Viaje ? log.VersionRegistroCampania : BitacoraArchivo.Version;
+
+    private void Refrescar()
+    {
+        OcultarAyuda();
+        idioma = BitacoraTextos.Idioma;
+        version = VersionActual();
+        string[] titulos = { BitacoraTextos.PestanaViaje, BitacoraTextos.PestanaBestiario,
+            BitacoraTextos.PestanaObituario, BitacoraTextos.PestanaHandbook };
+        for (int i = 0; i < titulos.Length; i++)
+        {
+            bool activa = (int)actual == i;
+            Image tab = fondosPestana[i];
+            tab.sprite = activa ? solapaActiva : solapaInactiva;
+            tab.color = tab.sprite != null ? Color.white : (activa ? Bordo : new Color32(174, 140, 100, 255));
+            if (tab.GetComponent<Button>().targetGraphic is Image hover)
+                hover.sprite = tab.sprite;
+
+            float alto = activa ? 61f : 51f;
+            float inicio = (Tamano.x - (fondosPestana.Length - 1) * PasoSolapa - AnchoSolapa) * 0.5f;
+            Caja(tab.rectTransform, inicio + i * PasoSolapa, BaseSolapas - alto, AnchoSolapa, alto);
+            textosPestana[i].color = activa ? Papel : new Color32(43, 28, 22, 255);
+            textosPestana[i].font = Fuente();
+            textosPestana[i].text = titulos[i];
+        }
+        titulo.font = subtitulo.font = tituloDetalle.font = Fuente();
+        titulo.text = titulos[(int)actual];
+        tituloDetalle.text = string.Empty;
+        subtitulo.gameObject.SetActive(actual != Pestana.Viaje);
+        filtros.gameObject.SetActive(actual == Pestana.Viaje);
+        Limpiar(lista);
+        Limpiar(detalle);
+        filas.Clear();
+        switch (actual)
+        {
+            case Pestana.Viaje: RefrescarViaje(); break;
+            case Pestana.Bestiario: RefrescarBestiario(); break;
+            case Pestana.Obituario: RefrescarObituario(); break;
+            case Pestana.Manual: RefrescarManual(); break;
+        }
+        Reiniciar(scrollLista);
+    }
+}
+

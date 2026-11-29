@@ -100,6 +100,7 @@ public class IAAlimaniaProliferar : IAHabilidad
 
       foreach (var c in casillasLibres)
       {
+        EnemigoVfx.Corrupcion(c, UnityEngine.Random.Range(0f, 0.25f));
         var trampa = c.AddComponent<TrampaMasaContaminada>();
         trampa.Inicializar();
         trampa.AsignarCreador(scEstaUnidad);

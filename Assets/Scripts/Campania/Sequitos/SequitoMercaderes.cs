@@ -349,6 +349,73 @@ public class SequitoMercaderes : MonoBehaviour
         MostrarInventarioVenta();
     }
 
+    // ------------------------------------------------------------------ Items especiales
+    // Mercaderes y Herreria nunca venden los items con los que arrancan las clases (estoque, gambeson...) ni sus versiones
+    // "peladas": toda arma, armadura o accesorio a la venta lleva al menos un modificador (la Mejora +N sola no cuenta).
+
+    private static bool TieneModificadorReal(ArmaProceduralData data)
+    {
+        if (data == null || data.positivos == null) { return false; }
+        for (int i = 0; i < data.positivos.Count; i++)
+        {
+            ModificadorArmaDefinicion def = CatalogoModificadoresArma.Obtener(data.positivos[i].id);
+            if (def != null && !def.esMejora) { return true; }
+        }
+        return false;
+    }
+
+    public static bool EsItemEspecial(Item item)
+    {
+        Arma arma = item as Arma;
+        if (arma != null) { return TieneModificadorReal(arma.procedural) || (arma.modificadoresEquipo != null && arma.modificadoresEquipo.Count > 0); }
+        Armadura armadura = item as Armadura;
+        if (armadura != null) { return TieneModificadorReal(armadura.procedural) || (armadura.modificadoresEquipo != null && armadura.modificadoresEquipo.Count > 0); }
+        Accesorio accesorio = item as Accesorio;
+        if (accesorio != null) { return TieneModificadorReal(accesorio.procedural); }
+        return true; // consumibles y demas
+    }
+
+    private const int IntentosItemEspecial = 40;
+
+    // Arma procedural del grupo con al menos un modificador (se vuelve a tirar hasta conseguirla).
+    private Arma GenerarArmaEspecial(ItemDatabase db, System.Random rng)
+    {
+        if (db == null) { return null; }
+        for (int i = 0; i < IntentosItemEspecial; i++)
+        {
+            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(db, rng);
+            if (generada == null) { return null; }
+            if (EsItemEspecial(generada)) { return generada; }
+            Destroy(generada.gameObject);
+        }
+        return null;
+    }
+
+    // Armadura o accesorio del pool (por rareza) con al menos un modificador. Quita del pool el elegido.
+    private T GenerarEspecialDePool<T>(List<T> pool, ItemDatabase db, System.Random rng) where T : Item
+    {
+        if (pool == null || db == null) { return null; }
+        for (int i = 0; i < IntentosItemEspecial; i++)
+        {
+            T elegido = SeleccionarItemPorRareza(FiltrarItemsValidos(pool), rng);
+            if (elegido == null) { return null; }
+
+            T copia = Instantiate(elegido);
+            if (copia is Armadura armadura) { GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armadura, db, rng, true); }
+            else if (copia is Accesorio accesorio) { GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(accesorio, db, rng); }
+
+            if (EsItemEspecial(copia))
+            {
+                pool.Remove(elegido);
+                return copia;
+            }
+
+            Destroy(copia.gameObject);
+        }
+
+        return null;
+    }
+
     // Armaduras procedurales: las armaduras que la tienda ya ofrece reciben modificadores segun SU rareza
     // (Poco comun 1, Raro 2, Epico 4 puntos). No cambia que armaduras salen, su rareza, precio ni sprite.
     // Poner en false para volver a las armaduras sin modificadores.
@@ -372,12 +439,29 @@ public class SequitoMercaderes : MonoBehaviour
         {
             if (ItemsVendidos[i] is Armadura armadura)
             {
-                GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armadura, db, rng);
+                GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armadura, db, rng, true);
             }
             else if (ItemsVendidos[i] is Accesorio accesorio)
             {
                 GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(accesorio, db, rng);
             }
+        }
+
+        // Las armaduras y accesorios que quedaron sin modificadores se cambian por otros que si los tengan.
+        List<Arma> armasPool; List<Armadura> armadurasPool; List<Accesorio> accesoriosPool; List<Consumible> consumiblesPool;
+        TryBuildPoolsFromDatabase(out armasPool, out armadurasPool, out accesoriosPool, out consumiblesPool);
+        for (int i = ItemsVendidos.Count - 1; i >= 0; i--)
+        {
+            Item actual = ItemsVendidos[i];
+            if (actual == null || EsItemEspecial(actual)) { continue; }
+
+            Item reemplazo = null;
+            if (actual is Armadura) { reemplazo = GenerarEspecialDePool(armadurasPool, db, rng); }
+            else if (actual is Accesorio) { reemplazo = GenerarEspecialDePool(accesoriosPool, db, rng); }
+
+            Destroy(actual.gameObject);
+            if (reemplazo != null) { ItemsVendidos[i] = reemplazo; }
+            else { ItemsVendidos.RemoveAt(i); }
         }
     }
 
@@ -406,13 +490,15 @@ public class SequitoMercaderes : MonoBehaviour
                 continue;
             }
 
-            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(db, rng);
+            Arma generada = GenerarArmaEspecial(db, rng);
+            Destroy(ItemsVendidos[i].gameObject);
             if (generada == null)
             {
+                ItemsVendidos.RemoveAt(i);
+                i--;
                 continue;
             }
 
-            Destroy(ItemsVendidos[i].gameObject);
             ItemsVendidos[i] = generada;
         }
     }
@@ -895,7 +981,7 @@ public class SequitoMercaderes : MonoBehaviour
         for (int i = ItemsVendidos.Count - 1; i >= 0; i--)
         {
             Item item = ItemsVendidos[i];
-            if (!EsItemInicialDeClase(item))
+            if (!EsItemInicialDeClase(item) && EsItemEspecial(item))
             {
                 continue;
             }
@@ -1069,31 +1155,24 @@ public class SequitoMercaderes : MonoBehaviour
         System.Random random = new System.Random();
         ItemDatabase database = GetItemDatabase();
 
+        // Todo lo que vende la herreria lleva al menos un modificador (nunca los items iniciales de las clases).
         for (int i = 0; i < cantArmaduras; i++)
         {
-            Armadura elegida = SeleccionarItemPorRareza(FiltrarItemsValidos(armadurasDisponibles), random);
-            if (elegida == null) { break; }
-
-            armadurasDisponibles.Remove(elegida);
-            Armadura copia = Instantiate(elegida);
-            if (UsarModificadoresDeArmaduras && database != null) { GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(copia, database, random); }
+            Armadura copia = GenerarEspecialDePool(armadurasDisponibles, database, random);
+            if (copia == null) { break; }
             oferta.Add(copia);
         }
 
         for (int i = 0; i < cantAccesorios; i++)
         {
-            Accesorio elegido = SeleccionarItemPorRareza(FiltrarItemsValidos(accesoriosDisponibles), random);
-            if (elegido == null) { break; }
-
-            accesoriosDisponibles.Remove(elegido);
-            Accesorio copia = Instantiate(elegido);
-            if (UsarModificadoresDeArmaduras && database != null) { GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(copia, database, random); }
+            Accesorio copia = GenerarEspecialDePool(accesoriosDisponibles, database, random);
+            if (copia == null) { break; }
             oferta.Add(copia);
         }
 
-        for (int i = 0; i < cantArmas && database != null; i++)
+        for (int i = 0; i < cantArmas; i++)
         {
-            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(database, random);
+            Arma generada = GenerarArmaEspecial(database, random);
             if (generada == null) { break; }
             oferta.Add(generada);
         }

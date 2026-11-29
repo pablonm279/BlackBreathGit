@@ -5,6 +5,8 @@ public class Buff : MonoBehaviour
 {
   public bool RemocionAplicada { get; private set; }
 
+  void Start() => KaleTavVFX.Vincular(this);
+
   public string buffNombre;
   public string buffDescr;
   // Si true, no genera texto flotante al aplicar/remover (útil para buffs iniciales de pelea, clima, etc.)
@@ -292,6 +294,8 @@ public void RemoverBuff(Unidad unidad)
     }
 
     RemocionAplicada = true;
+
+    KaleTavVFX.Separar(this);
 
      //Manejo VFX Buff
     if(goVFX != null)//Si se asignó un VFX al crear el efecto, se destruye.

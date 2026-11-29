@@ -18,7 +18,8 @@ public enum BanterCampaniaDisparador
     LlegadaAsentamiento,
     Descanso,
     CuradoCompleto,
-    AlientoNegroDistanciaCero
+    AlientoNegroDistanciaCero,
+    Funeral
 }
 
 public sealed class BanterLineaCampaniaLocal
@@ -206,6 +207,8 @@ cam_cab_des_02|Descanso|Hoy no marchamos. ¡Recupérense!|Today we do not march.
 cam_cab_cur_01|CuradoCompleto|Entero otra vez.|Whole again.|Inteiro outra vez.|又完整如初了。
 cam_cab_cur_02|CuradoCompleto|Mi fuerza ha regresado.|My strength has returned.|Minha força voltou.|力量已经回来了。
 cam_cab_ali_01|AlientoNegroDistanciaCero|El Aliento Negro nos alcanzó. Si flaqueamos ahora, no quedará nadie a quien proteger.|The Black Breath has caught us. If we falter now, there will be no one left to protect.|O Hálito Negro nos alcançou. Se fraquejarmos agora, não restará ninguém para proteger.|黑息追上我们了。此刻若退缩，便再无人可护。
+cam_cab_fun_01|Funeral|Cayó cumpliendo su juramento. Que su nombre no se pierda en el camino.|They fell keeping their oath. Let their name not be lost upon the road.|Tombou cumprindo seu juramento. Que seu nome não se perca no caminho.|其至死恪守誓言。愿其名不被遗落在路途之中。
+cam_cab_fun_02|Funeral|Descansa, compañero. Yo mantendré la línea por ti.|Rest, comrade. I will hold the line for you.|Descanse, companheiro. Eu manterei a linha por você.|安息吧，战友。我会替你守住阵线。
 ";
 
     private const string ContenidoExplorador = @"
@@ -231,6 +234,8 @@ cam_exp_des_02|Descanso|Primero revisemos el perímetro. Después descansamos.|C
 cam_exp_cur_01|CuradoCompleto|Mis heridas cerraron.|My wounds have closed.|Minhas feridas fecharam.|伤口愈合了。
 cam_exp_cur_02|CuradoCompleto|Totalmente remendado. Que siga así.|Fully patched up. Let us keep it that way.|Totalmente remendado. Que continue assim.|彻底养好了，但愿能保持。
 cam_exp_ali_01|AlientoNegroDistanciaCero|Ya está sobre nosotros. El aire huele a podredumbre... y no veo una ruta limpia.|It is upon us. The air reeks of rot... and I see no clear route.|Já está sobre nós. O ar fede a podridão... e não vejo uma rota segura.|已经追上我们了，空气里全是腐臭……我看不到干净的路。
+cam_exp_fun_01|Funeral|Marqué su tumba en el mapa. Por si algún día volvemos.|I marked their grave on the map. In case we ever come back.|Marquei o túmulo no mapa. Caso um dia a gente volte.|我在地图上标出了墓的位置。万一哪天我们还会回来。
+cam_exp_fun_02|Funeral|Dejamos su tumba atrás. Lo difícil es no mirar hacia atrás.|We leave their grave behind. The hard part is not looking back.|Deixamos o túmulo para trás. O difícil é não olhar para trás.|我们把墓留在了身后。难的是不回头看。
 ";
 
     private const string ContenidoPurificadora = @"
@@ -258,6 +263,8 @@ cam_pur_des_02|Descanso|Dejen sus cargas. Están a salvo.|Lay down your burdens.
 cam_pur_cur_01|CuradoCompleto|La Luz me ha devuelto la plenitud.|The Light has made me whole again.|A Luz me tornou plena novamente.|光让我恢复了完整。
 cam_pur_cur_02|CuradoCompleto|Mis heridas desaparecieron. Doy gracias.|My wounds are gone. I give thanks.|Minhas feridas se foram. Dou graças.|伤口都消失了，我心怀感激。
 cam_pur_ali_01|AlientoNegroDistanciaCero|La corrupción ya nos envuelve. Apenas puedo sentir la Luz bajo este hedor.|The corruption surrounds us now. I can barely feel the Light beneath this stench.|A corrupção já nos envolve. Mal consigo sentir a Luz sob este fedor.|腐化已经将我们包围，在这股恶臭之下，我几乎感觉不到光了。
+cam_pur_fun_01|Funeral|Que la Luz le guíe donde nuestros pasos ya no alcanzan.|May the Light guide them where our steps can no longer reach.|Que a Luz guie seu caminho onde nossos passos já não alcançam.|愿光指引其前往我们脚步无法抵达之处。
+cam_pur_fun_02|Funeral|Encendí una vela por su alma. Arderá hasta el alba.|I lit a candle for their soul. It will burn until dawn.|Acendi uma vela por sua alma. Ela arderá até o amanhecer.|我为其灵魂点了一支蜡烛，它会燃到黎明。
 ";
 
     private const string ContenidoAcechador = @"
@@ -283,6 +290,8 @@ cam_ace_des_02|Descanso|Mantendré un ojo abierto.|I will keep one eye open.|Vou
 cam_ace_cur_01|CuradoCompleto|Mis heridas cerraron. Bien.|My wounds have closed. Good.|Minhas feridas fecharam. Ótimo.|伤口愈合了，很好。
 cam_ace_cur_02|CuradoCompleto|Estoy recuperado y listo para pelear.|I am recovered and ready to fight.|Estou recuperado e pronto para lutar.|我已经恢复了，准备好战斗。
 cam_ace_ali_01|AlientoNegroDistanciaCero|El Aliento nos alcanzó. Ahora somos presas caminando dentro de su niebla.|The Breath has caught us. Now we are prey walking inside its fog.|O Hálito nos alcançou. Agora somos presas caminhando dentro de sua névoa.|黑息追上我们了，现在我们成了在它迷雾里行走的猎物。
+cam_ace_fun_01|Funeral|No lloro. Pero tampoco olvido quién lo hizo.|I do not weep. But I do not forget who did this.|Não choro. Mas também não esqueço quem fez isso.|我不会哭。但我也不会忘记是谁干的。
+cam_ace_fun_02|Funeral|Ceremonias... Los muertos no las oyen. Aun así, me quedo.|Ceremonies... The dead do not hear them. Still, I stay.|Cerimônias... Os mortos não as ouvem. Mesmo assim, eu fico.|仪式……死者听不见。不过，我还是留下了。
 ";
 
     private const string ContenidoCanalizador = @"
@@ -308,6 +317,8 @@ cam_can_des_02|Descanso|El cuerpo descansa. La mente no.|The body rests. The min
 cam_can_cur_01|CuradoCompleto|Mi cuerpo está restaurado.|My body is restored.|Meu corpo está restaurado.|我的身体已经恢复。
 cam_can_cur_02|CuradoCompleto|Recuperado por completo. El poder regresa.|Fully recovered. Power returns.|Totalmente recuperado. O poder retorna.|完全康复，力量回来了。
 cam_can_ali_01|AlientoNegroDistanciaCero|La energía del Aliento está en todas partes. Está contaminándolo todo.|The Breath's energy is everywhere. It is tainting everything.|A energia do Hálito está em toda parte. Está contaminando tudo.|黑息的气息无处不在，它正在污染一切。
+cam_can_fun_01|Funeral|Su energía se ha disipado. Aun así, algo de ella sigue entre nosotros.|Their energy has dissipated. Even so, something of it remains among us.|Sua energia se dissipou. Mesmo assim, algo dela permanece entre nós.|其能量已经消散。但仍有一部分留在我们之间。
+cam_can_fun_02|Funeral|Calculé mil desenlaces. En ninguno debía caer.|I calculated a thousand outcomes. In none of them were they meant to fall.|Calculei mil desfechos. Em nenhum deveria ter tombado.|我推演过上千种结局，没有一种该让其倒下。
 ";
 
     private const string ContenidoDuelista = @"
@@ -333,6 +344,8 @@ cam_due_des_02|Descanso|Descansen tranquilos. Nosotros vigilaremos.|Rest easy. W
 cam_due_cur_01|CuradoCompleto|¡Me siento mejor!|I am feeling better!|Estou me sentindo melhor!|感觉好多了！
 cam_due_cur_02|CuradoCompleto|Otra vez en forma. Ya no se preocupen.|Back in form. Do not worry anymore.|De volta à forma. Não se preocupem mais.|又恢复状态了，别再担心了。
 cam_due_ali_01|AlientoNegroDistanciaCero|El Aliento nos pisa los talones... Esta vez, una hoja no bastará.|The Breath is at our heels... This time, a blade will not be enough.|O Hálito está em nossos calcanhares... Desta vez, uma lâmina não será suficiente.|黑息已经贴到我们脚跟了……这次光靠一把剑可不够。
+cam_due_fun_01|Funeral|Brindo por ti. Sé que odiarías vernos con estas caras largas.|A toast to you. I know you would hate these long faces.|Um brinde a você. Sei que odiaria ver essas caras tristes.|敬你一杯。我知道你最受不了我们这副愁眉苦脸。
+cam_due_fun_02|Funeral|Te guardé un lugar junto al fuego. Por costumbre.|I saved you a spot by the fire. Out of habit.|Guardei um lugar para você perto do fogo. Por costume.|我在火堆旁给你留了个位置。习惯了。
 ";
 
     private const string ContenidoActividades = @"

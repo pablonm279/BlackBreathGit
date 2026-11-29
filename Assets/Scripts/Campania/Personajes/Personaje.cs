@@ -9,7 +9,7 @@ public enum EstadoMoralCampania
     Alta = 1
 }
 
-public class Personaje : MonoBehaviour
+public partial class Personaje : MonoBehaviour
 {
     public const int CantidadMaximaRasgos = 300;
     public const int IndiceAparienciaBase = -1;
@@ -103,6 +103,7 @@ public class Personaje : MonoBehaviour
     [SerializeField] private EstadoMoralCampania campMoralEstado;
     [SerializeField, Min(0f)] private float campMoralHorasRestantes;
     public bool Camp_Avergonzado; //Se limpia al cambiar de zona.
+    public bool Camp_MalditoKaleTav; //Maldición Kale'Tav. Se limpia al cambiar de zona o al interrumpir un ritual.
 
     public bool Camp_Muerto;
     public bool Camp_Corrupto;
@@ -265,7 +266,7 @@ public class Personaje : MonoBehaviour
 
     public bool PuedeRealizarActividades()
     {
-        return /*!Camp_Fatigado && */!TieneRasgo(PersonajeTraitCatalog.TraitHolgazan);
+        return /*!Camp_Fatigado && */!TieneRasgo(PersonajeTraitCatalog.TraitHolgazan) && !EstaIncapacitadoPorHeridas();
     }
 
     public float ObtenerHorasActividad(int actividadId)
@@ -506,6 +507,9 @@ public class Personaje : MonoBehaviour
             cantidadAjustada *= 0.85f;
         }
 
+        cantidadAjustada = KaleTavRituales.AplicarMultiplicadorCuracion(this, cantidadAjustada);
+        cantidadAjustada *= MultiplicadorCuracionPorCicatrices();
+
         return cantidadAjustada;
     }
 
@@ -550,6 +554,23 @@ public class Personaje : MonoBehaviour
         if (Accesorio1 != null) total += Accesorio1.buffTSFortaleza;
         if (Accesorio2 != null) total += Accesorio2.buffTSFortaleza;
         if (EstaBendecido()) total += 3;
+        total += ObituarioHomenajes.PenalizacionTSDe(this);
+        total += KaleTavRituales.PenalizacionTSDe(this);
+
+        return total;
+    }
+
+    public int ObtenerTSMentalTotalCampania()
+    {
+        int total = iTSMental;
+
+        if (itemArma != null) total += itemArma.buffTSMental;
+        if (itemArmadura != null) total += itemArmadura.buffTSMental;
+        if (Accesorio1 != null) total += Accesorio1.buffTSMental;
+        if (Accesorio2 != null) total += Accesorio2.buffTSMental;
+        if (EstaBendecido()) total += 3;
+        total += ObituarioHomenajes.PenalizacionTSDe(this);
+        total += KaleTavRituales.PenalizacionTSDe(this);
 
         return total;
     }
@@ -663,16 +684,15 @@ public class Personaje : MonoBehaviour
     
     public void RecibirCuracion(float cant)
     {
-        if(Camp_Herido)//Si esta herido, se cura la mitad
-        { 
-          cant = cant /2;
+        if (EstaMoribundo) //El Moribundo no recupera Vida hasta estabilizarse (ver SistemaHeridasCampania)
+        {
+          return;
         }
-        
+
         fVidaActual += cant;
         if(fVidaActual >= fVidaMaxima)
         {
             fVidaActual = fVidaMaxima;
-            Camp_Herido = false; //si se sana del todo, se remueve la herida
         }
     }
 
@@ -919,8 +939,16 @@ public class Personaje : MonoBehaviour
       fVidaActual += vidaGanada;
     }
 
+    // Lo activa CampaignManager al armar un personaje candidato (Campamento en el Camino) para no loguear subidas de nivel de alguien que todavia no se unio.
+    public static bool SuprimirLogSubidaDeNivel;
+
     private void EscribirLogSubidaDeNivel()
     {
+      if (SuprimirLogSubidaDeNivel)
+      {
+        return;
+      }
+
       CampaignManager campaignManager = CampaignManager.Instance;
       string nvMensaje = ConstruirMensajeSubidaDeNivel();
 
@@ -1240,6 +1268,18 @@ public static class PersonajeTraitCatalog
     public const int TraitHerencia = 84;
     public const int TraitContrato = 85;
     public const int TraitLiderCaravana = 86;
+    // Odio a faccion: se gana en el homenaje a un caido (ver ObituarioHomenajes). No salen al crear personajes.
+    public const int TraitOdiaBandidos = 87;
+    public const int TraitOdiaCorruptosFaccion = 88;
+    public const int TraitOdiaCriaturasDelBosque = 89;
+    public const int TraitOdiaCriaturasDelPaso = 90;
+    public const int TraitOdiaEtereos = 91;
+    public const int TraitOdiaKaleTav = 92;
+    public const int TraitOdiaLobosDelBosque = 93;
+    public const int TraitOdiaVagranilos = 94;
+    public const int TraitOdiaVengadoresDeKadryn = 95;
+    public const int TraitOdiaZarkil = 96;
+    public const int TraitOdiaSubterraneos = 97;
 
     private const string ColorNombre = "#f2e6c9";
     private const string ColorDescripcion = "#d7cfbf";
@@ -1405,22 +1445,22 @@ public static class PersonajeTraitCatalog
             "resilient",
             true,
             "Resistente",
-            "Si supera TSFortitud (DC 13) tras una pelea, se cura Herida.",
+            "Si supera TSFortitud (DC 13) tras una pelea, su Herida baja un nivel (Grave a Leve, Leve se cura).",
             "Resilient",
-            "If they pass a Fortitude Save (DC 13) after a battle, they remove Wound.",
+            "If they pass a Fortitude Save (DC 13) after a battle, their Wound drops one level (Severe to Light, Light heals).",
             "Resistente",
-            "Se passar em um Teste de Fortitude (DC 13) após uma batalha, remove Ferida.",
+            "Se passar em um Teste de Fortitude (DC 13) após uma batalha, sua Ferida cai um nível (Grave para Leve, Leve sara).",
             TraitEndeble),
         new PersonajeTraitDefinition(
             TraitEndeble,
             "frail",
             true,
             "Endeble",
-            "Si falla TSFortitud (DC 11) al caer en combate, muere permanentemente.",
+            "Al caer en combate, la tirada de Gravedad tiene +3 DC.",
             "Frail",
-            "If they fail a Fortitude Save (DC 11) when downed in combat, they die permanently.",
+            "When downed in combat, the Severity roll has +3 DC.",
             "Frágil",
-            "Se falhar em um Teste de Fortitude (DC 11) ao cair em combate, morre permanentemente.",
+            "Ao cair em combate, a rolagem de Gravidade tem +3 DC.",
             TraitResistente),
         new PersonajeTraitDefinition(
             TraitHombrosFirmes,
@@ -2177,8 +2217,33 @@ public static class PersonajeTraitCatalog
             "Grants allies +2 Valour in combat. If permanently killed, -25 Hope.",
             "Protetor da Caravana",
             "Concede +2 de Valentia aos aliados em combate. Se morrer permanentemente, -25 de Esperança.",
-            TraitHeroeLocal)
+            TraitHeroeLocal),
+        OdioFaccion(TraitOdiaBandidos, "hates_bandits", "a los Bandidos", "Bandits", "os Bandidos"),
+        OdioFaccion(TraitOdiaCorruptosFaccion, "hates_corrupted_faction", "a los Corruptos", "the Corrupted", "os Corrompidos"),
+        OdioFaccion(TraitOdiaCriaturasDelBosque, "hates_forest_creatures", "a las Criaturas del Bosque", "Forest Creatures", "as Criaturas da Floresta"),
+        OdioFaccion(TraitOdiaCriaturasDelPaso, "hates_pass_creatures", "a las Criaturas del Paso", "Pass Creatures", "as Criaturas do Paso"),
+        OdioFaccion(TraitOdiaEtereos, "hates_ethereals", "a los Etéreos", "Ethereals", "os Etéreos"),
+        OdioFaccion(TraitOdiaKaleTav, "hates_kaletav", "a los Kale'Tav", "the Kale'Tav", "os Kale'Tav"),
+        OdioFaccion(TraitOdiaLobosDelBosque, "hates_forest_wolves", "a los Lobos del Bosque", "Forest Wolves", "os Lobos da Floresta"),
+        OdioFaccion(TraitOdiaVagranilos, "hates_vagranilos", "a los Vagranilos", "Vagranilos", "os Vagranilos"),
+        OdioFaccion(TraitOdiaVengadoresDeKadryn, "hates_kadryn_avengers", "a los Vengadores de Kadryn", "Kadryn Avengers", "os Vingadores de Kadryn"),
+        OdioFaccion(TraitOdiaZarkil, "hates_zarkil", "a los Zarkil", "the Zarkil", "os Zarkil"),
+        OdioFaccion(TraitOdiaSubterraneos, "hates_underground", "a las Amenazas del Subsuelo", "Underground Threats", "as Ameaças Subterrâneas")
     };
+
+    private static PersonajeTraitDefinition OdioFaccion(int id, string codigo, string faccionEs, string faccionEn, string faccionPt)
+    {
+        return new PersonajeTraitDefinition(
+            id,
+            codigo,
+            false,
+            "Odia " + faccionEs,
+            "Juró odio tras la muerte de un compañero. Contra esta facción obtiene +10% daño y +1 Ataque.",
+            "Hates " + faccionEn,
+            "Swore hatred after a companion's death. Against this faction, gains +10% damage and +1 Attack.",
+            "Odeia " + faccionPt,
+            "Jurou ódio após a morte de um companheiro. Contra esta facção, recebe +10% de dano e +1 de Ataque.");
+    }
 
     private static readonly Dictionary<int, (string nombre, string descripcion)> traduccionesZh = new Dictionary<int, (string, string)>
     {
@@ -2196,8 +2261,8 @@ public static class PersonajeTraitCatalog
         { TraitPesimista, ("悲观", "触发事件为负面事件的几率 +5%。") },
         { TraitCuidadoso, ("谨慎", "伏击几率 -3%。") },
         { TraitRudioso, ("吵闹", "伏击几率 +3%。") },
-        { TraitResistente, ("强健", "战斗结束后若通过坚韧豁免（DC 13），治愈受伤状态。") },
-        { TraitEndeble, ("孱弱", "战斗中倒下时若坚韧豁免失败（DC 11），永久死亡。") },
+        { TraitResistente, ("强健", "战斗结束后若通过坚韧豁免（DC 13），伤势降低一级（重伤变轻伤，轻伤痊愈）。") },
+        { TraitEndeble, ("孱弱", "在战斗中倒下时，伤势严重度检定的 DC +3。") },
         { TraitHombrosFirmes, ("肩膀强健", "负重上限 +15。") },
         { TraitSano, ("健康", "战役中治疗速度 +15%。") },
         { TraitEnfermizo, ("体弱多病", "战役中治疗速度 -15%。") },
@@ -2268,7 +2333,20 @@ public static class PersonajeTraitCatalog
         { TraitHerencia, ("家传之物", "初始携带一件本职业的武器或护甲，强化为 +1 或 +2。若该职业没有专属装备，则获得一件随机消耗品。") },
         { TraitContrato, ("雇佣契约", "以契约形式为车队效力，因此需要报酬。每次休整会自动支付 50 金币；若无法支付，则获得持续3天的士气低落。") },
         { TraitLiderCaravana, ("车队守护者", "战斗中为友军提供 +2 勇气。若永久死亡，-25 希望。") },
+        { TraitOdiaBandidos, ("憎恨强盗", OdioFaccionZh) },
+        { TraitOdiaCorruptosFaccion, ("憎恨腐化者", OdioFaccionZh) },
+        { TraitOdiaCriaturasDelBosque, ("憎恨森林生物", OdioFaccionZh) },
+        { TraitOdiaCriaturasDelPaso, ("憎恨隘口生物", OdioFaccionZh) },
+        { TraitOdiaEtereos, ("憎恨虚灵", OdioFaccionZh) },
+        { TraitOdiaKaleTav, ("憎恨凯尔塔夫", OdioFaccionZh) },
+        { TraitOdiaLobosDelBosque, ("憎恨森林狼群", OdioFaccionZh) },
+        { TraitOdiaVagranilos, ("憎恨瓦格拉尼洛", OdioFaccionZh) },
+        { TraitOdiaVengadoresDeKadryn, ("憎恨卡德林复仇者", OdioFaccionZh) },
+        { TraitOdiaZarkil, ("憎恨扎奇尔", OdioFaccionZh) },
+        { TraitOdiaSubterraneos, ("憎恨地下威胁", OdioFaccionZh) },
     };
+
+    private const string OdioFaccionZh = "在同伴死后立誓复仇。对抗该派系时，伤害 +10%，攻击 +1。";
 
     public static bool TryGetZh(int id, out string nombreZh, out string descripcionZh)
     {

@@ -434,6 +434,7 @@ public class LuzCegadora : Habilidad
         buff.AplicarBuff(objetivo);
         // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
         Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
+        PurificadoraVfx.Ceguera(objetivo);
 
 
       }
@@ -472,6 +473,12 @@ public class LuzCegadora : Habilidad
       }
 
       LuzCegadoraDestelloVFX.Crear(objetivo);
+      if (!seTiroFlechaVFX)
+      {
+        seTiroFlechaVFX = true; // reutiliza la bandera para disparar el estallido de lanzamiento una sola vez por uso
+        PurificadoraVfx.LuzCegadoraCast(scEstaUnidad);
+      }
+      PurificadoraVfx.LuzCegadoraImpacto(scEstaUnidad, objetivo.GetComponent<Unidad>());
 
     }
 

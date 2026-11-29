@@ -333,15 +333,8 @@ public class Acechar : Habilidad
     
      void VFXAplicar(GameObject objetivo)
     {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Acechar");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
+      // Velo de sombra y hojas procedural (reemplaza al prefab VFX_Acechar).
+      AcecharVFX.Velo(objetivo.GetComponent<Unidad>());
     }
 
     //Provisorio

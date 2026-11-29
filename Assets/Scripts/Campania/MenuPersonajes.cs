@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -160,7 +160,7 @@ public class MenuPersonajes : MonoBehaviour
 
   private void Update()
   {
-    if (Input.GetKeyDown(KeyCode.Escape) && clasePreview != null && clasePreview.activeInHierarchy)
+    if (!EntradaTextoUI.BloquearAtajos && Input.GetKeyDown(KeyCode.Escape) && clasePreview != null && clasePreview.activeInHierarchy)
     {
       cerrarClasePreview();
     }
@@ -208,6 +208,11 @@ public class MenuPersonajes : MonoBehaviour
     ActualizarTextoCapacidadPersonajes();
     CancelInvoke("ActualizarInfo");
     ActualizarInfo();
+    if (scEquipo != null)
+    {
+      // Al cambiar de personaje con el inventario abierto, la lista (por ejemplo "Solo equipables") se recalcula para el nuevo.
+      scEquipo.RefrescarInventarioSiAbierto();
+    }
     ForzarRebuildInmediato();
   }
 
@@ -576,6 +581,9 @@ public class MenuPersonajes : MonoBehaviour
       SombraRetratoGrande.sprite = pSel.spRetrato;
     }
     RepresentarEstadosCampaniaSeleccionado();
+    RepresentarCicatricesRetrato();
+    UltimasPalabrasUI.Asegurar(RetratoGrande, txtNombre != null ? txtNombre.font : null, pSel);
+    HeridasDebugUI.Asegurar(RetratoGrande, txtNombre != null ? txtNombre.font : null, pSel, ActualizarInfo); // DEBUG: solo editor/dev
     float experienciaNecesaria = pSel.ObtenerExperienciaNecesariaParaProximoNivel();
     //txtExperiencia.text = $"" + pSel.fExperienciaActual + "/" + experienciaNecesaria;
     txtNivel.text = "" + pSel.fNivelActual;
@@ -643,9 +651,22 @@ public class MenuPersonajes : MonoBehaviour
       return;
     }
 
-    if (pSel.Camp_Herido)
+    if (pSel.EstaMoribundo)
+    {
+      CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.Moribundo);
+    }
+    else if (pSel.GravedadHerida == GravedadHeridaCampania.Grave)
+    {
+      CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.HeridaGrave);
+    }
+    else if (pSel.Camp_Herido)
     {
       CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.Herido);
+    }
+
+    if (pSel.EstaEnCamilla)
+    {
+      CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.EnCamilla);
     }
 
     if (pSel.Camp_Corrupto)
@@ -681,6 +702,86 @@ public class MenuPersonajes : MonoBehaviour
     if (pSel.Camp_Avergonzado)
     {
       CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.Avergonzado);
+    }
+
+    if (ObituarioHomenajes.EstaAngustiado(pSel))
+    {
+      CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.Angustiado);
+    }
+
+    if (KaleTavRituales.EstaMaldito(pSel))
+    {
+      CrearEstadoCampaniaSeleccionado(UIEstadoPersonajeCamp.TipoEstadoCampania.MalditoKaleTav);
+    }
+  }
+
+  // Cicatrices: marcas sobre el retrato grande, cada una con el tooltip del estado Cicatrices.
+  private const int MaxMarcasCicatriz = 6;
+  private const float TamanoMarcaCicatriz = 34f;
+  private RectTransform contenedorCicatricesRetrato;
+
+  private void RepresentarCicatricesRetrato()
+  {
+    if (RetratoGrande == null)
+    {
+      return;
+    }
+
+    if (contenedorCicatricesRetrato == null)
+    {
+      GameObject go = new GameObject("CicatricesRetrato", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+      contenedorCicatricesRetrato = go.GetComponent<RectTransform>();
+      contenedorCicatricesRetrato.SetParent(RetratoGrande.transform, false);
+      contenedorCicatricesRetrato.anchorMin = new Vector2(0f, 1f);
+      contenedorCicatricesRetrato.anchorMax = new Vector2(1f, 1f);
+      contenedorCicatricesRetrato.pivot = new Vector2(0.5f, 1f);
+      contenedorCicatricesRetrato.anchoredPosition = new Vector2(0f, -6f);
+      contenedorCicatricesRetrato.sizeDelta = new Vector2(0f, TamanoMarcaCicatriz);
+      HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
+      layout.childAlignment = TextAnchor.UpperCenter;
+      layout.spacing = 2f;
+      layout.childControlWidth = false;
+      layout.childControlHeight = false;
+      layout.childForceExpandWidth = false;
+      layout.childForceExpandHeight = false;
+    }
+
+    contenedorCicatricesRetrato.SetAsLastSibling();
+    for (int i = contenedorCicatricesRetrato.childCount - 1; i >= 0; i--)
+    {
+      Destroy(contenedorCicatricesRetrato.GetChild(i).gameObject);
+    }
+
+    int cicatrices = pSel != null && !pSel.Camp_Muerto ? Mathf.Max(0, pSel.Camp_Cicatrices) : 0;
+    contenedorCicatricesRetrato.gameObject.SetActive(cicatrices > 0);
+    int marcas = Mathf.Min(cicatrices, MaxMarcasCicatriz);
+    for (int i = 0; i < marcas; i++)
+    {
+      GameObject marca = new GameObject("Cicatriz", typeof(RectTransform), typeof(Image));
+      RectTransform rect = marca.GetComponent<RectTransform>();
+      rect.SetParent(contenedorCicatricesRetrato, false);
+      rect.sizeDelta = new Vector2(TamanoMarcaCicatriz, TamanoMarcaCicatriz);
+      UIEstadoPersonajeCamp estado = marca.AddComponent<UIEstadoPersonajeCamp>();
+      estado.Representar(UIEstadoPersonajeCamp.TipoEstadoCampania.Cicatrices, pSel);
+      Image imagen = marca.GetComponent<Image>();
+      if (imagen.sprite == null)
+      {
+        imagen.color = new Color(0.62f, 0.12f, 0.1f, 0.9f); // sin arte todavia: marca roja simple
+      }
+    }
+
+    if (cicatrices > MaxMarcasCicatriz)
+    {
+      GameObject extra = new GameObject("CicatricesExtra", typeof(RectTransform), typeof(TextMeshProUGUI));
+      RectTransform rect = extra.GetComponent<RectTransform>();
+      rect.SetParent(contenedorCicatricesRetrato, false);
+      rect.sizeDelta = new Vector2(TamanoMarcaCicatriz * 1.4f, TamanoMarcaCicatriz);
+      TextMeshProUGUI texto = extra.GetComponent<TextMeshProUGUI>();
+      texto.text = "+" + (cicatrices - MaxMarcasCicatriz);
+      texto.fontSize = 22f;
+      texto.alignment = TextAlignmentOptions.Center;
+      texto.color = new Color(0.9f, 0.75f, 0.7f, 1f);
+      texto.raycastTarget = false;
     }
   }
 
@@ -1255,51 +1356,75 @@ public class MenuPersonajes : MonoBehaviour
 
   public Item ObtenerItemEquipadoQueReemplazaria(Item nuevoItem)
   {
-    if (nuevoItem == null || pSel == null || !nuevoItem.PuedeUsarClase(pSel.IDClase))
+    Personaje dueno;
+    return ObtenerItemEquipadoQueReemplazaria(nuevoItem, out dueno);
+  }
+
+  // Item contra el que se compara "nuevoItem" y personaje que lo lleva. Usa al personaje elegido si puede usar el item;
+  // si no, al de mayor nivel entre los que si pueden y tienen algo equipado en ese espacio.
+  public Item ObtenerItemEquipadoQueReemplazaria(Item nuevoItem, out Personaje dueno)
+  {
+    dueno = null;
+    if (nuevoItem == null)
     {
       return null;
     }
 
-    Arma nuevaArma = nuevoItem as Arma;
-    if (nuevaArma != null)
+    if (pSel != null && PuedeCompararCon(nuevoItem, pSel))
     {
-      if (nuevaArma.requisitoAgi > pSel.iAgi || nuevaArma.requisitoFue > pSel.iFuerza || nuevaArma.requisitoPoder > pSel.iPoder)
+      dueno = pSel;
+      return ItemEquipadoEnEspacio(nuevoItem, pSel);
+    }
+
+    Personaje mejor = null;
+    Item mejorItem = null;
+    foreach (Personaje p in listaPersonajes)
+    {
+      if (p == null || p == pSel || p.Camp_Muerto || !PuedeCompararCon(nuevoItem, p))
       {
-        return null;
+        continue;
       }
 
-      return pSel.itemArma;
-    }
-
-    Armadura nuevaArmadura = nuevoItem as Armadura;
-    if (nuevaArmadura != null)
-    {
-      if (nuevaArmadura.requisitoAgi > pSel.iAgi || nuevaArmadura.requisitoFue > pSel.iFuerza || nuevaArmadura.requisitoPoder > pSel.iPoder)
+      Item equipado = ItemEquipadoEnEspacio(nuevoItem, p);
+      if (equipado == null)
       {
-        return null;
+        continue;
       }
 
-      return pSel.itemArmadura;
-    }
-
-    Accesorio nuevoAccesorio = nuevoItem as Accesorio;
-    if (nuevoAccesorio != null)
-    {
-      if (nuevoAccesorio.requisitoAgi > pSel.iAgi || nuevoAccesorio.requisitoFue > pSel.iFuerza || nuevoAccesorio.requisitoPoder > pSel.iPoder)
+      if (mejor == null || p.fNivelActual > mejor.fNivelActual)
       {
-        return null;
+        mejor = p;
+        mejorItem = equipado;
       }
-
-      bool cambiarSlot2 = scEquipo != null && scEquipo.accesorioACambiar == 2;
-      return cambiarSlot2 ? pSel.Accesorio2 : pSel.Accesorio1;
     }
 
-    if (nuevoItem is Consumible)
+    dueno = mejor;
+    return mejorItem;
+  }
+
+  // Clase permitida y requisitos de atributos cumplidos (consumibles: solo la clase).
+  private static bool PuedeCompararCon(Item item, Personaje p)
+  {
+    if (item == null || p == null || !item.PuedeUsarClase(p.IDClase))
     {
-      bool cambiarSlot2 = scEquipo != null && scEquipo.consumibleACambiar == 2;
-      return cambiarSlot2 ? pSel.Consumible2 : pSel.Consumible1;
+      return false;
     }
 
+    Arma arma = item as Arma;
+    if (arma != null) { return arma.requisitoAgi <= p.iAgi && arma.requisitoFue <= p.iFuerza && arma.requisitoPoder <= p.iPoder; }
+    Armadura armadura = item as Armadura;
+    if (armadura != null) { return armadura.requisitoAgi <= p.iAgi && armadura.requisitoFue <= p.iFuerza && armadura.requisitoPoder <= p.iPoder; }
+    Accesorio accesorio = item as Accesorio;
+    if (accesorio != null) { return accesorio.requisitoAgi <= p.iAgi && accesorio.requisitoFue <= p.iFuerza && accesorio.requisitoPoder <= p.iPoder; }
+    return item is Consumible;
+  }
+
+  private Item ItemEquipadoEnEspacio(Item item, Personaje p)
+  {
+    if (item is Arma) { return p.itemArma; }
+    if (item is Armadura) { return p.itemArmadura; }
+    if (item is Accesorio) { return scEquipo != null && scEquipo.accesorioACambiar == 2 ? p.Accesorio2 : p.Accesorio1; }
+    if (item is Consumible) { return scEquipo != null && scEquipo.consumibleACambiar == 2 ? p.Consumible2 : p.Consumible1; }
     return null;
   }
 

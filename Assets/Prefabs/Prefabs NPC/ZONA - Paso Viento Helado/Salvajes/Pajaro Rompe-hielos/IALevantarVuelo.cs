@@ -96,6 +96,7 @@ public class IALevantarVuelo : IAHabilidad
 
      
         Unidad objetivo = (Unidad)obj;
+        EnemigoVfx.Vuelo(objetivo);
         
        // VFXAplicar(objetivo.gameObject);
      

@@ -350,17 +350,28 @@ public class Vigilancia : Habilidad
      List<Casilla> lCasillas = casillaDestino.ObtenerCasillasAlrededor(NIVEL == 4 ? 2 : 1);
      lCasillas.Add(casillaDestino);
 
+     int casillasVigiladas = 0;
+     float tamanoCasilla = GulekGulVfx.TamanoCasilla();
      foreach(Casilla cas in lCasillas)
      {
       if (cas.Presente != null)
       {
         continue; //Si la casilla tiene unidad, no se pone trampa
       }
-      
-        cas.AddComponent<VigilanciaTrampa>();
-        cas.GetComponent<VigilanciaTrampa>().InicializarCreador(scEstaUnidad);
-      
 
+        // El revelado se propaga en onda desde la casilla central.
+        float retrasoRevelado = Mathf.Min(0.4f, Vector3.Distance(cas.transform.position, casillaDestino.transform.position) / tamanoCasilla * 0.12f);
+        cas.AddComponent<VigilanciaTrampa>();
+        cas.GetComponent<VigilanciaTrampa>().InicializarCreador(scEstaUnidad, retrasoRevelado);
+        VigilanciaVFX.Revelar(cas, retrasoRevelado);
+        casillasVigiladas++;
+
+     }
+
+     // Mientras la vigilancia siga disponible, el Explorador queda en pose de habilidad.
+     if (casillasVigiladas > 0 && disparosEsteTurno > 0)
+     {
+       VigilanciaPoseFx.Mantener(scEstaUnidad);
      }
 
       //Usarla termina el turno

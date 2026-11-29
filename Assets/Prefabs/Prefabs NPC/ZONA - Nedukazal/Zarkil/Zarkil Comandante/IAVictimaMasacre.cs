@@ -95,6 +95,7 @@ public class IAVictimaMasacre : IAHabilidad
 
   void MostrarVfx(Unidad objetivo)
   {
+    EnemigoSoporteVfx.Marca(objetivo);
     StartCoroutine(AnimarVfx(objetivo));
   }
 

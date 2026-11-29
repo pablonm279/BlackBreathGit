@@ -375,6 +375,7 @@ public class CorteIncapacitante : Habilidad
       if (resultadoTirada == -1)
       {//PIFIA 
         print("Pifia");
+        AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, -1);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
         //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -382,12 +383,14 @@ public class CorteIncapacitante : Habilidad
       else if (resultadoTirada == 0)
       {//FALLO
         print("Fallo");
+        AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 0);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
       }
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
+        AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 1);
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -403,6 +406,7 @@ public class CorteIncapacitante : Habilidad
       else if (resultadoTirada == 2)
       {//GOLPE
         print("Golpe");
+        AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 2);
 
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -415,6 +419,7 @@ public class CorteIncapacitante : Habilidad
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Crítico");
+        AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 3);
 
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioCriticoMaestria);

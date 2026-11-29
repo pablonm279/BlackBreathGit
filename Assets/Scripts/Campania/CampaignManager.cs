@@ -136,9 +136,15 @@ public class CampaignManager : MonoBehaviour
   [SerializeField] private bool debugIniciarConEstadosCaravana = false;
   [SerializeField] private bool debugForzarCombateFinalBosqueAlIniciar = false;
   [SerializeField] private bool debugForzarCombateJefeGulekGulAlIniciar = false;
+  [SerializeField, InspectorName("Debug Matar 1 Personaje Al Iniciar (Obituario)")] private bool debugMatarPersonajeAlIniciar = true;
   [SerializeField] private bool debugForzarAuroraPasoVientoHelado = false;
+  // Debug temporal: la primera tirada de clima al entrar al Paso Viento Helado es Tormenta de Nieve.
+  private const bool DEBUG_TORMENTA_NIEVE_CLIMA_INICIAL_PASO = false;
   [SerializeField, InspectorName("Debug Ignorar Peleas")] private bool debugIgnorarCombates = false;
   public bool DebugIgnorarCombatesActivo => debugIgnorarCombates;
+  [SerializeField, Tooltip("0 = desactivado. Si es > 0, al llegar a cualquier nodo se fuerza este tipoNodo (ej: 7 = Campamento en el Camino).")]
+  private int debugForzarTipoNodoAlLlegar = 0;
+  public int DebugForzarTipoNodoAlLlegar => debugForzarTipoNodoAlLlegar;
   [SerializeField] private bool debugMostrarTodosLosCaminosMapa = false;
   [SerializeField] private bool debugIniciarConCaballeroCompleto = false;
   [SerializeField] private bool debugIniciarConExploradorCompleto = false;
@@ -224,6 +230,8 @@ public class CampaignManager : MonoBehaviour
   public SequitoEsclavos scSequitoEsclavos;
 
   public float sequitoCuranderosMejoraCuracion;
+  public int curanderosProduccionModo; // 0 = Pociones de Curacion, 1 = Unguentos (ver SistemaHeridasCampania)
+  public float curanderosProduccionHoras;
   public EstadosCaravana estadosCaravana = new EstadosCaravana();
 
   private const double HoraInicioCampania = 9d;
@@ -300,7 +308,7 @@ public class CampaignManager : MonoBehaviour
   [SerializeField, Min(0f)] private float duracionEntradaTextoFlotante = 0.35f;
   private readonly Queue<(string, Color)> colaTextos = new Queue<(string, Color)>();
   private readonly Queue<(string, Color)> colaTextosSuspendidosCampania = new Queue<(string, Color)>();
-  [SerializeField, Min(0.5f)] private float duracionVisibleTextoFlotante = 6f;
+  [SerializeField, Min(0.5f)] private float duracionVisibleTextoFlotante = 7.5f;
   [SerializeField, Min(0.1f)] private float duracionSalidaTextoFlotante = 1f;
   [SerializeField, Min(1)] private int maxTextosFlotantesVisibles = 5;
 
@@ -316,6 +324,7 @@ public class CampaignManager : MonoBehaviour
     public float y;
     public float velocidadY;
     public float yObjetivo;
+    public bool ocultadoPorMouse;
   }
 
   private readonly List<TextoFlotanteCampaniaActivo> textosFlotantesCampaniaActivos = new List<TextoFlotanteCampaniaActivo>();
@@ -330,6 +339,7 @@ public class CampaignManager : MonoBehaviour
   private bool textosDerrotaCacheados;
   private bool inicializandoNuevaCampania;
   private bool creandoLiderInicial;
+  private bool creandoCandidatoCampamento;
   private int presagiosRegionActivaId;
   private readonly List<int> presagiosActivosRegion = new List<int>();
   private bool primeraBatallaPresagioEnemigosConsumida;
@@ -1437,6 +1447,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     combatesRegistradosZona = 0;
     BATALLA_EnCurso = 0;
     EMBOSCADA_EnCurso = 0;
+    campamentoEnCamino.Reiniciar();
     emboscadaViajeCalculada = false;
     logEmboscadaViajePendiente = null;
     horasViajeActual = 0f;
@@ -2348,6 +2359,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     mejoraCaravanaAlmacen = MinTierMejoraCaravana;
     mejoraCaravanaDefensas = MinTierMejoraCaravana;
     sequitoCuranderosMejoraCuracion = 0.10f;
+    curanderosProduccionModo = SistemaHeridasCampania.ModoProduccionPociones;
+    curanderosProduccionHoras = 0f;
   }
 
   private void ResetearEstadisticasCampania()
@@ -2611,6 +2624,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   private void OnDisable()
   {
+    if (panelMecanicaPaso != null) panelMecanicaPaso.gameObject.SetActive(false);
     AjustesAudio.VolumenSfxCambiado -= ActualizarVolumenSfxMovimientoCaravana;
     solicitudesIndicadorPasoTiempo = 0;
     if (rutinaIndicadorPasoTiempo != null)
@@ -3206,6 +3220,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       }
 
       personaje.ProcesarHorasEstadosCampania(horas);
+      SistemaHeridasCampania.ProcesarHorasPersonaje(personaje, horas, this);
+      if (personaje.Camp_Muerto)
+      {
+        continue;
+      }
       bool descansa = esPosada || personaje.ActividadSeleccionada == 1 || !personaje.PuedeRealizarActividades();
       float porcentajePorHora = ObtenerPorcentajeCuracionPasivaPorHora(
         personaje,
@@ -3217,7 +3236,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         * horas;
       personaje.RecibirCuracion(curacion);
 
-      if (!esPosada && progresarActividades && personaje.PuedeRealizarActividades() && EsActividadPermitidaPorClimaCampania(personaje.ActividadSeleccionada))
+      if (!esPosada && progresarActividades && personaje.PuedeRealizarActividades() && EsActividadPermitidaPorClimaCampania(personaje.ActividadSeleccionada)
+        && ObituarioHomenajes.ActividadPermitida(personaje, personaje.ActividadSeleccionada))
       {
         int ciclos = personaje.AgregarHorasActividad(personaje.ActividadSeleccionada, horas);
         for (int i = 0; i < ciclos; i++)
@@ -3272,6 +3292,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       acumuladorEfectosSequitosHoras -= 24f;
       EfectosdeSequitos();
     }
+
+    SistemaHeridasCampania.ProcesarHorasCaravana(this, horas);
   }
 
   private void Start()
@@ -3317,6 +3339,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (debugForzarCombateJefeGulekGulAlIniciar)
     {
       ForzarCombateJefeGulekGulDebug();
+    }
+
+    if (debugMatarPersonajeAlIniciar)
+    {
+      StartCoroutine(DebugMatarPersonajeAlIniciarDiferido());
     }
 
     if (introCampaniaActiva)
@@ -3609,6 +3636,56 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
   }
 
+  // DEBUG: mata a 1 personaje al empezar una campania nueva para poder ver el Obituario. Apagar el flag al terminar de probar.
+  private IEnumerator DebugMatarPersonajeAlIniciarDiferido()
+  {
+    yield return null;
+    yield return null;
+
+    if (scTutorialManager != null && scTutorialManager.tutorialActivo)
+    {
+      yield break;
+    }
+
+    if (numeroTurno > 1 || BitacoraArchivo.Obituario.Count > 0 || scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
+    {
+      yield break;
+    }
+
+    Personaje victima = null;
+    int vivos = 0;
+    foreach (Personaje p in scMenuPersonajes.listaPersonajes)
+    {
+      if (p == null)
+      {
+        continue;
+      }
+
+      if (p.Camp_Muerto)
+      {
+        yield break; // la campania ya tiene un caido: es una partida cargada
+      }
+
+      vivos++;
+      victima = p;
+    }
+
+    if (victima == null || vivos < 2)
+    {
+      yield break;
+    }
+
+    victima.fVidaActual = 0f;
+    victima.Camp_Muerto = true;
+    // DEBUG: se atribuye a Bandidos para poder probar duelo y homenaje completos.
+    ObituarioRegistroSaveData registroDebug = BitacoraArchivo.RegistrarCaida(victima, ObituarioHomenajes.NombreFaccion("Bandidos"), numeroTurno, "Bandidos");
+    if (registroDebug != null)
+    {
+      ObituarioHomenajes.ResolverDuelo(new[] { registroDebug }, scMenuPersonajes.listaPersonajes);
+    }
+    RefrescarRetratosPersonajesCampania();
+  }
+
   [ContextMenu("Debug/Forzar Combate Jefe Gulek-Gul")]
   public void ForzarCombateJefeGulekGulDebug()
   {
@@ -3696,7 +3773,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
-    if (HayInteraccionTransitoriaActiva())
+    if (HayInteraccionTransitoriaActiva() || campamentoEnCamino.Pendiente)
     {
       motivo = "No se puede guardar mientras hay una interaccion de nodo abierta.";
       return false;
@@ -4733,7 +4810,9 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.zonaFase = scAtributosZona != null ? scAtributosZona.FASE : 0;
     MapDecorator mapDecorator = scAtributosZona != null ? scAtributosZona.GetComponent<MapDecorator>() : null;
     data.reliefSeed = mapDecorator != null ? mapDecorator.GetReliefSeed() : 0;
-    data.pasoVientoHeladoFuerzaKaleTav = scAtributosZona != null ? scAtributosZona.PasoVientoHelado_FuerzaKaleTav : 0;
+    data.pasoVientoHeladoFuerzaKaleTav = KaleTavRituales.FuerzaActual;
+    data.pasoVientoHeladoRachaSinRitual = scAtributosZona != null ? scAtributosZona.PasoVientoHelado_RachaSinRitual : 0;
+    data.pasoVientoHeladoRitualesAparecidos = scAtributosZona != null ? scAtributosZona.PasoVientoHelado_RitualesAparecidos : 0;
     data.presagiosRegionId = presagiosRegionActivaId;
     data.presagiosActivos = new List<int>(presagiosActivosRegion);
     data.primeraBatallaPresagioEnemigosConsumida = primeraBatallaPresagioEnemigosConsumida;
@@ -4792,6 +4871,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.sequitoHerrerosMantArmadurasHoras = sequitoHerrerosMantArmadurasHoras;
     data.sequitoMercaderesTier = sequitoMercaderesTier;
     data.sequitoCuranderosMejoraCuracion = sequitoCuranderosMejoraCuracion;
+    data.curanderosProduccionModo = curanderosProduccionModo;
+    data.curanderosProduccionHoras = curanderosProduccionHoras;
     data.miliciasMejoras = miliciasMejoras;
     data.peligroZonaAnterior = peligrozonaanterior;
     data.puestoComercialSuministrosDisp = pComercialSuministrosDisp;
@@ -4852,6 +4933,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       nodoData.yatiroConexiones = nodo.yatiroConexiones;
       nodoData.nodoIncendiado = nodo.nodoIncendiado;
       nodoData.nodoRitual = nodo.nodoRitual;
+      nodoData.marcaRitualKaleTav = nodo.marcaRitualKaleTav;
       nodoData.tipoNodoOriginalRitual = nodo.tipoNodoOriginalRitual;
       nodoData.visualCode = nodo.ObtenerVisualCodeActual();
       nodoData.esMisterioso = nodo.ObtenerEstadoMisterioso();
@@ -4993,10 +5075,20 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.campFatigado = personaje.Camp_Fatigado;
     data.campBendecidoHoras = personaje.ObtenerHorasRestantesBendecido();
     data.campHerido = personaje.Camp_Herido;
+    data.campHeridaGravedad = (int)personaje.GravedadHerida;
+    data.campHeridaHoras = personaje.HorasRestantesHerida;
+    data.campMoribundoHoras = personaje.HorasLimiteMoribundo;
+    data.campEnCamilla = personaje.EstaEnCamilla;
+    data.campCamillaEventoHoras = personaje.CamillaEventoEnHoras;
+    data.campCicatrices = personaje.Camp_Cicatrices;
+    data.ultimasPalabras = personaje.UltimasPalabras;
+    data.campHeridaCausa = personaje.CausaHerida;
+    data.campHeridaFaccionId = personaje.FaccionHerida;
     data.campEnfermoHoras = personaje.ObtenerHorasRestantesEnfermo();
     data.campMoralEstado = (int)personaje.ObtenerEstadoMoralCampania();
     data.campMoralHoras = personaje.ObtenerHorasRestantesMoral();
     data.campAvergonzado = personaje.Camp_Avergonzado;
+    data.campMalditoKaleTav = personaje.Camp_MalditoKaleTav;
     data.campMuerto = personaje.Camp_Muerto;
     data.campCorrupto = personaje.Camp_Corrupto;
     data.traitHeroeLocalCivilesOtorgados = personaje.TraitHeroeLocalCivilesOtorgados;
@@ -5227,6 +5319,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   private void LimpiarPersonajesParaCarga()
   {
+    campamentoEnCamino.Reiniciar();
+
     if (scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
     {
       return;
@@ -5418,6 +5512,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     sequitoHerrerosMantArmadurasHoras = Mathf.Max(0f, data.sequitoHerrerosMantArmadurasHoras);
     sequitoMercaderesTier = data.sequitoMercaderesTier;
     sequitoCuranderosMejoraCuracion = Mathf.Clamp(data.sequitoCuranderosMejoraCuracion, 0.10f, 0.30f);
+    curanderosProduccionModo = Mathf.Clamp(data.curanderosProduccionModo, 0, 1);
+    curanderosProduccionHoras = Mathf.Max(0f, data.curanderosProduccionHoras);
     miliciasMejoras = data.miliciasMejoras;
     peligrozonaanterior = data.peligroZonaAnterior;
     pComercialSuministrosDisp = data.puestoComercialSuministrosDisp;
@@ -5451,7 +5547,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     int? reliefSeedGuardado = saveFileData != null && saveFileData.version >= 4 ? data.reliefSeed : null;
     scAtributosZona.RestaurarZonaDesdeSave(data.zonaId, data.zonaFase, data.zonasEstado, reliefSeedGuardado);
-    scAtributosZona.PasoVientoHelado_FuerzaKaleTav = data.pasoVientoHeladoFuerzaKaleTav;
+    scAtributosZona.PasoVientoHelado_FuerzaKaleTav = data.zonaId == KaleTavRituales.IdZonaPasoVientoHelado
+      ? KaleTavRituales.LimitarFuerza(data.pasoVientoHeladoFuerzaKaleTav)
+      : 0;
+    scAtributosZona.PasoVientoHelado_RachaSinRitual = Mathf.Max(0, data.pasoVientoHeladoRachaSinRitual);
+    scAtributosZona.PasoVientoHelado_RitualesAparecidos = Mathf.Max(0, data.pasoVientoHeladoRitualesAparecidos);
     scAtributosZona.ActualizarLuzNedukazal();
   }
 
@@ -5705,9 +5805,18 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     foreach (string itemId in data.herreriaStockIds)
     {
       Item item = ItemSaveCatalog.InstantiateItemById(itemId, itemDatabase);
-      if (item != null)
+      if (item == null)
+      {
+        continue;
+      }
+
+      if (SequitoMercaderes.EsItemEspecial(item))
       {
         herreriaStock.Add(item);
+      }
+      else
+      {
+        Destroy(item.gameObject); // guardados anteriores: la herreria ya no vende items sin modificadores
       }
     }
   }
@@ -5904,6 +6013,17 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     personaje.NormalizarPuntosPendientesPorNivelActual();
     personaje.SetCampFatigado(data.campFatigado);
     personaje.Camp_Herido = data.campHerido;
+    personaje.RestaurarEstadoHeridas(
+      data.campHeridaGravedad,
+      data.campHeridaHoras,
+      data.campMoribundoHoras,
+      data.campEnCamilla,
+      data.campCamillaEventoHoras,
+      data.campCicatrices,
+      data.campHeridaCausa,
+      data.campHeridaFaccionId,
+      data.campHerido);
+    personaje.UltimasPalabras = global::UltimasPalabras.Limpiar(data.ultimasPalabras);
     personaje.RestaurarEstadosCampaniaHorarios(
       data.campEnfermoHoras,
       data.campBendecidoHoras,
@@ -5911,6 +6031,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       data.campMoralHoras);
     personaje.RestaurarProgresoActividades(data.progresoActividades);
     personaje.Camp_Avergonzado = data.campAvergonzado;
+    personaje.Camp_MalditoKaleTav = data.campMalditoKaleTav;
     personaje.Camp_Muerto = data.campMuerto;
     personaje.Camp_Corrupto = data.campCorrupto;
     personaje.TraitHeroeLocalCivilesOtorgados = data.traitHeroeLocalCivilesOtorgados;
@@ -6258,6 +6379,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         curanderos.Actualizar();
       }
     }
+  }
+
+  public Sprite ObtenerRetratoObituario(ObituarioRegistroSaveData registro)
+  {
+    if (registro == null || !registro.tieneRetratoRegistrado)
+      return null;
+
+    Unidad prefab = ObtenerPrefabClaseParaResolverApariencia(registro.idClase);
+    Sprite apariencia = prefab != null ? prefab.ObtenerRetratoAparienciaAlternativa(registro.indiceApariencia) : null;
+    return apariencia != null ? apariencia : ObtenerRetratoCampaniaPorId(registro.idRetrato, registro.idClase);
   }
 
   private Sprite ObtenerRetratoCampaniaPorId(int idRetrato, int idClase)
@@ -7152,6 +7283,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       case 7: widgetClima.sprite = clima_auroraboreal; break;
       case 8: widgetClima.sprite = clima_NedukazalNormal; break;
       case 9: widgetClima.sprite = clima_NedukazalMasacre; break;
+      case 10: widgetClima.sprite = ObtenerSpriteTormentaNieve(); break;
       default: widgetClima.sprite = clima_sol; break;
     }
   }
@@ -7221,6 +7353,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   {
 #if UNITY_EDITOR
     return DEBUG_FORZAR_MASACRE_NEDUKAZAL;
+#else
+    return false;
+#endif
+  }
+
+  public bool EstaActivoDebugTormentaNieveInicialPaso()
+  {
+#if UNITY_EDITOR
+    return DEBUG_TORMENTA_NIEVE_CLIMA_INICIAL_PASO;
 #else
     return false;
 #endif
@@ -7934,6 +8075,21 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
+    if (campamentoEnCamino.EsperandoDefensa)
+    {
+      return false; // Estan pasando las horas previas a la defensa del campamento.
+    }
+
+    if (campamentoEnCamino.Estado == EstadoCampamentoEnCamino.Eligiendo)
+    {
+      // Campamento sin decidir: no se viaja hasta elegir una accion (o irse).
+      if (goUIPersonajeSequito != null)
+      {
+        goUIPersonajeSequito.SetActive(true);
+      }
+      return false;
+    }
+
     if (ObtenerTipoCombatePendiente() <= 0)
     {
       return true;
@@ -8075,7 +8231,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     //Si nieva, viajar desgasta la esperanza de la caravana.
-    if (intTipoClima == 4)
+    if (intTipoClima == 4 || intTipoClima == 10)
     {
       int perdidaEsperanzaNieve = 3 * Mathf.Max(1, conexion.costoMovimiento);
       CambiarEsperanzaActual(-perdidaEsperanzaNieve);
@@ -8309,7 +8465,14 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     pausandoTextoDistanciaAliento = false;
     RefrescarTextoDistanciaAliento(true);
     ActualizarTierAlientoNegro();
-    logDeCampania?.RegistrarLlegadaNodo(ID);
+    if (ID == 2)
+    {
+      llegadaEventoNodoPendiente = true; // la Bitacora anota la linea propia del evento al empezarlo (EventosAdmin)
+    }
+    else
+    {
+      logDeCampania?.RegistrarLlegadaNodo(ID);
+    }
     if (debugIgnorarCombates && EsTipoNodoDeCombate(ID))
     {
       IgnorarCombatePendienteDebug(ID);
@@ -8413,6 +8576,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
       }
       else { EmpezarEventoMalo(TipoOrigenEventoCampania.Nodo); }
+      RegistrarLlegadaEventoNodoSiPendiente(0); // si no se pudo iniciar ningun evento, queda la linea generica
 
 
       scMapaManager.nodoActual.nodoDespejado = true;
@@ -8463,10 +8627,12 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       AbrirPuestoComercial();
       scMapaManager.nodoActual.nodoDespejado = true;
     }
-    if (ID == 7) //Personaje / Séquito
+    if (ID == 7) //Campamento en el Camino (el nodo se despeja al resolverse el encuentro)
     {
-      goUIPersonajeSequito.SetActive(true);
-      scMapaManager.nodoActual.nodoDespejado = true;
+      if (campamentoEnCamino.Iniciar() && goUIPersonajeSequito != null)
+      {
+        goUIPersonajeSequito.SetActive(true);
+      }
     }
     if (ID == 10) //Batalla Final
     {
@@ -8896,10 +9062,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       pers.ResetearEstadoTraitsCombate();
       pers.SetCampFatigado(false);
       pers.LimpiarBendecido();
-      pers.Camp_Herido = false;
+      pers.LimpiarHerida();
       pers.LimpiarEnfermo();
       pers.LimpiarMoral();
       pers.Camp_Avergonzado = false;
+      pers.Camp_MalditoKaleTav = false;
 
       if (pers.Camp_Muerto)
       {
@@ -8982,22 +9149,51 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (scAtributosZona.ID == 2) //Solo en Paso Viento Helado
     {
       List<Nodo> todosNodos = scMapaManager.scContenedordeNodos.listTodosNodos;
+
+      // Primero se completan los rituales que la caravana dejó atrás, así el lugar queda libre en esta misma tirada.
+      foreach (Nodo nodoCandidato in todosNodos)
+      {
+        if (!nodoCandidato.gameObject.activeInHierarchy) { continue; }
+
+        if (nodoCandidato.nodoRitual && nodoCandidato.posXNodo < posicionCaravana - 1)
+        {
+          nodoCandidato.DesactivarRitual();
+          KaleTavRituales.CompletarRitual(nodoCandidato);
+        }
+      }
+
+      // Solo bloquea un ritual que todavía está por delante de la caravana (uno alcanzado sigue activo hasta quedar atrás).
       bool yaHayRitual = false;
       foreach (Nodo n in todosNodos)
       {
-        if (n.nodoRitual)
+        if (n.nodoRitual && n.posXNodo > posicionCaravana - 1)
         {
           yaHayRitual = true;
           break;
         }
       }
+
+      if (posicionCaravana >= 11 || yaHayRitual)
+      {
+        return;
+      }
+
+      // Chance creciente: cada tirada sin ritual suma +15%. El primer ritual de la zona está garantizado desde la columna 3.
+      int chanceRitual = probabilidad + KaleTavRituales.ChanceExtraPorTiradaSinRitual * scAtributosZona.PasoVientoHelado_RachaSinRitual;
+      bool primerRitualGarantizado = scAtributosZona.PasoVientoHelado_RitualesAparecidos == 0
+        && posicionCaravana >= KaleTavRituales.PosicionPrimerRitualGarantizado;
       int randomritual = UnityEngine.Random.Range(1, 101);
-      if (posicionCaravana < 11 && randomritual <= probabilidad && !yaHayRitual)
+      if (!primerRitualGarantizado && randomritual > chanceRitual)
+      {
+        scAtributosZona.PasoVientoHelado_RachaSinRitual++;
+        return;
+      }
+
       {
         Nodo nodoRitual = null;
         for (int intento = 0; intento < 6; intento++)
         {
-          int random = UnityEngine.Random.Range(1, 3);
+          int random = UnityEngine.Random.Range(1, 4); // 1 a 3 nodos por delante
           Nodo candidato = ObtenerNodoFuturoAleatorio(random);
           if (!EsNodoValidoParaRitualKaleTav(candidato))
           {
@@ -9017,30 +9213,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           MarcarNodoCampaniaTemporal(nodoRitual, TipoHighlightNodoCampania.Ritual);
           CambiarEsperanzaActual(-5);
           EscribirLog(TRADU.i.Traducir("<color=#6A0DAD>-Un ritual Kale'Tav ha comenzado en un nodo cercano. La música profana desalienta a la Caravana. -5 Esperanza.</color>"));
-
-
-
-
+          KaleTavRituales.NotificarRitualAparecido(nodoRitual);
+          scAtributosZona.PasoVientoHelado_RachaSinRitual = 0;
+          scAtributosZona.PasoVientoHelado_RitualesAparecidos++;
         }
-      }
-
-      // Buscar nodos activos con ritual detrás de la caravana, aumentar fuerza Kale'Tav, registrar y desactivar ritual
-
-      foreach (Nodo nodoCandidato in todosNodos)
-      {
-        if (!nodoCandidato.gameObject.activeInHierarchy) { continue; }
-
-
-        if (nodoCandidato.nodoRitual && nodoCandidato.posXNodo < posicionCaravana - 1)
+        else
         {
-          scAtributosZona.PasoVientoHelado_FuerzaKaleTav++;
-          EscribirLog(TRADU.i.Traducir("<color=#FF3D00>-Un ritual Kale'Tav ha sido completado. La fuerza de Kale'Tav aumenta en 1.</color>"));
-          nodoCandidato.DesactivarRitual();
+          // Sin nodo válido: la racha sigue creciendo para la próxima tirada.
+          scAtributosZona.PasoVientoHelado_RachaSinRitual++;
         }
-
-
-
-
       }
 
     }
@@ -9056,6 +9237,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (nodo.nodoRitual || nodo.nodoIncendiado)
     {
       return false;
+    }
+
+    // Sin rituales contiguos: el nuevo debe quedar al menos a 2 columnas de cualquier ritual activo.
+    foreach (Nodo otro in scMapaManager.scContenedordeNodos.listTodosNodos)
+    {
+      if (otro != null && otro.nodoRitual && Mathf.Abs(otro.posXNodo - nodo.posXNodo) <= 1)
+      {
+        return false;
+      }
     }
 
     switch (nodo.tipoNodo)
@@ -9208,6 +9398,9 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   }
   #region Santuario
   public GameObject goUIPersonajeSequito;
+
+  // Campamento en el Camino (nodo tipo 7): estado y logica del encuentro. Ver CampamentoEnCamino.cs.
+  public readonly CampamentoEnCamino campamentoEnCamino = new CampamentoEnCamino();
 
 
   public TextMeshProUGUI txtOro;
@@ -9597,7 +9790,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         && !pers.Camp_Muerto
         && pers.PuedeRealizarActividades()
         && pers.ActividadSeleccionada == IDActividad
-        && EsActividadPermitidaPorClimaCampania(IDActividad))
+        && EsActividadPermitidaPorClimaCampania(IDActividad)
+        && ObituarioHomenajes.ActividadPermitida(pers, IDActividad))
       {
         cant++;
       }
@@ -9608,7 +9802,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public bool EsActividadPermitidaPorClimaCampania(int idActividad)
   {
-    if (intTipoClima != 4)
+    if (intTipoClima != 10) // Solo la Tormenta de Nieve limita a Descansar o Guardia.
     {
       return true;
     }
@@ -9621,7 +9815,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public int NormalizarActividadesPorClimaCampania()
   {
-    if (intTipoClima != 4 || scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
+    if (intTipoClima != 10 || scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
     {
       return 0;
     }
@@ -9668,6 +9862,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (personaje.Accesorio1 != null) total += personaje.Accesorio1.buffTSMental;
     if (personaje.Accesorio2 != null) total += personaje.Accesorio2.buffTSMental;
     if (personaje.EstaBendecido()) total += 3;
+    total += ObituarioHomenajes.PenalizacionTSDe(personaje);
+    total += KaleTavRituales.PenalizacionTSDe(personaje);
 
     return total;
   }
@@ -9710,7 +9906,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     foreach (Personaje personaje in scMenuPersonajes.listaPersonajes)
     {
-      if (personaje == null || personaje.Camp_Muerto || !personaje.PuedeRealizarActividades() || personaje.ActividadFijada)
+      if (personaje == null || personaje.Camp_Muerto || !personaje.PuedeRealizarActividades() || personaje.ActividadFijada
+        || !ObituarioHomenajes.ActividadPermitida(personaje, idActividad))
       {
         continue;
       }
@@ -10160,6 +10357,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public void AplicarTraitHeroeLocalInicialSiCorresponde(Personaje pers)
   {
+    if (creandoCandidatoCampamento)
+    {
+      return; // El candidato todavia no se unio: los civiles se otorgan recien al incorporarlo.
+    }
+
     if (pers == null || !pers.TieneRasgo(PersonajeTraitCatalog.TraitHeroeLocal) || pers.TraitHeroeLocalCivilesOtorgados)
     {
       return;
@@ -10213,7 +10415,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       for (int i = 0; i < itemDatabase.items.Count; i++)
       {
         ItemDatabaseEntry entry = itemDatabase.items[i];
-        if (entry == null || !entry.activo || entry.prefab == null || !(entry.prefab is Consumible))
+        if (entry == null || !entry.activo || entry.prefab == null || !(entry.prefab is Consumible)
+          || entry.prefab is Cons_UnguentoCicatrices) // se usa en campania, no se equipa
         {
           continue;
         }
@@ -10524,7 +10727,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public bool HayClimaLluviosoONevado()
   {
-    return intTipoClima == 3 || intTipoClima == 4;
+    return intTipoClima == 3 || intTipoClima == 4 || intTipoClima == 10;
   }
 
   public bool HayAlientoNegroIntenso()
@@ -10760,6 +10963,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     {
       velocidad *= 0.85f;
     }
+    else if (intTipoClima == 10) // Tormenta de Nieve
+    {
+      velocidad *= 0.65f;
+    }
     if (EsHoraNocturna(hora) && !antorchasEncendidas)
     {
       velocidad *= 0.80f;
@@ -10877,7 +11084,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   private void ResolverCicloActividad(Personaje pers)
   {
     if (pers == null || pers.Camp_Muerto || !pers.PuedeRealizarActividades()
-      || !EsActividadPermitidaPorClimaCampania(pers.ActividadSeleccionada))
+      || !EsActividadPermitidaPorClimaCampania(pers.ActividadSeleccionada)
+      || !ObituarioHomenajes.ActividadPermitida(pers, pers.ActividadSeleccionada))
     {
       return;
     }
@@ -12054,6 +12262,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   public GameObject tooltipGOOro;
   public GameObject tooltipGOFatiga;
   public GameObject tooltipGOMecanicaZona;
+  private KaleTavPanelMecanica panelMecanicaPaso;
   public GameObject tooltipGOPresagios;
   public GameObject tooltipGOAntorcha;
 
@@ -12190,17 +12399,24 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
     else if (n == 8) //Mecánica Especial del mapa
     {
+      if (KaleTavRituales.EstaEnPasoVientoHelado() && !DebeUsarConfiguracionTutorial())
+      {
+        if (panelMecanicaPaso == null)
+          panelMecanicaPaso = KaleTavPanelMecanica.Crear(scAtributosZona, logDeCampania?.PlantillaTexto?.font);
+        if (panelMecanicaPaso != null)
+        {
+          if (tooltipGOMecanicaZona != null) tooltipGOMecanicaZona.SetActive(false);
+          panelMecanicaPaso.Mostrar();
+          return;
+        }
+      }
 
       tooltipGOMecanicaZona.SetActive(true);
-      if (tooltipGOMecanicaZona.GetComponent<TooltipColgadoDeBarra>() == null)
-      {
-        tooltipGOMecanicaZona.AddComponent<TooltipColgadoDeBarra>();
-      }
       TextMeshProUGUI text = tooltipGOMecanicaZona.transform.GetChild(0).GetComponent<TextMeshProUGUI>();
       text.text = scAtributosZona != null
         ? ZonaMecanicaTextos.ObtenerDescripcion(
           scAtributosZona.ID,
-          scAtributosZona.PasoVientoHelado_FuerzaKaleTav,
+          KaleTavRituales.FuerzaActual,
           MecanicasZonaConocidas(scAtributosZona.ID))
         : string.Empty;
 
@@ -12301,6 +12517,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public void TooltipRecursoSalir()
   {
+    if (panelMecanicaPaso != null) panelMecanicaPaso.gameObject.SetActive(false);
     tooltipGOEsperanza.SetActive(false);
     tooltipGOCiviles.SetActive(false);
     tooltipGOSuministros.SetActive(false);
@@ -12365,6 +12582,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
                            // 7 - Paso Vientohelado Aurora Boreal
                            // 8 - Nedukazal Oscuridad
                            // 9 - Nedukazal - Masacre
+                           // 10 - Paso Vientohelado Tormenta de Nieve
   public Image widgetClima;
   public Sprite clima_lluvia;
   public Sprite clima_nieve;
@@ -12375,6 +12593,14 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   public Sprite clima_auroraboreal;
   public Sprite clima_NedukazalNormal;
   public Sprite clima_NedukazalMasacre;
+  public Sprite clima_tormentaNieve;
+
+  public Sprite ObtenerSpriteTormentaNieve()
+  {
+    if (clima_tormentaNieve == null)
+      clima_tormentaNieve = Resources.Load<Sprite>("Imagenes/clima_tormenta_nieve");
+    return clima_tormentaNieve != null ? clima_tormentaNieve : clima_nieve;
+  }
   public GameObject climaTooltip;
   public TextMeshProUGUI textClimaTooltip;
 
@@ -12389,10 +12615,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
         string descripcionNieve = idioma switch
         {
-          TRADU.IdiomaIngles => "Snow: only Rest or Guard activities are allowed. -15% Gatherings, -20% Ambush, -15% travel speed. Traveling costs -3 Hope per map section.",
-          TRADU.IdiomaPortugues => "Neve: permite apenas Descansar ou Guarda. -15% Coletas, -20% Emboscada, -15% velocidade de viagem. Viajar custa -3 Esperança por trecho do mapa.",
-          TRADU.IdiomaChinoSimplificado => "降雪：只能进行休息或警戒活动。采集 -15%，伏击 -20%，移动速度 -15%。每经过一个地图区段消耗 -3 希望。",
-          _ => "Nieve: solo permite Descansar o Guardia. -15% Recolecciones, -20% Emboscada, -15% velocidad de viaje. Viajar da -3 Esperanza por tramo del mapa."
+          TRADU.IdiomaIngles => "Snow: -15% Gatherings, -20% Ambush, -15% travel speed. Traveling costs -3 Hope per map section.",
+          TRADU.IdiomaPortugues => "Neve: -15% Coletas, -20% Emboscada, -15% velocidade de viagem. Viajar custa -3 Esperança por trecho do mapa.",
+          TRADU.IdiomaChinoSimplificado => "降雪：采集 -15%，伏击 -20%，移动速度 -15%。每经过一个地图区段消耗 -3 希望。",
+          _ => "Nieve: -15% Recolecciones, -20% Emboscada, -15% velocidad de viaje. Viajar da -3 Esperanza por tramo del mapa."
         };
         textClimaTooltip.text = descripcionNieve;
         AjustarTooltipATexto(climaTooltip, textClimaTooltip);
@@ -12421,6 +12647,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         case 7: textClimaTooltip.text = TRADU.i.Traducir("Aurora Boreal: +10 Esperanza."); break;
         case 8: textClimaTooltip.text = TRADU.i.Traducir("Nedukazal está a oscuras."); break;
         case 9: textClimaTooltip.text = TRADU.i.Traducir("Masacre: Nedukazal está siendo atacada. -10 Esperanza. +10% Emboscada. Los Zúrkil están potenciados."); break;
+        case 10: textClimaTooltip.text = ClimaZonaCatalog.ObtenerTooltipCampania(ClimaZonaCatalog.ClimaTormentaNieve); break;
 
 
       }
@@ -12442,6 +12669,20 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   #region Eventos
 
   public GameObject UIEvetos;
+
+  // Llegada a Nodo de Evento: la linea de Bitacora se escribe recien cuando se sabe que evento salio.
+  private bool llegadaEventoNodoPendiente;
+  public void RegistrarLlegadaEventoNodoSiPendiente(int idEvento)
+  {
+    if (!llegadaEventoNodoPendiente)
+    {
+      return;
+    }
+
+    llegadaEventoNodoPendiente = false;
+    logDeCampania?.RegistrarLlegadaEvento(idEvento);
+  }
+
   public void EmpezarEvento(int ID)
   {
     UIEvetos.SetActive(true);
@@ -12610,6 +12851,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     ActualizarAdvertenciaSobrecarga();
 
+    // Escribiendo (p. ej. Últimas palabras): ningun atajo de campania; Escape cierra la ventana de escritura.
+    if (EntradaTextoUI.BloquearAtajos)
+    {
+      if (Input.GetKeyDown(KeyCode.Escape))
+      {
+        UltimasPalabrasUI.CerrarVentana();
+      }
+      return;
+    }
+
     bool tutorialConfiguracionActiva = DebeUsarConfiguracionTutorial();
 
     if (!tutorialConfiguracionActiva && !asentamientoActivo)
@@ -12624,6 +12875,21 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (!tutorialConfiguracionActiva && Input.GetKeyDown(teclaDebugBajoMouse))
     {
       DebugObjetosBajoMouseCampania();
+    }
+
+    // DEBUG: F2 / F3 bajan / suben la Fuerza Kale'Tav (solo en el Paso Vientohelado, editor o build de desarrollo).
+    if ((Application.isEditor || Debug.isDebugBuild) && !tutorialConfiguracionActiva
+      && (Input.GetKeyDown(KeyCode.F2) || Input.GetKeyDown(KeyCode.F3)))
+    {
+      if (KaleTavRituales.EstaEnPasoVientoHelado())
+      {
+        KaleTavRituales.CambiarFuerza(Input.GetKeyDown(KeyCode.F3) ? 1 : -1);
+        Debug.Log($"[DEBUG] Fuerza Kale'Tav = {KaleTavRituales.FuerzaActual}");
+      }
+      else
+      {
+        Debug.Log("[DEBUG] Fuerza Kale'Tav: solo disponible en el Paso Vientohelado.");
+      }
     }
 
     ProcesarInputMouseNodosCampania();
@@ -13204,6 +13470,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   #region Log
   [SerializeField] TextMeshProUGUI txtLog;
   [SerializeField] GameObject goLog;
+  public GameObject GoLog => goLog; // Menu integrado de pestanas de la Bitacora
 
   public bool LogEstaAbierto()
   {
@@ -13535,13 +13802,25 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       }
 
       float acumulado = 0f;
-      float salida = Mathf.Max(0.1f, duracionSalidaTextoFlotante);
+      float salidaNormal = Mathf.Max(0.1f, duracionSalidaTextoFlotante);
+      const float salidaPorMouse = 0.2f;
+      Vector2 posicionMouse = Input.mousePosition;
       for (int i = textosFlotantesCampaniaActivos.Count - 1; i >= 0; i--)
       {
         var r = textosFlotantesCampaniaActivos[i];
         r.yObjetivo = acumulado;
         acumulado += Mathf.Max(yStackOffset * 0.6f, r.altura + separacion);
 
+        // Al pasar el mouse por encima, el mensaje se esconde con un fundido rápido
+        // que arranca desde la opacidad actual (sin saltos si ya estaba saliendo).
+        if (!r.ocultadoPorMouse && r.fondo != null && r.fondo.ContienePuntoPantalla(posicionMouse))
+        {
+          float fundidoActual = 1f - Mathf.Clamp01((ahora - r.inicioSalida) / salidaNormal);
+          r.inicioSalida = ahora - (1f - fundidoActual) * salidaPorMouse;
+          r.ocultadoPorMouse = true;
+        }
+
+        float salida = r.ocultadoPorMouse ? salidaPorMouse : salidaNormal;
         float edad = ahora - r.nacimiento;
         float entrada = Mathf.Clamp01(edad / duracionEntrada);
         float entradaSuave = Mathf.SmoothStep(0f, 1f, entrada);
@@ -14592,6 +14871,260 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
     return true;
   }
+
+  #region Candidato del Campamento en el Camino
+  // Un candidato es un Personaje completo (estadisticas, habilidades, rasgos y equipo) armado con las mismas
+  // rutinas de CrearX pero fuera de listaPersonajes y sin efectos de entrada, para poder mostrarlo antes de que se una.
+  public Personaje CrearPersonajeCandidato(int idClase, int nivel)
+  {
+    if (scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
+    {
+      return null;
+    }
+
+    List<Personaje> lista = scMenuPersonajes.listaPersonajes;
+    int cantidadAntes = lista.Count;
+    creandoCandidatoCampamento = true;
+    Personaje.SuprimirLogSubidaDeNivel = true;
+    try
+    {
+      switch (idClase)
+      {
+        case 1: CrearCaballero(); break;
+        case 2: CrearExplorador(); break;
+        case 3: CrearPurificadora(); break;
+        case 4: CrearAcechador(); break;
+        case 5: CrearCanalizador(); break;
+        case 6: CrearDuelista(); break;
+        default: return null;
+      }
+
+      if (lista.Count <= cantidadAntes)
+      {
+        return null;
+      }
+
+      Personaje candidato = lista[lista.Count - 1];
+      lista.RemoveAt(lista.Count - 1);
+      ElevarPersonajeANivel(candidato, nivel);
+      AplicarEquipoMagicoACandidato(candidato, nivel);
+      return candidato;
+    }
+    finally
+    {
+      creandoCandidatoCampamento = false;
+      Personaje.SuprimirLogSubidaDeNivel = false;
+    }
+  }
+
+  // Una pieza al azar (arma, armadura o accesorio) del candidato sale magica: rareza tirada segun la fase (minimo Poco comun)
+  // y con modificadores procedurales. Si una pieza no admite modificadores se prueba con las otras.
+  private void AplicarEquipoMagicoACandidato(Personaje candidato, int fase)
+  {
+    ItemDatabase db = scSequitoMercaderes != null ? scSequitoMercaderes.GetItemDatabase() : null;
+    if (candidato == null || db == null)
+    {
+      return;
+    }
+
+    System.Random rng = new System.Random();
+    int rareza = Mathf.Clamp(Mathf.Max(1, GeneradorArmasProcedurales.TirarRareza(fase, rng)), 1, 3);
+
+    int[] piezas = { 0, 1, 2 };
+    for (int i = piezas.Length - 1; i > 0; i--)
+    {
+      int j = rng.Next(i + 1);
+      int temporal = piezas[i];
+      piezas[i] = piezas[j];
+      piezas[j] = temporal;
+    }
+
+    for (int i = 0; i < piezas.Length; i++)
+    {
+      bool aplicado = false;
+      switch (piezas[i])
+      {
+        case 0: aplicado = HacerMagicaArmaCandidato(candidato, rareza, db, rng); break;
+        case 1: aplicado = HacerMagicaArmaduraCandidato(candidato, rareza, db, rng); break;
+        default: aplicado = EquiparAccesorioMagicoCandidato(candidato, rareza, db, rng); break;
+      }
+
+      if (aplicado)
+      {
+        if (scMenuPersonajes != null && scMenuPersonajes.scEquipo != null)
+        {
+          scMenuPersonajes.scEquipo.ActualizarEquipo(candidato);
+        }
+        return;
+      }
+    }
+  }
+
+  // Modifica el arma equipada en el lugar (no la reemplaza) para no romper las habilidades que ya aporto al personaje.
+  private bool HacerMagicaArmaCandidato(Personaje candidato, int rareza, ItemDatabase db, System.Random rng)
+  {
+    Arma arma = candidato.itemArma;
+    if (arma == null || (arma.procedural != null && !string.IsNullOrEmpty(arma.procedural.baseItemId)))
+    {
+      return false;
+    }
+
+    string baseId = ItemSaveCatalog.ResolveItemId(arma, db);
+    if (string.IsNullOrEmpty(baseId) || GeneradorArmasProcedurales.EsCodigoProcedural(baseId))
+    {
+      return false;
+    }
+
+    ItemDatabaseEntry entrada = db.BuscarPorId(baseId);
+    ArmaProceduralData data = GeneradorArmasProcedurales.GenerarDatos(
+      arma.IDClasesQuePuedenUsarEsteItem, rareza, rng, baseId, entrada != null ? entrada.precio : 0, false, false, true);
+    if (data == null || !data.TieneModificadores())
+    {
+      return false;
+    }
+
+    GeneradorArmasProcedurales.AplicarAArma(arma, data);
+    arma.SetPersistentItemId(GeneradorArmasProcedurales.Codificar(data));
+    return true;
+  }
+
+  private bool HacerMagicaArmaduraCandidato(Personaje candidato, int rareza, ItemDatabase db, System.Random rng)
+  {
+    Armadura armadura = candidato.itemArmadura;
+    if (armadura == null)
+    {
+      return false;
+    }
+
+    int rarezaOriginal = armadura.iRareza;
+    armadura.iRareza = rareza;
+    if (GeneradorArmadurasProcedurales.TryAplicarAArmaduraObtenida(armadura, db, rng, true))
+    {
+      return true;
+    }
+
+    armadura.iRareza = rarezaOriginal;
+    return false;
+  }
+
+  private bool EquiparAccesorioMagicoCandidato(Personaje candidato, int rareza, ItemDatabase db, System.Random rng)
+  {
+    if (candidato.Accesorio1 != null && candidato.Accesorio2 != null)
+    {
+      return false;
+    }
+
+    List<Accesorio> posibles = new List<Accesorio>();
+    for (int i = 0; i < db.items.Count; i++)
+    {
+      ItemDatabaseEntry entrada = db.items[i];
+      if (entrada != null && entrada.activo && !entrada.excluirDeTiendas && entrada.rareza <= 0
+        && entrada.prefab is Accesorio accesorioBase && accesorioBase.PuedeUsarClase(candidato.IDClase))
+      {
+        posibles.Add(accesorioBase);
+      }
+    }
+
+    // Se reintenta con otro accesorio si el elegido no admite modificadores.
+    for (int intento = 0; intento < 8 && posibles.Count > 0; intento++)
+    {
+      int indice = rng.Next(posibles.Count);
+      Accesorio copia = Instantiate(posibles[indice]);
+      copia.iRareza = rareza;
+      if (GeneradorAccesoriosProcedurales.TryAplicarAAccesorioObtenido(copia, db, rng))
+      {
+        if (candidato.Accesorio1 == null) { candidato.Accesorio1 = copia; }
+        else { candidato.Accesorio2 = copia; }
+        return true;
+      }
+
+      Destroy(copia.gameObject);
+      posibles.RemoveAt(indice);
+    }
+
+    return false;
+  }
+
+  // Sube de nivel sin depender de los multiplicadores de experiencia. Los puntos de atributo y habilidad quedan pendientes para el jugador.
+  private void ElevarPersonajeANivel(Personaje personaje, int nivelObjetivo)
+  {
+    if (personaje == null)
+    {
+      return;
+    }
+
+    int intentos = 0;
+    while (personaje.fNivelActual < nivelObjetivo && intentos < 10)
+    {
+      personaje.fExperienciaActual = Mathf.Max(0f, personaje.ObtenerExperienciaNecesariaParaProximoNivel() - 0.01f);
+      personaje.RecibirExperiencia(1f, false);
+      intentos++;
+    }
+
+    personaje.fExperienciaActual = 0f;
+  }
+
+  // Suma al candidato a la caravana. Valida la capacidad en este momento, no al sortearlo.
+  public bool IncorporarPersonajeCandidato(Personaje candidato)
+  {
+    if (candidato == null || scMenuPersonajes == null || scMenuPersonajes.listaPersonajes == null)
+    {
+      return false;
+    }
+
+    if (scMenuPersonajes.listaPersonajes.Contains(candidato) || !TieneCapacidadDisponibleParaHeroe())
+    {
+      return false;
+    }
+
+    scMenuPersonajes.listaPersonajes.Add(candidato);
+    AplicarTraitHeroeLocalInicialSiCorresponde(candidato);
+    EscribirLog(TRADU.i.Traducir("-Un nuevo personaje se ha unido a la caravana: ") + candidato.sNombre + ".");
+    RefrescarRetratosPersonajesCampania(true);
+    return true;
+  }
+
+  public void DescartarPersonajeCandidato(Personaje candidato)
+  {
+    if (candidato == null)
+    {
+      return;
+    }
+
+    if (scMenuPersonajes != null && scMenuPersonajes.listaPersonajes != null && scMenuPersonajes.listaPersonajes.Contains(candidato))
+    {
+      return; // Ya es parte de la caravana: no se destruye.
+    }
+
+    if (candidato.itemArma != null) Destroy(candidato.itemArma.gameObject);
+    if (candidato.itemArmadura != null) Destroy(candidato.itemArmadura.gameObject);
+    if (candidato.Accesorio1 != null) Destroy(candidato.Accesorio1.gameObject);
+    if (candidato.Accesorio2 != null) Destroy(candidato.Accesorio2.gameObject);
+    if (candidato.Consumible1 != null) Destroy(candidato.Consumible1.gameObject);
+    if (candidato.Consumible2 != null) Destroy(candidato.Consumible2.gameObject);
+    Destroy(candidato.gameObject);
+  }
+
+  public bool PuedeAbrirDefensaCampamento()
+  {
+    GameObject menuBatallas = goMenuBatallas != null
+      ? goMenuBatallas
+      : (scMenuBatallas != null ? scMenuBatallas.gameObject : null);
+    return menuBatallas != null && scMenuBatallas != null && !menuBatallas.activeInHierarchy;
+  }
+
+  // Abre la defensa de caravana del campamento con el mismo flujo que un ataque a la caravana (nodo tipo 11).
+  // MenuBatallas toma la faccion de campamentoEnCamino.FaccionAtacanteId.
+  public void AbrirDefensaCampamento()
+  {
+    BATALLA_EnCurso = 11;
+    EMBOSCADA_EnCurso = 3;
+    if (AbrirMenuBatallas())
+    {
+      scMenuBatallas.EventoBatallaCaravana(0, EMBOSCADA_EnCurso);
+    }
+  }
+  #endregion
 
 
   public int ObtenerCantidadPersonajesDisponiblesParaEvento()

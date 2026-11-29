@@ -1802,6 +1802,10 @@
       "value": "<i>由凯尔塔夫的黑暗魔法赋予行动，这些雕像遍布其领地，作为抵御一切胆敢穿越隘口者的第一道防线。</i>\n\n<color=#199F10>-被摧毁时会定罪攻击者。\n-造成流血。</color>\n<color=#EE0000>-脆弱。</color>"
     },
     {
+      "key": "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>",
+      "value": "<i>由凯尔塔夫女巫以骨头与冰冻木材雕成，图腾引导着仪式的亵渎乐声。只要它屹立不倒，仪式便会推进。</i>\n\n<color=#199F10>-每个阶段治疗凯尔塔夫族人。\n-伤害入侵者的心智。</color>\n<color=#EE0000>-无法移动。\n-倒下后，凯尔塔夫族人可能逃跑。</color>"
+    },
+    {
       "key": "<i>Con su madera marcada y deformada por el fuego, estos antes pastores de árboles ahora deambulan trayendo muerte a los invasores de su hogar.</i>\n\n<color=#199F10>-Buena armadura que se regenera.\n-Puede enredar al golpear a sus enemigos.</color>\n<color=#EE0000>-Débil al fuego.</color>",
       "value": "<i>躯干的木质被火焰灼刻并扭曲，这些昔日的树木牧者如今四处游荡，为家园的入侵者带来死亡。</i>\n\n<color=#199F10>-拥有可再生的良好护甲。\n-击中敌人时可造成缠绕。</color>\n<color=#EE0000>-惧火。</color>"
     },
@@ -6790,6 +6794,10 @@
       "value": "凯尔塔夫力量"
     },
     {
+      "key": "Maldición Kale'Tav",
+      "value": "凯尔塔夫诅咒"
+    },
+    {
       "key": "Garra Espectral",
       "value": "幽灵之爪"
     },
@@ -10307,7 +10315,7 @@
     },
     {
       "key": "tooltip.campania_personaje_herido",
-      "value": "一名角色在战斗中倒下，如今处于<b>负伤</b>状态。他有战斗惩罚，若在负伤时再次倒下：便会死亡。\n你可以在治疗师随行队伍中为他治疗。"
+      "value": "一名角色在战斗中倒下，如今处于<b>负伤</b>状态。在伤势随时间痊愈之前，他会受到战斗惩罚。\n躺在医者随从的担架上，痊愈速度加倍。"
     },
     {
       "key": "tooltip.campania_personaje_peso",
@@ -10551,7 +10559,7 @@
     },
     {
       "key": "tutorial.sequitos3.body",
-      "value": "<b>治疗师随行队伍</b>会随着时间推移提升角色的被动治疗，每提升一级，治疗速率就会增加。\n\n此外，治疗师可以为处于<b>负伤</b>状态的角色进行治疗，尽管代价不菲。\n\n<color=#A94444><size=95%><i>角色在战斗中倒下便会负伤。若在已负伤时再次倒下，便会死亡。</i></size></color>\n\n<color=#FFD54A><b>点击箭头以继续。</b></color>"
+      "value": "<b>治疗师随行队伍</b>会随着时间推移提升角色的被动治疗，每提升一级，治疗速率就会增加。\n\n此外，他们还为伤员准备了<b>担架</b>，并能制作治疗药水或祛除伤疤的药膏。\n\n<color=#A94444><size=95%><i>角色在战斗中倒下后可能负伤或濒死，每次倒下都会留下一道伤疤。濒死者若没能躺上担架，便会死去。</i></size></color>\n\n<color=#FFD54A><b>点击箭头以继续。</b></color>"
     },
     {
       "key": "tutorial.sequitos3.narrator",
@@ -11444,6 +11452,242 @@
     {
       "key": "Jalón",
       "value": "拉拽"
+    },
+    {
+      "key": "Emboscada",
+      "value": "伏击"
+    },
+    {
+      "key": "Tajo de Espada Larga",
+      "value": "长剑斩击"
+    },
+    {
+      "key": "Daga Rasante",
+      "value": "贴地飞匕"
+    },
+    {
+      "key": "Oportunista",
+      "value": "机会主义者"
+    },
+    {
+      "key": "Evasión inicial",
+      "value": "初始闪避"
+    },
+    {
+      "key": "Enfurecido",
+      "value": "暴怒"
+    },
+    {
+      "key": "Movimiento costoso",
+      "value": "移动耗费高"
+    },
+    {
+      "key": "Explosión Ácida",
+      "value": "酸性爆炸"
+    },
+    {
+      "key": "Explosión póstuma",
+      "value": "死亡爆炸"
+    },
+    {
+      "key": "Regeneración",
+      "value": "再生"
+    },
+    {
+      "key": "Escudado",
+      "value": "护盾"
+    },
+    {
+      "key": "Plano etéreo",
+      "value": "虚体界"
+    },
+    {
+      "key": "Muerte de manada",
+      "value": "兽群之死"
+    },
+    {
+      "key": "Ojo de raíz",
+      "value": "根须之眼"
+    },
+    {
+      "key": "Regeneración de armadura",
+      "value": "护甲再生"
+    },
+    {
+      "key": "Condena",
+      "value": "定罪"
+    },
+    {
+      "key": "Fuerza descomunal",
+      "value": "超凡之力"
+    },
+    {
+      "key": "Voluntad férrea",
+      "value": "钢铁意志"
+    },
+    {
+      "key": "Martillo inestable",
+      "value": "不稳的锤子"
+    },
+    {
+      "key": "Vuelo frágil",
+      "value": "脆弱的飞行"
+    },
+    {
+      "key": "Ojo de Zarkil",
+      "value": "扎奇尔之眼"
+    },
+    {
+      "key": "Escurridizo",
+      "value": "滑溜"
+    },
+    {
+      "key": "Oído agudo",
+      "value": "敏锐听觉"
+    },
+    {
+      "key": "Banquete de sangre",
+      "value": "鲜血盛宴"
+    },
+    {
+      "key": "Rufián Espadachín",
+      "value": "持剑恶徒"
+    },
+    {
+      "key": "Lancero Kale'Tav",
+      "value": "凯尔塔夫长矛手"
+    },
+    {
+      "key": "Gulek-Gul",
+      "value": "古莱克-古尔"
+    },
+    {
+      "key": "Faagdan",
+      "value": "法格丹"
+    },
+    {
+      "key": "Zarkilever",
+      "value": "扎奇利弗"
+    },
+    {
+      "key": "Inmóvil",
+      "value": "定身"
+    },
+    {
+      "key": "Influencia del Aliento Negro",
+      "value": "黑息的影响"
+    },
+    {
+      "key": "La caravana tiene que atravesar 3 Regiones para llegar al <b>Puerto de Serria</b>.\n\nAl terminar una Región eliges por dónde seguir. Cuando cruzas la tercera, la caravana llega al puerto y todos los Civiles y Personajes que sigan con vida se suman a la ciudad.\n\n<b>---Climas</b>\n\nCada Región tiene sus propios climas, y algunos solo se ven ahí. El clima cambia cada día al amanecer y afecta la recolección, la exploración, el riesgo de emboscada y algunos combates.",
+      "value": "车队需要穿越3个区域才能抵达<b>塞里亚港</b>。\n\n每走完一个区域，你都要选择接下来往哪里走。穿过第三个区域后，车队便抵达港口，所有仍然活着的平民和角色都会加入这座城市。\n\n<b>---天气</b>\n\n每个区域都有自己的天气，有些天气只会在那里出现。天气会在每天黎明时变化，并影响采集、探索、遭遇伏击的风险以及部分战斗。"
+    },
+    {
+      "key": "<b>---Enemigos</b>\n\nCada Región tiene criaturas y facciones propias, que se mezclan con enemigos que aparecen en cualquier lado, como los Bandidos.\n\n<b>---Mecánicas</b>\n\nCada Región tiene una regla propia que cambia la forma de viajar. En el Bosque Ardiente, por ejemplo, el fuego se va extendiendo por el mapa.\n\n<b>---Presagios</b>\n\nAntes de elegir una Región puedes ver sus Presagios: dos modificadores al azar que la hacen más fácil o más difícil en algo puntual, como los caminos, los recursos o el comercio.",
+      "value": "<b>---敌人</b>\n\n每个区域都有自己的生物和势力，还会夹杂在任何地方都可能出现的敌人，例如强盗。\n\n<b>---机制</b>\n\n每个区域都有一条独特的规则，会改变你的旅行方式。例如在燃烧之森，火焰会在地图上不断蔓延。\n\n<b>---预兆</b>\n\n选择区域之前，你可以查看它的预兆：两个随机修正项，会让该区域在某个具体方面变得更容易或更困难，例如道路、资源或贸易。"
+    },
+    {
+      "key": "El Mapa muestra la Región actual: una red de Nodos unidos por caminos. Tu objetivo es llegar al último Nodo.\n\n<b>---Viajar</b>\n\nCada tramo entre Nodos dura 5 h, y el <b>Aliento Negro</b> avanza lo mismo. El clima y la carga pueden hacerte más lento. La noche dura de 21 a 6 h.\n\n<b>---Fatiga</b>\n\nCada tramo suma 1 de Fatiga. A partir de Agitados(4), seguir viajando cuesta Esperanza y algunos Bueyes pueden morir. Descansar la devuelve a 0.",
+      "value": "地图显示当前区域：由道路相连的节点网络。你的目标是抵达最后一个节点。\n\n<b>---旅行</b>\n\n节点之间的每段路程耗时5小时，<b>黑息</b>也会前进同样的时间。天气和载重可能让你走得更慢。夜晚从21时持续到6时。\n\n<b>---疲劳</b>\n\n每段路程增加1点疲劳。从焦躁(4)开始，继续赶路会消耗希望，还可能有驮牛死亡。休整后疲劳归零。"
+    },
+    {
+      "key": "<b>---Descanso</b>\n\nAl descansar eliges una <b>Tarea Civil</b>. El descanso dura 8 h (6 con Estado de Alerta y 10 con Día Libre). Quien descansa recupera 4% de su Vida máxima por hora; quien hace otra Actividad, 2%.\n\nAl terminar se consume una ración (1 Suministro por Civil y 2 por Buey) y se resuelven la Tarea Civil, la exploración y un posible evento. El Aliento avanza tantas horas como dure el descanso, o la mitad si estás en un Claro.\n\nPuede haber una emboscada en pleno descanso. El riesgo sube de noche y con el Aliento cerca.",
+      "value": "<b>---休整</b>\n\n休整时，你要选择一项<b>平民任务</b>。休整持续8小时（戒备状态为6小时，休息日为10小时）。休息的角色每小时恢复4%最大生命；进行其他活动的角色恢复2%。\n\n休整结束时会消耗一份口粮（每名平民1份补给，每头驮牛2份），并结算平民任务、探索和可能发生的事件。休整持续多少小时，黑息就前进多少小时；在空地休整则减半。\n\n休整途中可能遭到伏击。夜间以及黑息逼近时，风险会升高。"
+    },
+    {
+      "key": "Tu objetivo es llevar la mayor cantidad posible de Civiles con vida al <b>Puerto de Serria</b>.\n\nLos que lleguen se quedan en la ciudad y ayudan a las caravanas de tus próximas partidas.\n\n<b>---Suministros</b>\n\nEn cada descanso, cada Civil come 1 Suministro y cada Buey, 2. Si no alcanza, pierdes 1 de Esperanza por cada Suministro que falte y muere 1 Civil por cada 20.",
+      "value": "你的目标是把尽可能多的平民活着带到<b>塞里亚港</b>。\n\n抵达的平民会留在城中，为你之后几局的车队提供帮助。\n\n<b>---补给</b>\n\n每次休整，每名平民吃掉1份补给，每头驮牛吃掉2份。若补给不足，每缺1份就失去1点希望，每缺20份就有1名平民死亡。"
+    },
+    {
+      "key": "<b>---Esperanza</b>\n\nMide cuánto creen los Civiles que van a llegar con vida. Sube y baja con lo que pasa en el viaje.\n\nCuanta más Esperanza, más probable es que los eventos salgan bien. Por debajo de 20, algunos Civiles abandonan la caravana al descansar; con 80 o más, donan Oro.\n\n<b>---Séquitos</b>\n\nGrupos de Civiles con un oficio que vas encontrando en el camino. Cuentan para el total que llega al puerto y cada uno aporta algo propio a la caravana.",
+      "value": "<b>---希望</b>\n\n衡量平民有多相信自己能活着抵达。它会随旅途中发生的事情起伏。\n\n希望越高，事件越有可能朝好的方向发展。希望低于20时，休整期间会有平民离开车队；达到80或以上时，平民会捐出金币。\n\n<b>---随行队伍</b>\n\n你在路上陆续遇到的、各有专长的平民团体。他们计入最终抵达港口的总人数，每支队伍也都会为车队带来独特的帮助。"
+    },
+    {
+      "key": "<b>---Oro</b>\n\nSigue siendo la moneda de todos, aun en plena catástrofe. Sirve para comprar y contratar en el camino, y el que no gastes podrás usarlo en el <b>Puerto de Serria</b>.\n\n<b>---Suministros</b>\n\nLa comida de la caravana. En cada descanso, cada Civil come 1 y cada Buey, 2.\n\n<b>---Materiales</b>\n\nSe usan para mejorar la caravana y algunos Séquitos.\n\nSuministros y Materiales se consiguen en Nodos de Recursos o con una <b>Tarea Civil</b>.",
+      "value": "<b>---金币</b>\n\n即便灾难当前，金币仍是人人通用的货币。可以在路上购买物资、雇佣服务；没花完的金币可以在<b>塞里亚港</b>使用。\n\n<b>---补给</b>\n\n车队的口粮。每次休整，每名平民吃掉1份，每头驮牛吃掉2份。\n\n<b>---材料</b>\n\n用于升级车队和部分随行队伍。\n\n补给和材料可以在资源节点获得，也可以通过<b>平民任务</b>采集。"
+    },
+    {
+      "key": "<b>---Bueyes</b>\n\nCargan con todo. Cada Buey da 25 de <b>Capacidad de Carga</b>; cada Suministro ocupa 1 y cada Material, 3.\n\nSi llevas más de lo que puedes cargar, viajas un 30% más lento y pierdes 10 de Esperanza por tramo.\n\nPara aligerar puedes tirar Suministros (5 por vez, -1 Esperanza) o Materiales (2 por vez, sin costo).\n\nEn un apuro, puedes sacrificar un Buey: da 20 Suministros y cuesta 2 de Esperanza.",
+      "value": "<b>---驮牛</b>\n\n所有货物都靠它们驮运。每头驮牛提供25点<b>载重能力</b>；每份补给占1点，每份材料占3点。\n\n若负重超过上限，旅行速度降低30%，且每段路程失去10点希望。\n\n想减轻负重，可以丢弃补给（每次5份，希望-1）或材料（每次2份，无代价）。\n\n紧急时可以牺牲一头驮牛：获得20份补给，代价是2点希望。"
+    },
+    {
+      "key": "El <b>Aliento Negro</b> se extiende desde la caída del Liche Kadryn, matando o corrompiendo a todo lo que no logra escapar, y avanza detrás de la caravana.\n\n<b>---Cómo avanza</b>\n\n•Avanza 1 h por cada hora que pasa.\n\n•Si descansas en un Claro, avanza a la mitad.\n\n•Perder contra Corrompidos lo acerca 10 h.\n\n•Algunos eventos y Nodos lo acercan o lo alejan.",
+      "value": "自巫妖卡德林陨落以来，<b>黑息</b>便不断蔓延，杀死或腐蚀一切未能逃脱的生灵，并紧跟在车队身后。\n\n<b>---推进方式</b>\n\n•每过1小时，它就推进1小时。\n\n•在空地休整时，推进速度减半。\n\n•败给腐化者会让它逼近10小时。\n\n•部分事件和节点会让它逼近或后退。"
+    },
+    {
+      "key": "<b>---Distancia</b>\n\nMientras más cerca está, peor. Si viajas con distancia de sobra, la caravana se anima y gana Esperanza. Si te alcanza, mueren Civiles y Bueyes, la Esperanza se derrumba y los Corrompidos aparecen más seguido.\n\n<b>---Corrompidos</b>\n\nCriaturas que el Aliento deformó hasta quitarles la voluntad. Pueden aparecer en cualquier combate, pero son más frecuentes y más fuertes cuanto más cerca está el Aliento.",
+      "value": "<b>---距离</b>\n\n它离得越近，情况就越糟。若与它保持充足距离，车队士气振奋，希望随之上升。若被它追上，平民和驮牛会死亡，希望一落千丈，腐化者也会更频繁地出现。\n\n<b>---腐化者</b>\n\n被黑息扭曲到失去意志的生物。它们可能出现在任何战斗中，黑息越近，它们就越常见、越强大。"
+    },
+    {
+      "key": "Gente que también huye del <b>Aliento Negro</b>, pero que sabe pelear y puede defender la caravana.\n\nSus atributos de combate (Defensa, salvaciones, etc.) se explican en el Manual de Combate.\n\n<b>---Progreso</b>\n\nCada clase tiene habilidades propias que siempre están activas y 8 Habilidades Comunes. Cada personaje empieza con 2 de ellas al azar.\n\nAl subir de nivel ganas puntos para mejorar habilidades y, en algunos niveles, atributos, salvaciones o PA. En los niveles 3 y 6 eliges una Habilidad Común nueva, y en el 10 el personaje aprende, al azar, una de las dos Definitivas de su clase.",
+      "value": "同样在逃离<b>黑息</b>的人，不过他们懂得战斗，能够保卫车队。\n\n他们的战斗属性（防御、豁免等）会在战斗手册中说明。\n\n<b>---成长</b>\n\n每个职业都有始终生效的专属技能，以及8个通用技能。每名角色初始随机拥有其中2个。\n\n升级会获得用于强化技能的点数，部分等级还会提升属性、豁免或行动点。在3级和6级时，你可以选择一个新的通用技能；到10级时，角色会随机学会该职业两个终极技能中的一个。"
+    },
+    {
+      "key": "<b>---Rasgos</b>\n\nCada personaje tiene rasgos al azar que lo ayudan o lo perjudican, en campaña o en combate.\n\n<b>---Heridas</b>\n\nSi un personaje cae en combate, queda Herido. Si vuelve a caer estando Herido, muere para siempre. La Herida se cura cuando recupera toda su Vida.\n\n<b>---Actividades</b>\n\nMientras viaja, cada personaje hace una Actividad. Descansar, Entrenar y Guardia las puede hacer cualquiera; además tiene 2 propias de su clase.\n\nConviene ajustarla: un herido se cura más rápido descansando, y uno en Guardia ayuda si hay riesgo de emboscada.",
+      "value": "<b>---特质</b>\n\n每名角色都有随机特质，在战役或战斗中带来帮助或拖累。\n\n<b>---负伤</b>\n\n角色在战斗中倒下后会进入受伤状态。若在受伤状态下再次倒下，便会永久死亡。恢复全部生命后，伤势就会痊愈。\n\n<b>---活动</b>\n\n旅途中，每名角色都会进行一项活动。休息、训练和守卫人人都能做；此外，每名角色还有2项职业专属活动。\n\n要根据情况调整：受伤的角色休息时恢复得更快；若有伏击风险，安排人守卫会有帮助。"
+    },
+    {
+      "key": "La Exploración Pasiva revela qué hay en los <b>Nodos Desconocidos</b> cercanos.\n\nCada vez que llegas a un Nodo o descansas, se tira una vez por cada Nodo adyacente (75% de base). Si sale bien, el Nodo se revela y se vuelve a tirar desde ahí con 15% menos, así que puedes ver varios Nodos hacia adelante, hasta tu Distancia de Visión.\n\nSi falla, el Nodo queda como <b>Nodo Misterioso</b>: solo sabrás qué es al llegar o con una <b>Exploración Activa</b>.\n\nLa noche y la niebla la empeoran; las <b>Actividades</b>, las mejoras de caravana y el Estado de Alerta la mejoran.",
+      "value": "被动探索会揭示附近<b>未知节点</b>的内容。\n\n每当你抵达一个节点或进行休整，都会为每个相邻节点进行一次检定（基础75%）。成功时，该节点被揭示，并以它为起点再进行一次检定，几率降低15%，因此你能看到前方多个节点，最远可达你的视野范围。\n\n失败时，该节点会变成<b>神秘节点</b>：只有抵达那里或进行<b>主动探索</b>，才能知道它是什么。\n\n夜晚和雾会降低探索几率；<b>活动</b>、车队升级和戒备状态则会提高它。"
+    },
+    {
+      "key": "<b>---Exploración Activa</b>\n\nCon el <b>Botón Derecho</b> sobre un Nodo desconocido adyacente, mandas exploradores a revelarlo. Cuesta 50 de Oro y 5 Civiles, y necesitas tener al menos 30 Civiles.\n\nLa expedición dura 3 h (el Aliento avanza lo mismo) y sale bien el 80% de las veces. Si sale bien, los Civiles vuelven y a veces traen recursos. Si sale mal, algunos no vuelven y la Esperanza baja.",
+      "value": "<b>---主动探索</b>\n\n在一个相邻的未知节点上点击<b>鼠标右键</b>，即可派出斥候去揭示它。花费50金币和5名平民，且你至少需要有30名平民。\n\n探索持续3小时（黑息也会前进同样的时间），成功率为80%。成功时，平民会归来，有时还会带回资源。失败时，部分平民无法归来，希望也会下降。"
+    },
+    {
+      "key": "Hay combate cuando la caravana entra a un Nodo de batalla o por algún evento. La escena pasa al Campo de Batalla y no vuelve al mapa hasta que se resuelve.\n\nGanas si derrotas a todos los enemigos de la grilla derecha antes de que caigan todos tus Personajes.\n\nCon la victoria, los que pelearon reciben experiencia, obtienes recursos y sigues viaje. Si pierdes, además de las Heridas pierdes Civiles y recursos. En las emboscadas a la caravana y contra los Jefes, perder termina la partida.",
+      "value": "当车队进入战斗节点，或因某些事件触发时，就会进入战斗。场景会切换到战场，直到战斗结束才会返回地图。\n\n在你的角色全部倒下之前击败右侧网格中的所有敌人，即可获胜。\n\n胜利后，参战者获得经验，你获得资源并继续旅程。若战败，除了负伤之外，你还会损失平民和资源。在车队遭遇伏击以及首领战中，战败会直接结束本局。"
+    },
+    {
+      "key": "<b>---Estructura</b>\n\nEl campo se divide en dos grillas de 3 columnas por 5 filas. En la izquierda están tus Personajes y aliados, junto con obstáculos y casillas peligrosas. En la derecha, los enemigos.\n\nNadie cruza a la grilla contraria. Lo que importa es cómo te ubicas dentro de la tuya y dónde quedan los enemigos.\n\nDesde la tercera ronda se abren vías de escape en tu retaguardia, por si necesitas sacar a alguien. Los enemigos, en cambio, pueden recibir refuerzos.",
+      "value": "<b>---结构</b>\n\n战场分为两个3列×5行的网格。左侧是你的角色和友军，以及障碍物和危险格子；右侧是敌人。\n\n任何人都不能进入对方网格。关键在于你如何在己方网格中站位，以及敌人处在什么位置。\n\n从第三轮开始，你的后方会出现逃生通道，以便在需要时让人撤离。敌人则可能获得援军。"
+    },
+    {
+      "key": "Como ya se vio, el campo son dos grillas de 3x5 enfrentadas: la de la caravana a la izquierda y la enemiga a la derecha.\n\nLa posición de cada personaje decide a quién puede atacar y quién puede atacarlo. Las habilidades de apoyo también tienen alcance, así que importa dónde está cada aliado.\n\nLos obstáculos sirven de cobertura, y en algunas casillas cuesta más moverse, como en el barro.",
+      "value": "如前所述，战场由两个相对的3×5网格组成：左边是车队，右边是敌人。\n\n每名角色的位置决定了他能攻击谁、又会被谁攻击。支援技能同样有范围限制，因此每名友军站在哪里很重要。\n\n障碍物可以提供掩护，有些格子移动消耗更高，例如泥地。"
+    },
+    {
+      "key": "<b>---Rango</b>\n\nLas habilidades a distancia alcanzan lo que esté dentro del rango que indica su descripción, contando columnas y filas entre el usuario y el objetivo.\n\n<b>---Cuerpo a Cuerpo</b>\n\nSolo se pueden usar desde la columna de adelante.\n\nAlcanzan al primer enemigo que tengas en frente: en tu misma fila o en las dos de al lado, y solo en la columna más cercana que tenga a alguien. Al de atrás no llegas si hay otro tapándolo; si no hay nadie adelante, sí.",
+      "value": "<b>---远程</b>\n\n远程技能可以命中其描述所示范围内的目标，距离按使用者与目标之间的列数和行数计算。\n\n<b>---近战</b>\n\n只能在最前列使用。\n\n近战会命中你正前方的第一个敌人：位于你所在的行或相邻的两行，并且只限有人的最近一列。被其他敌人挡住的敌人打不到；若前面没人挡着，就能打到。"
+    },
+    {
+      "key": "El combate es por turnos: cada unidad actúa cuando le toca y nadie más puede hacerlo mientras tanto, salvo con Reacciones.\n\n<b>---Rondas</b>\n\nUna Ronda termina cuando todas las unidades jugaron su turno. Entonces empieza la siguiente.\n\n<b>---Iniciativa</b>\n\nAl empezar el combate, cada unidad tira 1d20 + Iniciativa. De mayor a menor, ese es el orden en que actúan, y se mantiene todo el combate. En una emboscada, quien embosca juega primero en la primera ronda.",
+      "value": "战斗采用回合制：每个单位轮到自己时才行动，此时其他单位都不能行动（反应除外）。\n\n<b>---轮次</b>\n\n所有单位都完成自己的回合后，一个轮次结束，接着开始下一轮。\n\n<b>---先攻</b>\n\n战斗开始时，每个单位掷1d20 + 先攻。结果由高到低就是行动顺序，并在整场战斗中保持不变。遭遇伏击时，发动伏击的一方在第一轮先行动。"
+    },
+    {
+      "key": "<b>---Efectos</b>\n\nAl empezar su turno, la unidad sufre los Estados que tenga. Si está ardiendo, por ejemplo, recibe el daño en ese momento.\n\nLos Buffs y Debuffs (cambios temporales de atributos) pierden 1 de duración <b>al final</b> del turno de la unidad, y desaparecen al llegar a 0.",
+      "value": "<b>---效果</b>\n\n回合开始时，单位会受到自身所带状态的影响。例如正在燃烧的单位，会在此时受到伤害。\n\n增益和减益（属性的临时变化）会在单位回合<b>结束时</b>减少1点持续时间，降到0时消失。"
+    },
+    {
+      "key": "En su turno, cada unidad tiene <b>Puntos de Acción (PA)</b>. Todo lo que hace cuesta PA; cuando se queda sin PA, termina su turno.\n\n<b>---Movimiento</b>\n\nHaz click izquierdo en una casilla <b>adyacente</b> para moverte. En cruz cuesta 1 PA; en diagonal, 2. Si la casilla tiene un aliado, intercambian lugares.",
+      "value": "在自己的回合中，每个单位拥有<b>行动点（PA）</b>。所做的一切都要消耗行动点；行动点用完时，回合结束。\n\n<b>---移动</b>\n\n用鼠标左键点击一个<b>相邻</b>格子即可移动。十字方向消耗1点行动点；对角方向消耗2点。若该格子有友军，双方交换位置。"
+    },
+    {
+      "key": "<b>---Habilidades</b>\n\nPersonajes y enemigos usan habilidades en su turno. Cada una tiene su costo en PA, su efecto, su alcance y su <b>Enfriamiento</b>.\n\nUna habilidad en Enfriamiento no se puede usar hasta que termine. Si tiene 3 turnos, baja 1 por ronda y vuelve a estar lista en 0.\n\n<b>---Esfuerzo</b>\n\nAlgunas habilidades te dejan pedir prestados PA del turno siguiente para usarlas aunque no te alcance. Esos PA se descuentan en tu próximo turno y, hasta entonces, tienes -2 de Defensa por cada uno.",
+      "value": "<b>---技能</b>\n\n角色和敌人都在自己的回合中使用技能。每个技能都有行动点消耗、效果、范围和<b>冷却</b>。\n\n处于冷却中的技能在冷却结束前无法使用。若冷却为3回合，则每轮减少1，降到0时即可再次使用。\n\n<b>---竭力</b>\n\n有些技能允许你预支下一回合的行动点，即使行动点不够也能使用。预支的行动点会从你的下一回合中扣除，在此之前，每预支1点，防御-2。"
+    },
+    {
+      "key": "<b>---Ataque contra Defensa</b>\nPara atacar se tira 1d20 + Ataque contra la Defensa del objetivo:\n\n•<b>Si el dado sale 1:</b> Pifia. El ataque no hace nada y el atacante pierde 1 de Valentía y 1 PA.\n•<b>Si el total es menor a la Defensa:</b> Fallo.\n•<b>Si es igual:</b> Roce, hace la mitad del daño.\n•<b>Si es mayor:</b> Golpe, efecto completo.\n•<b>Si el dado sale 19 o 20:</b> Crítico. Pega siempre y aplica el efecto especial de su tipo de daño.\n\n<b>Cada ataque recibido, pegue o no, baja 1 la Defensa del objetivo hasta su próximo turno (como máximo -3).</b>",
+      "value": "<b>---攻击对抗防御</b>\n攻击时，掷1d20 + 攻击，对抗目标的防御：\n\n•<b>骰值为1：</b>大失败。攻击没有效果，攻击者失去1点勇气和1点行动点。\n•<b>总值低于防御：</b>未命中。\n•<b>总值等于防御：</b>擦过，造成一半伤害。\n•<b>总值高于防御：</b>命中，效果完整生效。\n•<b>骰值为19或20：</b>暴击。必定命中，并施加其伤害类型的特殊效果。\n\n<b>每次受到攻击，无论是否命中，目标的防御都会降低1点，直到其下一回合（最多-3）。</b>"
+    },
+    {
+      "key": "<b>---Variaciones</b>\n\nAlgunas unidades tienen más chances de crítico o de pifia. El Caballero, por ejemplo, tiene “Armadura Limitante”: pifia con 1 o 2.\n\n<b>---Tiradas de Salvación (TS)</b>\n\nMuchos efectos negativos solo entran si el objetivo falla una Tirada de Salvación. Tira 1d20 + su TS contra la dificultad de la habilidad: si la iguala o la supera, se libra.\n\nHay tres: Fortaleza, Reflejos y Mental. Cada una protege contra distintos tipos de efecto.",
+      "value": "<b>---变体</b>\n\n有些单位更容易暴击或大失败。例如骑士拥有「护甲局限」：骰出1或2都算大失败。\n\n<b>---豁免检定（TS）</b>\n\n许多负面效果只有在目标豁免检定失败时才会生效。目标掷1d20 + 豁免值，对抗技能的难度：等于或高于难度时，便能免于该效果。\n\n豁免共有三种：坚韧、反射和心智，分别抵御不同类型的效果。"
+    },
+    {
+      "key": "Si el ataque entra, se tira el daño que indica la habilidad.\n\n<b>---Armadura</b>\n\nEl daño físico (Perforante, Cortante y Contundente) se reduce según la Armadura del objetivo. Cada vez que la Armadura frena un golpe, baja 1.\n\n<b>---Resistencias y Debilidades</b>\n\nCada tipo de daño no físico tiene su propia Resistencia, que reduce ese daño. Si es negativa, es una Debilidad y lo aumenta.",
+      "value": "攻击命中后，按技能所示掷伤害。\n\n<b>---护甲</b>\n\n物理伤害（穿刺、斩击和钝击）会被目标的护甲削减。护甲每挡下一次攻击，就会降低1点。\n\n<b>---抗性与弱点</b>\n\n每种非物理伤害都有对应的抗性，会减少该类伤害。若抗性为负，就是弱点，会增加该类伤害。"
+    },
+    {
+      "key": "<b>---Críticos según el tipo de daño</b>\n\n•<b>Cortante:</b> deja Sangrado.\n•<b>Perforante:</b> ignora la Armadura.\n•<b>Contundente:</b> quita 1 PA.\n\n•<b>Fuego:</b> deja Ardiendo.\n•<b>Frío:</b> deja Congelado.\n•<b>Rayo:</b> deja Aturdido.\n•<b>Ácido:</b> baja la Armadura.\n•<b>Arcano:</b> baja las Resistencias.\n•<b>Necro:</b> puede matar en el acto; cuanto más daño, más chances.\n•<b>Divino:</b> puede dejar Condenado.\n\nLos Estados se explican en su propia pestaña.",
+      "value": "<b>---各伤害类型的暴击</b>\n\n•<b>斩击：</b>造成流血。\n•<b>穿刺：</b>无视护甲。\n•<b>钝击：</b>行动点-1。\n\n•<b>火焰：</b>造成燃烧。\n•<b>冰霜：</b>造成冻结。\n•<b>闪电：</b>造成眩晕。\n•<b>酸：</b>降低护甲。\n•<b>奥术：</b>降低抗性。\n•<b>死灵：</b>可能直接击杀；伤害越高，几率越大。\n•<b>神圣：</b>可能造成定罪。\n\n各状态在单独的页签中说明。"
+    },
+    {
+      "key": "<b>---Valentía</b>\n\nLos personajes de la caravana empiezan cada combate con 0 de Valentía. Sube cuando la pelea va bien y baja cuando va mal. Con 3 quedan Motivados y con 5, Eufóricos; con -3, Desmotivados y con -5, Desesperanzados.\n\nAlgunas habilidades además la gastan.\n\n<b>---Estados</b>  (<b>X</b> = acumulaciones)\n\n•<b>Ardiendo:</b> al empezar su turno recibe 2 de daño de fuego por <b>X</b> y pierde 1 <b>X</b>. El daño de hielo lo apaga.\n\n•<b>Congelado:</b> al empezar su turno pierde 1 PA por <b>X</b> y baja 1 <b>X</b>. Tiene -2 de Defensa, y +2 de Armadura por <b>X</b>. Los golpes que no son de hielo le quitan 1 <b>X</b>; el fuego, todo.\n\n•<b>Aturdido:</b> pierde el turno y baja 1 <b>X</b>. Mientras dure, -5 de Defensa.",
+      "value": "<b>---勇气</b>\n\n车队角色每场战斗开始时勇气为0。战况顺利时上升，不利时下降。达到3时士气高昂，达到5时亢奋；降到-3时士气低落，降到-5时绝望。\n\n有些技能还会消耗勇气。\n\n<b>---状态</b>（<b>X</b> = 层数）\n\n•<b>燃烧：</b>回合开始时，每层<b>X</b>受到2点火焰伤害，然后减少1层。冰霜伤害会将其扑灭。\n\n•<b>冻结：</b>回合开始时，每层<b>X</b>失去1点行动点，然后减少1层。冻结期间防御-2，且每层<b>X</b>护甲+2。非冰霜的攻击每次移除1层；火焰会将其全部移除。\n\n•<b>眩晕：</b>失去该回合，然后减少1层。持续期间防御-5。"
+    },
+    {
+      "key": "•<b>Condenado:</b> cada <b>X</b> es un turno de cuenta regresiva. Al llegar a 0, recibe daño verdadero igual al 10% de su Vida máxima por cada turno que estuvo Condenado. Si pasa 10 turnos seguidos Condenado, muere.\n\n•<b>Sangrado:</b> al empezar su turno pierde 2 de Vida máxima por <b>X</b> y baja 1 <b>X</b>. Cada <b>X</b> le quita 2 a cualquier curación, y curarse también elimina acumulaciones.\n\n•<b>Veneno:</b> al empezar su turno recibe 1 de daño por <b>X</b> y tira Fortaleza contra 7 + <b>X</b>. Si la pasa, se cura del todo; si falla, suma 1 <b>X</b>.\n\nHay otros Estados más simples; los explica la interfaz de combate al pasar el mouse.",
+      "value": "•<b>定罪：</b>每层<b>X</b>代表一回合倒计时。归零时，受到真实伤害，数值为最大生命的10%乘以被定罪的回合数。若连续10回合处于定罪状态，便会死亡。\n\n•<b>流血：</b>回合开始时，每层<b>X</b>失去2点最大生命，然后减少1层。每层<b>X</b>会使任何治疗量减少2，受到治疗也会移除层数。\n\n•<b>中毒：</b>回合开始时，每层<b>X</b>受到1点伤害，并进行一次坚韧豁免，对抗7 + <b>X</b>。成功则完全痊愈；失败则增加1层。\n\n还有一些更简单的状态，将鼠标悬停在战斗界面上即可查看说明。"
     }
   ]
 }

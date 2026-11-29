@@ -425,6 +425,7 @@ public class SalmoPurificador : Habilidad
       
        Unidad objetivo = (Unidad)obj;
        VFXAplicar(objetivo.gameObject);
+       PurificadoraVfx.Salmo(objetivo);
 
        List<Unidad> aliadosAdyacentes = new List<Unidad>(); 
        aliadosAdyacentes.Add(objetivo);
@@ -436,6 +437,7 @@ public class SalmoPurificador : Habilidad
             if(c.Presente.GetComponent<Unidad>() != null)
             {
                 aliadosAdyacentes.Add(c.Presente.GetComponent<Unidad>());
+                PurificadoraVfx.SalmoAliado(c.Presente.GetComponent<Unidad>(), 0.12f);
                 print("ADD "+c.Presente.GetComponent<Unidad>().uNombre);
             }
            

@@ -836,6 +836,9 @@ public abstract class Habilidad : MonoBehaviour
                          separador +
                          hueco + "<line-height=100%>";
 
+    // Las filas se arman dos veces: detalladas (formula completa) y compactas (ver ModoDescripcionHabilidad).
+    string filasDetalladas = string.Empty;
+    string filasCompactas = string.Empty;
     if (filas != null)
     {
       for (int i = 0; i < filas.Count; i++)
@@ -843,16 +846,25 @@ public abstract class Habilidad : MonoBehaviour
         LineaDescripcionNormalizada fila = filas[i];
         if (string.IsNullOrEmpty(fila.Etiqueta))
         {
-          descripcion += hueco;
+          filasDetalladas += hueco;
+          filasCompactas += hueco;
           continue;
         }
 
         string valor = SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, fila.Valor));
+        bool esTiradaAtaque = TryMapearEtiquetaGrilla(fila.Etiqueta, out EtiquetaGrilla etiquetaMapeada) && etiquetaMapeada == EtiquetaGrilla.TiradaAtaque;
+        string valorCompacto = ModoDescripcionHabilidad.CompactarValor(fila.Valor, esTiradaAtaque);
+        valorCompacto = valorCompacto == fila.Valor ? valor : SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, valorCompacto));
         string sangria = string.Empty;
         for (int nivel = 0; nivel < fila.Nivel; nivel++) { sangria += "<space=1.15em>"; }
-        descripcion += $"<indent={columna}><pos=0>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>{valor}</color></indent>\n";
+        string prefijoFila = $"<indent={columna}><pos=0>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>";
+        filasDetalladas += $"{prefijoFila}{valor}</color></indent>\n";
+        filasCompactas += $"{prefijoFila}{valorCompacto}</color></indent>\n";
       }
     }
+
+    int inicioFilas = descripcion.Length;
+    descripcion += filasDetalladas;
 
     if (!string.IsNullOrEmpty(notaPie))
     {
@@ -881,7 +893,28 @@ public abstract class Habilidad : MonoBehaviour
       descripcion += hueco + $"<color=#dfea02>{bloque}</color>";
     }
 
+    descripcionCompactaCache = descripcion.Substring(0, inicioFilas) + filasCompactas + descripcion.Substring(inicioFilas + filasDetalladas.Length);
+    descripcionCompactaOrigen = descripcion;
     return descripcion;
+  }
+
+  // Variante compacta de txtDescripcion; solo vale si txtDescripcion sigue siendo el texto con el que se armo.
+  private string descripcionCompactaCache;
+  private string descripcionCompactaOrigen;
+
+  public bool TieneDescripcionCompacta
+  {
+    get
+    {
+      return !string.IsNullOrEmpty(descripcionCompactaCache)
+        && string.Equals(descripcionCompactaOrigen, txtDescripcion)
+        && !string.Equals(descripcionCompactaCache, txtDescripcion);
+    }
+  }
+
+  public string DescripcionSegunModo()
+  {
+    return ModoDescripcionHabilidad.Compacto && TieneDescripcionCompacta ? descripcionCompactaCache : txtDescripcion;
   }
 
   // ---- Helpers del esquema grilla (etiquetas localizadas con termino de glosario) ----
@@ -1548,12 +1581,15 @@ public abstract class Habilidad : MonoBehaviour
     // - Hostil melee: usa ataque
     // - Resto: usa pose de habilidad
     bool usoPosePreparacion = false;
-    if ((this is ImprovisarFlechas || this is Acechar) && scEstaUnidad != null)
+    if ((this is ImprovisarFlechas || this is Acechar || this is Fogata) && scEstaUnidad != null)
     {
       var controladorPreparacion = scEstaUnidad.GetComponent<UnidadPoseController>();
       usoPosePreparacion = controladorPreparacion != null && controladorPreparacion.PlayPreparationPose();
     }
-    if (!omitirAnimacionDeUso && !usoPosePreparacion)
+    bool usoPoseAmenaza = !omitirAnimacionDeUso && this is SiguesTu && scEstaUnidad != null
+      && scEstaUnidad.TryGetComponent(out UnidadPoseController controladorAmenaza)
+      && controladorAmenaza.PlayThreatenPose();
+    if (!omitirAnimacionDeUso && !usoPosePreparacion && !usoPoseAmenaza)
     {
       bool usarAtaque = !forzarPoseHabilidad && (fuerzaPoseAtaque || (scEstaUnidad is ClaseCanalizador && esHostil) || (esHostil && esMelee));
       if (usarAtaque)
@@ -1573,14 +1609,15 @@ public abstract class Habilidad : MonoBehaviour
         scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
       }
     }
-    // Las descargas del Canalizador sincronizan el sprite con su preimpacto real.
-    UnidadAnimacionIlustrada animacionCanalizador = null;
-    if (!omitirAnimacionDeUso && scEstaUnidad is ClaseCanalizador)
+    // Estas animaciones cambian de pose cuando se resuelve el impacto.
+    bool corteHorizontal = this is CorteHorizontal && poseAtaqueSostenidaActiva;
+    UnidadAnimacionIlustrada animacionConImpacto = null;
+    if (!omitirAnimacionDeUso && (scEstaUnidad is ClaseCanalizador || corteHorizontal))
     {
       var controladorIlustrado = scEstaUnidad.GetComponent<UnidadPoseController>();
       if (controladorIlustrado != null && controladorIlustrado.targetImage != null)
-        animacionCanalizador = controladorIlustrado.targetImage.GetComponent<UnidadAnimacionIlustrada>();
-      animacionCanalizador?.EsperarImpactoHabilidad();
+        animacionConImpacto = controladorIlustrado.targetImage.GetComponent<UnidadAnimacionIlustrada>();
+      animacionConImpacto?.EsperarImpactoHabilidad(corteHorizontal);
     }
     // Log de uso de habilidad
     if (BattleManager.Instance != null && scEstaUnidad != null)
@@ -1656,7 +1693,7 @@ public abstract class Habilidad : MonoBehaviour
       }
 
       await EsperarPreImpactoAsync(Objetivos, casillaOrigenTrampas);
-      animacionCanalizador?.ConfirmarImpactoHabilidad();
+      animacionConImpacto?.ConfirmarImpactoHabilidad();
 
       int tirada = UnityEngine.Random.Range(1, 21); //la tirada es la misma para toda la habilidad, no para cada objetivo
 
@@ -1895,6 +1932,11 @@ public abstract class Habilidad : MonoBehaviour
         deltaClima -= 1;
       }
 
+    }
+    if (!esMelee && HayTormentaNieveEnBatalla()) // Tormenta de Nieve -2 ataque rango
+    {
+      iTiradaAtaque -= 2;
+      deltaClima -= 2;
     }
 
 
@@ -2284,6 +2326,12 @@ public abstract class Habilidad : MonoBehaviour
     return ataqueFisico && espectroBosque != null && espectroBosque.EstaEnPlanoEtereo();
   }
 
+  private static bool HayTormentaNieveEnBatalla()
+  {
+    CampaignManager cm = CampaignManager.Instance;
+    return cm != null && cm.scAdministradorEscenas != null && cm.scAdministradorEscenas.TormentaNieveEnBatalla;
+  }
+
   private float CalcularProbAtaque(Unidad objetivo, int tipoAtaquePorcentaje)
   {
     float atributoAtacante = scEstaUnidad.mod_CarAgilidad;
@@ -2304,6 +2352,10 @@ public abstract class Habilidad : MonoBehaviour
       {
         ataqueTotal -= 1f;
       }
+    }
+    if (!esMelee && HayTormentaNieveEnBatalla()) // Tormenta de Nieve
+    {
+      ataqueTotal -= 2f;
     }
     float defensaObjetivo = objetivo.ObtenerdefensaActual();
 

@@ -47,6 +47,7 @@ public class IAOracionKadryn : IAHabilidad
     scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
 
     PrepararInicioAnimacion(null, scEstaUnidad);
+    EnemigoSoporteVfx.Oracion(scEstaUnidad);
 
     await BattleManager.DelayCombateAsync(600);
 
@@ -82,6 +83,7 @@ public class IAOracionKadryn : IAHabilidad
       TrampaAlientoNegro trampa = casilla.gameObject.AddComponent<TrampaAlientoNegro>();
       trampa.Inicializar();
       trampa.AsignarCreador(scEstaUnidad);
+      EnemigoSoporteVfx.AlientoNegro(casilla, 0.1f);
     }
 
     if (seleccionadas.Count > 0)

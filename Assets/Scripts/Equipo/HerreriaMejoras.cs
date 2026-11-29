@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Servicio de mejora del Herrero: sube el nivel de Mejora (+1 / +2 / +3) de armas y armaduras, nunca la rareza.
 // - Maximo 2 mejoras del herrero por item (Item.mejorasHerrero) y nunca mas de +3 en total.
-// - Costo = porcentaje del precio del item segun el nivel al que sube: +1 40%, +2 60%, +3 80%.
+// - Costo = porcentaje del precio del item segun el nivel al que sube: +1 160%, +2 240%, +3 320%.
 // - Armas: el nivelMejora suma +1 Ataque y +5% de dano por nivel en combate (AdministradorEscenas).
 // - Armaduras: se suma Armadura/Defensa directo en los campos del item (mismos valores que el rasgo "Mejora" procedural).
 // - Guardado: las mejoras del herrero viajan como sufijo del id del item (ver ItemSaveCatalog) y se vuelven a aplicar al cargar.
@@ -10,7 +10,7 @@ public static class HerreriaMejoras
 {
     public const int MaxMejorasPorItem = 2;
     public const int NivelMaximo = 3;
-    private static readonly float[] PorcentajeCosto = { 0f, 0.40f, 0.60f, 0.80f };
+    private static readonly float[] PorcentajeCosto = { 0f, 1.60f, 2.40f, 3.20f };
 
     public static bool Admite(Item item)
     {
@@ -72,6 +72,25 @@ public static class HerreriaMejoras
 
         // Los items procedurales muestran el "+N" desde nivelMejora (tooltip); los hechos a mano llevan el "+N" en el nombre.
         if (!EsProcedural(item)) { ActualizarSufijoNombre(item, antes, despues); }
+        else { ActualizarNombreBaseProcedural(item, antes, despues); }
+    }
+
+    // Procedural sobre una base hecha a mano ("Armadura de Cuero +1"): el titulo del tooltip sale de data.nombreBase, que ya trae el "+N".
+    private static void ActualizarNombreBaseProcedural(Item item, int antes, int despues)
+    {
+        ArmaProceduralData data = null;
+        Arma arma = item as Arma;
+        if (arma != null) { data = arma.procedural; }
+        Armadura armadura = item as Armadura;
+        if (armadura != null) { data = armadura.procedural; }
+        if (data == null || string.IsNullOrEmpty(data.nombreBase) || antes <= 0) { return; }
+
+        string viejo = "+" + antes;
+        string nombre = data.nombreBase.TrimEnd();
+        if (nombre.EndsWith(viejo, System.StringComparison.Ordinal))
+        {
+            data.nombreBase = nombre.Substring(0, nombre.Length - viejo.Length) + "+" + despues;
+        }
     }
 
     private static bool EsProcedural(Item item)

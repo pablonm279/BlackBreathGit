@@ -301,6 +301,7 @@ public class Riposte : Habilidad
         ComponentCopier.CopyComponent(reaccion, objetivo.gameObject);
 
         objetivo.Marcar(0);
+        DuelistaVfx.Riposte(objetivo);
         await BattleManager.DelayCombateAsync(PausaClaridadMs);
         BattleManager.Instance.TerminarTurno();
     }

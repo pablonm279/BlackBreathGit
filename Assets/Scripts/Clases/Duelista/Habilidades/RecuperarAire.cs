@@ -291,6 +291,7 @@ public class RecuperarAire : Habilidad
 
         
                 VFXAplicar(objetivo.gameObject);
+                DuelistaVfx.RecuperarAire(objetivo);
     }
 
      void VFXAplicar(GameObject objetivo)

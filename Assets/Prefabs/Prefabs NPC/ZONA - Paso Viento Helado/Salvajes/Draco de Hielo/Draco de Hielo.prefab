@@ -642,6 +642,7 @@ MonoBehaviour:
   bonusdam_divino: 0
   debuffsImpactoArma: []
   modsArma: {fileID: 0}
+  modsArmadura: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
@@ -1464,7 +1465,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 16.3
+      value: 13.3
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

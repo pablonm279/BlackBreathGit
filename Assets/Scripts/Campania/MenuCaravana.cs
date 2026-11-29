@@ -66,6 +66,7 @@ public class MenuCaravana : MonoBehaviour
         || (MenuSequitos != null && MenuSequitos.activeInHierarchy)
         || (MenuPersonajes != null && MenuPersonajes.activeInHierarchy)
         || (MenuBitacora != null && MenuBitacora.activeInHierarchy)
+        || (BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.EstaAbierta)
         || (panelResultadoExploradores != null && panelResultadoExploradores.activeInHierarchy)
         || (CampaignManager.Instance != null && CampaignManager.Instance.LogEstaAbierto());
 
@@ -136,6 +137,7 @@ public class MenuCaravana : MonoBehaviour
         }
 
         bool habiaalgoabierto = TieneMenuAbierto;
+        BitacoraPestanas.Instance?.CerrarPorMenuExterno();
 
         if (MenuMejoras != null)
         {
@@ -178,6 +180,8 @@ public class MenuCaravana : MonoBehaviour
         {
             return;
         }
+
+        BitacoraPestanas.Instance?.CerrarPorMenuExterno();
 
         bool menuMejorasAbierto = MenuMejoras != null && MenuMejoras.activeInHierarchy;
         bool menuSequitosAbierto = MenuSequitos != null && MenuSequitos.activeInHierarchy;
@@ -786,6 +790,7 @@ public class MenuCaravana : MonoBehaviour
        if (abrir
            && TutorialDirector.Instance != null
            && TutorialDirector.Instance.BlocksOptionalCampaignMenus) { return; }
+       if (BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.CerrarSiEstaEnOtraPestana()) { return; }
        ActualizarStatsViaje();
        CerrarMenusExclusivos();
        CampaignManager.Instance.ActivarLog(abrir ? 1 : 0);
@@ -1669,6 +1674,7 @@ public class MenuCaravana : MonoBehaviour
             case 7: return "Aurora Boreal";
             case 8: return "Nedukazal a oscuras";
             case 9: return "Masacre de Nedukazal";
+            case 10: return "Tormenta de Nieve";
             default: return "Desconocido";
         }
     }
@@ -1691,6 +1697,7 @@ public class MenuCaravana : MonoBehaviour
             case 7: return "Aurora Borealis";
             case 8: return "Nedukazal in Darkness";
             case 9: return "Nedukazal Massacre";
+            case 10: return "Snowstorm";
             default: return "Unknown";
         }
     }
@@ -1713,6 +1720,7 @@ public class MenuCaravana : MonoBehaviour
             case 7: return "Aurora Boreal";
             case 8: return "Nedukazal na escuridão";
             case 9: return "Massacre de Nedukazal";
+            case 10: return "Tempestade de Neve";
             default: return "Desconhecido";
         }
     }
@@ -1735,6 +1743,7 @@ public class MenuCaravana : MonoBehaviour
             case 7: return "极光";
             case 8: return "内杜卡赞的黑暗";
             case 9: return "内杜卡赞的屠杀";
+            case 10: return "暴风雪";
             default: return "未知";
         }
     }

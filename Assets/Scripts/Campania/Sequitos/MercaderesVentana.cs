@@ -63,8 +63,6 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
     private TMP_SpriteAsset iconos;
-    private Sprite spriteSeparador;
-    private Sprite spriteBoton;
 
     private bool modoVender;
     private int categoria = 5;
@@ -148,8 +146,6 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         fuenteTexto = sc != null && sc.txtdesc != null ? sc.txtdesc.font : (tt != null && tt.tooltipText != null ? tt.tooltipText.font : TMP_Settings.defaultFontAsset);
         iconos = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
         TextoIconosCombate.NormalizarSpriteAsset(iconos);
-        spriteSeparador = Resources.Load<Sprite>("Imagenes/separador sequitos");
-        spriteBoton = Resources.Load<Sprite>("Botonopciones");
 
         // Los objetos viejos de la tienda quedan apagados; el encabezado comun (nombre y separador) se conserva.
         for (int i = 0; i < panel.childCount; i++)
@@ -181,14 +177,17 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         btnMejorar = InventarioBoton.Crear("MercMejorar", panel, string.Empty, W - M - 214f, 98f, 214f, 62f, 14f, fuenteTitulo, () => { sequito.MejorarTiendas(); Refrescar(); });
         EstiloBotonConSprite(btnMejorar);
         txtEfectoMejora = InventarioVentana.Texto("MercEfectoMejora", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, W - M - 214f, 162f, 214f, 18f);
-        SeparadorDeSeccion("MercSeparador1", 184f);
+        SequitoPanelVisual.CrearSeparador(panel, "MercSeparador1", 0f, 181f, ancho - 24f, 12f);
 
         // Pestanas Comprar / Vender
-        float anchoTab = (ancho - 6f) / 2f;
-        btnComprar = InventarioBoton.Crear("MercTabComprar", panel, string.Empty, M, 194f, anchoTab, 34f, 21f, fuenteTitulo, () => CambiarModo(false));
-        btnVender = InventarioBoton.Crear("MercTabVender", panel, string.Empty, M + anchoTab + 6f, 194f, anchoTab, 34f, 21f, fuenteTitulo, () => CambiarModo(true));
-        btnComprar.ModoTexto();
-        btnVender.ModoTexto();
+        const float anchoTab = 158f;
+        float centro = W * 0.5f;
+        btnComprar = InventarioBoton.Crear("MercTabComprar", panel, string.Empty, centro - anchoTab - 4f, 196f, anchoTab, 36f, 17f, fuenteTitulo, () => CambiarModo(false));
+        btnVender = InventarioBoton.Crear("MercTabVender", panel, string.Empty, centro + 4f, 196f, anchoTab, 36f, 17f, fuenteTitulo, () => CambiarModo(true));
+        btnComprar.ModoPestania(InventarioVentana.ColorBronce);
+        btnVender.ModoPestania(InventarioVentana.ColorBronce);
+        SequitoPanelVisual.AplicarArteBoton(btnComprar.GetComponent<Image>());
+        SequitoPanelVisual.AplicarArteBoton(btnVender.GetComponent<Image>());
 
         // Categorias
         string[] nombres =
@@ -200,27 +199,30 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         for (int i = 0; i < tiposChip.Length; i++)
         {
             int tipo = tiposChip[i];
-            InventarioBoton b = InventarioBoton.Crear("MercChip" + tipo, panel, nombres[i], M + anchoChip * i, 234f, anchoChip - 2f, 24f, 14f, fuenteTexto, () => { categoria = tipo; volverArriba = true; Refrescar(); });
+            InventarioBoton b = InventarioBoton.Crear("MercChip" + tipo, panel, nombres[i], M + anchoChip * i, 240f, anchoChip - 2f, 24f, 14f, fuenteTexto, () => { categoria = tipo; volverArriba = true; Refrescar(); });
             b.Datos = nombres[i];
             b.ModoTexto();
+            b.AutoAjustar(10f);
             chips.Add(b);
         }
 
         // Herramientas
-        busqueda = CrearBusqueda(panel, M, 266f, 230f, 28f);
-        btnOrden = InventarioBoton.Crear("MercOrden", panel, string.Empty, M + 240f, 266f, 130f, 28f, 14f, fuenteTexto, () => { modoOrden = (modoOrden + 1) % 4; Refrescar(); });
-        btnPagables = InventarioBoton.Crear("MercPagables", panel, string.Empty, M + 380f, 266f, ancho - 380f, 28f, 14f, fuenteTexto, () => { soloPagables = !soloPagables; Refrescar(); });
+        busqueda = CrearBusqueda(panel, M, 272f, 202f, 28f);
+        btnOrden = InventarioBoton.Crear("MercOrden", panel, string.Empty, M + 212f, 272f, 130f, 28f, 14f, fuenteTexto, () => { modoOrden = (modoOrden + 1) % 4; Refrescar(); });
+        btnPagables = InventarioBoton.Crear("MercPagables", panel, string.Empty, M + 352f, 272f, ancho - 352f, 28f, 14f, fuenteTexto, () => { soloPagables = !soloPagables; Refrescar(); });
         btnOrden.ModoTexto();
         btnPagables.ModoTexto();
+        btnOrden.AutoAjustar(11f);
+        btnPagables.AutoAjustar(11f);
 
         // Lista
-        float yLista = 302f;
+        float yLista = 309f;
         float altoLista = H - yLista - 44f;
         GameObject vpGo = new GameObject("MercViewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
         viewport = (RectTransform)vpGo.transform;
         viewport.SetParent(panel, false);
         InventarioVentana.Anclar(viewport, M, yLista, anchoFila, altoLista);
-        vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+        vpGo.GetComponent<Image>().color = new Color(0.025f, 0.021f, 0.018f, 0.53f);
         GameObject contGo = new GameObject("MercContenido", typeof(RectTransform));
         contenido = (RectTransform)contGo.transform;
         contenido.SetParent(viewport, false);
@@ -250,33 +252,18 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         txtVacio.textWrappingMode = TextWrappingModes.Normal;
 
         // Pie
-        SeparadorDeSeccion("MercSeparador2", H - 42f);
+        SequitoPanelVisual.CrearSeparador(panel, "MercSeparador2", 0f, H - 43f);
         txtAyuda = InventarioVentana.Texto("MercAyuda", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Italic, fuenteTexto, M + 4f, H - 34f, ancho - 8f, 30f);
         txtAyuda.textWrappingMode = TextWrappingModes.Normal;
     }
 
-    // Boton con el arte de boton del juego (Botonopciones) en lugar de una caja plana.
     private void EstiloBotonConSprite(InventarioBoton b)
     {
-        Image img = b.GetComponent<Image>();
-        if (img != null)
-        {
-            if (spriteBoton != null) { img.sprite = spriteBoton; }
-            img.type = Image.Type.Simple;
-            img.preserveAspect = false;
-        }
+        SequitoPanelVisual.AplicarArteBoton(b.GetComponent<Image>());
 
         Outline borde = b.GetComponent<Outline>();
         if (borde != null) { borde.enabled = false; }
         b.SetColores(new Color(0.92f, 0.9f, 0.86f, 1f), Color.white, new Color(0.94f, 0.89f, 0.78f, 1f));
-    }
-
-    private void SeparadorDeSeccion(string nombre, float y)
-    {
-        RectTransform sep = InventarioVentana.Rect(nombre, panel, (panel.rect.width - 440f) * 0.5f, y, 440f, 18f);
-        Image img = sep.gameObject.AddComponent<Image>();
-        img.sprite = spriteSeparador;
-        img.raycastTarget = false;
     }
 
     private TMP_InputField CrearBusqueda(Transform padre, float x, float y, float w, float h)
@@ -672,7 +659,6 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private Image franja;
     private Image icono;
     private Image pin;
-    private Outline marcoIcono;
     private TextMeshProUGUI nombre;
     private TextMeshProUGUI tipo;
     private TextMeshProUGUI resumen;
@@ -693,16 +679,15 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         f.fondo = rt.gameObject.AddComponent<Image>();
         f.fondo.color = ColorFilaNormal;
 
-        f.franja = Imagen("Franja", rt, 0f, 4f, 3f, alto - 8f, Color.white);
+        float altoCuna = Mathf.Round((alto - 8f) * 0.62f);
+        f.franja = Imagen("Franja", rt, 3f, Mathf.Round((alto - altoCuna) * 0.5f), 6f, altoCuna, Color.white);
+        f.franja.sprite = InventarioVentana.SpriteCunaRareza();
         Imagen("LineaInferior", rt, 6f, alto - 1f, ancho - 12f, 1f, new Color(0.49f, 0.4f, 0.25f, 0.4f));
-        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 12f, 7f, 48f, 48f);
+        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 14f, 7f, 48f, 48f);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
         marcoImg.color = new Color(0.03f, 0.03f, 0.035f, 1f);
         marcoImg.raycastTarget = false;
-        f.marcoIcono = marco.gameObject.AddComponent<Outline>();
-        f.marcoIcono.effectDistance = new Vector2(1.5f, -1.5f);
-        f.marcoIcono.useGraphicAlpha = false;
-        f.icono = Imagen("Icono", marco, 3f, 3f, 42f, 42f, Color.white);
+        f.icono = Imagen("Icono", marco, 0f, 0f, 48f, 48f, Color.white);
         f.icono.preserveAspect = true;
 
         float anchoTexto = ancho - 72f - 150f;
@@ -743,7 +728,6 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = rareza;
-        marcoIcono.effectColor = rareza;
         icono.sprite = item.imItem;
         icono.color = atenuado ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
 
@@ -772,7 +756,6 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = rareza;
-        marcoIcono.effectColor = rareza;
         icono.sprite = item.imItem;
         icono.color = vender && !disponible ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
 

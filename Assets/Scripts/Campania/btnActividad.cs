@@ -79,6 +79,12 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
         return;
       }
 
+      if (!PermitidaPorAngustia(personajeSeleccionado))
+      {
+        MostrarLogActividadBloqueadaPorAngustia(personajeSeleccionado);
+        return;
+      }
+
       CambiarActividadPersonaje(personajeSeleccionado);
 
       scActividades.ActualizarRecuadros();
@@ -174,7 +180,7 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       }
 
       int actividadAnterior = personaje.ActividadSeleccionada;
-      if (!PuedeSeleccionarActividadConClima())
+      if (!PuedeSeleccionarActividadConClima() || !PermitidaPorAngustia(personaje))
       {
         return;
       }
@@ -208,6 +214,21 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       return CampaignManager.Instance.EsActividadPermitidaPorClimaCampania(actividadRepresentada.IDActividad);
    }
 
+   // Angustiado por un caido: solo Descansar o Guardia hasta el homenaje.
+   private bool PermitidaPorAngustia(Personaje personaje)
+   {
+      return actividadRepresentada == null
+        || ObituarioHomenajes.ActividadPermitida(personaje, actividadRepresentada.IDActividad);
+   }
+
+   private void MostrarLogActividadBloqueadaPorAngustia(Personaje personaje)
+   {
+      if (CampaignManager.Instance != null)
+      {
+        CampaignManager.Instance.EscribirAdvertenciaLog(ObituarioHomenajes.MensajeActividadBloqueada(personaje), true);
+      }
+   }
+
    private bool HayBatallaPendiente()
    {
       return CampaignManager.Instance != null && CampaignManager.Instance.HayBatallaPendiente();
@@ -233,9 +254,12 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
         return;
       }
 
-      string mensaje = TRADU.i != null
-        ? TRADU.i.Traducir("<color=#FF6666>La nieve impide realizar actividades que no sean Descansar o Guardia.</color>")
-        : "<color=#FF6666>La nieve impide realizar actividades que no sean Descansar o Guardia.</color>";
+      int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+      string texto = idioma == TRADU.IdiomaIngles ? "The snowstorm only allows Rest or Guard."
+        : idioma == TRADU.IdiomaPortugues ? "A tempestade de neve só permite Descansar ou Vigiar."
+        : idioma == TRADU.IdiomaChinoSimplificado ? "暴风雪中只能休息或警戒。"
+        : "La tormenta de nieve impide realizar actividades que no sean Descansar o Guardia.";
+      string mensaje = "<color=#FF6666>" + texto + "</color>";
       CampaignManager.Instance.EscribirAdvertenciaLog(mensaje, true);
    }
 
@@ -325,6 +349,12 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       if (!PuedeSeleccionarActividadConClima())
       {
         MostrarLogActividadBloqueadaPorNieve();
+        return;
+      }
+
+      if (!PermitidaPorAngustia(personajeSeleccionado))
+      {
+        MostrarLogActividadBloqueadaPorAngustia(personajeSeleccionado);
         return;
       }
 

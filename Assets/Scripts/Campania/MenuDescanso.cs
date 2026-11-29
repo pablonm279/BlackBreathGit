@@ -63,6 +63,200 @@ public class MenuDescanso : MonoBehaviour
   void OnEnable()
   {
     ActualizarVisibilidadBotonPedirAyuda();
+    ObituarioHomenajes.RegistrarDescanso(this, true);
+    ActualizarBotonHomenajes();
+  }
+
+  void OnDisable()
+  {
+    ObituarioHomenajes.RegistrarDescanso(this, false);
+    BitacoraPestanas.Instance?.SalirDeTributos(this);
+  }
+
+  // ---------- Homenajes a los caidos (ver ObituarioHomenajes) ----------
+  private RectTransform widgetTributos;
+  private TextMeshProUGUI tituloTributos;
+  private TextMeshProUGUI cantidadTributos;
+  private ScrollRect tributosElegidos;
+  private Sprite velaTributo;
+  private Sprite placaTributo;
+  private Vector2 posicionPedirAyuda;
+
+  // Lo llama el Obituario al elegir/quitar un homenaje: recalcula chances y el widget.
+  public void RefrescarPorHomenajes()
+  {
+    if (!gameObject.activeInHierarchy)
+    {
+      return;
+    }
+
+    SeleccionarActividadCivil(tareaCivilSeleccionada > 0 ? tareaCivilSeleccionada : 1);
+    ActualizarBotonHomenajes();
+  }
+
+  private TMP_FontAsset FuenteTributos()
+  {
+    return BitacoraTextos.Idioma == TRADU.IdiomaChinoSimplificado
+      ? CampaignManager.Instance?.logDeCampania?.PlantillaTexto?.font ?? textEmboscadaChances.font
+      : textEmboscadaChances.font;
+  }
+
+  private void ActualizarBotonHomenajes()
+  {
+    bool enTutorial = CampaignManager.Instance != null && CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+    bool mostrar = !enTutorial && ObituarioHomenajes.HayHomenajesPendientes && textEmboscadaChances != null;
+    if (botonPedirAyuda != null && botonPedirAyuda.transform is RectTransform ayuda)
+      ayuda.anchoredPosition = posicionPedirAyuda + (mostrar ? Vector2.up * 17f : Vector2.zero);
+
+    if (!mostrar)
+    {
+      if (widgetTributos != null)
+        widgetTributos.gameObject.SetActive(false);
+      return;
+    }
+
+    if (widgetTributos == null)
+      CrearWidgetTributos();
+
+    widgetTributos.gameObject.SetActive(true);
+    tituloTributos.font = cantidadTributos.font = FuenteTributos();
+    tituloTributos.text = BitacoraTextos.T("Tributos", "Tributes", "Tributos", "悼念");
+    cantidadTributos.text = ObituarioHomenajes.CantidadPendientes.ToString();
+    ActualizarRetratosTributos();
+  }
+
+  private void CrearWidgetTributos()
+  {
+    const float ancho = 132f;
+    velaTributo = Resources.Load<Sprite>("Bitacora/VelaFuneraria");
+    placaTributo = Resources.Load<Sprite>("Bitacora/PlacaTributos");
+    var llama = Resources.Load<Sprite>("Bitacora/LlamaFuneraria");
+
+    // La placa ocupa el pie del compartimento de Pedir ayuda.
+    widgetTributos = VistaCampaniaUI.Rect(transform, "WidgetTributos");
+    if (goMenuMisiones != null && goMenuMisiones.transform.parent == transform)
+      widgetTributos.SetSiblingIndex(goMenuMisiones.transform.GetSiblingIndex());
+    widgetTributos.anchorMin = widgetTributos.anchorMax = new Vector2(0.5f, 0.5f);
+    widgetTributos.pivot = new Vector2(0f, 1f);
+    Vector2 centro = botonPedirAyuda != null ? posicionPedirAyuda : new Vector2(-156f, -159.9f);
+    widgetTributos.anchoredPosition = centro + new Vector2(-ancho * 0.5f, -4f);
+    widgetTributos.sizeDelta = new Vector2(ancho, 40f);
+
+    RectTransform placa = VistaCampaniaUI.Rect(widgetTributos, "Abrir Obituario");
+    VistaCampaniaUI.Ubicar(placa, 0, 0, ancho, 40);
+    FondoTributo(placa, true);
+    AgregarBotonTributo(placa, AbrirObituarioDesdeDescanso);
+
+    ObituarioVisualDescanso.CrearVela(placa, velaTributo, llama, new Vector2(-42f, -6f), 23f);
+    tituloTributos = TextoTributo(placa, "Tributos", 17, VistaCampaniaUI.Marfil, 38, 8, 63, 24);
+    cantidadTributos = TextoTributo(placa, "Cantidad", 20, new Color32(239, 195, 130, 255), 101, 8, 22, 24);
+
+    RectTransform ventana = VistaCampaniaUI.Rect(widgetTributos, "Tributos elegidos");
+    ventana.SetAsFirstSibling();
+    VistaCampaniaUI.Ubicar(ventana, -130, 0, 134, 0);
+    VistaCampaniaUI.Sólido(ventana, Color.clear, true);
+    ventana.gameObject.AddComponent<RectMask2D>();
+    tributosElegidos = ventana.gameObject.AddComponent<ScrollRect>();
+    tributosElegidos.viewport = ventana;
+    tributosElegidos.content = VistaCampaniaUI.Rect(ventana, "Retratos");
+    tributosElegidos.horizontal = false;
+    tributosElegidos.movementType = ScrollRect.MovementType.Clamped;
+    tributosElegidos.scrollSensitivity = 34f;
+  }
+
+  private void ActualizarRetratosTributos()
+  {
+    RectTransform contenido = tributosElegidos.content;
+    for (int i = contenido.childCount - 1; i >= 0; i--)
+    {
+      GameObject anterior = contenido.GetChild(i).gameObject;
+      anterior.SetActive(false);
+      Destroy(anterior);
+    }
+
+    const float paso = 52f;
+    int fila = 0;
+    foreach (ObituarioRegistroSaveData registro in BitacoraArchivo.Obituario)
+    {
+      if (!ObituarioHomenajes.EstaProgramado(registro))
+        continue;
+
+      RectTransform tarjeta = VistaCampaniaUI.Rect(contenido, "Homenaje a " + registro.nombre);
+      VistaCampaniaUI.Ubicar(tarjeta, 0, fila * paso, 134, 49);
+      FondoTributo(tarjeta, false);
+      Sprite retrato = CampaignManager.Instance.ObtenerRetratoObituario(registro);
+      ImagenTributo(tarjeta, "Retrato", retrato ?? velaTributo, new Color32(160, 146, 132, 255), 8, 3, 42, 43);
+
+      var nombre = TextoTributo(tarjeta, registro.nombre, 15, VistaCampaniaUI.Marfil, 51, 11, 55, 26);
+      nombre.font = FuenteTributos();
+      nombre.richText = false;
+      nombre.overflowMode = TextOverflowModes.Ellipsis;
+
+      RectTransform cancelar = VistaCampaniaUI.Rect(tarjeta, "Cancelar homenaje de " + registro.nombre);
+      VistaCampaniaUI.Ubicar(cancelar, 106, 11, 21, 26);
+      VistaCampaniaUI.Sólido(cancelar, new Color32(101, 55, 44, 224), true);
+      AgregarBotonTributo(cancelar, () => ObituarioHomenajes.AlternarProgramado(registro));
+      var cruz = TextoTributo(cancelar, "×", 19, VistaCampaniaUI.Marfil, 0, 0, 21, 26);
+      cruz.font = FuenteTributos();
+      fila++;
+    }
+
+    float alto = fila * paso;
+    VistaCampaniaUI.Ubicar(contenido, 0, 0, 134, alto);
+    tributosElegidos.viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Min(alto, 2f * paso));
+    tributosElegidos.StopMovement();
+    tributosElegidos.gameObject.SetActive(fila > 0);
+  }
+
+  private void FondoTributo(RectTransform rect, bool raycast)
+  {
+    Image fondo = VistaCampaniaUI.Sólido(rect, placaTributo != null ? Color.white : new Color32(29, 24, 21, 255), raycast);
+    fondo.sprite = placaTributo;
+  }
+
+  private static void AgregarBotonTributo(RectTransform rect, UnityEngine.Events.UnityAction accion)
+  {
+    var boton = rect.gameObject.AddComponent<Button>();
+    boton.targetGraphic = rect.GetComponent<Image>();
+    ColorBlock colores = boton.colors;
+    colores.highlightedColor = colores.selectedColor = new Color32(255, 229, 186, 255);
+    colores.pressedColor = new Color32(193, 166, 139, 255);
+    colores.fadeDuration = 0.12f;
+    boton.colors = colores;
+    boton.onClick.AddListener(accion);
+  }
+
+  private static Image ImagenTributo(Transform padre, string nombre, Sprite sprite, Color color,
+      float x, float y, float ancho, float alto)
+  {
+    RectTransform rect = VistaCampaniaUI.Rect(padre, nombre);
+    VistaCampaniaUI.Ubicar(rect, x, y, ancho, alto);
+    Image imagen = VistaCampaniaUI.Sólido(rect, color);
+    imagen.sprite = sprite;
+    imagen.preserveAspect = true;
+    imagen.enabled = sprite != null;
+    return imagen;
+  }
+
+  private static TextMeshProUGUI TextoTributo(Transform padre, string texto, float tamano, Color color,
+      float x, float y, float ancho, float alto)
+  {
+    var etiqueta = VistaCampaniaUI.Texto(padre, "Etiqueta", tamano, color, TextAlignmentOptions.Center, FontStyles.Bold);
+    VistaCampaniaUI.Ubicar(etiqueta.rectTransform, x, y, ancho, alto);
+    VistaCampaniaUI.AjustarTexto(etiqueta, 11, tamano);
+    etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
+    etiqueta.text = texto;
+    return etiqueta;
+  }
+
+  private void AbrirObituarioDesdeDescanso()
+  {
+    if (BitacoraPestanas.Instance == null && CampaignManager.Instance != null)
+    {
+      BitacoraPestanas.Asegurar(CampaignManager.Instance.logDeCampania);
+    }
+
+    BitacoraPestanas.Instance?.MostrarTributoPendiente(this);
   }
 
   private void ActualizarVisibilidadBotonPedirAyuda()
@@ -71,6 +265,8 @@ public class MenuDescanso : MonoBehaviour
     {
       Transform contenedor = transform.Find("Misiones");
       botonPedirAyuda = contenedor != null ? contenedor.gameObject : null;
+      if (contenedor is RectTransform ayuda)
+        posicionPedirAyuda = ayuda.anchoredPosition;
     }
 
     bool enTutorial = CampaignManager.Instance != null
@@ -258,6 +454,10 @@ public class MenuDescanso : MonoBehaviour
       {
         valor = valor * 0.85f; // -15% recoleccion suministors si neva
       }
+      if (CampaignManager.Instance.intTipoClima == 10) //Tormenta de Nieve
+      {
+        valor = valor * 0.80f; // -20% recoleccion suministros en tormenta
+      }
       if (CampaignManager.Instance.intTipoClima == 5) //Niebla
       {
         valor = valor * 0.80f; // -20% recoleccion suministors si hay niebla
@@ -296,6 +496,10 @@ public class MenuDescanso : MonoBehaviour
       if (CampaignManager.Instance.intTipoClima == 4) //Nieve
       {
         valor = valor * 0.85f; // -15% recoleccion materiales si hay Nieve
+      }
+      if (CampaignManager.Instance.intTipoClima == 10) //Tormenta de Nieve
+      {
+        valor = valor * 0.80f; // -20% recoleccion materiales en tormenta
       }
       if (CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo == 5) //Bonus recoleccion nodo recursos
       {
@@ -402,6 +606,10 @@ public class MenuDescanso : MonoBehaviour
     {
       chancesAtaqueACaravana -= 20;
     }
+    if (CampaignManager.Instance.intTipoClima == 10) //Tormenta de Nieve
+    {
+      chancesAtaqueACaravana -= 25;
+    }
     if (CampaignManager.Instance.intTipoClima == 5) //Niebla
     {
       chancesExploracion -= 10;
@@ -459,6 +667,9 @@ public class MenuDescanso : MonoBehaviour
 
     int modificadorDescansoExploracion = tareaCivilSeleccionada == 5 ? 20 : 0;
     chancesExploracion = CampaignManager.Instance.ObtenerChanceExploracionDescanso(modificadorDescansoExploracion);
+
+    // +10% por cada homenaje a un caido elegido para este descanso.
+    chancesAtaqueACaravana += ObituarioHomenajes.ModificadorEmboscadaDescanso;
 
     if (CampaignManager.Instance.intTipoClima == 6) //Almas Danzantes
     {
@@ -649,6 +860,8 @@ public class MenuDescanso : MonoBehaviour
       && campaignManager.DescansoTuvoEmboscadaPendienteResultados();
     if (!omitirTranscurso)
     {
+    // Homenajes elegidos en el Obituario: se pagan y aplican al confirmar el descanso (antes de guardar la continuacion).
+    ObituarioHomenajes.EjecutarProgramados();
     float multiplicadorAliento = esClaro ? 0.5f : 1f;
     int tiradaEmboscadaDescanso = UnityEngine.Random.Range(1, 101);
     emboscadaProgramada = !enTutorial
@@ -1100,6 +1313,7 @@ public class MenuDescanso : MonoBehaviour
         if (climaLluvia != null) climaLluvia.SetActive(true);
         break;
       case 4:
+      case 10:
         if (climaNieve != null) climaNieve.SetActive(true);
         break;
       case 5:
@@ -1184,6 +1398,17 @@ public class MenuDescanso : MonoBehaviour
     }
   }
 
+  static string TextoClimaLocalizado(string es, string en, string pt, string zh)
+  {
+    switch (TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol)
+    {
+      case TRADU.IdiomaIngles: return en;
+      case TRADU.IdiomaPortugues: return pt;
+      case TRADU.IdiomaChinoSimplificado: return zh;
+      default: return es;
+    }
+  }
+
   public void TiradaClima()
   {
     if (IntentarAplicarAuroraPasoVientoHeladoDebug())
@@ -1196,6 +1421,8 @@ public class MenuDescanso : MonoBehaviour
       return;
     }
 
+    bool climaAnteriorTormenta = CampaignManager.Instance.intTipoClima == 10;
+    bool climaAnteriorNieve = CampaignManager.Instance.intTipoClima == 4;
     int random = UnityEngine.Random.Range(0, 100);
     if (CampaignManager.Instance.DebeUsarConfiguracionTutorial())
     {
@@ -1226,14 +1453,37 @@ public class MenuDescanso : MonoBehaviour
         random = Mathf.Clamp(finRangoCalor, 1, 100);
       }
     }
-   
+
+    // Tormenta de Nieve (Paso Viento Helado): tirada propia antes del clima; si sale, se ignora la tirada de clima.
+    // 20% base, +20% si el clima actual es Nieve. Nunca dura más de un día.
+    AtributosZona zonaClima = CampaignManager.Instance.scAtributosZona;
+    bool enPasoVientoHelado = zonaClima != null && zonaClima.ID == 2;
+    bool tormentaNieve = false;
+    if (enPasoVientoHelado && !CampaignManager.Instance.DebeUsarConfiguracionTutorial())
+    {
+      if (bloquearCalorPorInicioDeZona && CampaignManager.Instance.EstaActivoDebugTormentaNieveInicialPaso())
+      {
+        tormentaNieve = true; // Debug: clima inicial del Paso = Tormenta de Nieve
+      }
+      else if (!climaAnteriorTormenta)
+      {
+        int chancesTormenta = ClimaZonaCatalog.ChancesTormentaNieveBase
+          + (climaAnteriorNieve ? ClimaZonaCatalog.BonusTormentaNieveTrasNieve : 0);
+        tormentaNieve = UnityEngine.Random.Range(0, 100) < chancesTormenta;
+      }
+    }
+
     ResetearVisualesClima();
 
 
 
 
 
-    if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Sol)
+    if (tormentaNieve)
+    {
+      AplicarClimaTormentaNieve();
+    }
+    else if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Sol)
     {
       CampaignManager.Instance.intTipoClima = 1;
       CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_sol;
@@ -1266,8 +1516,11 @@ public class MenuDescanso : MonoBehaviour
       climaNieve.SetActive(true);
       CampaignManager.Instance.intTipoClima = 4;
       CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_nieve;
-      CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La Nieve cubre el camino y limita las actividades de la caravana."));
-      CampaignManager.Instance.NormalizarActividadesPorClimaCampania();
+      CampaignManager.Instance.EscribirLog(TextoClimaLocalizado(
+        "-La Nieve cubre el camino y entorpece la marcha de la caravana.",
+        "-Snow covers the road and slows the caravan's march.",
+        "-A Neve cobre o caminho e atrasa a marcha da caravana.",
+        "-积雪覆盖道路，拖慢了车队的行进。"));
     }
     else if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Niebla)
     {
@@ -1340,6 +1593,20 @@ public class MenuDescanso : MonoBehaviour
   }
 
 
+
+  private void AplicarClimaTormentaNieve()
+  {
+    if (climaNieve != null) climaNieve.SetActive(true);
+    CampaignManager.Instance.intTipoClima = 10;
+    CampaignManager.Instance.RegistrarClimaExclusivoDescubierto(CampaignManager.Instance.intTipoClima);
+    CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.ObtenerSpriteTormentaNieve();
+    CampaignManager.Instance.EscribirLog(TextoClimaLocalizado(
+      "-Una Tormenta de Nieve azota el Paso. Solo se puede Descansar o hacer Guardia.",
+      "-A Snowstorm lashes the Pass. Only Rest or Guard is possible.",
+      "-Uma Tempestade de Neve açoita o Passo. Só é possível Descansar ou Vigiar.",
+      "-暴风雪席卷山口。只能休息或警戒。"));
+    CampaignManager.Instance.NormalizarActividadesPorClimaCampania();
+  }
 
   public TextMeshProUGUI txtCantidadMisionesdisp;
   public TextMeshProUGUI txtResMision;

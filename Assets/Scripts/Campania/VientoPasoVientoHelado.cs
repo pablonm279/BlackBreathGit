@@ -72,7 +72,7 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         raiz.transform.SetParent(transform,true);
         matRasante = CrearMaterial(shader,"Nieve rasante en rafagas",3,new Color(.66f,.77f,.87f,.20f),.065f);
         matCristales = CrearMaterial(shader,"Escarcha arrastrada",0,new Color(.70f,.84f,.95f,.30f),.45f);
-        rasante = CrearSistema("Rafagas - polvo sobre nieve",matRasante,110,2.1f,.6f,1.5f,571);
+        rasante = CrearSistema("Rafagas - polvo sobre nieve",matRasante,320,2.1f,.6f,1.5f,571); // tope alto para la tormenta
         var m = rasante.main; m.startSize3D = true;
         m.startSizeX = new ParticleSystem.MinMaxCurve(.7f,1.8f);
         m.startSizeY = new ParticleSystem.MinMaxCurve(.18f,.40f); m.startSizeZ = 1;
@@ -141,9 +141,11 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
     void Update()
     {
         if (!preparado || zona == null || zona.ID != 2) return;
-        float objetivo = clima != null && clima.ClimaVisualActual == 4 ? 1.3f
+        float objetivo = clima != null && clima.ClimaVisualActual == 10 ? 2.3f // Tormenta de Nieve
+            : clima != null && clima.ClimaVisualActual == 4 ? 1.3f
             : clima != null && clima.ClimaVisualActual == 3 ? 1f
             : clima != null && clima.ClimaVisualActual == 5 ? .5f : .75f;
+        if (clima != null) objetivo = Mathf.Lerp(objetivo,2.3f,ClimasPasoVientoHelado.NivelTormenta(clima.ClimaVisualActual)); // parte leve de tormenta en Despejado/Nieve
         fuerza = Mathf.Lerp(fuerza,objetivo,1-Mathf.Exp(-Time.unscaledDeltaTime*.7f));
         Vector3 dir = new Vector3(-1,0,.22f).normalized;
         estado = new Vector4(dir.x,dir.z,fuerza,Time.unscaledTime);
@@ -161,7 +163,7 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         cristales.transform.position = centro+Vector3.up*.9f;
         var vel = cristales.velocityOverLifetime; vel.x = dir.x*(.65f+racha*1.6f); vel.z = dir.z*(.65f+racha*1.6f);
         var emision = cristales.emission; emision.rateOverTimeMultiplier = calidad*(2.5f+racha*11);
-        pendientes = Mathf.Min(6,pendientes+Mathf.Min(.1f,Time.unscaledDeltaTime)*calidad*(3+racha*racha*18));
+        pendientes = Mathf.Min(12,pendientes+Mathf.Min(.1f,Time.unscaledDeltaTime)*calidad*(3+racha*racha*18));
         while (pendientes >= 1)
         {
             pendientes--;

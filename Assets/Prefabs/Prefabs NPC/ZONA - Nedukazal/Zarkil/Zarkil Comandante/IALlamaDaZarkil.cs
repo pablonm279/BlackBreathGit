@@ -73,6 +73,7 @@ public class IALlamaDaZarkil : IAHabilidad
 
     PrepararInicioAnimacion(null, null);
     VFXAplicar(scEstaUnidad.gameObject);
+    EnemigoSoporteVfx.Invocacion(scEstaUnidad, EnemigoSoporteVfx.ColorBrasa, EnemigoSoporteVfx.ColorRojoZarkil);
  //   scEstaUnidad?.ReproducirAnimacionHabilidadNoHostil();
     await BattleManager.DelayCombateAsync(450);
     
@@ -126,6 +127,7 @@ public class IALlamaDaZarkil : IAHabilidad
             buff.DuracionBuffRondas = 1;
             buff.cantAPMax += 2;
             buff.AplicarBuff(obj);
+            EnemigoSoporteVfx.AuraBuff(obj, EnemigoSoporteVfx.ColorBrasa, 0.2f);
             // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
             Buff buffComponent = ComponentCopier.CopyComponent(buff, obj.gameObject);
           }

@@ -487,6 +487,10 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       hash = hash * 31 + (personajeRepresentado.ActividadFijada ? 1 : 0);
       hash = hash * 31 + (personajeRepresentado.Camp_Muerto ? 1 : 0);
       hash = hash * 31 + (personajeRepresentado.Camp_Herido ? 1 : 0);
+      hash = hash * 31 + (int)personajeRepresentado.GravedadHerida;
+      hash = hash * 31 + (personajeRepresentado.EstaEnCamilla ? 1 : 0);
+      hash = hash * 31 + Mathf.CeilToInt(SistemaHeridasCampania.HorasRealesRestantesHerida(personajeRepresentado));
+      hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.HorasLimiteMoribundo);
       hash = hash * 31 + (personajeRepresentado.Camp_Corrupto ? 1 : 0);
       // Horas enteras: con floats cualquier variacion minima recreaba los iconos de estado y hacia parpadear su tooltip.
       hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.ObtenerHorasRestantesEnfermo());
@@ -495,6 +499,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       hash = hash * 31 + (personajeRepresentado.Camp_Fatigado ? 1 : 0);
       hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.ObtenerHorasRestantesBendecido());
       hash = hash * 31 + (personajeRepresentado.Camp_Avergonzado ? 1 : 0);
+      hash = hash * 31 + (MostrarMaldicionKaleTav ? 1 : 0);
       hash = hash * 31 + (personajeRepresentado.spRetrato != null ? personajeRepresentado.spRetrato.GetInstanceID() : 0);
       return hash;
     }
@@ -517,9 +522,22 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         return;
       }
 
-      if (personajeRepresentado.Camp_Herido)
+      if (personajeRepresentado.EstaMoribundo)
+      {
+        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Moribundo);
+      }
+      else if (personajeRepresentado.GravedadHerida == GravedadHeridaCampania.Grave)
+      {
+        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.HeridaGrave);
+      }
+      else if (personajeRepresentado.Camp_Herido)
       {
         CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Herido);
+      }
+
+      if (personajeRepresentado.EstaEnCamilla)
+      {
+        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.EnCamilla);
       }
 
       if (personajeRepresentado.Camp_Corrupto)
@@ -556,8 +574,21 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       {
         CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Avergonzado);
       }
+
+      if (ObituarioHomenajes.EstaAngustiado(personajeRepresentado))
+      {
+        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Angustiado);
+      }
+
+      if (MostrarMaldicionKaleTav)
+      {
+        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.MalditoKaleTav);
+      }
     }
   }
+
+  bool MostrarMaldicionKaleTav => KaleTavRituales.EstaMaldito(personajeRepresentado)
+    && KaleTavRituales.EstaEnPasoVientoHelado() && KaleTavRituales.FuerzaActual > 0;
 
   private void RepresentarRetrato()
   {
@@ -1001,7 +1032,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     rectEstados.anchoredPosition = enMenuBatallas ? PosicionEstadosMenuBatallas : PosicionEstadosCampania;
   }
 
-  private string ObtenerNombreClaseTraducido(Personaje personaje)
+  internal static string ObtenerNombreClaseTraducido(Personaje personaje)
   {
     if (personaje == null)
     {
@@ -1014,7 +1045,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       : TRADU.i.Traducir(nombreClase);
   }
 
-  private string ObtenerNombreClaseBase(int idClase)
+  private static string ObtenerNombreClaseBase(int idClase)
   {
     switch (idClase)
     {

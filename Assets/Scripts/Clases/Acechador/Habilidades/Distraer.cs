@@ -241,6 +241,7 @@ public class Distraer : Habilidad
       if (NIVEL > 1) { DC++; }
       Unidad objetivo = (Unidad)obj;
       VFXAplicar(objetivo.gameObject);
+      AcechadorVfx.Distraer(objetivo);
       if (objetivo.TiradaSalvacion(3, DC))
       {
 

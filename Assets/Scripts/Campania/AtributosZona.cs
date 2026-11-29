@@ -672,6 +672,8 @@ public class AtributosZona : MonoBehaviour
    public int Clima_chances_EspecialZona1;
    public int Clima_chances_EspecialZona2;
    public int PasoVientoHelado_FuerzaKaleTav = 0;
+   public int PasoVientoHelado_RachaSinRitual = 0; // tiradas fallidas seguidas (sube la chance)
+   public int PasoVientoHelado_RitualesAparecidos = 0;
 
    [Header("Encuentros dinámicos")]
    public EncounterZoneConfig bosqueAngustianteEncuentros = new EncounterZoneConfig();
@@ -1135,7 +1137,9 @@ public class AtributosZona : MonoBehaviour
       modRecoleccionMateriales = 10;
       modRecoleccionSuministros = -15;
       modChanceEmboscada = 10;
-      PasoVientoHelado_FuerzaKaleTav = 0;
+      PasoVientoHelado_FuerzaKaleTav = KaleTavRituales.FuerzaInicial;
+      PasoVientoHelado_RachaSinRitual = 0;
+      PasoVientoHelado_RitualesAparecidos = 0;
 
       modChanceExploracion = -10;
 
@@ -1158,6 +1162,7 @@ public class AtributosZona : MonoBehaviour
       ActualizarDescripcionZonaVisible(false, true, false);
 
       txtNombreZona.text = TRADU.i.Traducir(Nombre);
+      KaleTavCampaniaVisual.Preparar(this);
 
 
       Invoke("PlayMusic", 0.2f);

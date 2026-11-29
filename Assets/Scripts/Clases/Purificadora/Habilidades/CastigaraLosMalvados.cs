@@ -351,6 +351,7 @@ public class CastigaraLosMalvados : Habilidad
         TRADU.i.Traducir(nombre) + " -> " +
         TRADU.i.Traducir(objetivo.uNombre) + ".");
       VFXAplicar(objetivo.gameObject);
+      PurificadoraVfx.Castigar(objetivo);
       //Agrega la reacción 
       ReaccionCastigarMalvados reaccion = new ReaccionCastigarMalvados();
       reaccion.variableUnidad = scEstaUnidad;

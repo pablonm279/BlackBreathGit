@@ -73,6 +73,7 @@ public class IALlamadaEspectral : IAHabilidad
 
     PrepararInicioAnimacion(null, null);
     VFXAplicar(scEstaUnidad.gameObject);
+    EnemigoSoporteVfx.Invocacion(scEstaUnidad, EnemigoSoporteVfx.ColorEspectro, new Color(0.35f, 0.55f, 1f));
  //   scEstaUnidad?.ReproducirAnimacionHabilidadNoHostil();
     await BattleManager.DelayCombateAsync(450);
     

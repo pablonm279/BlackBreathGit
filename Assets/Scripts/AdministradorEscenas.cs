@@ -1020,6 +1020,26 @@ public class AdministradorEscenas : MonoBehaviour
     ComponentCopier.CopyComponent(buff, unidad.gameObject);
   }
 
+  // "Odia a <faccion>" (se gana en el homenaje a un caido): +10% dano y +1 Ataque si la batalla es contra esa faccion.
+  void AplicarTraitOdioFaccion(Personaje pers, Unidad unidad)
+  {
+    MenuBatallas menuBatallas = CampaignManager.Instance != null ? CampaignManager.Instance.scMenuBatallas : null;
+    if (pers == null || unidad == null || menuBatallas == null)
+    {
+      return;
+    }
+
+    int traitId = ObituarioHomenajes.RasgoOdioDeFaccion(menuBatallas.ObtenerFaccionIdBitacoraActual());
+    if (traitId <= 0 || !TieneTrait(pers, traitId)
+      || !PersonajeTraitCatalog.TryGet(traitId, out PersonajeTraitDefinition definicion))
+    {
+      return;
+    }
+
+    string nombreBuff = definicion.ObtenerNombre(PersonajeTraitCatalog.ObtenerIdiomaActual());
+    AplicarBuffSiNoExiste(unidad, nombreBuff, true, -1, cantAtaque: 1f, cantDanioPorcentaje: 10f);
+  }
+
   void AplicarSorprendidoInicioCombate(Unidad unidad, int penalizacionIniciativa = 3, int duracionRondas = 1)
   {
     if (unidad == null || unidad.TieneBuffNombre("Sorprendido"))
@@ -1148,6 +1168,7 @@ public class AdministradorEscenas : MonoBehaviour
     AplicarTraitOdioTag(pers, unidad, PersonajeTraitCatalog.TraitOdiaBestias, "Bestia");
     AplicarTraitOdioTag(pers, unidad, PersonajeTraitCatalog.TraitOdiaCriaturas, "Criatura");
     AplicarTraitOdioTag(pers, unidad, PersonajeTraitCatalog.TraitOdiaDemonios, "Demonio");
+    AplicarTraitOdioFaccion(pers, unidad);
 
     PropagarEspirituSiCorresponde(pers, unidad);
   }
@@ -1326,6 +1347,7 @@ public class AdministradorEscenas : MonoBehaviour
   // (removido) Loading label y animación de puntos
   public GameObject VFXLluvia;
   public GameObject VFXNieve;
+  public bool TormentaNieveEnBatalla { get; private set; } // Tormenta de Nieve activa en la batalla actual (-2 Ataque a distancia)
   public GameObject VFXNiebla;
   public GameObject VFXAurora;
   [Header("VFX Aliento Negro (Batalla)")]
@@ -1788,6 +1810,9 @@ public class AdministradorEscenas : MonoBehaviour
 
     int climaCampaña = CampaignManager.Instance.intTipoClima;
     if (EsEncuentroSubterraneo(IDEncuentro)) { climaCampaña = 0; }//Si es encuentro subterraneo no hay clima
+    bool tormentaNieve = climaCampaña == 10;
+    TormentaNieveEnBatalla = tormentaNieve;
+    if (tormentaNieve) { climaCampaña = 4; }//Tormenta de Nieve: en batalla se comporta como Nieve
 
     if (BattleManager.Instance != null)
     {
@@ -1855,12 +1880,34 @@ public class AdministradorEscenas : MonoBehaviour
     if (climaCampaña == 4)//Nieve
     {
       BattleManager.Instance.RefrescarVfxClimaCalor(false);
+      var copos = VFXNieve.GetComponent<ParticleSystem>();
+      if (copos != null)
+      {
+        var viento = copos.velocityOverLifetime;
+        viento.enabled = tormentaNieve;
+        if (tormentaNieve)
+        {
+          viento.space = ParticleSystemSimulationSpace.World;
+          viento.x = new ParticleSystem.MinMaxCurve(-1.35f, -.65f);
+        }
+      }
+      var tormentaVfx = VFXNieve.GetComponent<TormentaNieveBatalla>();
+      if (tormentaNieve && tormentaVfx == null) tormentaVfx = VFXNieve.AddComponent<TormentaNieveBatalla>();
+      if (tormentaVfx != null) tormentaVfx.enabled = tormentaNieve; // ventisca, rafagas, luz y niebla de la Tormenta
       VFXNieve.SetActive(true);
+      VisualPolishRuntime.ApplyBattleSnowDensity(VFXNieve);
+      if (tormentaNieve)
+      {
+        var audio = VFXNieve.GetComponent<AudioVientoTormentaNieve>();
+        if (audio == null) audio = VFXNieve.AddComponent<AudioVientoTormentaNieve>();
+        audio.VolumenObjetivo = .46f; // mismo piso que el viento del mapa; TormentaNieveBatalla lo modula con las rafagas
+      }
       List<Unidad> listaUnidades = new List<Unidad>(BattleManager.Instance.ladoB.unidadesLado);
       listaUnidades.AddRange(BattleManager.Instance.ladoA.unidadesLado);
       foreach (Unidad u in listaUnidades)
       {
         if (u == null) { continue; }
+        if (EsInmuneAlFrioDelPaso(u)) { continue; } // Kale'Tav, Gulek-Gul y salvajes del Paso: acostumbrados al frio
         //---
         //BUFF ---- Así se aplica un buff/debuff
         Buff buff = new Buff();
@@ -1876,8 +1923,31 @@ public class AdministradorEscenas : MonoBehaviour
         Buff buffComponent = ComponentCopier.CopyComponent(buff, u.gameObject);
       }
 
+      if (tormentaNieve) // Tormenta de Nieve: -2 TS Reflejos a todas las unidades (el -2 Ataque a distancia va en Habilidad.TiradaAtaque)
+      {
+        int idiomaTormenta = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+        string nombreBuffTormenta = idiomaTormenta == TRADU.IdiomaIngles ? "Snowstorm"
+          : idiomaTormenta == TRADU.IdiomaPortugues ? "Tempestade de Neve"
+          : idiomaTormenta == TRADU.IdiomaChinoSimplificado ? "暴风雪"
+          : "Tormenta de Nieve";
+        foreach (Unidad u in listaUnidades)
+        {
+          if (u == null) { continue; }
+          Buff buff = new Buff();
+          buff.buffNombre = nombreBuffTormenta;
+          buff.boolfDebufftBuff = false;
+          buff.DuracionBuffRondas = -1;
+          buff.suprimeTextoFlotante = true; // no mostrar texto flotante al iniciar combate
+          buff.cantTsReflejos -= 2;
+          buff.AplicarBuff(u, null, false);//OJO, el false es para que NO sea removible por habilidades
+          Buff buffComponent = ComponentCopier.CopyComponent(buff, u.gameObject);
+        }
+      }
+
       //---
-      BattleManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_nieve;
+      BattleManager.Instance.widgetClima.sprite = tormentaNieve
+        ? CampaignManager.Instance.ObtenerSpriteTormentaNieve()
+        : CampaignManager.Instance.clima_nieve;
     }
     if (climaCampaña == 5)//Niebla
     {
@@ -2012,25 +2082,7 @@ public class AdministradorEscenas : MonoBehaviour
     LadoManager ladodeEnemigos = BattleManager.Instance.ladoA; //Enemigos
     foreach (Unidad u in ladodeEnemigos.unidadesLado)
     {
-      int repeticiones = CampaignManager.Instance.scAtributosZona.PasoVientoHelado_FuerzaKaleTav;
-      for (int i = 0; i < repeticiones; i++)
-      {
-        if (u.TieneTag("Kale'Tav") && CampaignManager.Instance.scAtributosZona.ID == 2)
-        {
-          // BUFF ---- Así se aplica un buff/debuff
-          Buff buff = new Buff();
-          buff.buffNombre = "Fuerza Kale'Tav";
-          buff.boolfDebufftBuff = true;
-          buff.DuracionBuffRondas = -1;
-          buff.cantDanioPorcentaje += 10;
-          buff.cantHPMax += 10;
-          buff.cantTsMental += 1;
-          buff.cantTsFortaleza += 1;
-          buff.AplicarBuff(u);
-          // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
-          Buff buffComponent = ComponentCopier.CopyComponent(buff, u.gameObject);
-        }
-      }
+      KaleTavRituales.AplicarBuffFuerza(u);
     }
     #endregion
     #region Zarkil Masacre
@@ -2241,6 +2293,23 @@ public class AdministradorEscenas : MonoBehaviour
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca1, 2, 2, 4);
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 2, 3, 1);
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 1, 2, 4);
+  }
+
+  // Los Kale'Tav (incluido Gulek-Gul) y los seres salvajes del Paso Viento Helado no sufren el clima de nieve.
+  static bool EsInmuneAlFrioDelPaso(Unidad u)
+  {
+    if (u == null) { return false; }
+    if (u.TieneTag("Kale'Tav")) { return true; }
+
+    switch (u.uNombre)
+    {
+      case "Faagdan":
+      case "Draco de Hielo":
+      case "Pájaro Rompe-Hielos":
+        return true;
+      default:
+        return false;
+    }
   }
 
   // Roca del jefe Gulek-Gul (lado enemigo). Es municion de "Lanzar Roca": la IA no debe destruirla como estorbo.
@@ -3078,6 +3147,33 @@ public class AdministradorEscenas : MonoBehaviour
     battleManager.ActualizarRefuerzosUI();
   }
 
+  // Combate de ritual Kale'Tav: Tótem Ritual en la ultima columna enemiga, filas 2-4.
+  void CrearTotemRitualKaleTav()
+  {
+    GameObject totem = KaleTavTotemRitual.CrearTotem();
+    if (totem != null)
+    {
+      ColocarEnCasillaEspecifica(2, totem, KaleTavTotemRitual.ColumnaTotem, KaleTavTotemRitual.FilaAleatoriaTotem());
+    }
+  }
+
+  // Las Brujas del combate de ritual (incluidos refuerzos todavia inactivos) suman "Sanar Tótem".
+  void AgregarSanacionTotemABrujasKaleTav()
+  {
+    if (!KaleTavTotemRitual.BatallaRitualActiva)
+    {
+      return;
+    }
+
+    foreach (EnemigoUnidadBrujaKaleTav bruja in FindObjectsByType<EnemigoUnidadBrujaKaleTav>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+    {
+      if (bruja != null && bruja.gameObject.scene.IsValid() && bruja.GetComponent<IASanarTotemBruja>() == null)
+      {
+        bruja.gameObject.AddComponent<IASanarTotemBruja>();
+      }
+    }
+  }
+
   void ConfigurarRefuerzosAmenazaSuperior(int idEncuentro, EncounterDefinition encounterDefinition)
   {
     CampaignManager campaignManager = CampaignManager.Instance;
@@ -3172,6 +3268,7 @@ public class AdministradorEscenas : MonoBehaviour
     {
     if (encounterDefinition != null)
     {
+      CrearTotemRitualKaleTav(); // antes que el resto, para que su casilla de retaguardia este libre
       CrearEncuentroDinamico(encounterDefinition);
       return;
     }
@@ -4306,6 +4403,7 @@ public class AdministradorEscenas : MonoBehaviour
     finally
     {
       ConfigurarRefuerzosAmenazaSuperior(IDEncuentro, encounterDefinition);
+      AgregarSanacionTotemABrujasKaleTav();
       FiltrarRefuerzosUnicosEnCombate();
       if (BattleManager.Instance != null)
       {
@@ -4948,6 +5046,20 @@ public class AdministradorEscenas : MonoBehaviour
         unidad.HP_actual = unidad.mod_maxHP;
       }
     }
+    ObituarioRegistroSaveData caidoQueAngustia = ObituarioHomenajes.ObtenerCaidoQueAngustia(pers);
+    if (caidoQueAngustia != null) //Angustiado por la muerte de un compañero
+    {
+      Buff angustiado = new Buff();
+      angustiado.buffNombre = BitacoraTextos.T("Angustiado", "Grieving", "Angustiado", "悲恸");
+      angustiado.boolfDebufftBuff = false;
+      angustiado.DuracionBuffRondas = -1;
+      angustiado.cantTsReflejos += ObituarioHomenajes.PenalizacionTS;
+      angustiado.cantTsFortaleza += ObituarioHomenajes.PenalizacionTS;
+      angustiado.cantTsMental += ObituarioHomenajes.PenalizacionTS;
+      angustiado.AplicarBuff(unidad);
+      ComponentCopier.CopyComponent(angustiado, GO.gameObject);
+    }
+    KaleTavRituales.AplicarBuffMaldicion(pers, unidad); //Maldición Kale'Tav
     if (pers.Camp_Corrupto) //Corrupto
     {
       unidad.estado_Corrupto = true;
@@ -5515,6 +5627,10 @@ public class AdministradorEscenas : MonoBehaviour
       (ultimoIDEncuentro == 700 || ultimoIDEncuentro == 701)
       && campaignManager.DebeUsarConfiguracionTutorial();
 
+    if (campaignManager.scMenuBatallas != null)
+    {
+      campaignManager.scMenuBatallas.resultadoBatallaParaHeridas = resultado; // los refuerzos tiran Gravedad dentro de Plasmar
+    }
     PlasmarEfectosBatallaEnPersonajes();
     campaignManager.logDeCampania?.LimpiarDesdeBatalla();
     if (campaignManager.scMenuBatallas != null)
@@ -6034,9 +6150,34 @@ public class AdministradorEscenas : MonoBehaviour
 
   }
 
+  // El manual de campana vive dentro de la Bitacora (pestana Manual); en batalla sigue el flujo original.
+  public void AbrirHandbookCampaniaIntegrado()
+  {
+    if (HandbookCampania == null)
+    {
+      return;
+    }
+
+    HandbookCampania.SetActive(true);
+    ActivarHandbookInicial(false);
+  }
+
+  public void CerrarHandbookCampania()
+  {
+    if (HandbookCampania != null)
+    {
+      HandbookCampania.SetActive(false);
+    }
+  }
+
   public void AbrirHandbook()
   {
     if (HandbookCampania == null)
+    {
+      return;
+    }
+
+    if (escenaActual == 0 && BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.AlternarManual())
     {
       return;
     }

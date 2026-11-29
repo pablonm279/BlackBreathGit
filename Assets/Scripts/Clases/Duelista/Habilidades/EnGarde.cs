@@ -248,6 +248,7 @@ public class EnGarde : Habilidad
         }
 
         objetivo.Marcar(0);
+        DuelistaVfx.EnGarde(objetivo);
     }
 
     private void ObtenerObjetivos()

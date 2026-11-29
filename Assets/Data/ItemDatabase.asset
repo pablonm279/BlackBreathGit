@@ -19459,3 +19459,116 @@ MonoBehaviour:
     tags: []
     activo: 1
     excluirDeTiendas: 0
+  - listaTitulo: "Consumible - Ung\xFCento Cicatrizante"
+    id: ITEM_SCRIPTS_CONSUMIBLES_UNGUENTO_CICATRICES_UNGUENTO_CICATRICES
+    prefab: {fileID: 8144165602716775395, guid: 365956aab1772614796e85e4fdfa9b77, type: 3}
+    nombre: "Ung\xFCento Cicatrizante"
+    descripcion: "Uso en campa\xF1a: haz click en el inventario con un personaje
+      seleccionado para quitarle 1 Cicatriz. No se lleva a la batalla."
+    categoria: Consumible
+    rareza: 0
+    icono: {fileID: 21300000, guid: 57442dae8fa18af44a47ae230846ac7f, type: 3}
+    precio: 60
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: ffffffff
+    requisitoFue: 0
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 0
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0

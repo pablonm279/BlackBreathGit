@@ -407,7 +407,7 @@ public static class ItemTooltipFormatter
 
     private static string FormatearValorStat(InfoStat info, int valor)
     {
-        if (info.dado) { return "+1d" + valor; }
+        if (info.dado) { return valor == 1 ? "+1" : "+1d" + valor; }
         return (valor > 0 ? "+" : string.Empty) + valor + info.sufijo;
     }
 
@@ -478,9 +478,9 @@ public static class ItemTooltipFormatter
                     string flecha = delta > 0 ? "▲" : "▼";
                     // Dados: si el item gana o pierde la estadistica entera se muestra el dado; si solo cambian las caras, solo la flecha.
                     string txt = info.dado
-                        ? (anterior == 0 || s.valor == 0 ? flecha + "1d" + System.Math.Abs(delta) : flecha)
+                        ? (anterior == 0 || s.valor == 0 ? flecha + (System.Math.Abs(delta) == 1 ? "1" : "1d" + System.Math.Abs(delta)) : flecha)
                         : flecha + System.Math.Abs(delta) + info.sufijo;
-                    valor += " <size=82%><color=" + (delta > 0 ? ColorPositivo : ColorNegativo) + ">" + txt + "</color></size>";
+                    valor += IndicadorDiferencia(delta, txt);
                 }
             }
 
@@ -490,8 +490,29 @@ public static class ItemTooltipFormatter
         return sb.ToString();
     }
 
-    private static string RenderMejora(DatosTooltip d, bool iconos)
+    private static string IndicadorDiferencia(int delta, string texto)
     {
+        return " <size=82%><color=" + (delta > 0 ? ColorPositivo : ColorNegativo) + ">" + texto + "</color></size>";
+    }
+
+    private static string FilaMejoraComparada(string etiqueta, int valor, int delta, string sufijo)
+    {
+        string flecha = delta > 0 ? "▲" : "▼";
+        string bonus = valor > 0 ? "+" + valor + sufijo : "—";
+        return FilaGrilla(etiqueta, bonus + IndicadorDiferencia(delta, flecha + System.Math.Abs(delta) + sufijo));
+    }
+
+    private static string RenderMejora(DatosTooltip d, bool iconos, int? mejoraArmaComparada)
+    {
+        int nivel = System.Math.Max(0, d.mejoraNivel);
+        int delta = nivel - System.Math.Max(0, mejoraArmaComparada.GetValueOrDefault(nivel));
+        if (delta != 0)
+        {
+            return EncabezadoSeccion("Mejora", "Upgrade", "Melhoria")
+                + FilaMejoraComparada(T3("Ataque", "Attack", "Ataque"), nivel, delta, "")
+                + FilaMejoraComparada(T3("Daño", "Damage", "Dano"), 5 * nivel, 5 * delta, "%");
+        }
+
         // En las armaduras la Mejora ya esta sumada en las estadisticas y en el +N del nombre: no se repite el detalle.
         if (d.mejoraNivel <= 0 || d.esArmadura) { return string.Empty; }
 
@@ -545,13 +566,13 @@ public static class ItemTooltipFormatter
         return sb.ToString();
     }
 
-    private static string RenderBloque(DatosTooltip d, Dictionary<string, int> comparado, bool iconos)
+    private static string RenderBloque(DatosTooltip d, Dictionary<string, int> comparado, bool iconos, int? mejoraArmaComparada = null)
     {
         List<string> secciones = new List<string>();
         string[] partes =
         {
             RenderEstadisticas(d, comparado, iconos),
-            RenderMejora(d, iconos),
+            RenderMejora(d, iconos, mejoraArmaComparada),
             RenderModificadores(d),
             RenderLineasSimples("Al impactar", "On hit", "Ao acertar", d.lineasDebuffImpacto, ColorDebuffGrilla),
             RenderLineasSimples("Efecto", "Effect", "Efeito", d.lineasConsumible, ColorConsumibleGrilla),
@@ -603,6 +624,9 @@ public static class ItemTooltipFormatter
         Personaje pers = ObtenerPersonajeSeleccionado();
         DatosTooltip datos = ReunirDatos(item);
         Dictionary<string, int> valoresComparados = comparar != null && comparar != item ? LeerValores(comparar) : null;
+        int? mejoraArmaComparada = valoresComparados != null && item is Arma && comparar is Arma
+            ? ReunirDatos(comparar).mejoraNivel
+            : null;
         string colorRareza = ColorRarezaHex(item.iRareza);
         StringBuilder texto = new StringBuilder();
 
@@ -632,7 +656,7 @@ public static class ItemTooltipFormatter
         texto.Append(ConstruirLineaMeta(item, colorRareza, pers));
         texto.Append("\n" + HuecoGrilla + SeparadorGrilla + HuecoGrilla);
 
-        string bloque = RenderBloque(datos, valoresComparados, iconos);
+        string bloque = RenderBloque(datos, valoresComparados, iconos, mejoraArmaComparada);
         if (!string.IsNullOrEmpty(bloque)) { texto.Append(bloque); }
 
         string requisitos = RenderRequisitos(item, pers);
@@ -819,7 +843,7 @@ public static class ItemTooltipFormatter
                 habilidad.txtDescripcion = descripcionAnterior;
             }
 
-            string descripcion = QuitarDescripcionCursiva(habilidad.txtDescripcion);
+            string descripcion = QuitarDescripcionCursiva(habilidad.DescripcionSegunModo());
             string nombre = ObtenerNombreHabilidad(habilidad);
             if (string.IsNullOrWhiteSpace(descripcion) || !nombresUnicos.Add(nombre))
             {
@@ -1010,7 +1034,7 @@ public static class ItemTooltipFormatter
 
         if (data.curacionDadosCantidad > 0 && data.curacionDadosCaras > 0)
         {
-            partesCuracion.Add(data.curacionDadosCantidad + "d" + data.curacionDadosCaras);
+            partesCuracion.Add(data.curacionDadosCaras == 1 ? data.curacionDadosCantidad.ToString() : data.curacionDadosCantidad + "d" + data.curacionDadosCaras);
         }
 
         if (data.curacionPorcentajeHPMax > 0)

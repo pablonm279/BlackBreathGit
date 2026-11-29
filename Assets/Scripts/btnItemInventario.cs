@@ -86,6 +86,16 @@ public class btnItemInventario : MonoBehaviour
           return;
         }
 
+         if (itemRepresentado is Cons_UnguentoCicatrices unguento) // Uso en campania: quita 1 Cicatriz al seleccionado
+        {
+          if (!unguento.AplicarEnCampania(scMenuPersonajes.pSel)) { return; }
+          scMenuPersonajes.scEquipo.listInventario.Remove(unguento.gameObject);
+          Destroy(unguento.gameObject);
+          RuntimeAnalytics.TrackDesign("characters", "use_scar_salve", RuntimeAnalytics.ItemToken(itemRepresentado));
+          FinalizarEquipado();
+          return;
+        }
+
          if(itemRepresentado.GetComponent<Consumible>() != null)
         {
           if (!scMenuPersonajes.EquiparConsumibleDesdeInventario((Consumible)itemRepresentado)) { return; }
@@ -112,18 +122,33 @@ public class btnItemInventario : MonoBehaviour
     if (n == 1)
     {
       Vector3 pos = Input.mousePosition;
-      Item itemEquipado = mostrarComparacionAlPasarMouse
-        ? scMenuPersonajes.ObtenerItemEquipadoQueReemplazaria(itemRepresentado)
+      RectTransform origen = transform as RectTransform;
+      MenuSequitos menuSequitos = GetComponentInParent<MenuSequitos>();
+      if (menuSequitos != null)
+      {
+        origen = menuSequitos.transform.Find("ImageFondo") as RectTransform ?? menuSequitos.transform as RectTransform;
+      }
+      else
+      {
+        InventarioVentana inventario = GetComponentInParent<InventarioVentana>();
+        HerreriaVentana herreria = GetComponentInParent<HerreriaVentana>();
+        if (inventario != null) { origen = inventario.transform as RectTransform; }
+        else if (herreria != null) { origen = herreria.transform as RectTransform; }
+      }
+
+      Personaje duenoEquipado = null;
+      Item itemEquipado = mostrarComparacionAlPasarMouse && scMenuPersonajes != null
+        ? scMenuPersonajes.ObtenerItemEquipadoQueReemplazaria(itemRepresentado, out duenoEquipado)
         : null;
       string total = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true, null, itemEquipado);
       if (itemEquipado != null)
       {
-        string totalEquipado = ItemTooltipFormatter.ConstruirTooltip(itemEquipado, true, "(Equipped)");
-        TooltipItems.Instance.ShowTooltipComparado(total, totalEquipado, pos, itemRepresentado, itemEquipado);
+        string totalEquipado = ItemTooltipFormatter.ConstruirTooltip(itemEquipado);
+        TooltipItems.Instance.ShowTooltipComparado(total, totalEquipado, pos, itemRepresentado, itemEquipado, duenoEquipado, origen);
       }
       else
       {
-        TooltipItems.Instance.ShowTooltip(total, pos, itemRepresentado, escalaTooltipHabilidad);
+        TooltipItems.Instance.ShowTooltip(total, pos, itemRepresentado, escalaTooltipHabilidad, origen);
       }
 
         }

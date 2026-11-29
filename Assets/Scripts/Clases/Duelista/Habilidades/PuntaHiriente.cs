@@ -372,6 +372,7 @@ public class PuntaHiriente : Habilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, atributoMixto, bonusAtaque, criticoRango, objetivo, 0);
+        DuelistaVfx.PuntaHiriente(scEstaUnidad, objetivo, resultadoTirada);
 
         if (resultadoTirada == -1)
         {

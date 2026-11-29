@@ -1,0 +1,141 @@
+using UnityEngine;
+
+public enum GravedadHeridaCampania
+{
+    Ninguna = 0,
+    Leve = 1,
+    Grave = 2,
+    Moribundo = 3
+}
+
+// Estado de heridas, camilla y cicatrices del personaje (ver SistemaHeridasCampania).
+// Camp_Herido se mantiene sincronizado (true con cualquier herida) para no romper a quienes ya lo leen.
+public partial class Personaje
+{
+    [SerializeField] private GravedadHeridaCampania campHeridaGravedad;
+    // Leve/Grave: horas de curacion restantes. Moribundo en camilla: horas hasta estabilizarse.
+    [SerializeField, Min(0f)] private float campHeridaHorasRestantes;
+    // Moribundo fuera de camilla: horas hasta morir.
+    [SerializeField, Min(0f)] private float campMoribundoHorasLimite;
+    [SerializeField] private bool campEnCamilla;
+    // Moribundo en camilla: el evento ocurre cuando las horas restantes bajan de este valor. < 0 = ya ocurrio.
+    [SerializeField] private float campCamillaEventoEnHoras = -1f;
+    public int Camp_Cicatrices;
+    // Escritas por el jugador desde el menu de personaje; si quedan vacias se sortean al morir (ver UltimasPalabras).
+    public string UltimasPalabras;
+    // Quien lo dejo asi, para el Obituario si muere fuera de la batalla.
+    [SerializeField] private string campHeridaCausa;
+    [SerializeField] private string campHeridaFaccionId;
+
+    public GravedadHeridaCampania GravedadHerida => campHeridaGravedad;
+    public bool EstaMoribundo => campHeridaGravedad == GravedadHeridaCampania.Moribundo;
+    public bool EstaEnCamilla => campEnCamilla;
+    public float HorasRestantesHerida => Mathf.Max(0f, campHeridaHorasRestantes);
+    public float HorasLimiteMoribundo => Mathf.Max(0f, campMoribundoHorasLimite);
+    public float CamillaEventoEnHoras => campCamillaEventoEnHoras;
+    public string CausaHerida => campHeridaCausa ?? string.Empty;
+    public string FaccionHerida => campHeridaFaccionId ?? string.Empty;
+
+    // Moribundos y pacientes en camilla no combaten ni hacen actividades.
+    public bool EstaIncapacitadoPorHeridas()
+    {
+        return !Camp_Muerto && (EstaMoribundo || campEnCamilla);
+    }
+
+    // Cada cicatriz hace un 10% mas lenta la curacion de Vida y de heridas en campania (multiplicativo).
+    public float MultiplicadorCuracionPorCicatrices()
+    {
+        return Mathf.Pow(0.9f, Mathf.Max(0, Camp_Cicatrices));
+    }
+
+    public void AplicarHerida(GravedadHeridaCampania gravedad, float horas, string causa, string faccionId)
+    {
+        campHeridaGravedad = gravedad;
+        campHeridaHorasRestantes = Mathf.Max(0f, horas);
+        campCamillaEventoEnHoras = -1f;
+        if (!string.IsNullOrEmpty(causa) || !string.IsNullOrEmpty(faccionId))
+        {
+            campHeridaCausa = causa;
+            campHeridaFaccionId = faccionId;
+        }
+        Camp_Herido = gravedad != GravedadHeridaCampania.Ninguna;
+    }
+
+    public void AplicarMoribundo(float horasLimite, string causa, string faccionId)
+    {
+        AplicarHerida(GravedadHeridaCampania.Moribundo, 0f, causa, faccionId);
+        campMoribundoHorasLimite = Mathf.Max(0f, horasLimite);
+        fVidaActual = 0f;
+    }
+
+    public void LimpiarHerida()
+    {
+        campHeridaGravedad = GravedadHeridaCampania.Ninguna;
+        campHeridaHorasRestantes = 0f;
+        campMoribundoHorasLimite = 0f;
+        campCamillaEventoEnHoras = -1f;
+        campEnCamilla = false;
+        Camp_Herido = false;
+    }
+
+    public void EstablecerEnCamilla(bool enCamilla)
+    {
+        campEnCamilla = enCamilla && campHeridaGravedad != GravedadHeridaCampania.Ninguna && !Camp_Muerto;
+    }
+
+    public void IniciarEstabilizacionCamilla(float horas)
+    {
+        campHeridaHorasRestantes = Mathf.Max(0f, horas);
+        campCamillaEventoEnHoras = campHeridaHorasRestantes * 0.5f;
+    }
+
+    public void ConsumirEventoCamilla()
+    {
+        campCamillaEventoEnHoras = -1f;
+    }
+
+    public void MultiplicarHorasHerida(float factor)
+    {
+        campHeridaHorasRestantes = Mathf.Max(0f, campHeridaHorasRestantes * Mathf.Max(0f, factor));
+    }
+
+    public void ReducirHorasHerida(float horas)
+    {
+        campHeridaHorasRestantes = Mathf.Max(0f, campHeridaHorasRestantes - Mathf.Max(0f, horas));
+    }
+
+    public void ReducirLimiteMoribundo(float horas)
+    {
+        campMoribundoHorasLimite = Mathf.Max(0f, campMoribundoHorasLimite - Mathf.Max(0f, horas));
+    }
+
+    public void RestaurarEstadoHeridas(
+        int gravedad,
+        float horas,
+        float limiteMoribundo,
+        bool enCamilla,
+        float eventoEnHoras,
+        int cicatrices,
+        string causa,
+        string faccionId,
+        bool heridoLegacy)
+    {
+        campHeridaGravedad = (GravedadHeridaCampania)Mathf.Clamp(gravedad, 0, 3);
+        campHeridaHorasRestantes = Mathf.Max(0f, horas);
+        campMoribundoHorasLimite = Mathf.Max(0f, limiteMoribundo);
+        campCamillaEventoEnHoras = eventoEnHoras;
+        Camp_Cicatrices = Mathf.Max(0, cicatrices);
+        campHeridaCausa = causa;
+        campHeridaFaccionId = faccionId;
+
+        // Partidas anteriores al sistema: el Herido viejo pasa a Herida Leve de 1 dia.
+        if (campHeridaGravedad == GravedadHeridaCampania.Ninguna && heridoLegacy)
+        {
+            campHeridaGravedad = GravedadHeridaCampania.Leve;
+            campHeridaHorasRestantes = 24f;
+        }
+
+        Camp_Herido = campHeridaGravedad != GravedadHeridaCampania.Ninguna;
+        campEnCamilla = enCamilla && Camp_Herido;
+    }
+}

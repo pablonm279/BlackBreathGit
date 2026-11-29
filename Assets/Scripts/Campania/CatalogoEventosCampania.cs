@@ -242,6 +242,8 @@ public static class CatalogoEventosCampania
     const float ChanceEventoZonalNodo = 20f;
     const float ChanceEventoZonalDescanso = 20f;
 
+    // Al agregar un evento de NODO (TipoOrigenEventoCampania.Nodo), cargar tambien su linea de llegada para la
+    // Bitacora en BitacoraLlegadaEventos.cs (oracion breve, en ES/EN/PT/ZH, sin depender de la eleccion).
     static readonly List<DefinicionEventoAleatorioCampania> definiciones = new List<DefinicionEventoAleatorioCampania>
     {
         // Eventos de nodo malos genericos

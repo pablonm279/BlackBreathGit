@@ -38,6 +38,13 @@ public class ReaccionAtaqueCuervo : Reaccion
           return;
         }
 
+        // Solo reacciona a golpes dados durante el turno del propio atacante: no a danos por tiempo,
+        // estados, trampas u otros efectos que se resuelven en el turno de otra unidad.
+        if (BattleManager.Instance == null || BattleManager.Instance.unidadActiva != uTriggerer)
+        {
+          return;
+        }
+
         EnemigoUnidadBrujaKaleTav scEstaBruja = scEstaUnidad.GetComponent<EnemigoUnidadBrujaKaleTav>();
         if (scEstaBruja == null || scEstaBruja.CuervoOcupado)
         {
@@ -65,7 +72,7 @@ public class ReaccionAtaqueCuervo : Reaccion
 
         //---------------Ataque Cuervo Ojos----------------
         // Secuencia: rotulo -> el cuervo sale del hombro -> vuela en arco -> pica (aca cae el efecto) -> vuelve.
-        await scEstaBruja.AnimarAtaqueCuervoAsync(uTriggerer, () => ataqueCuervo.AplicarEfectosHabilidad(uTriggerer));
+        await scEstaBruja.AnimarAtaqueCuervoAsync(uTriggerer, () => ataqueCuervo.AplicarEfectosCuervo(uTriggerer, false));
         //--------------------------
         usos--;
         if(usos == 0)

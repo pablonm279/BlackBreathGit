@@ -68,6 +68,7 @@ public class ReaccionSifonArcano : Reaccion
       {
 
         scEstaUnidad.RecibirDanio(daniofinal, 8, false, variableUnidad);
+        CanalizadorVfx.SifonTick(scEstaUnidad, variableUnidad);
         Invoke("ChequearMurio", 1.15f);
       }
 
@@ -97,6 +98,7 @@ public class ReaccionSifonArcano : Reaccion
           buff2.cantDanioPorcentaje += 10;
           buff2.cantAPMax += 1;
           buff2.AplicarBuff(variableUnidad);
+          CanalizadorVfx.SifonAbsorcion(variableUnidad);
           // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
           Buff buffComponent2 = ComponentCopier.CopyComponent(buff2, variableUnidad.gameObject);
 

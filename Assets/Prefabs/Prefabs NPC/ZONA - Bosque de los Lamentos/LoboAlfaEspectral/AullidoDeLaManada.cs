@@ -63,6 +63,7 @@ public class AullidoDeLaManada : IAHabilidad
       List<Casilla> lCasillasafectadas2 = scEstaUnidad.CasillaPosicion.ObtenerCasillasMismoLado();
       List<object> unidadesEnZona = ObtenerUnidadesEnZona(lCasillasafectadas2);
       PrepararInicioAnimacion(unidadesEnZona,null);//Despues de establecer objetivo
+      EnemigoSoporteVfx.Grito(scEstaUnidad, EnemigoSoporteVfx.ColorEspectro);
 
       
       await BattleManager.DelayCombateAsync(1500);
@@ -196,6 +197,7 @@ public class AullidoDeLaManada : IAHabilidad
      {
        Unidad objetivo = (Unidad)obj;
        VFXAplicar(objetivo.gameObject);
+       EnemigoSoporteVfx.AuraBuff(objetivo, EnemigoSoporteVfx.ColorEspectro, 0.1f);
        /////////////////////////////////////////////
       //BUFF ---- Así se aplica un buff/debuff
       Buff buff = new Buff();

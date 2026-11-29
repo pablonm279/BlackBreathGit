@@ -235,8 +235,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.62, y: -14.763}
-  m_SizeDelta: {x: 21.672, y: 22.577}
+  m_AnchoredPosition: {x: 0.356, y: -13.808}
+  m_SizeDelta: {x: 22.07, y: 23.999}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1678664685221969079
 CanvasRenderer:
@@ -575,6 +575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invert: 1
+  inclinacionCamara: 0.67
 --- !u!1 &5662508880646372543
 GameObject:
   m_ObjectHideFlags: 0
@@ -728,11 +729,17 @@ MonoBehaviour:
   barraVidaSangradoColor: {r: 0.28, g: 0.015, b: 0.015, a: 1}
   barraVidaRatioInicioRojo: 0.2
   barraVidaOscurecerTurnoPasado: 0.72
+  barraVidaPreviewDanioColor: {r: 1, g: 0.42, b: 0.08, a: 0.82}
+  barraVidaPreviewDanioMinimoColor: {r: 0.16, g: 0.008, b: 0.005, a: 0.96}
+  barraVidaPreviewDanioVelocidadPulso: 6
+  indicadorMuerteGarantizadaVelocidadPulso: 4.5
   rotuloHabilidadOffset: {x: 0, y: 2.1}
   rotuloHabilidadPadding: {x: 0.34, y: 0.16}
   rotuloHabilidadDuracion: 3
   rotuloHabilidadFondo: {r: 0.09, g: 0.012, b: 0.012, a: 0.82}
   rotuloHabilidadBorde: {r: 0.35, g: 0.07, b: 0.06, a: 0.72}
+  duracionVisibilidadTemporal: 4
+  duracionMovimientoEstados: 0.12
   casillaEstadoPrefab: {fileID: 4548383681791405134, guid: 1cab8730c342a944e8f7e88191b074f2, type: 3}
   contenedorCasillasEstados: {fileID: 6776581547506739470}
 --- !u!114 &266884403653698581
@@ -776,6 +783,7 @@ MonoBehaviour:
   poneTrampas: 0
   poneObstaculo: 0
   esHostil: 0
+  origenMagico: 0
   esDiscreta: 0
   tipoPorcentaje: 0
   penetracionArmadura: 0
@@ -896,6 +904,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   CasillaPosicion: {fileID: 0}
   CasillaDeseadaMov: {fileID: 0}
+  bGrande: 0
+  omitirFlashAnimacionRecibirDanio: 0
   CasillaForzadoaMover: {fileID: 0}
   estaCargando: {fileID: 0}
   valorCargando: 0
@@ -995,10 +1005,13 @@ MonoBehaviour:
   bonusdam_necro: 0
   bonusdam_divino: 0
   debuffsImpactoArma: []
+  modsArma: {fileID: 0}
+  modsArmadura: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
   resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 0
   espinasDanioPlano: 0
   espinasDanioPorcentaje: 0
   penetracionArmaduraPlano: 0
@@ -1048,7 +1061,7 @@ MonoBehaviour:
   esMelee: 0
   afectaObstaculos: 0
   fuerzaPoseAtaque: 0
-  omitirAnimacionDeUso: 0
+  omitirAnimacionDeUso: 1
   omitirFocoCamara: 0
   intensidadFocoCamara: 1
   hCooldownMax: 2
@@ -1057,6 +1070,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 1
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 5
   costoAP: 3
   pPrioridad: 0
@@ -1064,6 +1078,7 @@ MonoBehaviour:
   XdDanio: 0
   daniodX: 0
   tipoDanio: 0
+  posePrepararLanzamiento: {fileID: 21300000, guid: e43b9bfd32934e22a9a112ae6ff56958, type: 3}
 --- !u!114 &7774742299947792949
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1093,6 +1108,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 7
   costoAP: 1
   pPrioridad: 7
@@ -1186,7 +1202,7 @@ Transform:
   m_GameObject: {fileID: 6560708669317152596}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.24, y: 1.094, z: 0}
+  m_LocalPosition: {x: -0.49, y: 1.17, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1372,7 +1388,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.86
+      value: 1.32
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

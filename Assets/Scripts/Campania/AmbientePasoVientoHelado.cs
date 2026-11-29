@@ -30,6 +30,7 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
     Material materialNieve, materialVentisca;
     Camera camara;
     float luzParticulas = -1f;
+    float presionRitual = -1f;
     float factorParticulas = 1f;
     GameObject horizonte;
     Material materialHorizonte;
@@ -552,6 +553,8 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         float dia = Mathf.InverseLerp(.18f, .86f, intensidad);
         float luz = Mathf.Lerp(.28f, 1f, dia);
         float t = 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime);
+        float objetivoRitual = KaleTavCampaniaVisual.PresionVisual;
+        presionRitual = presionRitual < 0f ? objetivoRitual : Mathf.Lerp(presionRitual, objetivoRitual, t);
         luzParticulas = luzParticulas < 0f ? luz : Mathf.Lerp(luzParticulas, luz, t);
         materialNieve.SetFloat("_Luz", luzParticulas);
         materialVentisca.SetFloat("_Luz", luzParticulas);
@@ -559,7 +562,10 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         float ocaso = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(16f, 18.5f, hora)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(18.5f, 21f, hora)));
         float alba = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 7f, hora)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 9f, hora)));
         tinte = Color.Lerp(tinte, new Color(1f,.77f,.66f), ocaso * .48f + alba * .28f);
-        float luzCielo = Mathf.Lerp(.16f, .74f, dia);
+        tinte = Color.Lerp(tinte, new Color(.65f, .42f, .51f), presionRitual * .58f);
+        float luzCielo = Mathf.Lerp(.16f, .74f, dia) * (1f - presionRitual * .25f);
+        materialVentisca.SetColor("_Color", Color.Lerp(new Color(.70f, .84f, .94f, .12f),
+            new Color(.57f, .38f, .47f, .23f), presionRitual));
         Shader.SetGlobalFloat("_PasoLuzDiurna", dia);
         Shader.SetGlobalFloat("_PasoLuzCielo", luzCielo);
         Shader.SetGlobalColor("_PasoTinteCielo", tinte);
@@ -568,13 +574,15 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         if (ventisca != null)
         {
             var emision = ventisca.emission;
-            emision.rateOverTimeMultiplier = factorParticulas * (1.2f + Mathf.Pow(.5f + .5f * Mathf.Sin(Time.unscaledTime * .21f), 3f) * 4f);
+            emision.rateOverTimeMultiplier = factorParticulas * (1.2f + Mathf.Pow(.5f + .5f * Mathf.Sin(Time.unscaledTime * .21f), 3f) * 4f
+                + presionRitual * 4.4f);
         }
         foreach (var par in intensidadesRelleno)
         {
             if (par.Key == null) continue;
-            par.Key.intensity = Mathf.Lerp(par.Key.intensity, par.Value * Mathf.Lerp(.26f, .66f, dia), t);
-            par.Key.color = Color.Lerp(par.Key.color, Color.Lerp(new Color(.46f,.62f,.88f), coloresRelleno[par.Key], luz), t);
+            par.Key.intensity = Mathf.Lerp(par.Key.intensity, par.Value * Mathf.Lerp(.26f, .66f, dia) * (1f - presionRitual * .23f), t);
+            Color colorRelleno = Color.Lerp(new Color(.46f,.62f,.88f), coloresRelleno[par.Key], luz);
+            par.Key.color = Color.Lerp(par.Key.color, Color.Lerp(colorRelleno, new Color(.68f,.48f,.57f), presionRitual * .36f), t);
         }
     }
 

@@ -367,15 +367,8 @@ public class PosturaDefensiva : Habilidad
     
      void VFXAplicar(GameObject objetivo)
     {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_PosturaDefensiva");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
+      // VFX procedural: barrera de luz + aura mientras la reaccion siga armada.
+      PosturaDefensivaVFX.Activar(objetivo.GetComponent<Unidad>());
     }
 
     //Provisorio

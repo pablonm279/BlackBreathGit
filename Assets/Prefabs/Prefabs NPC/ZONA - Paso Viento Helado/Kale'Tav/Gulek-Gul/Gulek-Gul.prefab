@@ -207,6 +207,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invert: 1
+  inclinacionCamara: 0.67
 --- !u!1 &1355152690695714417
 GameObject:
   m_ObjectHideFlags: 0
@@ -232,7 +233,7 @@ Transform:
   m_GameObject: {fileID: 1355152690695714417}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.189, y: 1.9, z: 0}
+  m_LocalPosition: {x: -0.118, y: 1.489, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -464,7 +465,7 @@ Transform:
   m_GameObject: {fileID: 4794613041752167653}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.047, y: 2.08, z: 0}
+  m_LocalPosition: {x: -0.047, y: 1.604, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -669,9 +670,9 @@ MonoBehaviour:
   mod_iniciativa: 1
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 360
-  mod_maxHP: 360
-  HP_actual: 360
+  at_maxHP: 385
+  mod_maxHP: 385
+  HP_actual: 385
   at_maxAccionP: 4
   esInmobil: 1
   mod_maxAccionP: 4
@@ -680,8 +681,8 @@ MonoBehaviour:
   at_maxMeritoP: 0
   mod_maxValentiaP: 0
   ValentiaP_actual: 0
-  at_CarFuerza: 8
-  mod_CarFuerza: 8
+  at_CarFuerza: 10
+  mod_CarFuerza: 10
   at_CarAgilidad: 2
   mod_CarAgilidad: 2
   at_CarPoder: 2
@@ -702,8 +703,8 @@ MonoBehaviour:
   mod_ResNecro: 1
   at_ResDivino: 0
   mod_ResDivino: 0
-  at_Defensa: 11
-  mod_Defensa: 11
+  at_Defensa: 12
+  mod_Defensa: 12
   Defensa_AtaquesRepetidosRonda: 0
   Defensa_BonusPASinUsar: 0
   at_Ataque: 0
@@ -716,8 +717,8 @@ MonoBehaviour:
   "mod_CriticoDa\xF1oBonus": 0
   at_TSReflejos: 1
   mod_TSReflejos: 1
-  at_TSFortaleza: 7
-  mod_TSFortaleza: 7
+  at_TSFortaleza: 8
+  mod_TSFortaleza: 8
   at_TSMental: 3
   mod_TSMental: 3
   ConsumibleA: {fileID: 0}
@@ -755,10 +756,13 @@ MonoBehaviour:
   bonusdam_necro: 0
   bonusdam_divino: 0
   debuffsImpactoArma: []
+  modsArma: {fileID: 0}
+  modsArmadura: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
   resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 0
   espinasDanioPlano: 0
   espinasDanioPorcentaje: 0
   penetracionArmaduraPlano: 0
@@ -921,6 +925,7 @@ MonoBehaviour:
   poneTrampas: 0
   poneObstaculo: 0
   esHostil: 0
+  origenMagico: 0
   esDiscreta: 0
   tipoPorcentaje: 0
   penetracionArmadura: 0
@@ -1056,6 +1061,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 0
@@ -1093,6 +1099,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 0
@@ -1130,6 +1137,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 0
@@ -1196,6 +1204,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   XdDanio: 0
@@ -1231,6 +1240,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   bonusAtaque: 0
@@ -1352,8 +1362,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -6.1, y: 0.77}
-  m_SizeDelta: {x: 65.9, y: 34.75}
+  m_AnchoredPosition: {x: -6.1, y: -0.21}
+  m_SizeDelta: {x: 65.9, y: 34.67}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6439364340457022924
 CanvasRenderer:
@@ -1508,7 +1518,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 23.9
+      value: 22.9
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

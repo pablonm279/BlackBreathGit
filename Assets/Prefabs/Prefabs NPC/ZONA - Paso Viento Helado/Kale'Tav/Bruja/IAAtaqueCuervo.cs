@@ -99,19 +99,24 @@ public class IAAtaqueCuervo : IAHabilidad
       }
     }
 
-    void AplicarEfectosCuervo(Unidad objetivo, bool ataqueActivo)
+    // Devuelve true solo si el ataque realmente le saco vida al objetivo (para decidir si hay plumas/impacto).
+    public bool AplicarEfectosCuervo(Unidad objetivo, bool ataqueActivo)
     {
       if (objetivo == null || objetivo.HP_actual <= 0f)
       {
-        return;
+        return false;
       }
+
+      bool hizoDanio = false;
 
       if (objetivo.TiradaSalvacion(TipoSalvacionReflejos, DificultadReflejos)) //TRUE = no se salva
       {
         int danio = ataqueActivo
           ? UnityEngine.Random.Range(DanioActivoMin, DanioActivoMax + 1)
           : UnityEngine.Random.Range(DanioReaccionMin, DanioReaccionMax + 1);
+        float hpAntes = objetivo.HP_actual;
         objetivo.RecibirDanio(danio, 1, false, scEstaUnidad);
+        hizoDanio = objetivo.HP_actual < hpAntes;
 
         // No se acumula: si ya esta ciego solo recibe el daño.
         if (objetivo.HP_actual > 0f && !objetivo.TieneBuffNombre(NombreCiego))
@@ -130,6 +135,8 @@ public class IAAtaqueCuervo : IAHabilidad
           Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
         }
       }
+
+      return hizoDanio;
     }
 
     public override object EstablecerObjetivoPrioritario() //Cuando hay 1 solo objetivo posible para la habilidad, determinar a cual prioritiza segun lógica

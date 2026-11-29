@@ -209,6 +209,9 @@ public class ModificadoresArmaUnidad : MonoBehaviour
         // Accesorios: auras y efectos personales de daño (físico, elemental, contra afligidos, élites, heridos, etc.).
         pct += EquipoEfectos.BonusDanioPct(atacante, objetivo, tipoDanio);
 
+        // Bestiario: estudio completo (nivel 4) del enemigo = +% de dano de todos tus personajes. No rige en el tutorial.
+        if (!TutorialDeCombateActivo()) { pct += BestiarioReglas.ObtenerBonusDanioContra(atacante, objetivo); }
+
         if (esCritico && atacante.mod_CriticoDañoBonus != 0f && !TutorialDeCombateActivo())
         {
             pct += atacante.mod_CriticoDañoBonus > 0f ? atacante.mod_CriticoDañoBonus * factorCritico : atacante.mod_CriticoDañoBonus;

@@ -932,176 +932,186 @@ public class UIInfoChar : MonoBehaviour
 
   string ActualizarDescripcionAI()
   {
+   return DescripcionEnemigo(unidadMostrada.uNombre);
+  }
+
+  // Texto de descripcion (flavour en <i>...</i> + rasgos) de un enemigo por su uNombre. Lo usa tambien el Bestiario.
+  public static string DescripcionEnemigo(string nombre)
+  {
    string desc = "";
-   if(unidadMostrada.uNombre == "Lobo Espectral")
+   if(nombre == "Lobo Espectral")
    {
       desc = TRADU.i.Traducir("<i>El Lobo Espectral es un enemigo feroz que se mueve y ataca rápidamente, mientras su destreza animal le brinda una buena defensa.</i>\n\n<color=#199F10>-Posee un mordisco imbuido en fuego que además de dañar, puede hacer arder a sus enemigos.</color>\n<color=#EE0000>-Estadísticas débiles.</color>");
    }
-   if(unidadMostrada.uNombre == "Lobo Alfa Espectral")
+   if(nombre == "Lobo Alfa Espectral")
    {
       desc = TRADU.i.Traducir("<i>El Lobo Alfa Espectral es el líder de la manada, posee una complexión mas fuerte y resistente que los demás lobos aunque es un poco menos ágil.</i>\n\n<color=#199F10>-Tiene la capacidad de aullar para motivar a los demás lobos.</color>\n<color=#EE0000>-Si queda sólo no podrá motivar a nadie.</color>");
    }
-   if(unidadMostrada.uNombre == "Driada Quemada")
+   if(nombre == "Driada Quemada")
    {
       desc = TRADU.i.Traducir("<i>Antes siervas y cuidadoras del bosque, ahora manifestaciones de venganza y odio en contra de cualquier invasor del Bosque Ardiente.</i>\n\n<color=#199F10>-Puede enredar con raíces ignífugas.\n-Ataque de rango.</color>\n<color=#EE0000>-Relativamente débil.</color>");
    }
-   if(unidadMostrada.uNombre == "Espectro del Bosque")
+   if(nombre == "Espectro del Bosque")
    {
       desc = TRADU.i.Traducir("<i>El Espectro del Bosque es un alma en pena atrapada entre las cenizas de un bosque calcinado, su ira alimentada por la destrucción que no pudo evitar. Errante y vengativo, ataca a quienes osan cruzar su tierra calcinada.</i>\n\n<color=#199F10>-Inmune a ataques físicos.\n-Puede maldecir con Perdición.</color>\n<color=#EE0000>-Pierde parte de su inmunidad física momentáneamente al atacar.</color>");
    }
-   if(unidadMostrada.uNombre == "Fuego Fatuo")
+   if(nombre == "Fuego Fatuo")
    {
       desc = TRADU.i.Traducir("<i>Un eco etéreo de las llamas que lo consumieron, danzando entre las cenizas como un recordatorio del desastre. Aunque parece inofensivo, guía a los incautos hacia la perdición, vengando la memoria del bosque caído.</i>\n\n<color=#199F10>-Resistente a ataques físicos.\n-Puede encarnarse en sus enemigos.</color>\n<color=#EE0000>-Tiene poca vida.</color>");
    }
-   if(unidadMostrada.uNombre == "Treant Espectral")
+   if(nombre == "Treant Espectral")
    {
       desc = TRADU.i.Traducir("<i>Con su madera marcada y deformada por el fuego, estos antes pastores de árboles ahora deambulan trayendo muerte a los invasores de su hogar.</i>\n\n<color=#199F10>-Buena armadura que se regenera.\n-Puede enredar al golpear a sus enemigos.</color>\n<color=#EE0000>-Débil al fuego.</color>");
    }
-   if(unidadMostrada.uNombre == "Manifestación Arcana")
+   if(nombre == "Manifestación Arcana")
    {
       desc = TRADU.i.Traducir("<i>Constituido por pura energía arcana, este ente etéreo defiende al Canalizador que le dio forma.</i>\n\n<color=#199F10>-Resistente a ataques físicos.</color>");
    }
-   if(unidadMostrada.uNombre == "Vagranilo")
+   if(nombre == "Vagranilo")
    {
       desc = TRADU.i.Traducir("<i>Un ser volador cuasihumano oriundo de las profundidades, no tiene vision pero compensa con una capacidad de audición excepcional.</i>\n\n<color=#199F10>-Evasivo.\n-Puede aturdir.\n-Puede atacar a enemigos escondidos.</color>\n<color=#EE0000>-Débil al daño Divino.</color>");
    }
-   if(unidadMostrada.uNombre == "Vagranilo Mayor")
+   if(nombre == "Vagranilo Mayor")
    {
       desc = TRADU.i.Traducir("<i>Un ser terrible cuasihumano oriundo de las profundidades, no tiene vision pero compensa con una capacidad de audición excepcional.</i>\n\n<color=#199F10>-Chirrido Ensordecedor.\n-Puede atacar a enemigos escondidos.\n-Se cura al morder victimas con Sangre Contaminada.</color>\n<color=#EE0000>-Débil al daño Divino.</color>");
    }
-   if(unidadMostrada.uNombre == "Ladrón")
+   if(nombre == "Ladrón")
    {
       desc = TRADU.i.Traducir("<i>Este hombre ya era malvado antes, y ahora la situación desesperada ha acentuado su crueldad.</i>\n\n<color=#199F10>-Buena capacidad de Crítico.\n-Arranca escondido.\n-Puede envenenar su arma.</color>\n<color=#EE0000>-Bastante débil.</color>");
    }
-   if(unidadMostrada.uNombre == "Rufián con Ballesta")
+   if(nombre == "Rufián con Ballesta")
    {
       desc = TRADU.i.Traducir("<i>Este hombre ya era malvado antes, y ahora la situación desesperada ha acentuado su crueldad.</i>\n\n<color=#199F10>-Resistente.\n-Puede empujar.</color>");
    }
-   if (unidadMostrada.uNombre == "Rufián con Mazo")
+   if (nombre == "Rufián con Mazo")
    {
       desc = TRADU.i.Traducir("<i>Este hombre ya era malvado antes, y ahora la situación desesperada ha acentuado su crueldad.</i>\n\n<color=#199F10>-Resistente.\n-Golpes devastadores.\n-Se enfurece.</color>\n<color=#EE0000>-Lento para actuar.</color>");
    }
-   if (unidadMostrada.uNombre == "Perro Adiestrado")
+   if (nombre == "Perro Adiestrado")
    {
       desc = TRADU.i.Traducir("<i>Un perro adiestrado para la batalla, fiel a su amo y feroz con sus enemigos.</i>\n\n<color=#199F10>-Puede Inmovilizar al morder.</color>\n<color=#EE0000>-Relativamente débil.</color>");
    }
-   if (unidadMostrada.uNombre == "Devorador Corrompido")
+   if (nombre == "Devorador Corrompido")
    {
       desc = TRADU.i.Traducir("<i>Otrora un habitante de las tierras, ahora corrompido por el Aliento Negro, deformado y hambriento.</i>\n\n<color=#A020F0>-Corrupto.</color>\n<color=#199F10>-Puede debilitar.\n-Absorbe vida de Personajes Corruptos.</color>\n<color=#EE0000>-Relativamente débil.</color>");
    }
-   if (unidadMostrada.uNombre == "Guerrero Corrompido")
+   if (nombre == "Guerrero Corrompido")
    {
       desc = TRADU.i.Traducir("<i>Otrora un habitante de las tierras, ahora corrompido por el Aliento Negro, deformado y hambriento.</i>\n\n<color=#A020F0>-Corrupto.</color>\n<color=#199F10>-Fuerte.\n-Golpea en zona.</color>\n<color=#EE0000>-Posee sólo un tipo de ataque.</color>");
    }
-   if (unidadMostrada.uNombre == "Alimaña Corrompida")
+   if (nombre == "Alimaña Corrompida")
    {
       desc = TRADU.i.Traducir("<i>No se logra discernir facilmente que animal fue originalmente, pero ahora es una criatura corrompida y muy nociva.</i>\n\n<color=#A020F0>-Corrupto.</color>\n<color=#199F10>-Largo alcance.\n-Crea Masa Contaminada.</color>\n<color=#EE0000>-Movimiento limitado.</color>");
    }
-   if (unidadMostrada.uNombre == "Caníbal Kale'Tav")
+   if (nombre == "Caníbal Kale'Tav")
    {
       desc = TRADU.i.Traducir("<i>Tribu oriundas del paso Vientohelado, estos seres salvajes son temidos por su ferocidad y rituales paganos.</i>\n\n<color=#199F10>-Empieza combate con Evasión.\n-Se potencia si el enemigo está lastimado.</color>\n<color=#EE0000>-Una vez que perdió la evasión, es fácil de eliminar.</color>");
    }
-   if (unidadMostrada.uNombre == "Lancero Kale'Tav")
+   if (nombre == "Lancero Kale'Tav")
    {
       desc = TRADU.i.Traducir("<i>Tribu oriundas del paso Vientohelado, estos seres salvajes son temidos por su ferocidad y rituales paganos.</i>\n\n<color=#199F10>-Ataque de lanza arrojadiza peligroso.</color>\n<color=#EE0000>-Poca Precisión.</color>");
    }
-   if (unidadMostrada.uNombre == "Guerrero Kale'Tav")
+   if (nombre == "Guerrero Kale'Tav")
    {
       desc = TRADU.i.Traducir("<i>Tribu oriundas del paso Vientohelado, estos seres salvajes son temidos por su ferocidad y rituales paganos.</i>\n\n<color=#199F10>-Recibir Herida lo potencia.\n-Al matar a un enemigo se potencia.</color>\n<color=#EE0000>-Posee sólo un tipo de ataque.</color>");
    }
-    if (unidadMostrada.uNombre == "Bruja Kale'Tav")
+    if (nombre == "Bruja Kale'Tav")
    {
       desc = TRADU.i.Traducir("<i>Tribu oriundas del paso Vientohelado, estos seres salvajes son temidos por su ferocidad y rituales paganos.</i>\n\n<color=#199F10>-Potencia Aliados.\n-Su cuervo la defiende.</color>\n<color=#EE0000>-Poco resistente.</color>");
    }
-   if (unidadMostrada.uNombre == "Fagdaan")
+   if (nombre == "Fagdaan")
    {
       desc = TRADU.i.Traducir("<i>Una criatura feroz nativa de la tundra. Es uno de los depredadores más temidos de la región y fuente de varias leyendas entre los Kale'Tav</i>\n\n<color=#199F10>-Regeneración leve.\n-Ataque de embestida en fila.</color>\n<color=#EE0000>-Suelen aparecer sólos o con una pareja como mucho.</color>");
    }
-   if (unidadMostrada.uNombre == "Pájaro Rompe-Hielos")
+   if (nombre == "Pájaro Rompe-Hielos")
    {
       desc = TRADU.i.Traducir("<i>Este pájaro es muy territorial y ataca en grupo, su pico está hecho para romper el hielo grueso y poder pescar peces de gran tamaño, por lo tanto es muy peligroso.</i>\n\n<color=#199F10>-Vuela.\n-Su ataque baja defensa</color>\n<color=#EE0000>-Una vez que pierde su vuelo, es vulnerable.</color>");
    }
-   if (unidadMostrada.uNombre == "Efigie Animada")
+   if (nombre == "Efigie Animada")
    {
       desc = TRADU.i.Traducir("<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>");
    }
-   if (unidadMostrada.uNombre == "Gulek-Gul")
+   if (nombre == "Tótem Ritual")
+   {
+      desc = TRADU.i.Traducir("<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>");
+   }
+   if (nombre == "Gulek-Gul")
    {
       desc = TRADU.i.Traducir("<i>Gulek-Gul es un Ettin muy venerado por los Kale'Tav. No habita con ellos, pero cuando se encuentran intrusos en la zona, baja de su colina decidido a proteger su territorio.</i>\n\n<color=#199F10>-Fuerza descomunal.\n-Golpea en zona.\n-Doble intento en tiradas de voluntad.</color>\n<color=#EE0000>-Necesita levantar el martillo grande antes de usarlo.\n-Si recibe daño o falla tirada de voluntad, deja caer el martillo.</color>");
    }
-   if (unidadMostrada.uNombre == "Soldado Vengador de Kadryn")
+   if (nombre == "Soldado Vengador de Kadryn")
    {
       desc = TRADU.i.Traducir("<i>Organización de mercenarios humanos que eran parte del ejército derrotado del Liche Kadryn. Ahora buscan venganza tratando de que nadie escape al Aliento Negro de su amo.</i>\n\n<color=#199F10>-Unidad Escudada.\n-Buena Armadura.\n-Al morir deja una nube de aliento negro.</color>\n<color=#EE0000>-Movimiento limitado.</color>");
    }
-   if (unidadMostrada.uNombre == "Alabardero Vengador de Kadryn")
+   if (nombre == "Alabardero Vengador de Kadryn")
    {
       desc = TRADU.i.Traducir("<i>Organización de mercenarios humanos que eran parte del ejército derrotado del Liche Kadryn. Ahora buscan venganza tratando de que nadie escape al Aliento Negro de su amo.</i>\n\n<color=#199F10>-Ataque de oportunidad.\n-Buena Armadura.\n-Al morir deja una nube de aliento negro.</color>\n<color=#EE0000>-Movimiento limitado.</color>");
    }
-   if (unidadMostrada.uNombre == "Arquero Vengador de Kadryn")
+   if (nombre == "Arquero Vengador de Kadryn")
    {
       desc = TRADU.i.Traducir("<i>Organización de mercenarios humanos que eran parte del ejército derrotado del Liche Kadryn. Ahora buscan venganza tratando de que nadie escape al Aliento Negro de su amo.</i>\n\n<color=#199F10>-Buen ataque.\n-Flecha envenenada.\n-Al morir deja una nube de aliento negro.</color>\n<color=#EE0000>-Poco resistente.</color>");
    }
-   if (unidadMostrada.uNombre == "Predicador del Aliento Negro")
+   if (nombre == "Predicador del Aliento Negro")
    {
       desc = TRADU.i.Traducir("<i>Organización de mercenarios humanos que eran parte del ejército derrotado del Liche Kadryn. Ahora buscan venganza tratando de que nadie escape al Aliento Negro de su amo.</i>\n\n<color=#199F10>-Ataque de rango infalible.\n-Potencia Aliados.\n-Al morir deja una nube de aliento negro.</color>\n<color=#EE0000>-Poco resistente.</color>");
    }
-   if (unidadMostrada.uNombre == "Raiz-Viva Ardiendo")
+   if (nombre == "Raiz-Viva Ardiendo")
    {
       desc = TRADU.i.Traducir("<i>Raiz-Viva del bosque mismo que ha salido a la superficie obligada por las llamas, ahora atacará furiosa a cualquier invasor del bosque.</i>\n\n<color=#199F10>-Ataque de llamas infalible.\n-Se entierra para curarse.</color>\n<color=#EE0000>-Inmóvil.</color>");
    }
-   if (unidadMostrada.uNombre == "Oso Espectral")
+   if (nombre == "Oso Espectral")
    {
       desc = TRADU.i.Traducir("<i>Este oso se ha convertido en un feroz espectro que deambula el bosque ardiente. Su potencia física es aterradora.</i>\n\n<color=#199F10>-Ataques abrumadores.\n-Gran cantidad de vida.</color>\n<color=#EE0000>-Mayor probabilidad de pifia.</color>");
    }
-   if (unidadMostrada.uNombre == "Faagdan")
+   if (nombre == "Faagdan")
    {
       desc = TRADU.i.Traducir("<i>Esta bestia oriunda del Paso es material de varias leyendas y pesadillas entre los Kale'Tav. De cuerpo robusto y cuernos afilados, supone un peligro para los viajeros incautos.</i>\n\n<color=#199F10>-Ataques de carga en fila.\n-Regeneración leve.</color>");
    }
-   if (unidadMostrada.uNombre == "Zarkil Acechador")
+   if (nombre == "Zarkil Acechador")
    {
       desc = TRADU.i.Traducir("<i>Raza de criaturas demoníacas que invaden Nedulkazan desde abajo en busca de sacrificios y oro. </i>\n\n<color=#199F10>-Al esquivar un ataque se moverán.\n-Puede ver escondidos.</color>\n<color=#EE0000>-Posee sólo un tipo de ataque.</color>");
    }
-   if (unidadMostrada.uNombre == "Zarkil Guerrero")
+   if (nombre == "Zarkil Guerrero")
    {
       desc = TRADU.i.Traducir("<i>Raza de criaturas demoníacas que invaden Nedulkazan desde abajo en busca de sacrificios y oro. </i>\n\n<color=#199F10>-Puede aterrar a criaturas enfrente.\n-Puede ver escondidos.</color>\n<color=#EE0000>-Posee sólo un tipo de ataque.</color>");
    }
-   if (unidadMostrada.uNombre == "Zarkil Vociferador")
+   if (nombre == "Zarkil Vociferador")
    {
       desc = TRADU.i.Traducir("<i>Raza de criaturas demoníacas que invaden Nedulkazan desde abajo en busca de sacrificios y oro. </i>\n\n<color=#199F10>-Grito aturdidor que además motiva aliados.\n-Puede ver escondidos.\n-Puede atacar repetidamente.</color>\n<color=#EE0000></color>");
    }
-   if (unidadMostrada.uNombre == "Zarkil Alado")
+   if (nombre == "Zarkil Alado")
    {
       desc = TRADU.i.Traducir("<i>Raza de criaturas demoníacas que invaden Nedulkazan desde abajo en busca de sacrificios y oro. </i>\n\n<color=#199F10>-Ataque debilitador infalible.\n-Puede ver escondidos.\n-Volador.</color>\n<color=#EE0000>-Débil</color>");
    }
-   if (unidadMostrada.uNombre == "Zarkilever")
+   if (nombre == "Zarkilever")
    {
       desc = TRADU.i.Traducir("<i>Criatura muy feroz controlada porlos Zarkils utilizada como fuerza de impacto y para causar grietas en superficies duras. </color>\n\n<color=#199F10>-Buena Armadura.\n-Saborea a las víctimas.</color>\n<color=#EE0000></color>");
    }
-    if (unidadMostrada.uNombre == "Comandante Zarkil")
+    if (nombre == "Comandante Zarkil")
    {
       desc = TRADU.i.Traducir("<i>Tiene una legión entera de Zarkils bajo su liderazgo, simplemente debe señalar un objetivo y sus súbditos se encargarán del resto.</color>\n\n<color=#199F10>-Llama refuerzos sin fin.\n-Ataque debilitador infalible.</color>\n<color=#EE0000>-No es fuerte por si solo.</color>");
    }
-    if (unidadMostrada.uNombre == "Arbol Vengativo")
+    if (nombre == "Arbol Vengativo")
    {
       desc = TRADU.i.Traducir("<i>Manifestación de la energía espectral del bosque. Desde su interior emana un fulgor fantasmal frío, como un espíritu atrapado que se retuerce para escapar.</color>\n\n<color=#199F10>-Llama refuerzos sin fin.\n-Ataque necrótico que condena a dos objetivos.</color>\n<color=#EE0000>-Inmóvil.</color>");
    }
-   if (unidadMostrada.uNombre == "Draco de Hielo")
+   if (nombre == "Draco de Hielo")
    {
       desc = TRADU.i.Traducir("<i>Estas criaturas aladas habitan en las regiones más frías del Paso. Son conocidas por ser muy territoriales y por su aliento gélido.</i>\n\n<color=#199F10>-Vuelo.\n-Aliento gélido en zona.\n-Regenera armadura.</color>\n<color=#EE0000>-Débil al fuego.</color>");
    }
-   if (unidadMostrada.uNombre == "Raíz Maldita")
+   if (nombre == "Raíz Maldita")
    {
       desc = TRADU.i.Traducir("<i>El Árbol de los Lamentos extiende sus raices de forma amenazante por sobre la superficie para atacar a sus enemigos y protegerse. </i>\n\n<color=#EE0000>-Débil al fuego.</color>");
    }
-   if (unidadMostrada.uNombre == "Árbol de los Lamentos")
+   if (nombre == "Árbol de los Lamentos")
    {
       desc = TRADU.i.Traducir("<i>Este gigante árbol maldito bloquea la salida del Bosque Ardiente, poseído por los espíritus caídos en el bosque, buscará impedir el escape de los intrusos.</i>\n\n<color=#199F10>Crea Enredaderas.\n-Ataques de rango que atraen.\n-Regenera armadura.</color><color=#EE0000>-Débil al fuego.</color>");
    }
-   if (unidadMostrada.uNombre == "Bruja Quemada")
+   if (nombre == "Bruja Quemada")
    {
       desc = TRADU.i.Traducir("<i>Esta bruja ha sido deformada por las llamas y corrompida la presencia del Aliento Negro. </i>\n\n<color=#199F10>Crea Enredaderas.\n-Ataque de rango que no falla.\n-Estertor Mortal.</color><color=#EE0000>-Poco resistente.</color>");
    }
-   if (unidadMostrada.uNombre == "Pústula Corrompida")
+   if (nombre == "Pústula Corrompida")
    {
       desc = TRADU.i.Traducir("<i>Esta masa de carne y viscocidad corrompida parece aún conservar vida. Se mueve lentamente con el propósito de inmolarse y terminar su propio sufrimiento. </i>\n\n<color=#199F10>Resistente.\n-Explosiva en zona.\n-Deja masa contaminada.</color><color=#EE0000>-Lenta.</color>");
    }

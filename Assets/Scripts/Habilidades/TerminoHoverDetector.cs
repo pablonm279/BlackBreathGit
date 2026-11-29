@@ -19,9 +19,14 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
   private string idTerminoActual;
   private string idHabilidadActual;
   private Habilidad habilidadContexto;
+  private Action refrescarDescripcion;
+
+  // Detectores activos: sirven para saber si hay una descripcion de habilidad abierta con modo compacto/extendido.
+  private static readonly System.Collections.Generic.HashSet<TerminoHoverDetector> detectoresActivos = new System.Collections.Generic.HashSet<TerminoHoverDetector>();
 
   // contexto: la habilidad cuya descripcion se esta mostrando (permite resolver las habilidades que menciona).
-  public static void AsegurarEn(TextMeshProUGUI destino, Habilidad contexto = null)
+  // refrescar: vuelve a armar y mostrar esa descripcion (se usa al cambiar el modo compacto/extendido con la tecla I).
+  public static void AsegurarEn(TextMeshProUGUI destino, Habilidad contexto = null, Action refrescar = null)
   {
     if (destino == null)
     {
@@ -35,6 +40,21 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
     }
 
     detector.habilidadContexto = contexto;
+    detector.refrescarDescripcion = refrescar;
+  }
+
+  public static bool HayDescripcionConModo()
+  {
+    if (!ModoDescripcionHabilidad.Activo) { return false; }
+    foreach (TerminoHoverDetector detector in detectoresActivos)
+    {
+      if (detector != null && detector.refrescarDescripcion != null && detector.habilidadContexto != null && detector.habilidadContexto.TieneDescripcionCompacta)
+      {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private void Awake()
@@ -42,9 +62,32 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
     texto = GetComponent<TextMeshProUGUI>();
   }
 
+  private void OnEnable()
+  {
+    detectoresActivos.Add(this);
+  }
+
   private void OnDisable()
   {
+    detectoresActivos.Remove(this);
     OcultarSiCorresponde();
+  }
+
+  private void Update()
+  {
+    if (refrescarDescripcion == null || habilidadContexto == null || Hotkeys.Capturing)
+    {
+      return;
+    }
+
+    if (!ModoDescripcionHabilidad.Activo || !habilidadContexto.TieneDescripcionCompacta || !Input.GetKeyDown(ModoDescripcionHabilidad.Tecla))
+    {
+      return;
+    }
+
+    ModoDescripcionHabilidad.Alternar();
+    HabilidadRefPopup.Ocultar();
+    refrescarDescripcion();
   }
 
   public void OnPointerMove(PointerEventData eventData)

@@ -86,6 +86,7 @@ public class IACondenaRaices : IAHabilidad
     }
 
     DibujarAnillo(objetivo);
+    EnemigoSoporteVfx.Raices(objetivo, new Color(0.58f, 0.42f, 0.26f), EnemigoSoporteVfx.ColorEspectro);
 
     float danio = TiradaDeDados.TirarDados(DadosCantidad, DadosCaras);
     danio = danio / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -96,6 +97,7 @@ public class IACondenaRaices : IAHabilidad
 
       objetivo.estado_Condenado = Mathf.Min(3, objetivo.estado_Condenado + Mathf.Max(objetivo.estado_Condenado, TurnosCondena));
       objetivo.GenerarTextoFlotante(TRADU.i.Traducir("Condenado"), new Color(0.4f, 0.24f, 0.5f));
+      EnemigoSoporteVfx.Condena(objetivo, EnemigoSoporteVfx.ColorNecro, EnemigoSoporteVfx.ColorEspectro);
       BattleManager.Instance?.EscribirLog($"{objetivo.uNombre} {TRADU.i.Traducir("es condenado por")} {TurnosCondena} {TRADU.i.Traducir("turnos.")}");
     }
     else

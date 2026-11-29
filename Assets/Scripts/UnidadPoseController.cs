@@ -252,11 +252,20 @@ public class UnidadPoseController : MonoBehaviour
 
     public bool PlayPreparationPose()
     {
-        Sprite preparacion = animacionIlustrada != null ? animacionIlustrada.PosePreparacion : null;
-        if (preparacion == null || mantenerPoseHabilidad || mantenerPoseAtaque || !DebeAplicar()) return false;
-        poseHabilidadTemporal = preparacion;
+        return PlayTemporarySkillPose(animacionIlustrada != null ? animacionIlustrada.PosePreparacion : null);
+    }
+
+    public bool PlayThreatenPose()
+    {
+        return PlayTemporarySkillPose(animacionIlustrada != null ? animacionIlustrada.PoseSiguesTu : null);
+    }
+
+    private bool PlayTemporarySkillPose(Sprite pose)
+    {
+        if (pose == null || mantenerPoseHabilidad || mantenerPoseAtaque || !DebeAplicar()) return false;
+        poseHabilidadTemporal = pose;
         poseActual = TipoPoseActual.Habilidad;
-        SetSprite(preparacion);
+        SetSprite(pose);
         IniciarReversion(duracionPoseHabilidad);
         return true;
     }

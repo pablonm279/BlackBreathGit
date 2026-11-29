@@ -51,52 +51,71 @@ public class IALanzaTribalproy : IAHabilidad
       prioridad = 5;
     }
 
-  object Objetivo;
-   public async override Task ActivarHabilidad()
-   {
-    gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
-     
-      scEstaUnidad.ReproducirAnimacionAtaque();
+    [SerializeField] private Sprite posePrepararLanzamiento;
 
-      Objetivo = EstablecerObjetivoPrioritario();
-                  PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+    private const int AnticipacionMs = 420;
+    private const int RecuperacionMs = 180;
 
-      hActualCooldown = hCooldownMax;
-      Invoke("CrearProyectil", 0.9f);
-
-     
-    
-      await BattleManager.DelayCombateAsync(1300);
-      //Esto es cuando el objetivo es uno solo,
-      AplicarEfectosHabilidad(Objetivo);
-     
-   }
-
-    void CrearProyectil()
-   {
-      GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.LanzaTribal;
-      GameObject Proyectil = Instantiate(flechaPrefab);
-      Proyectil.GetComponent<ArrowFlight>().startMarker = transform;
-      Proyectil.GetComponent<ArrowFlight>().velocidad = 4.5f;
-      Proyectil.GetComponent<ArrowFlight>().parabola = 0.35f;  
-    
-     
-      if (Objetivo != null)
+    public override async Task ActivarHabilidad()
     {
+        object objetivo = EstablecerObjetivoPrioritario();
+        if ((objetivo as Component) == null)
+        {
+            return;
+        }
 
-      if (Objetivo is Unidad)
-      {
-        Unidad obj = (Unidad)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
-      }
-      else if (Objetivo is Obstaculo)
-      {
-        Obstaculo obj = (Obstaculo)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
-      }
+        scEstaUnidad.CambiarAPActual(-costoAP);
+        hActualCooldown = hCooldownMax;
+        await PrepararInicioAnimacionConImpactoAsync(null, objetivo, () => LanzarAsync(objetivo));
     }
-     
-   }
+
+    private async Task LanzarAsync(object objetivo)
+    {
+        Component componenteObjetivo = objetivo as Component;
+        UnidadPoseController poses = GetComponent<UnidadPoseController>();
+        Task impacto = Task.CompletedTask;
+
+        try
+        {
+            if (posePrepararLanzamiento != null)
+            {
+                poses?.EnterSkillPoseHold(posePrepararLanzamiento);
+            }
+
+            await BattleManager.DelayCombateAsync(AnticipacionMs);
+            if (!PuedeResolverAccionIA() || componenteObjetivo == null)
+            {
+                return;
+            }
+
+            poses?.EnterSkillPoseHold();
+            GameObject prefab = BattleManager.Instance.contenedorPrefabs.LanzaTribal;
+            if (prefab != null && prefab.TryGetComponent<ArrowFlight>(out var proyectil))
+            {
+                ArrowFlight vuelo = Instantiate(proyectil);
+                vuelo.Configure(transform, componenteObjetivo.transform, 0.35f, 4.5f);
+                impacto = vuelo.EsperarImpactoAsync();
+            }
+
+            await BattleManager.DelayCombateAsync(RecuperacionMs);
+        }
+        finally
+        {
+            if (poses != null)
+            {
+                bool restaurarPose = poses.gameObject.activeInHierarchy && scEstaUnidad != null && scEstaUnidad.HP_actual > 0f;
+                poses.ExitPoseHold(restaurarPose);
+            }
+        }
+
+        await impacto;
+
+        if (PuedeResolverAccionIA() && componenteObjetivo != null)
+        {
+            AplicarEfectosHabilidad(objetivo);
+        }
+    }
+
     public override void EjecutarEfectosHabilidad(object obj)
     {
       if(obj is Unidad)
@@ -107,6 +126,7 @@ public class IALanzaTribalproy : IAHabilidad
 //     print("Defensa: "+ defensaObjetivo);
 
      int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+     EnemigoVfx.Golpe(EnemigoVfx.Estilo.Lanza, scEstaUnidad, objetivo, resultadoTirada);
    //  print("Resultado tirada "+resultadoTirada);
      
    

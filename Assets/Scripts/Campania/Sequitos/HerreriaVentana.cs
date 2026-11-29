@@ -172,8 +172,6 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
     private TMP_SpriteAsset iconos;
-    private Sprite spriteSeparador;
-    private Sprite spriteBoton;
 
     private Item mejoraPendiente;
     private float mejoraPendienteHasta;
@@ -252,7 +250,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         UnityEngine.UI.Image img = go.GetComponent<UnityEngine.UI.Image>();
         UnityEngine.UI.Image imgSalir = salir != null ? salir.GetComponent<UnityEngine.UI.Image>() : null;
-        img.sprite = imgSalir != null && imgSalir.sprite != null ? imgSalir.sprite : Resources.Load<Sprite>("Botonopciones");
+        SequitoPanelVisual.AplicarArteBoton(img);
         img.color = imgSalir != null ? imgSalir.color : Color.white;
         Button boton = go.GetComponent<Button>();
         boton.targetGraphic = img;
@@ -322,8 +320,6 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         equipo = menu != null ? menu.scEquipo : null;
         iconos = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
         TextoIconosCombate.NormalizarSpriteAsset(iconos);
-        spriteSeparador = Resources.Load<Sprite>("Imagenes/separador sequitos");
-        spriteBoton = Resources.Load<Sprite>("Botonopciones");
 
         W = panel.sizeDelta.x;
         H = panel.sizeDelta.y;
@@ -355,19 +351,16 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         // Pestanas
         int cantidadPestanias = esSequito ? 3 : 2;
-        float anchoTab = (anchoCuerpo - 6f * (cantidadPestanias - 1)) / cantidadPestanias;
-        btnComprar = CrearPestania("HerrTabComprar", 0, anchoTab, () => CambiarPestania(Pestania.Comprar));
-        btnMejorar = CrearPestania("HerrTabMejorar", 1, anchoTab, () => CambiarPestania(Pestania.Mejorar));
-        if (esSequito) { btnMantenimiento = CrearPestania("HerrTabMant", 2, anchoTab, () => CambiarPestania(Pestania.Mantenimiento)); }
+        const float anchoTab = 158f;
+        float inicioPestanias = (W - (anchoTab * cantidadPestanias + 8f * (cantidadPestanias - 1))) * 0.5f;
+        btnComprar = CrearPestania("HerrTabComprar", inicioPestanias, anchoTab, () => CambiarPestania(Pestania.Comprar));
+        btnMejorar = CrearPestania("HerrTabMejorar", inicioPestanias + anchoTab + 8f, anchoTab, () => CambiarPestania(Pestania.Mejorar));
+        if (esSequito) { btnMantenimiento = CrearPestania("HerrTabMant", inicioPestanias + 2f * (anchoTab + 8f), anchoTab, () => CambiarPestania(Pestania.Mantenimiento)); }
 
-        // Linea de brasa bajo las pestanas y nota de la pestana
-        RectTransform brasa = InventarioVentana.Rect("HerrLineaBrasa", panel, Margen + 12f, 136f + oy, anchoCuerpo - 24f, 1f);
-        Image brasaImg = brasa.gameObject.AddComponent<Image>();
-        brasaImg.color = new Color(ColorBrasaApagada.r, ColorBrasaApagada.g, ColorBrasaApagada.b, 0.7f);
-        brasaImg.raycastTarget = false;
-        txtNota = InventarioVentana.Texto("HerrNota", panel, string.Empty, 13.5f, ColorBrasa, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, 142f + oy, anchoCuerpo, 20f);
+        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorPestanas", 0f, 133f + oy, anchoCuerpo - 24f, 12f);
+        txtNota = InventarioVentana.Texto("HerrNota", panel, string.Empty, 13.5f, ColorBrasa, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, 148f + oy, anchoCuerpo, 20f);
 
-        float yLista = 168f + oy;
+        float yLista = 174f + oy;
         float yPie = H - reservaInferior - 34f;
         float altoLista = yPie - 6f - yLista;
 
@@ -376,7 +369,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         viewport = (RectTransform)vpGo.transform;
         viewport.SetParent(panel, false);
         InventarioVentana.Anclar(viewport, Margen, yLista, anchoFila, altoLista);
-        vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+        vpGo.GetComponent<Image>().color = new Color(0.025f, 0.021f, 0.018f, 0.53f);
         GameObject contGo = new GameObject("HerrContenido", typeof(RectTransform));
         contenido = (RectTransform)contGo.transform;
         contenido.SetParent(viewport, false);
@@ -408,19 +401,17 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         if (esSequito) { ConstruirMantenimiento(yLista, altoLista); }
 
         // Pie
-        RectTransform sep = InventarioVentana.Rect("HerrSeparadorPie", panel, (W - 440f) * 0.5f, yPie - 14f, 440f, 18f);
-        Image sepImg = sep.gameObject.AddComponent<Image>();
-        sepImg.sprite = spriteSeparador;
-        sepImg.raycastTarget = false;
+        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorPie", 0f, yPie - 11f);
         txtAyuda = InventarioVentana.Texto("HerrAyuda", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Italic, fuenteTexto, Margen + 4f, yPie + 2f, anchoCuerpo - 8f, 30f);
         txtAyuda.textWrappingMode = TextWrappingModes.Normal;
     }
 
-    private InventarioBoton CrearPestania(string nombre, int indice, float anchoTab, Action alClic)
+    private InventarioBoton CrearPestania(string nombre, float x, float anchoTab, Action alClic)
     {
-        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, Margen + indice * (anchoTab + 6f), 98f + oy, anchoTab, 34f, 19f, fuenteTitulo, alClic);
-        b.ModoTexto();
-        b.SetAcento(ColorBrasa);
+        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, x, 96f + oy, anchoTab, 36f, 16f, fuenteTitulo, alClic);
+        b.ModoPestania(ColorBrasa);
+        SequitoPanelVisual.AplicarArteBoton(b.GetComponent<Image>());
+        b.AutoAjustar(11f);
         return b;
     }
 
@@ -437,16 +428,16 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         RectTransform marco = InventarioVentana.Rect("HerrMarco", panel, 0f, 0f, W, H);
         InventarioVentana.Estirar(marco);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
-        marcoImg.sprite = Resources.Load<Sprite>("tooltiptopbar");
+        marcoImg.sprite = Resources.Load<Sprite>("MarcoMenuSequitos");
+        marcoImg.type = Image.Type.Sliced;
+        marcoImg.pixelsPerUnitMultiplier = 3f;
+        marcoImg.enabled = marcoImg.sprite != null;
         marcoImg.raycastTarget = false;
 
         InventarioVentana.Texto("HerrTitulo", panel, T3("HERRERÍA", "BLACKSMITH", "FERRARIA"), 26f, InventarioVentana.ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 32f, anchoCuerpo, 36f);
-        RectTransform sep = InventarioVentana.Rect("HerrSeparadorTitulo", panel, (W - 440f) * 0.5f, 68f, 440f, 18f);
-        Image sepImg = sep.gameObject.AddComponent<Image>();
-        sepImg.sprite = spriteSeparador;
-        sepImg.raycastTarget = false;
+        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorTitulo", 0f, 66f);
 
-        InventarioBoton cerrar = InventarioBoton.Crear("HerrCerrar", panel, "X", W - 60f, 34f, 32f, 30f, 18f, fuenteTitulo, () => gameObject.SetActive(false));
+        InventarioBoton cerrar = InventarioBoton.Crear("HerrCerrar", panel, "×", W - 60f, 34f, 32f, 30f, 20f, fuenteTexto, () => gameObject.SetActive(false));
         cerrar.ModoTexto();
     }
 
@@ -461,29 +452,23 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private TarjetaMantenimiento CrearTarjeta(RectTransform padre, float y, Action alClic)
     {
         TarjetaMantenimiento t = new TarjetaMantenimiento();
+        RectTransform fondo = InventarioVentana.Rect("FondoMantenimiento", padre, 0f, y, anchoCuerpo, 176f);
+        Image fondoImg = fondo.gameObject.AddComponent<Image>();
+        fondoImg.color = new Color(0.04f, 0.029f, 0.02f, 0.82f);
+        fondoImg.raycastTarget = false;
         t.titulo = InventarioVentana.Texto("Titulo", padre, string.Empty, 21f, ColorBrasa, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, 6f, y + 6f, anchoCuerpo - 12f, 30f);
         t.descripcion = InventarioVentana.Texto("Descripcion", padre, string.Empty, 15f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTexto, 6f, y + 40f, anchoCuerpo - 12f, 72f);
         t.descripcion.textWrappingMode = TextWrappingModes.Normal;
         t.estado = InventarioVentana.Texto("Estado", padre, string.Empty, 15f, InventarioVentana.ColorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, fuenteTexto, 6f, y + 122f, 250f, 40f);
         t.boton = InventarioBoton.Crear("Boton", padre, string.Empty, anchoCuerpo - 6f - 250f, y + 118f, 250f, 46f, 17f, fuenteTitulo, alClic);
         EstiloBotonConSprite(t.boton);
-        RectTransform linea = InventarioVentana.Rect("Linea", padre, 6f, y + 176f, anchoCuerpo - 12f, 1f);
-        Image lineaImg = linea.gameObject.AddComponent<Image>();
-        lineaImg.color = new Color(ColorBrasaApagada.r, ColorBrasaApagada.g, ColorBrasaApagada.b, 0.45f);
-        lineaImg.raycastTarget = false;
+        SequitoPanelVisual.CrearSeparador(padre, "SeparadorMantenimiento", 0f, y + 173f, anchoCuerpo - 24f, 11f);
         return t;
     }
 
-    // Boton con el arte de boton del juego (Botonopciones) en lugar de una caja plana.
     private void EstiloBotonConSprite(InventarioBoton b)
     {
-        Image img = b.GetComponent<Image>();
-        if (img != null)
-        {
-            if (spriteBoton != null) { img.sprite = spriteBoton; }
-            img.type = Image.Type.Simple;
-            img.preserveAspect = false;
-        }
+        SequitoPanelVisual.AplicarArteBoton(b.GetComponent<Image>());
 
         Outline borde = b.GetComponent<Outline>();
         if (borde != null) { borde.enabled = false; }

@@ -98,6 +98,7 @@ public class LadronEnvenenarArma : IAHabilidad
       Unidad objetivo = (Unidad)obj;
 
       VFXAplicar(objetivo.gameObject);
+      EnemigoSoporteVfx.Envenenar(objetivo);
 
       /////////////////////////////////////////////
       //BUFF ---- Así se aplica un buff/debuff

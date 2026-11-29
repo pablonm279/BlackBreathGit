@@ -44,6 +44,7 @@ public class ReaccionPosturaDefensiva : Reaccion
        uTriggerer.EstablecerAPActualA(0); //Cuando a una IA le reacciona un personaje, se queda sin AP, para que no haga cosas mientras el pj reacciona
 
         scEstaUnidad.ReproducirAnimacionAtaque();
+        PosturaDefensivaVFX.Contraataque(scEstaUnidad);
 
         float delay = 0.6f;
         var pose = scEstaUnidad.GetComponent<UnidadPoseController>();

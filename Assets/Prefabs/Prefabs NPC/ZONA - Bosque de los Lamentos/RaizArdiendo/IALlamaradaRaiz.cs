@@ -154,6 +154,7 @@ public class IALlamaradaRaiz : IAHabilidad
     Vector3 destino = objetivo.puntoEntrante.transform.position;
 
     GameObject lineaGO = new GameObject("VFX_LlamaradaRaiz");
+    EnemigoSoporteVfx.Llamarada(scEstaUnidad, objetivo);
     if (BattleManager.Instance != null)
     {
       lineaGO.transform.SetParent(BattleManager.Instance.transform, true);

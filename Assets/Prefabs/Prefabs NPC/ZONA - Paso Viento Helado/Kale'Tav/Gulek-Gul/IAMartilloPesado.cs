@@ -247,7 +247,30 @@ public override List<object> ListaHayObjetivosAlAlcance()
       return objPosibles; // sin el martillo levantado (o recien levantado este turno) no es una accion posible
     }
 
+    // El martillo levantado no debe quedar inutil por falta de AP (frio, congelado, etc.): el golpe cuesta
+    // hasta 4 AP, pero se usa con los que queden (minimo 1) y gasta todos.
+    costoAP = Mathf.Clamp(Mathf.CeilToInt(scEstaUnidad.ObtenerAPActual()), 1, 4);
+
+    DiagnosticarSinObjetivos(lista);
     return lista;
+  }
+
+  private int ultimaRondaDiagnostico = -1;
+
+  // Una linea por ronda cuando tiene el martillo listo y no encuentra a quien golpear (ayuda a entender turnos "vacios").
+  private void DiagnosticarSinObjetivos(List<object> lista)
+  {
+    BattleManager bm = BattleManager.Instance;
+    if (lista.Count > 0 || bm == null || bm.unidadActiva != scEstaUnidad || ultimaRondaDiagnostico == bm.RondaNro)
+    {
+      return;
+    }
+
+    ultimaRondaDiagnostico = bm.RondaNro;
+    Debug.Log("[GulekGul] Martillo listo pero sin objetivos al alcance. AP=" + scEstaUnidad.ObtenerAPActual()
+      + " casilla=(" + scEstaUnidad.CasillaPosicion.posX + "," + scEstaUnidad.CasillaPosicion.posY + ")"
+      + " inmovil=" + scEstaUnidad.estado_inmovil + " congelado=" + scEstaUnidad.estado_congelado
+      + " aturdido=" + scEstaUnidad.estado_aturdido, scEstaUnidad);
   }
 
 public override object EstablecerObjetivoPrioritario()

@@ -84,7 +84,7 @@ public static class HabilidadRefPopup
     }
 
     habilidad.ActualizarDescripcion();
-    string descripcion = BotonHabilidad.ConstruirDescripcionFormateada(habilidad, textoOrigen.spriteAsset);
+    string descripcion = BotonHabilidad.ConstruirDescripcionFormateada(habilidad, textoOrigen.spriteAsset, false, false);
 
     // Altura de "marco" alrededor del texto, medida en el cuadro original.
     float margenVertical = Mathf.Max(0f, panelOrigen.rect.height - textoOrigen.rectTransform.rect.height);

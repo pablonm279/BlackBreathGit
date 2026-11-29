@@ -108,6 +108,7 @@ public class IAInvocarRaizMalditaBruja : IAHabilidad
     }
 
     CrearVfxInvocacion(casillaInvocacion.transform.position);
+    EnemigoSoporteVfx.Brote(casillaInvocacion);
     RegistrarUnidadInvocada(unidadInvocada);
     battleManager.scUIBarraOrdenTurno?.ActualizarBarraOrdenTurno();
     battleManager.scUIInfoChar?.ActualizarInfoChar(scEstaUnidad);

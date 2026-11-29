@@ -29,7 +29,7 @@ public class IADescargaMaldita : IAHabilidad
       origenMagico = true; //Resistencia Mágica: la RM del objetivo puede anular toda la aplicación
       prioridad = pPrioridad;
       costoAP = 3;
-      omitirAnimacionDeUso = true; // sin animacion de ataque (vaiven)
+      fuerzaPoseAtaque = true; // pose de ataque (sin vaiven melee)
       afectaObstaculos = true;
 
 
@@ -122,6 +122,9 @@ public class IADescargaMaldita : IAHabilidad
 
         Vector3 manos = centroBruja + new Vector3(dirX * cas * 0.3f, cas * 0.25f, 0f);
         Vector3 pies = scEstaUnidad.CasillaPosicion != null ? scEstaUnidad.CasillaPosicion.transform.position : scEstaUnidad.transform.position;
+
+        // Pausa con la pose de ataque antes de que empiece el ritual y salga el proyectil.
+        await BattleManager.DelayCombateAsync(Mathf.RoundToInt(450 * f));
 
         BrujaMaldicionVfx.ConvocarRitual(pies, manos, 0.45f * f);
         await BattleManager.DelayCombateAsync(Mathf.RoundToInt(500 * f));

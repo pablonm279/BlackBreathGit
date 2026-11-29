@@ -428,6 +428,7 @@ public class PilaresDeLuz : Habilidad
      if(NIVEL == 5){ obst1.GetComponent<PilarDeLuz>().intDuracionTurnos += 1;}
 
 
+     PurificadoraVfx.PilarDeLuz(cas, 0f);
      cas.PonerObjetoEnCasilla(obst1);
      int cantidadQuedan = 1;
      if(NIVEL == 5){ cantidadQuedan += 1;}
@@ -448,6 +449,7 @@ public class PilaresDeLuz : Habilidad
         obst2.GetComponent<PilarDeLuz>().scCreador = Usuario.GetComponent<ClasePurificadora>();
         obst2.GetComponent<PilarDeLuz>().intDuracionTurnos = 3;
         if(NIVEL == 5){ obst2.GetComponent<PilarDeLuz>().intDuracionTurnos += 1;}
+        PurificadoraVfx.PilarDeLuz(ady, 0.15f);
         ady.PonerObjetoEnCasilla(obst2);
       }
      }

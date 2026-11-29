@@ -10,6 +10,10 @@ public static class BrujaMaldicionVfx
   // Todos los tamaños de esta habilidad se multiplican por E (30% mas chicos).
   public const float E = 0.63f; // 0,7 anterior, otro 10% mas chico
 
+  // Orbe del proyectil: 50% de su tamaño anterior, y particulas de toda la habilidad 30% mas chicas/escasas.
+  public const float O = 0.5f;
+  public const float P = 0.7f;
+
   public static readonly Color Rojo = new Color(1f, 0.16f, 0.16f);
   public static readonly Color RojoOscuro = new Color(0.42f, 0.04f, 0.07f);
   public static readonly Color Brasa = new Color(1f, 0.52f, 0.2f);
@@ -192,15 +196,15 @@ public static class BrujaMaldicionVfx
     ParticleSystem ps = GulekGulVfx.CrearSistema(raiz.transform, "Carga", duracion, 40);
     var main = ps.main;
     main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
-    main.startSpeed = new ParticleSystem.MinMaxCurve(-cas * 1.4f * E, -cas * 0.7f * E);
-    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.035f * E, cas * 0.09f * E);
+    main.startSpeed = new ParticleSystem.MinMaxCurve(-cas * 1.4f * E * P, -cas * 0.7f * E * P);
+    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.035f * E * P, cas * 0.09f * E * P);
     main.startColor = new ParticleSystem.MinMaxGradient(Brillo, Brasa);
     var emision = ps.emission;
     emision.enabled = true;
-    emision.rateOverTime = 90f;
+    emision.rateOverTime = 90f * P;
     var shape = ps.shape;
     shape.shapeType = ParticleSystemShapeType.Sphere;
-    shape.radius = cas * 0.5f * E;
+    shape.radius = cas * 0.5f * E * P;
     GulekGulVfx.AplicarGradiente(ps, Brasa, 1f, 0.3f);
     ps.Play();
     GulekGulVfx.AlFrente(raiz);
@@ -218,31 +222,31 @@ public static class BrujaMaldicionVfx
     SpriteRenderer halo = new GameObject("Halo").AddComponent<SpriteRenderer>();
     halo.transform.SetParent(go.transform, false);
     halo.sprite = ObtenerCirculoSuave();
-    halo.color = new Color(Rojo.r, Rojo.g, Rojo.b, 0.8f);
-    float escHalo = cas * 0.75f * E / Mathf.Max(0.01f, halo.sprite.bounds.size.x);
+    halo.color = new Color(Rojo.r, Rojo.g, Rojo.b, 1f);
+    float escHalo = cas * 0.75f * E * O / Mathf.Max(0.01f, halo.sprite.bounds.size.x);
     halo.transform.localScale = new Vector3(escHalo, escHalo, 1f);
 
     SpriteRenderer nucleo = new GameObject("Nucleo").AddComponent<SpriteRenderer>();
     nucleo.transform.SetParent(go.transform, false);
     nucleo.sprite = ObtenerCirculoSuave();
-    nucleo.color = new Color(RojoOscuro.r, RojoOscuro.g, RojoOscuro.b, 0.95f);
-    float escNucleo = cas * 0.3f * E / Mathf.Max(0.01f, nucleo.sprite.bounds.size.x);
+    nucleo.color = new Color(0.8f, 0.1f, 0.12f, 1f);
+    float escNucleo = cas * 0.3f * E * O / Mathf.Max(0.01f, nucleo.sprite.bounds.size.x);
     nucleo.transform.localScale = new Vector3(escNucleo, escNucleo, 1f);
 
     // Resplandor exterior y punto incandescente al centro del orbe.
     SpriteRenderer resplandor = new GameObject("Resplandor").AddComponent<SpriteRenderer>();
     resplandor.transform.SetParent(go.transform, false);
     resplandor.sprite = ObtenerCirculoSuave();
-    resplandor.color = new Color(Brasa.r, Brasa.g, Brasa.b, 0.3f);
-    float escResplandor = cas * 1.25f * E / Mathf.Max(0.01f, resplandor.sprite.bounds.size.x);
+    resplandor.color = new Color(Brasa.r, Brasa.g, Brasa.b, 0.45f);
+    float escResplandor = cas * 1.25f * E * O / Mathf.Max(0.01f, resplandor.sprite.bounds.size.x);
     resplandor.transform.localScale = new Vector3(escResplandor, escResplandor, 1f);
     resplandor.transform.SetAsFirstSibling();
 
     SpriteRenderer chispa = new GameObject("Chispa").AddComponent<SpriteRenderer>();
     chispa.transform.SetParent(go.transform, false);
     chispa.sprite = ObtenerCirculoSuave();
-    chispa.color = new Color(Brillo.r, Brillo.g, Brillo.b, 0.95f);
-    float escChispa = cas * 0.13f * E / Mathf.Max(0.01f, chispa.sprite.bounds.size.x);
+    chispa.color = new Color(1f, 0.9f, 0.75f, 1f);
+    float escChispa = cas * 0.16f * E * O / Mathf.Max(0.01f, chispa.sprite.bounds.size.x);
     chispa.transform.localScale = new Vector3(escChispa, escChispa, 1f);
 
     // Brasas.
@@ -250,14 +254,14 @@ public static class BrujaMaldicionVfx
     var mb = brasas.main;
     mb.loop = true;
     mb.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
-    mb.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.1f * E, cas * 0.5f * E);
-    mb.startSize = new ParticleSystem.MinMaxCurve(cas * 0.03f * E, cas * 0.08f * E);
+    mb.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.1f * E * P, cas * 0.5f * E * P);
+    mb.startSize = new ParticleSystem.MinMaxCurve(cas * 0.03f * E * P, cas * 0.08f * E * P);
     mb.startColor = new ParticleSystem.MinMaxGradient(Brillo, Brasa);
     var eb = brasas.emission;
     eb.enabled = true;
-    eb.rateOverTime = 80f;
+    eb.rateOverTime = 80f * P;
     var sb = brasas.shape;
-    sb.radius = cas * 0.12f * E;
+    sb.radius = cas * 0.12f * E * O;
     GulekGulVfx.AplicarGradiente(brasas, Brasa, 1f, 0.1f);
     brasas.Play();
 
@@ -266,15 +270,15 @@ public static class BrujaMaldicionVfx
     var mh = humo.main;
     mh.loop = true;
     mh.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.75f);
-    mh.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f * E, cas * 0.25f * E);
-    mh.startSize = new ParticleSystem.MinMaxCurve(cas * 0.18f * E, cas * 0.34f * E);
+    mh.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f * E * P, cas * 0.25f * E * P);
+    mh.startSize = new ParticleSystem.MinMaxCurve(cas * 0.18f * E * P * O, cas * 0.34f * E * P * O);
     mh.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
     mh.startColor = new Color(RojoOscuro.r, RojoOscuro.g, RojoOscuro.b, 0.5f);
     var eh = humo.emission;
     eh.enabled = true;
-    eh.rateOverTime = 36f;
+    eh.rateOverTime = 36f * P;
     var sh = humo.shape;
-    sh.radius = cas * 0.16f * E;
+    sh.radius = cas * 0.16f * E * O;
     GulekGulVfx.AplicarGradiente(humo, RojoOscuro, 0.45f, 0.15f);
     humo.Play();
 
@@ -296,16 +300,16 @@ public static class BrujaMaldicionVfx
     ParticleSystem ps = GulekGulVfx.CrearSistema(raiz.transform, "Brasas", 0.4f, 40);
     var main = ps.main;
     main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.85f);
-    main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.8f * E, cas * 2.2f * E);
-    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.03f * E, cas * 0.085f * E);
+    main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.8f * E * P, cas * 2.2f * E * P);
+    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.03f * E * P, cas * 0.085f * E * P);
     main.startColor = new ParticleSystem.MinMaxGradient(Brillo, Brasa);
     main.gravityModifier = 0.9f;
     var shape = ps.shape;
     shape.shapeType = ParticleSystemShapeType.Sphere;
-    shape.radius = cas * 0.12f * E;
+    shape.radius = cas * 0.12f * E * P;
     GulekGulVfx.AplicarGradiente(ps, Brasa, 1f, 0.05f);
     ps.Play();
-    ps.Emit(Mathf.RoundToInt(18 * k));
+    ps.Emit(Mathf.RoundToInt(18 * k * P));
     GulekGulVfx.AlFrente(raiz);
 
     GulekGulVfx.OndaDeChoque(pos, 0.6f * k * E, new Color(Rojo.r, Rojo.g, Rojo.b, 0.85f), 0.4f, 2);
@@ -452,15 +456,15 @@ public class MaldicionRitualFx : MonoBehaviour
     main.loop = true;
     main.simulationSpace = ParticleSystemSimulationSpace.World;
     main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.5f);
-    main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f * BrujaMaldicionVfx.E, cas * 0.18f * BrujaMaldicionVfx.E);
-    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.025f * BrujaMaldicionVfx.E, cas * 0.06f * BrujaMaldicionVfx.E);
+    main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f * BrujaMaldicionVfx.E * BrujaMaldicionVfx.P, cas * 0.18f * BrujaMaldicionVfx.E * BrujaMaldicionVfx.P);
+    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.025f * BrujaMaldicionVfx.E * BrujaMaldicionVfx.P, cas * 0.06f * BrujaMaldicionVfx.E * BrujaMaldicionVfx.P);
     main.startColor = new ParticleSystem.MinMaxGradient(BrujaMaldicionVfx.Brillo, BrujaMaldicionVfx.Brasa);
     main.gravityModifier = -0.12f;
     main.maxParticles = 30;
 
     var emision = brasas.emission;
     emision.enabled = true;
-    emision.rateOverTime = 5f;
+    emision.rateOverTime = 5f * BrujaMaldicionVfx.P;
 
     var shape = brasas.shape;
     shape.enabled = true;
@@ -519,7 +523,7 @@ public class MaldicionRitualFx : MonoBehaviour
     if (brasas != null)
     {
       var emision = brasas.emission;
-      emision.rateOverTime = terminando ? 0f : 5f;
+      emision.rateOverTime = terminando ? 0f : 5f * BrujaMaldicionVfx.P;
     }
 
     Colocar();

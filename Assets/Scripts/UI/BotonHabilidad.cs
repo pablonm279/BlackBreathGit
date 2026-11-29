@@ -415,7 +415,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         }
 
         txtDescHab.text = ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania());
-        TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada);
+        TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada, MostrarDescripcion);
         RectTransform descRect = goDesc.GetComponent<RectTransform>();
         TooltipAutoHeight autoAltura = goDesc.GetComponent<TooltipAutoHeight>();
         if (!goDescEnsanchado)
@@ -459,14 +459,15 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         return EstaEnBatallaActiva() ? BattleManager.Instance.SpriteAssetCombate : null;
     }
 
-    public static string ConstruirDescripcionFormateada(Habilidad habilidad, TMP_SpriteAsset spriteAsset, bool incluirEtiquetaIntrinseca = false)
+    public static string ConstruirDescripcionFormateada(Habilidad habilidad, TMP_SpriteAsset spriteAsset, bool incluirEtiquetaIntrinseca = false, bool incluirPistaModo = true)
     {
         if (habilidad == null)
         {
             return string.Empty;
         }
 
-        string descripcion = Habilidad.LimpiarCostoValentiaDescripcion(habilidad.txtDescripcion);
+        bool mostrarPistaModo = incluirPistaModo && ModoDescripcionHabilidad.Activo && habilidad.TieneDescripcionCompacta;
+        string descripcion = Habilidad.LimpiarCostoValentiaDescripcion(habilidad.DescripcionSegunModo());
         descripcion = habilidad.AdaptarDescripcionLegacy(descripcion);
         if (incluirEtiquetaIntrinseca)
         {
@@ -495,7 +496,8 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
                 2);
         }
 
-        return TextoIconosCombate.NormalizarIconosInline(descripcionFormateada);
+        string resultadoFinal = TextoIconosCombate.NormalizarIconosInline(descripcionFormateada);
+        return mostrarPistaModo ? resultadoFinal + ModoDescripcionHabilidad.PistaFormateada() : resultadoFinal;
     }
 
     private bool DebeMostrarEtiquetaIntrinsecaCampania()

@@ -260,6 +260,7 @@ public class UIManagerContZonas : MonoBehaviour
                 case ClimaZonaCatalog.ClimaCalor: return campaign.clima_calor;
                 case ClimaZonaCatalog.ClimaLluvia: return campaign.clima_lluvia;
                 case ClimaZonaCatalog.ClimaNieve: return campaign.clima_nieve;
+                case ClimaZonaCatalog.ClimaTormentaNieve: return campaign.ObtenerSpriteTormentaNieve();
                 case ClimaZonaCatalog.ClimaNiebla: return campaign.clima_niebla;
                 case ClimaZonaCatalog.ClimaAlmasDanzantes: return campaign.clima_almasDanzantes;
                 case ClimaZonaCatalog.ClimaAuroraBoreal: return campaign.clima_auroraboreal;
@@ -278,6 +279,8 @@ public class UIManagerContZonas : MonoBehaviour
                 return climaLluvia != null ? climaLluvia : Resources.Load<Sprite>("Imagenes/clima_lluvia 1");
             case ClimaZonaCatalog.ClimaNieve:
                 return climaNieve != null ? climaNieve : Resources.Load<Sprite>("Imagenes/clima_frio");
+            case ClimaZonaCatalog.ClimaTormentaNieve:
+                return Resources.Load<Sprite>("Imagenes/clima_tormenta_nieve");
             case ClimaZonaCatalog.ClimaNiebla:
                 return climaNiebla != null ? climaNiebla : Resources.Load<Sprite>("Imagenes/clima_niebla 1");
             case ClimaZonaCatalog.ClimaAlmasDanzantes:
@@ -317,6 +320,10 @@ public static class ClimaZonaCatalog
     public const int ClimaAuroraBoreal = 7;
     public const int ClimaNedukazalNormal = 8;
     public const int ClimaNedukazalMasacre = 9;
+    public const int ClimaTormentaNieve = 10;
+    // Tormenta de Nieve: tirada independiente antes del clima del Paso (ver MenuDescanso.TiradaClima).
+    public const int ChancesTormentaNieveBase = 20;
+    public const int BonusTormentaNieveTrasNieve = 20;
 
     public static List<ClimaZonaProbabilidad> ObtenerProbabilidadesZona(int zonaId)
     {
@@ -348,6 +355,7 @@ public static class ClimaZonaCatalog
                 atributosZona.Clima_chances_EspecialZona2,
                 tipoEspecial1,
                 tipoEspecial2);
+            AgregarTormentaNieveIndependiente(climas, zonaId);
             return climas;
         }
 
@@ -357,14 +365,49 @@ public static class ClimaZonaCatalog
                 AgregarDesdeUmbrales(climas, 40, 50, 60, 60, 80, 100, 0, ClimaAlmasDanzantes, 0);
                 break;
             case PrePartidaManager.ZonaPasoVientoHelado:
-                AgregarDesdeUmbrales(climas, 40, 40, 43, 75, 91, 100, 0, ClimaAuroraBoreal, 0);
+                AgregarDesdeUmbrales(climas, 40, 40, 43, 75, 91, 100, 0, ClimaAuroraBoreal, ClimaTormentaNieve);
                 break;
             case PrePartidaManager.ZonaNedukazal:
                 AgregarDesdeUmbrales(climas, 0, 0, 0, 0, 0, 60, 100, ClimaNedukazalNormal, ClimaNedukazalMasacre);
                 break;
         }
 
+        AgregarTormentaNieveIndependiente(climas, zonaId);
         return climas;
+    }
+
+    // La Tormenta se tira antes que el clima: el resto de los climas se reparte el porcentaje restante (chance base, sin el bonus por Nieve).
+    private static void AgregarTormentaNieveIndependiente(List<ClimaZonaProbabilidad> climas, int zonaId)
+    {
+        if (zonaId != PrePartidaManager.ZonaPasoVientoHelado)
+        {
+            return;
+        }
+
+        climas.RemoveAll(c => c.tipoClima == ClimaTormentaNieve);
+        int restante = 100 - ChancesTormentaNieveBase;
+        int asignado = 0;
+        int indiceMayor = -1;
+        for (int i = 0; i < climas.Count; i++)
+        {
+            ClimaZonaProbabilidad clima = climas[i];
+            clima.porcentaje = Mathf.RoundToInt(clima.porcentaje * restante / 100f);
+            climas[i] = clima;
+            asignado += clima.porcentaje;
+            if (indiceMayor < 0 || clima.porcentaje > climas[indiceMayor].porcentaje)
+            {
+                indiceMayor = i;
+            }
+        }
+
+        if (indiceMayor >= 0 && asignado != restante)
+        {
+            ClimaZonaProbabilidad mayor = climas[indiceMayor];
+            mayor.porcentaje += restante - asignado;
+            climas[indiceMayor] = mayor;
+        }
+
+        climas.Add(new ClimaZonaProbabilidad(ClimaTormentaNieve, ChancesTormentaNieveBase));
     }
 
     private static void ObtenerTiposEspeciales(int zonaId, out int tipoEspecial1, out int tipoEspecial2)
@@ -379,6 +422,7 @@ public static class ClimaZonaCatalog
                 break;
             case PrePartidaManager.ZonaPasoVientoHelado:
                 tipoEspecial1 = ClimaAuroraBoreal;
+                tipoEspecial2 = ClimaTormentaNieve;
                 break;
             case PrePartidaManager.ZonaNedukazal:
                 tipoEspecial1 = ClimaNedukazalNormal;
@@ -392,7 +436,8 @@ public static class ClimaZonaCatalog
         return tipoClima == ClimaAlmasDanzantes
             || tipoClima == ClimaAuroraBoreal
             || tipoClima == ClimaNedukazalNormal
-            || tipoClima == ClimaNedukazalMasacre;
+            || tipoClima == ClimaNedukazalMasacre
+            || tipoClima == ClimaTormentaNieve;
     }
 
     public static string ObtenerTooltipCampania(int tipoClima)
@@ -424,10 +469,17 @@ public static class ClimaZonaCatalog
             case ClimaNieve:
                 return LocalizarTooltip(
                     idioma,
-                    "Nieve: solo permite Descansar o Guardia. -15% velocidad de viaje y Recolecciones, -20% Emboscada. Cada tramo recorrido da -3 Esperanza.",
-                    "Snow: only Rest or Guard is allowed. -15% travel speed and Gathering, -20% Ambush chance. Each traveled segment causes -3 Hope.",
-                    "Neve: só permite Descansar ou Vigiar. -15% de velocidade de viagem e Coletas, -20% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
-                    "降雪：仅允许休息或警戒。旅行速度与采集 -15%，伏击 -20%。每经过一段路程 -3 希望。");
+                    "Nieve: -15% velocidad de viaje y Recolecciones, -20% Emboscada. Cada tramo recorrido da -3 Esperanza.",
+                    "Snow: -15% travel speed and Gathering, -20% Ambush chance. Each traveled segment causes -3 Hope.",
+                    "Neve: -15% de velocidade de viagem e Coletas, -20% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
+                    "降雪：旅行速度与采集 -15%，伏击 -20%。每经过一段路程 -3 希望。");
+            case ClimaTormentaNieve:
+                return LocalizarTooltip(
+                    idioma,
+                    "Tormenta de Nieve: solo permite Descansar o Guardia. -35% velocidad de viaje, -20% Recolecciones, -25% Emboscada. Cada tramo recorrido da -3 Esperanza.",
+                    "Snowstorm: only Rest or Guard is allowed. -35% travel speed, -20% Gathering, -25% Ambush chance. Each traveled segment causes -3 Hope.",
+                    "Tempestade de Neve: só permite Descansar ou Vigiar. -35% de velocidade de viagem, -20% de Coletas, -25% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
+                    "暴风雪：仅允许休息或警戒。旅行速度 -35%，采集 -20%，伏击 -25%。每经过一段路程 -3 希望。");
             case ClimaNiebla:
                 return LocalizarTooltip(
                     idioma,
@@ -515,6 +567,7 @@ public static class ClimaZonaCatalog
             case ClimaCalor: return "Calor";
             case ClimaLluvia: return "Lluvia";
             case ClimaNieve: return "Nieve";
+            case ClimaTormentaNieve: return "TormentaNieve";
             case ClimaNiebla: return "Niebla";
             case ClimaAlmasDanzantes: return "AlmasDanzantes";
             case ClimaAuroraBoreal: return "AuroraBoreal";

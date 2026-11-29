@@ -348,6 +348,7 @@ public class PrimerosAuxilios : Habilidad
         
        Unidad objetivo = (Unidad)obj;
         VFXAplicar(objetivo.gameObject);
+        CaballeroVfx.PrimerosAuxilios(objetivo);
        BattleManager.Instance.EscribirLog(TRADU.i.Traducir(scEstaUnidad.uNombre) + " " + TRADU.i.Traducir("usa ") + TRADU.i.Traducir(nombre) + " -> " + TRADU.i.Traducir(objetivo.uNombre) + ".");
 
        int APusados = (int)scEstaUnidad.ObtenerAPActual();

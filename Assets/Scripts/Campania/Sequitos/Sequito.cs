@@ -130,6 +130,10 @@ public class Sequito : MonoBehaviour
 
         contenidoPanel.SetActive(true);
         SequitoPanelVisual.ActualizarEncabezado(this, contenidoPanel.transform as RectTransform);
+        if (ID == 2)
+        {
+            GetComponent<SequitoCuranderos>()?.Actualizar();
+        }
         SequitoPanelVisual.ReiniciarScroll(contenidoPanel);
     }
 

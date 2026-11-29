@@ -1,0 +1,1394 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21bda300e7475cc4e920ac586a3cf15f, type: 3}
+  m_Name: BestiarioCatalogo
+  m_EditorClassIdentifier: Assembly-CSharp::BestiarioCatalogo
+  entradas:
+  - id: Ladron
+    nombre: "Ladr\xF3n"
+    categoria: Bandidos
+    retrato: {fileID: 21300000, guid: e904242b78a66044d86f3d65754e3eec, type: 3}
+    ilustracion: {fileID: 21300000, guid: 369ea993cf9aa274183b4daaceea9084, type: 3}
+    vida: 18
+    tags:
+    - Humanoide
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 1
+    tsReflejos: 3
+    tsMental: 1
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 3
+    poder: 1
+  - id: PerroAdiestrado
+    nombre: Perro Adiestrado
+    categoria: Bandidos
+    retrato: {fileID: 21300000, guid: 2de2045b410a7e7499ee13dd887ad634, type: 3}
+    ilustracion: {fileID: 21300000, guid: cfffb858ed422f14487eaa2a2bbfc324, type: 3}
+    vida: 18
+    tags:
+    - Animal
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 3
+    tsReflejos: 5
+    tsMental: 2
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 4
+    poder: 1
+  - id: RufianEspadachin
+    nombre: "Rufi\xE1n Espadach\xEDn"
+    categoria: Bandidos
+    retrato: {fileID: 21300000, guid: 2827ee204ec53ac4c9f05ef125b7698b, type: 3}
+    ilustracion: {fileID: 21300000, guid: 37c78696de6f907478ea0cfbfd52dc5b, type: 3}
+    vida: 30
+    tags:
+    - Humanoide
+    iniciativa: 1
+    puntosAccion: 3
+    defensa: 13
+    tsFortaleza: 5
+    tsReflejos: 2
+    tsMental: 2
+    armadura: 1
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 5
+    agilidad: 2
+    poder: 1
+  - id: RufianConBallesta
+    nombre: "Rufi\xE1n con Ballesta"
+    categoria: Bandidos
+    retrato: {fileID: 21300000, guid: 0add25ae00374524e9bb432590a9c8bd, type: 3}
+    ilustracion: {fileID: 21300000, guid: 5285346b9081c3f408bcb7a1a983318f, type: 3}
+    vida: 24
+    tags:
+    - Humanoide
+    iniciativa: 2
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 3
+    tsReflejos: 1
+    tsMental: 2
+    armadura: 1
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 2
+    poder: 1
+  - id: RufianConMazo
+    nombre: "Rufi\xE1n con Mazo"
+    categoria: Bandidos
+    retrato: {fileID: 21300000, guid: d66f4ddb671598e499989d688a2de174, type: 3}
+    ilustracion: {fileID: 21300000, guid: 4b994221502f8ce41bf6e15bf043e651, type: 3}
+    vida: 38
+    tags:
+    - Humanoide
+    iniciativa: 1
+    puntosAccion: 3
+    defensa: 13
+    tsFortaleza: 5
+    tsReflejos: 2
+    tsMental: 2
+    armadura: 1
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 5
+    agilidad: 2
+    poder: 1
+  - id: AlimaniaCorrompida
+    nombre: "Alima\xF1a Corrompida"
+    categoria: Corrompidos
+    retrato: {fileID: 21300000, guid: 0f2b66429eb1e4e44b3f01e41bd56b38, type: 3}
+    ilustracion: {fileID: 21300000, guid: 2de2d9e3ef2de4c488d3455dc3c861e0, type: 3}
+    vida: 20
+    tags:
+    - Corrupto
+    - Criatura
+    iniciativa: 1
+    puntosAccion: 3
+    defensa: 11
+    tsFortaleza: 3
+    tsReflejos: 0
+    tsMental: 2
+    armadura: 3
+    resFuego: -3
+    resHielo: 0
+    resRayo: 0
+    resAcido: 5
+    resArcano: 2
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 15
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 2
+    poder: 3
+  - id: Devorador Corrompido
+    nombre: Devorador Corrompido
+    categoria: Corrompidos
+    retrato: {fileID: 21300000, guid: 1ed98ae22125095439ab2ec2ff05182b, type: 3}
+    ilustracion: {fileID: 21300000, guid: ee8c17346531b064c8f97af188119ec3, type: 3}
+    vida: 22
+    tags:
+    - Corrupto
+    - Nomuerto
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 14
+    tsFortaleza: 3
+    tsReflejos: 3
+    tsMental: 2
+    armadura: 0
+    resFuego: -3
+    resHielo: 0
+    resRayo: 0
+    resAcido: 2
+    resArcano: 2
+    resNecro: 3
+    resDivino: -2
+    resMagicaPct: 15
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 3
+    poder: 2
+  - id: Guerrero Corrompido
+    nombre: Guerrero Corrompido
+    categoria: Corrompidos
+    retrato: {fileID: 21300000, guid: 14b0ea82e2c39c24d8542ae4208433b4, type: 3}
+    ilustracion: {fileID: 21300000, guid: b8bce3517d037864faeec6f5027492b1, type: 3}
+    vida: 41
+    tags:
+    - Corrupto
+    - Nomuerto
+    iniciativa: 0
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 5
+    tsReflejos: 2
+    tsMental: 3
+    armadura: 3
+    resFuego: -4
+    resHielo: 0
+    resRayo: 0
+    resAcido: 2
+    resArcano: 2
+    resNecro: 3
+    resDivino: -2
+    resMagicaPct: 15
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 5
+    agilidad: 2
+    poder: 2
+  - id: Pustula Corrompida
+    nombre: "P\xFAstula Corrompida"
+    categoria: Corrompidos
+    retrato: {fileID: 21300000, guid: 3063a13bb5e965346b46ea01dd358eed, type: 3}
+    ilustracion: {fileID: 21300000, guid: c72c3f0ba698d8140a4aa6605ed99c5a, type: 3}
+    vida: 62
+    tags:
+    - Corrupto
+    - Nomuerto
+    iniciativa: 0
+    puntosAccion: 3
+    defensa: 11
+    tsFortaleza: 6
+    tsReflejos: 0
+    tsMental: 4
+    armadura: 0
+    resFuego: -4
+    resHielo: 0
+    resRayo: 2
+    resAcido: 5
+    resArcano: 1
+    resNecro: 3
+    resDivino: -2
+    resMagicaPct: 25
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 1
+    poder: 3
+  - id: Alabardero Vengador
+    nombre: Alabardero Vengador de Kadryn
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: 736c3b76ec9df7a47a65c115230ae034, type: 3}
+    ilustracion: {fileID: 21300000, guid: e9aae6a7835ff3349bc108a6ff256dfc, type: 3}
+    vida: 31
+    tags:
+    - Humanoide
+    - Corrupto
+    iniciativa: 5
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 3
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 5
+    resFuego: 0
+    resHielo: 0
+    resRayo: -2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 4
+    agilidad: 3
+    poder: 2
+  - id: Arquero Vengador
+    nombre: Arquero Vengador de Kadryn
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: 1ffc101a18d18f74cbb45521d8fe6e56, type: 3}
+    ilustracion: {fileID: 21300000, guid: 78e251480cee0a041a5b319021f62528, type: 3}
+    vida: 26
+    tags:
+    - Humanoide
+    - Corrupto
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 3
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 3
+    resFuego: 0
+    resHielo: 0
+    resRayo: -2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 4
+    poder: 2
+  - id: Predicador del Aliento Negro
+    nombre: Predicador del Aliento Negro
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: 657673f4c04cc6e42bb369c982b2accd, type: 3}
+    ilustracion: {fileID: 21300000, guid: 0f92622888374fc4eb20d20e812d5bab, type: 3}
+    vida: 27
+    tags:
+    - Humanoide
+    - Corrupto
+    iniciativa: 2
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 3
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 3
+    resFuego: 0
+    resHielo: 0
+    resRayo: -2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 4
+    poder: 2
+  - id: Soldado Vengador
+    nombre: Soldado Vengador de Kadryn
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: 00d5507662a4b6f40b71d6f8488dca6e, type: 3}
+    ilustracion: {fileID: 21300000, guid: 28f9a19496cb6c54db6d975f5975caae, type: 3}
+    vida: 34
+    tags:
+    - Humanoide
+    - Corrupto
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 3
+    tsReflejos: 2
+    tsMental: 3
+    armadura: 6
+    resFuego: 0
+    resHielo: 0
+    resRayo: -2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 4
+    agilidad: 2
+    poder: 2
+  - id: ArbolMaldito
+    nombre: Arbol Vengativo
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 3655ea4d05438104383950d4695a4172, type: 3}
+    ilustracion: {fileID: 21300000, guid: 2618c0f6442dfbe4796edd8888c5c6a6, type: 3}
+    vida: 72
+    tags:
+    - Planta
+    - Nomuerto
+    iniciativa: 1
+    puntosAccion: 4
+    defensa: 10
+    tsFortaleza: 6
+    tsReflejos: 0
+    tsMental: 6
+    armadura: 4
+    resFuego: -6
+    resHielo: 0
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 3
+    resDivino: 0
+    resMagicaPct: 10
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 1
+    agilidad: 1
+    poder: 5
+  - id: Bruja Quemada
+    nombre: Bruja Quemada
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: dd5952d615230174f86598019f20a52b, type: 3}
+    ilustracion: {fileID: 21300000, guid: 4e17f1fccb5ce73499d9834588c0dcb3, type: 3}
+    vida: 44
+    tags:
+    - Humanoide
+    - Fey
+    iniciativa: 1
+    puntosAccion: 3
+    defensa: 11
+    tsFortaleza: 4
+    tsReflejos: 1
+    tsMental: 6
+    armadura: 0
+    resFuego: -4
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 2
+    resNecro: 4
+    resDivino: -2
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 1
+    poder: 5
+  - id: DriadaQuemada
+    nombre: Driada Quemada
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 25733702c41b7ec469018f9e73b6fb9a, type: 3}
+    ilustracion: {fileID: 21300000, guid: 1c3f05b3d6c52fb469a5ffd1b7802278, type: 3}
+    vida: 30
+    tags:
+    - Planta
+    - Fey
+    iniciativa: 3
+    puntosAccion: 3
+    defensa: 12
+    tsFortaleza: 2
+    tsReflejos: 3
+    tsMental: 5
+    armadura: 3
+    resFuego: 3
+    resHielo: -1
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 2
+    resDivino: 0
+    resMagicaPct: 30
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 2
+    poder: 4
+  - id: EspectrodelBosque
+    nombre: Espectro del Bosque
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 4431465f75946ad438284aca36d1b8d7, type: 3}
+    ilustracion: {fileID: 21300000, guid: 844c32d75af1f06439e7fe360e4c36fa, type: 3}
+    vida: 24
+    tags:
+    - Nomuerto
+    - Etereo
+    iniciativa: 2
+    puntosAccion: 3
+    defensa: 13
+    tsFortaleza: 6
+    tsReflejos: 3
+    tsMental: 6
+    armadura: 0
+    resFuego: -2
+    resHielo: 0
+    resRayo: 0
+    resAcido: 5
+    resArcano: -2
+    resNecro: 8
+    resDivino: -4
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 1
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 2
+    poder: 5
+  - id: Fuego Fatuo
+    nombre: Fuego Fatuo
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: ee62c3c6738bd26409dec87422d80be1, type: 3}
+    ilustracion: {fileID: 21300000, guid: beb9895827e913c46b9f42118b2a5bd6, type: 3}
+    vida: 11
+    tags:
+    - Nomuerto
+    - Etereo
+    - Fey
+    iniciativa: 2
+    puntosAccion: 2
+    defensa: 15
+    tsFortaleza: 5
+    tsReflejos: 4
+    tsMental: 6
+    armadura: 0
+    resFuego: 10
+    resHielo: -5
+    resRayo: 3
+    resAcido: 5
+    resArcano: 0
+    resNecro: 3
+    resDivino: 2
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 1
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 0
+    agilidad: 3
+    poder: 3
+  - id: LoboAlfaEspectral
+    nombre: Lobo Alfa Espectral
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 9dad88af59479054a8f4640fbba7a718, type: 3}
+    ilustracion: {fileID: 21300000, guid: 39b65f743c36fd648b42c97fd5085d69, type: 3}
+    vida: 40
+    tags:
+    - Animal
+    iniciativa: 7
+    puntosAccion: 3
+    defensa: 12
+    tsFortaleza: 4
+    tsReflejos: 4
+    tsMental: 3
+    armadura: 0
+    resFuego: 2
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 5
+    agilidad: 5
+    poder: 1
+  - id: LoboEspectral
+    nombre: Lobo Espectral
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: e8964397c92df3645a3b7985fb3cbb6b, type: 3}
+    ilustracion: {fileID: 21300000, guid: 84995875ba0f1014b8cf0ae6a27850cb, type: 3}
+    vida: 20
+    tags:
+    - Animal
+    iniciativa: 6
+    puntosAccion: 3
+    defensa: 13
+    tsFortaleza: 2
+    tsReflejos: 5
+    tsMental: 1
+    armadura: 0
+    resFuego: 2
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 5
+    poder: 0
+  - id: Oso Espectral
+    nombre: Oso Espectral
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: de0f9507a49893d4198a44df76bb76f0, type: 3}
+    ilustracion: {fileID: 21300000, guid: 7108e026fb925394297103e502e728a0, type: 3}
+    vida: 80
+    tags:
+    - Animal
+    iniciativa: 2
+    puntosAccion: 0
+    defensa: 11
+    tsFortaleza: 6
+    tsReflejos: 4
+    tsMental: 3
+    armadura: 2
+    resFuego: 3
+    resHielo: -2
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 4
+    resDivino: -1
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 8
+    agilidad: 3
+    poder: 2
+  - id: RaizArdiendo
+    nombre: Raiz-Viva Ardiendo
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 4255e2bdc66a36b4fba9f5436fcb5164, type: 3}
+    ilustracion: {fileID: 21300000, guid: 6e30524de2f1aac44ba2b7ed5626f04b, type: 3}
+    vida: 36
+    tags:
+    - Planta
+    iniciativa: 6
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 2
+    tsReflejos: 4
+    tsMental: 8
+    armadura: 6
+    resFuego: 8
+    resHielo: -4
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 1
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 1
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 2
+    poder: 4
+  - id: Raiz Maldita
+    nombre: "Ra\xEDz Maldita"
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: 4cc0a96e19b85ad49b3939a7bce51702, type: 3}
+    ilustracion: {fileID: 21300000, guid: 2d62f8dbbe9cb414ebb004e293b17687, type: 3}
+    vida: 24
+    tags:
+    - Planta
+    iniciativa: 5
+    puntosAccion: 1
+    defensa: 11
+    tsFortaleza: 3
+    tsReflejos: 1
+    tsMental: 10
+    armadura: 0
+    resFuego: -5
+    resHielo: 0
+    resRayo: 1
+    resAcido: 1
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 3
+    poder: 0
+  - id: TreantEspectral
+    nombre: Treant Espectral
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: c4aec6ac905785a4096dcf73350b61ed, type: 3}
+    ilustracion: {fileID: 21300000, guid: c90185a887b6cd04aba606a79075695a, type: 3}
+    vida: 36
+    tags:
+    - Planta
+    iniciativa: 2
+    puntosAccion: 2
+    defensa: 12
+    tsFortaleza: 4
+    tsReflejos: 1
+    tsMental: 2
+    armadura: 4
+    resFuego: -4
+    resHielo: 0
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 2
+    resDivino: 0
+    resMagicaPct: 30
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 1
+    poder: 1
+  - id: ArbolLamentos
+    nombre: "\xC1rbol de los Lamentos"
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: e3cbc11b0d70ee74d8f7f90ebc760f60, type: 3}
+    ilustracion: {fileID: 21300000, guid: ce3ebe5487e3a1e42995721eac71ee38, type: 3}
+    vida: 220
+    tags:
+    - Planta
+    - Jefe
+    iniciativa: 0
+    puntosAccion: 3
+    defensa: 10
+    tsFortaleza: 5
+    tsReflejos: 1
+    tsMental: 4
+    armadura: 6
+    resFuego: -6
+    resHielo: 0
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 3
+    resDivino: 0
+    resMagicaPct: 10
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 1
+    poder: 4
+  - id: Bruja Kale'Tav
+    nombre: Bruja Kale'Tav
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: aee2cb0a7a31a634ea75045c5ae28a67, type: 3}
+    ilustracion: {fileID: 21300000, guid: ea27c407b255de34b89a3bebcc7a2c8a, type: 3}
+    vida: 28
+    tags:
+    - Humanoide
+    - Kale'Tav
+    iniciativa: 0
+    puntosAccion: 0
+    defensa: 11
+    tsFortaleza: 3
+    tsReflejos: 1
+    tsMental: 4
+    armadura: 0
+    resFuego: 0
+    resHielo: 3
+    resRayo: 0
+    resAcido: 0
+    resArcano: 2
+    resNecro: 4
+    resDivino: -2
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 2
+    poder: 4
+  - id: "Can\xEDbal Kale'Tav"
+    nombre: "Can\xEDbal Kale'Tav"
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: 593b4acd67b016a43a7b265730ea3bd5, type: 3}
+    ilustracion: {fileID: 21300000, guid: b922bdffab4286345ba1f62d4be12067, type: 3}
+    vida: 21
+    tags:
+    - Humanoide
+    - Kale'Tav
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 2
+    tsReflejos: 4
+    tsMental: 2
+    armadura: 0
+    resFuego: -3
+    resHielo: 3
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 4
+    poder: 1
+  - id: Efigie Animada
+    nombre: Efigie Animada
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: 738b435e796bdb348823535caa43e5ab, type: 3}
+    ilustracion: {fileID: 21300000, guid: a582a0426dd78254099a73175ba20ced, type: 3}
+    vida: 24
+    tags:
+    - Constructo
+    - Kale'Tav
+    iniciativa: 3
+    puntosAccion: 0
+    defensa: 2
+    tsFortaleza: 3
+    tsReflejos: 2
+    tsMental: 4
+    armadura: 2
+    resFuego: -5
+    resHielo: 0
+    resRayo: -3
+    resAcido: 0
+    resArcano: 4
+    resNecro: 4
+    resDivino: 0
+    resMagicaPct: 40
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 2
+    poder: 3
+  - id: Guerrero Kale'Tav
+    nombre: Guerrero Kale'Tav
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: a5c2c47861889364cac35470514261f8, type: 3}
+    ilustracion: {fileID: 21300000, guid: c8decbceaa0c9914f8c113a3b4077194, type: 3}
+    vida: 54
+    tags:
+    - Humanoide
+    - Kale'Tav
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 11
+    tsFortaleza: 5
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 1
+    resFuego: -2
+    resHielo: 2
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 6
+    agilidad: 3
+    poder: 2
+  - id: Gulek-Gul
+    nombre: Gulek-Gul
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: 558da258bdc12074a865b61f9962389d, type: 3}
+    ilustracion: {fileID: 21300000, guid: 5d5614cd1a7426f4ba097fd82219387a, type: 3}
+    vida: 385
+    tags:
+    - Jefe
+    - Gigante
+    - Kale'Tav
+    iniciativa: 1
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 8
+    tsReflejos: 1
+    tsMental: 3
+    armadura: 2
+    resFuego: 0
+    resHielo: 3
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 1
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 10
+    agilidad: 2
+    poder: 2
+  - id: Lancero Kale'Tav
+    nombre: Lancero Kale'Tav
+    categoria: KaleTav
+    retrato: {fileID: 21300000, guid: 2849fdd53939d6e498bda1a8f320da9e, type: 3}
+    ilustracion: {fileID: 21300000, guid: 48d10325bd410784798640666593a8f9, type: 3}
+    vida: 25
+    tags:
+    - Humanoide
+    - Kale'Tav
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 4
+    tsReflejos: 3
+    tsMental: 2
+    armadura: 0
+    resFuego: -2
+    resHielo: 3
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 3
+    agilidad: 3
+    poder: 1
+  - id: Draco de Hielo
+    nombre: Draco de Hielo
+    categoria: Salvajes
+    retrato: {fileID: 21300000, guid: 41ae7a68b6793844e9c396191479d9e5, type: 3}
+    ilustracion: {fileID: 21300000, guid: a7826d998ee1c9744adbff40e04d57af, type: 3}
+    vida: 85
+    tags:
+    - Dragon
+    - Volador
+    - Criatura
+    iniciativa: 7
+    puntosAccion: 4
+    defensa: 15
+    tsFortaleza: 6
+    tsReflejos: 8
+    tsMental: 3
+    armadura: 4
+    resFuego: -5
+    resHielo: 6
+    resRayo: -3
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 15
+    resEstadosPct: 0
+    volador: 1
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 5
+    agilidad: 6
+    poder: 2
+  - id: Faagdan
+    nombre: Faagdan
+    categoria: Salvajes
+    retrato: {fileID: 21300000, guid: 820f607f4892feb4488987a8c6a2d196, type: 3}
+    ilustracion: {fileID: 21300000, guid: 42bcac264c50cc8458280ccdb369a229, type: 3}
+    vida: 71
+    tags:
+    - Bestia
+    iniciativa: 3
+    puntosAccion: 0
+    defensa: 10
+    tsFortaleza: 6
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 3
+    resFuego: -4
+    resHielo: 4
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 6
+    agilidad: 3
+    poder: 2
+  - id: Pajaro Rompehielos
+    nombre: "P\xE1jaro Rompe-Hielos"
+    categoria: Salvajes
+    retrato: {fileID: 21300000, guid: c257dcdd945ab6046b297dddea338336, type: 3}
+    ilustracion: {fileID: 21300000, guid: 9c6978e1537fcfb42a08293b68e05b29, type: 3}
+    vida: 17
+    tags:
+    - Animal
+    - Volador
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 13
+    tsFortaleza: 2
+    tsReflejos: 6
+    tsMental: 1
+    armadura: 0
+    resFuego: 0
+    resHielo: 2
+    resRayo: -5
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 1
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 1
+    agilidad: 3
+    poder: 1
+  - id: Zarkil Comandante
+    nombre: Comandante Zarkil
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: 75a8f65e107e4a74d84e8f74627aeb40, type: 3}
+    ilustracion: {fileID: 21300000, guid: 10172237d13192849a7b973891bb0cfb, type: 3}
+    vida: 245
+    tags:
+    - Zarkil
+    - Demonio
+    - Jefe
+    iniciativa: 6
+    puntosAccion: 6
+    defensa: 15
+    tsFortaleza: 5
+    tsReflejos: 4
+    tsMental: 7
+    armadura: 5
+    resFuego: -2
+    resHielo: -3
+    resRayo: 4
+    resAcido: 3
+    resArcano: 0
+    resNecro: 0
+    resDivino: -3
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 1
+    inmuneTrampas: 0
+    fuerza: 6
+    agilidad: 6
+    poder: 5
+  - id: Zarkil Acechador
+    nombre: Zarkil Acechador
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: c526d56608a213a46a0b401a0b9330bf, type: 3}
+    ilustracion: {fileID: 21300000, guid: 90b1ef02b4b04164a90870a6a8233e5f, type: 3}
+    vida: 16
+    tags:
+    - Zarkil
+    - Demonio
+    iniciativa: 5
+    puntosAccion: 4
+    defensa: 14
+    tsFortaleza: 3
+    tsReflejos: 4
+    tsMental: 4
+    armadura: 2
+    resFuego: -2
+    resHielo: -3
+    resRayo: 4
+    resAcido: 3
+    resArcano: 0
+    resNecro: 0
+    resDivino: -3
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 1
+    inmuneTrampas: 0
+    fuerza: 2
+    agilidad: 4
+    poder: 1
+  - id: Zarkil Alado
+    nombre: Zarkil Alado
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: e74f2f5bd230f3d4ca2ca8513ee120e2, type: 3}
+    ilustracion: {fileID: 21300000, guid: 2018ef2eda534e04f9bc53cc0fe82635, type: 3}
+    vida: 16
+    tags:
+    - Zarkil
+    - Volador
+    - Demonio
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 14
+    tsFortaleza: 3
+    tsReflejos: 5
+    tsMental: 3
+    armadura: 0
+    resFuego: -3
+    resHielo: -4
+    resRayo: 2
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 1
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 1
+    inmuneTrampas: 1
+    fuerza: 1
+    agilidad: 3
+    poder: 3
+  - id: Zarkil Guerrero
+    nombre: Zarkil Guerrero
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: a51beef4975130b4d88f1b261d91b540, type: 3}
+    ilustracion: {fileID: 21300000, guid: 767be981498561544a3b505294ace160, type: 3}
+    vida: 34
+    tags:
+    - Zarkil
+    - Demonio
+    iniciativa: 4
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 5
+    tsReflejos: 2
+    tsMental: 4
+    armadura: 4
+    resFuego: -2
+    resHielo: -3
+    resRayo: 4
+    resAcido: 3
+    resArcano: 0
+    resNecro: 0
+    resDivino: -3
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 1
+    inmuneTrampas: 0
+    fuerza: 6
+    agilidad: 3
+    poder: 2
+  - id: Zarkil Vociferador
+    nombre: Zarkil Vociferador
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: 9282533f81144bb418f307ca9619e8be, type: 3}
+    ilustracion: {fileID: 21300000, guid: ce8f8b79d91ea244985bad2d10c35f5c, type: 3}
+    vida: 30
+    tags:
+    - Zarkil
+    - Demonio
+    iniciativa: 5
+    puntosAccion: 6
+    defensa: 13
+    tsFortaleza: 5
+    tsReflejos: 2
+    tsMental: 4
+    armadura: 3
+    resFuego: -2
+    resHielo: -3
+    resRayo: 4
+    resAcido: 3
+    resArcano: 0
+    resNecro: 0
+    resDivino: -3
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 1
+    inmuneTrampas: 0
+    fuerza: 4
+    agilidad: 4
+    poder: 3
+  - id: Zarkilever
+    nombre: Zarkilever
+    categoria: Zarkil
+    retrato: {fileID: 21300000, guid: 027b5fb0ab942944494955ae32040382, type: 3}
+    ilustracion: {fileID: 21300000, guid: 91e3f24b587f9ea4086d5661dd66a1b4, type: 3}
+    vida: 58
+    tags:
+    - Zarkil
+    - Demonio
+    - Criatura
+    iniciativa: 3
+    puntosAccion: 0
+    defensa: 10
+    tsFortaleza: 6
+    tsReflejos: 3
+    tsMental: 3
+    armadura: 7
+    resFuego: -4
+    resHielo: 4
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 5
+    agilidad: 5
+    poder: 2
+  - id: Vagranilo
+    nombre: Vagranilo
+    categoria: Subterraneos
+    retrato: {fileID: 21300000, guid: da964bfdd5d6aca46a7b2847245d3ce2, type: 3}
+    ilustracion: {fileID: 21300000, guid: 1885dfd89b967334fa8306817b204872, type: 3}
+    vida: 19
+    tags:
+    - Criatura
+    - Volador
+    iniciativa: 5
+    puntosAccion: 4
+    defensa: 14
+    tsFortaleza: 3
+    tsReflejos: 5
+    tsMental: 1
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: -4
+    resMagicaPct: 20
+    resEstadosPct: 0
+    volador: 1
+    etereo: 0
+    inmuneCeguera: 1
+    inmuneOscuridad: 1
+    inmuneTrampas: 1
+    fuerza: 2
+    agilidad: 5
+    poder: 1
+  - id: VagraniloMayor
+    nombre: Vagranilo Mayor
+    categoria: Subterraneos
+    retrato: {fileID: 21300000, guid: d24d8054fdfeb2049aa9c0c7c5cf5e13, type: 3}
+    ilustracion: {fileID: 21300000, guid: c78ace765f2e3254ea2f206aaef0e319, type: 3}
+    vida: 45
+    tags:
+    - Criatura
+    iniciativa: 3
+    puntosAccion: 5
+    defensa: 12
+    tsFortaleza: 4
+    tsReflejos: 3
+    tsMental: 2
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: -4
+    resMagicaPct: 20
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 1
+    inmuneOscuridad: 1
+    inmuneTrampas: 0
+    fuerza: 4
+    agilidad: 4
+    poder: 2

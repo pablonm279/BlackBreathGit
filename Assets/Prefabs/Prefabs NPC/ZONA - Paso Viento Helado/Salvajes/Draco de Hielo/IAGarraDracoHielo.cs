@@ -86,6 +86,7 @@ public class IAGarraDracoHielo : IAHabilidad
           float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
           int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.GarraHielo, scEstaUnidad, objetivo, resultadoTirada);
 
 
 

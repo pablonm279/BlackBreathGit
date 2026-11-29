@@ -12,14 +12,14 @@ public class InventarioVentana : MonoBehaviour
 {
     private const float Ancho = 600f;
     private const float Alto = 656f;
-    private const float Margen = 16f;
+    private const float Margen = 30f;
     private const float AltoFila = 62f;
     private const float SeparacionFila = 4f;
     private const float AnchoBarra = 8f;
-    private const float YPestanias = 78f;
-    private const float YHerramientas = 120f;
-    private const float YLista = 162f;
-    private const float AltoPie = 54f;
+    private const float YPestanias = 107f;
+    private const float YHerramientas = 153f;
+    private const float YLista = 195f;
+    private const float AltoPie = 115f;
 
     internal static readonly Color ColorBronce = new Color(0.79f, 0.66f, 0.42f, 1f);
     internal static readonly Color ColorBronceApagado = new Color(0.49f, 0.40f, 0.25f, 1f);
@@ -64,8 +64,6 @@ public class InventarioVentana : MonoBehaviour
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
     private TMP_SpriteAsset iconos;
-    private static Sprite spriteSeparador;
-    private static Sprite spriteBoton;
 
     private static int pestaniaActual = 5;
     private static int modoOrden;
@@ -176,28 +174,27 @@ public class InventarioVentana : MonoBehaviour
         canvasPropio.sortingOrder = 10;
         if (GetComponent<GraphicRaycaster>() == null) { gameObject.AddComponent<GraphicRaycaster>(); }
 
-        // Fondo con el arte de marco del juego (el mismo de los paneles de la interfaz), sin cajas planas encima.
-        Sprite arteMarco = Resources.Load<Sprite>("tooltiptopbar");
-        spriteSeparador = Resources.Load<Sprite>("Imagenes/separador sequitos");
-        spriteBoton = Resources.Load<Sprite>("Botonopciones");
+        Sprite arteMarco = Resources.Load<Sprite>("panelmenu");
         RectTransform relleno = Rect("Relleno", raiz, 0f, 0f, Ancho, Alto);
         Estirar(relleno);
         Image rellenoImg = relleno.gameObject.AddComponent<Image>();
-        rellenoImg.color = new Color(0.02f, 0.02f, 0.025f, 1f);
+        rellenoImg.color = arteMarco != null ? Color.clear : new Color(0.02f, 0.02f, 0.025f, 1f);
         rellenoImg.raycastTarget = true;
         RectTransform marco = Rect("Marco", raiz, 0f, 0f, Ancho, Alto);
         Estirar(marco);
+        // El sprite incluye espacio transparente a ambos lados del marco.
+        marco.offsetMin = new Vector2(-64f, 0f);
+        marco.offsetMax = new Vector2(64f, 0f);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
         marcoImg.sprite = arteMarco;
+        marcoImg.enabled = arteMarco != null;
         marcoImg.color = Color.white;
         marcoImg.raycastTarget = false;
 
-        // Cabecera
-        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 28f, ColorBronce, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, Margen + 6f, 30f, 300f, 40f);
-        txtResumen = Texto("Resumen", raiz, string.Empty, 13f, ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Normal, fuenteTexto, Ancho - 270f - 62f, 36f, 270f, 24f);
-        InventarioBoton cerrar = Boton("Cerrar", raiz, "X", Ancho - 58f, 32f, 30f, 28f, 17f, () => equipo.CerrarInventario());
+        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 27f, ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 65f, Ancho - Margen * 2f, 33f);
+        txtResumen = Texto("Resumen", raiz, string.Empty, 15f, ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTexto, Margen, Alto - 101f, Ancho - Margen * 2f, 22f);
+        InventarioBoton cerrar = Boton("Cerrar", raiz, "×", Ancho - 84f, 66f, 30f, 28f, 21f, () => equipo.CerrarInventario());
         cerrar.ModoTexto();
-        Linea(raiz, Margen, 70f, Ancho - Margen * 2f);
 
         // Pestanas
         string[] nombres =
@@ -211,22 +208,24 @@ public class InventarioVentana : MonoBehaviour
             int tipo = tiposPestania[i];
             InventarioBoton b = InventarioBoton.Crear("Pestania" + tipo, raiz, nombres[i], Margen + anchoPestania * i, YPestanias, anchoPestania - 4f, 34f, 13.5f, fuenteTitulo, () => CambiarPestania(tipo));
             b.Datos = nombres[i];
-            b.ModoTexto();
+            b.ModoPestania(ColorBronce);
             b.AutoAjustar(10f); // "ACCESSORIES" / "CONSUMABLES" son largos en ingles
             pestanias.Add(b);
         }
 
         // Herramientas: busqueda, orden, solo equipables, slot que se reemplaza
-        busqueda = CrearBusqueda(raiz, Margen, YHerramientas, 176f, 32f);
-        btnOrden = Boton("Orden", raiz, string.Empty, Margen + 184f, YHerramientas, 122f, 32f, 14f, CambiarOrden);
-        btnEquipables = Boton("Equipables", raiz, string.Empty, Margen + 312f, YHerramientas, 150f, 32f, 14f, () => { soloEquipables = !soloEquipables; Refrescar(); });
+        busqueda = CrearBusqueda(raiz, Margen + 4f, YHerramientas, 154f, 32f);
+        btnOrden = Boton("Orden", raiz, string.Empty, Margen + 166f, YHerramientas, 122f, 32f, 14f, CambiarOrden);
+        btnEquipables = Boton("Equipables", raiz, string.Empty, Margen + 292f, YHerramientas, 142f, 32f, 14f, () => { soloEquipables = !soloEquipables; Refrescar(); });
         btnOrden.ModoTexto();
         btnEquipables.ModoTexto();
+        btnOrden.AutoAjustar(11f);
+        btnEquipables.AutoAjustar(11f);
 
         selectorSlot = new GameObject("SelectorSlot", typeof(RectTransform));
         RectTransform selRect = (RectTransform)selectorSlot.transform;
         selRect.SetParent(raiz, false);
-        Anclar(selRect, Margen + 468f, YHerramientas, Ancho - Margen * 2f - 468f, 32f);
+        Anclar(selRect, Margen + 442f, YHerramientas, 98f, 32f);
         txtSlot = Texto("TxtSlot", selRect, T3("Slot:", "Slot:", "Slot:"), 13f, ColorApagado, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, fuenteTexto, 0f, 0f, 36f, 32f);
         btnSlot1 = Boton("Slot1", selRect, "1", 38f, 2f, 28f, 28f, 14f, () => ElegirSlot(1));
         btnSlot2 = Boton("Slot2", selRect, "2", 70f, 2f, 28f, 28f, 14f, () => ElegirSlot(2));
@@ -235,11 +234,12 @@ public class InventarioVentana : MonoBehaviour
 
         // Lista con scroll
         float altoLista = Alto - YLista - AltoPie - 6f;
-        anchoFila = Ancho - Margen * 2f - AnchoBarra - 6f;
+        float margenLista = Margen + 8f;
+        anchoFila = Ancho - margenLista * 2f - AnchoBarra - 6f;
         GameObject vpGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
         viewport = (RectTransform)vpGo.transform;
         viewport.SetParent(raiz, false);
-        Anclar(viewport, Margen, YLista, anchoFila, altoLista);
+        Anclar(viewport, margenLista, YLista, anchoFila, altoLista);
         Image vpImg = vpGo.GetComponent<Image>();
         vpImg.color = new Color(0f, 0f, 0f, 0f);
 
@@ -252,7 +252,7 @@ public class InventarioVentana : MonoBehaviour
         GameObject sbGo = new GameObject("Barra", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
         RectTransform sbRect = (RectTransform)sbGo.transform;
         sbRect.SetParent(raiz, false);
-        Anclar(sbRect, Margen + anchoFila + 4f, YLista, AnchoBarra, altoLista);
+        Anclar(sbRect, margenLista + anchoFila + 4f, YLista, AnchoBarra, altoLista);
         sbGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.45f);
         GameObject asa = new GameObject("Asa", typeof(RectTransform), typeof(Image));
         RectTransform asaRect = (RectTransform)asa.transform;
@@ -278,12 +278,11 @@ public class InventarioVentana : MonoBehaviour
         txtVacio = Texto("Vacio", viewport, string.Empty, 17f, ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, 0f, 60f, anchoFila, 40f);
 
         // Pie
-        Linea(raiz, Margen, Alto - AltoPie - 2f, Ancho - Margen * 2f);
         Texto("Ayuda", raiz,
             T3("Clic: equipar   ·   Mouse encima: comparar",
                "Click: equip   ·   Hover: compare",
                "Clique: equipar   ·   Mouse em cima: comparar"),
-            13f, ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTexto, Margen + 6f, Alto - AltoPie + 8f, Ancho - 190f, 26f);
+            13f, ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, Alto - 75f, Ancho - Margen * 2f, 22f);
     }
 
     private TMP_InputField CrearBusqueda(Transform padre, float x, float y, float w, float h)
@@ -711,21 +710,53 @@ public class InventarioVentana : MonoBehaviour
         return t;
     }
 
+    // Cuña de rareza para las filas de items: fina en las puntas, gruesa en el centro y levemente curva.
+    private static Sprite spriteCunaRareza;
+
+    internal static Sprite SpriteCunaRareza()
+    {
+        if (spriteCunaRareza != null) { return spriteCunaRareza; }
+        const int ancho = 16;
+        const int alto = 96;
+        const int muestras = 4;
+        Texture2D tex = new Texture2D(ancho, alto, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Color32[] px = new Color32[ancho * alto];
+        for (int y = 0; y < alto; y++)
+        {
+            for (int x = 0; x < ancho; x++)
+            {
+                int dentro = 0;
+                for (int sy = 0; sy < muestras; sy++)
+                {
+                    float t = ((y + (sy + 0.5f) / muestras) / alto) * 2f - 1f;
+                    float t2 = t * t;
+                    float grosor = 10f * Mathf.Pow(Mathf.Max(0f, 1f - t2), 1.3f);
+                    float izquierda = 4f * t2;
+                    for (int sx = 0; sx < muestras; sx++)
+                    {
+                        float px01 = x + (sx + 0.5f) / muestras;
+                        if (px01 >= izquierda && px01 <= izquierda + grosor) { dentro++; }
+                    }
+                }
+                byte a = (byte)Mathf.RoundToInt(255f * dentro / (muestras * muestras));
+                px[y * ancho + x] = new Color32(255, 255, 255, a);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        spriteCunaRareza = Sprite.Create(tex, new UnityEngine.Rect(0f, 0f, ancho, alto), new Vector2(0.5f, 0.5f), 100f);
+        spriteCunaRareza.name = "CunaRareza";
+        return spriteCunaRareza;
+    }
+
     internal static void AgregarBorde(GameObject go, Color color)
     {
         Outline borde = go.AddComponent<Outline>();
         borde.effectColor = color;
         borde.effectDistance = new Vector2(1f, -1f);
         borde.useGraphicAlpha = false;
-    }
-
-    private static void Linea(Transform padre, float x, float y, float w)
-    {
-        RectTransform rt = Rect("Linea", padre, x, y - 8f, w, 18f);
-        Image img = rt.gameObject.AddComponent<Image>();
-        img.sprite = spriteSeparador;
-        if (spriteSeparador == null) { img.color = new Color(ColorBronceApagado.r, ColorBronceApagado.g, ColorBronceApagado.b, 0.55f); }
-        img.raycastTarget = false;
     }
 
     private InventarioBoton Boton(string nombre, Transform padre, string texto, float x, float y, float w, float h, float tamano, Action alClic)
@@ -749,6 +780,27 @@ public class InventarioBoton : MonoBehaviour, IPointerEnterHandler, IPointerExit
     private Color colorTexto = InventarioVentana.ColorTexto;
     private Color colorTextoSeleccion = InventarioVentana.ColorBronce;
     private Image subrayado;
+    private static Sprite spritePestania;
+
+    public void ModoPestania(Color acento)
+    {
+        ModoTexto();
+        if (spritePestania == null) { spritePestania = Resources.Load<Sprite>("Botonopciones"); }
+        fondo.sprite = spritePestania;
+        colorNormal = new Color(0.52f, 0.47f, 0.39f, 1f);
+        colorSobre = new Color(0.89f, 0.81f, 0.67f, 1f);
+        colorSeleccion = new Color(1f, 0.91f, 0.73f, 1f);
+        colorTextoSeleccion = acento;
+        texto.margin = new Vector4(7f, 0f, 7f, 0f);
+        subrayado.color = acento;
+        RectTransform linea = subrayado.rectTransform;
+        linea.anchorMin = new Vector2(0.22f, 0f);
+        linea.anchorMax = new Vector2(0.78f, 0f);
+        linea.pivot = new Vector2(0.5f, 0f);
+        linea.anchoredPosition = new Vector2(0f, 3f);
+        linea.sizeDelta = new Vector2(0f, 2f);
+        Pintar();
+    }
 
     // Estilo "solo texto": sin caja ni borde; el elegido se marca con una linea bronce debajo (sequito de mercaderes).
     public void ModoTexto()
@@ -797,15 +849,6 @@ public class InventarioBoton : MonoBehaviour, IPointerEnterHandler, IPointerExit
         texto.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
-    // Color de acento propio (Herreria): texto elegido, subrayado y resaltado al pasar el mouse. Llamar despues de ModoTexto.
-    public void SetAcento(Color acento)
-    {
-        colorTextoSeleccion = acento;
-        colorSobre = new Color(acento.r, acento.g, acento.b, 0.12f);
-        if (subrayado != null) { subrayado.color = acento; }
-        Pintar();
-    }
-
     public void SetSeleccionado(bool valor)
     {
         seleccionado = valor;
@@ -850,7 +893,6 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private Image fondo;
     private Image franja;
     private Image icono;
-    private Outline marcoIcono;
     private TextMeshProUGUI nombre;
     private TextMeshProUGUI tipo;
     private TextMeshProUGUI resumen;
@@ -869,17 +911,16 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         f.fondo = rt.gameObject.AddComponent<Image>();
         f.fondo.color = ColorFilaNormal;
 
-        f.franja = Imagen("Franja", rt, 0f, 4f, 3f, alto - 8f, Color.white);
+        float altoCuna = Mathf.Round((alto - 8f) * 0.62f);
+        f.franja = Imagen("Franja", rt, 3f, Mathf.Round((alto - altoCuna) * 0.5f), 6f, altoCuna, Color.white);
+        f.franja.sprite = InventarioVentana.SpriteCunaRareza();
         Imagen("LineaInferior", rt, 6f, alto - 1f, ancho - 12f, 1f, new Color(0.49f, 0.4f, 0.25f, 0.4f));
 
-        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 12f, 7f, 48f, 48f);
+        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 14f, 7f, 48f, 48f);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
         marcoImg.color = new Color(0.03f, 0.03f, 0.035f, 1f);
         marcoImg.raycastTarget = false;
-        f.marcoIcono = marco.gameObject.AddComponent<Outline>();
-        f.marcoIcono.effectDistance = new Vector2(1.5f, -1.5f);
-        f.marcoIcono.useGraphicAlpha = false;
-        f.icono = Imagen("Icono", marco, 3f, 3f, 42f, 42f, Color.white);
+        f.icono = Imagen("Icono", marco, 0f, 0f, 48f, 48f, Color.white);
         f.icono.preserveAspect = true;
 
         f.nombre = InventarioVentana.Texto("Nombre", rt, string.Empty, 17f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Bold, fuente, 72f, 5f, ancho - 72f - 200f, 22f);
@@ -915,7 +956,6 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = equipable ? rareza : new Color(rareza.r, rareza.g, rareza.b, 0.35f);
-        marcoIcono.effectColor = equipable ? rareza : new Color(rareza.r, rareza.g, rareza.b, 0.4f);
         icono.sprite = item.imItem;
         Boton.SetOscurecido(!equipable);
 

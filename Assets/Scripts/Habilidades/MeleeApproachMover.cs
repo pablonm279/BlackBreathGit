@@ -137,6 +137,12 @@ public class MeleeApproachMover : MonoBehaviour
     return false;
   }
 
+  public Task<bool> PrepararAproximacionAlCentroAsync(Casilla centro)
+  {
+    if (centro == null) return Task.FromResult(false);
+    return MoverHaciaObjetivoAsync(centro.transform, false, centrarEnDestino: true);
+  }
+
   public Task<bool> PrepararAproximacionIAAsync(bool esMelee, int ancho, object objetivo, bool mantenerAdelanteDespues)
   {
     if (!esMelee || ancho > 1) return Task.FromResult(false);
@@ -238,7 +244,8 @@ public class MeleeApproachMover : MonoBehaviour
     }
   }
 
-  async Task<bool> MoverHaciaObjetivoAsync(Transform objetivoTransform, bool mantenerLuego, float fraccionRecorrido = 1f, float distanciaMaxima = 0f)
+  async Task<bool> MoverHaciaObjetivoAsync(Transform objetivoTransform, bool mantenerLuego, float fraccionRecorrido = 1f,
+    float distanciaMaxima = 0f, bool centrarEnDestino = false)
   {
     if (unidad == null || objetivoTransform == null) return false;
     await lockMovimiento.WaitAsync();
@@ -255,7 +262,7 @@ public class MeleeApproachMover : MonoBehaviour
 
     try
     {
-      Vector3 destino = destinoBase - dir.normalized * offsetAtras + offsetAdicional;
+      Vector3 destino = centrarEnDestino ? destinoBase : destinoBase - dir.normalized * offsetAtras + offsetAdicional;
       if (fraccionRecorrido < 1f)
       {
         Vector3 avance = (destinoBase - origen) * Mathf.Clamp01(fraccionRecorrido);

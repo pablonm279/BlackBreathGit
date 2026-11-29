@@ -81,6 +81,7 @@ public class Perdicion : IAHabilidad
     buff.AplicarBuff(objetivo);
 
     GameObject goVFX = CrearVfxEstadoPerdicion(objetivo);
+    EnemigoSoporteVfx.Condena(objetivo, new Color(0.35f, 0.55f, 1f), EnemigoSoporteVfx.ColorNecro);
     buff.goVFX = goVFX;
 
     ComponentCopier.CopyComponent(buff, objetivo.gameObject);

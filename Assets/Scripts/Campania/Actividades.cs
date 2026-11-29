@@ -320,6 +320,8 @@ public class Actividades : MonoBehaviour
     return ordenadas;
   }
 
+  private const float AlphaActividadBloqueadaAngustia = 0.35f;
+
   public void ActualizarRecuadros()
   {
     Sprite spriteSeleccionado = null;
@@ -344,6 +346,25 @@ public class Actividades : MonoBehaviour
       else
       {
         btn.Recuadro.SetActive(false);
+      }
+
+      // Angustiado: las actividades que no son Descansar/Guardia se ven apagadas.
+      bool permitidaPorAngustia = ObituarioHomenajes.ActividadPermitida(scMenuPersonajes.pSel, btn.actividadRepresentada.IDActividad);
+      CanvasGroup grupoActividad = btn.GetComponent<CanvasGroup>();
+      if (grupoActividad == null && !permitidaPorAngustia)
+      {
+        grupoActividad = btn.gameObject.AddComponent<CanvasGroup>();
+      }
+      if (grupoActividad != null)
+      {
+        if (!permitidaPorAngustia)
+        {
+          grupoActividad.alpha = AlphaActividadBloqueadaAngustia;
+        }
+        else if (Mathf.Approximately(grupoActividad.alpha, AlphaActividadBloqueadaAngustia))
+        {
+          grupoActividad.alpha = 1f; // solo deshace lo que puso la angustia
+        }
       }
 
       CampaignManager.Instance.GetCapacidadDeCargaActual();

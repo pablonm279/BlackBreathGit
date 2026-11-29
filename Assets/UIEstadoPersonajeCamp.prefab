@@ -214,6 +214,7 @@ MonoBehaviour:
   spriteFatigado: {fileID: 21300000, guid: 9d79749ac1449bd42af5aa9cb81e8434, type: 3}
   spriteBendecido: {fileID: 21300000, guid: b109872d80d57534dbea2f9458b45e57, type: 3}
   spriteAvergonzado: {fileID: 21300000, guid: 5ba0a4726a61e0949a29187e81f978bd, type: 3}
+  spriteAngustiado: {fileID: 21300000, guid: 6ee4735ca0534994a8efa4f32607ee99, type: 3}
   tipoEstado: 0
   tooltipActual: 
 --- !u!1 &5412680022016839060

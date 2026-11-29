@@ -929,7 +929,7 @@ public sealed class NodoVisualRework : MonoBehaviour
       case 4: return new Color(1f, 0.68f, 0.18f, 1f);     // Asentamiento
       case 5: return new Color(0.82f, 0.48f, 0.16f, 1f);  // Recursos
       case 6: return new Color(1f, 0.78f, 0.24f, 1f);     // Comercio
-      case 7: return new Color(0.20f, 0.82f, 0.58f, 1f);  // Personajes
+      case 7: return new Color(0.20f, 0.82f, 0.58f, 1f);  // Campamento en el Camino
       case 8:
       case 10: return new Color(0.78f, 0.24f, 1f, 1f);    // Élite / final
       case 11: return new Color(1f, 0.25f, 0.08f, 1f);    // Emboscada

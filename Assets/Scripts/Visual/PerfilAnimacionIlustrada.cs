@@ -12,6 +12,9 @@ public sealed class PerfilAnimacionIlustrada : ScriptableObject
     public Sprite anticipacion;
     public Sprite impacto;
     public Sprite preparacion; // Opcional: pose compartida de utilidades del Explorador.
+    public Sprite poseSiguesTu;
+    public Sprite anticipacionCorteHorizontal;
+    public Sprite impactoCorteHorizontal;
     public Vector2 apoyo = new Vector2(0.56f, 0.075f);
     public float escalaHorizontal = 1f;
     public float desplazamientoHorizontal;

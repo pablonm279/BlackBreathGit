@@ -78,6 +78,11 @@
 - AL AGREGAR UN TAG NUEVO A UNA UNIDAD: agregarlo tambien a `TagsCombate.Todos`. Si se olvida, el editor avisa (consola al abrir/cambiar prefabs, aviso en el selector de tag y menu `Tools/Modificadores de Equipo/Verificar tags de unidades`).
 - Configuracion manual: campo `modificadoresEquipo` en prefabs de `Arma` y `Armadura` (modificador + nivel T1-T4 + tag). Las armas procedurales eligen tag al azar de la misma lista.
 
+## Eventos de nodo y Bitacora
+
+- Al llegar a un Nodo de Evento, la Bitacora anota una oracion breve y propia de ese evento (no depende de lo que se elija despues). Viven en `Assets/Scripts/Campania/Bitacora/BitacoraLlegadaEventos.cs`, en ES/EN/PT/ZH.
+- AL AGREGAR UN EVENTO DE NODO NUEVO (`TipoOrigenEventoCampania.Nodo` en `CatalogoEventosCampania.cs`): agregar tambien su linea en `BitacoraLlegadaEventos.cs` en los 4 idiomas. Si falta, la Bitacora usa la linea generica ("punto de interes") y el Editor avisa por consola.
+
 ## Proteccion del tutorial
 
 - El tutorial actualmente funciona y debe tratarse como un flujo protegido del proyecto.

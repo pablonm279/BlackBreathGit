@@ -352,6 +352,7 @@ public class GritoMotivador : Habilidad
     void VFXAplicarPropio(GameObject objetivo)
   {
     VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GritoMotivadorOrigen");
+    GritoMotivadorVFX.Origen(objetivo.GetComponent<Unidad>()); // capa procedural extra
 
     GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
@@ -365,6 +366,7 @@ public class GritoMotivador : Habilidad
   void VFXAplicarAliado(GameObject objetivo)
   {
     VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GritoMotivadorEfectoAliado");
+    GritoMotivadorVFX.Aliado(objetivo.GetComponent<Unidad>()); // capa procedural extra
 
     GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
@@ -377,6 +379,7 @@ public class GritoMotivador : Habilidad
    void VFXAplicarEnemigo(GameObject objetivo)
   {
     VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GritoMotivadorEfectoEnemigo");
+    GritoMotivadorVFX.Enemigo(objetivo.GetComponent<Unidad>()); // capa procedural extra
 
     GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;

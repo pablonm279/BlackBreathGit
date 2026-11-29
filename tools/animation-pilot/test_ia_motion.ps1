@@ -15,7 +15,7 @@ namespace UnityEngine {
   public T GetComponent<T>() where T:class {Component c;return Components.TryGetValue(typeof(T),out c)?c as T:null;}
  }
  public class Component:Object {public GameObject gameObject; public T GetComponent<T>() where T:class=>gameObject.GetComponent<T>();}
- public class Sprite:Object {}
+ public class Sprite:Object {public Rect rect=new Rect{size=new Vector2(1024,768)};}
  public struct Vector2 {
   public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}
   public static Vector2 Scale(Vector2 a,Vector2 b)=>new Vector2(a.x*b.x,a.y*b.y);
@@ -53,7 +53,7 @@ public class UnidadPoseController:UnityEngine.Component {
  public UnityEngine.Sprite ObtenerPoseReposoActual()=>poseIdle;
 }
 public class PerfilAnimacionIlustrada {
- public UnityEngine.Sprite preparacion,reposo,anticipacion,impacto,origenMover,origenIdle,origenAtacar;
+ public UnityEngine.Sprite preparacion,poseSiguesTu,anticipacionCorteHorizontal,impactoCorteHorizontal,reposo,anticipacion,impacto,origenMover,origenIdle,origenAtacar;
  public UnityEngine.Vector2 apoyo;public float desplazamientoHorizontal,respiracion=.006f,escalaHorizontal=1;
  public bool EstaCompleto=>reposo!=null&&anticipacion!=null&&impacto!=null;
  public bool Coincide(UnidadPoseController c)=>c!=null&&c.poseMover==origenMover&&c.poseAtacar==origenAtacar;

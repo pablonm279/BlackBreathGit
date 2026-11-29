@@ -241,6 +241,7 @@ public class BombaDeHumo : Habilidad
 
       foreach (Casilla c in casillasAlrededor)
       {
+        AcechadorVfx.BombaDeHumo(c, Vector3.Distance(c.transform.position, cas.transform.position) / VfxKit.Cas * 0.08f);
         TrampaBombaHumo trampa = c.AddComponent<TrampaBombaHumo>();
         trampa.Inicializar(NIVEL);
         trampa.AsignarCreador(scEstaUnidad);

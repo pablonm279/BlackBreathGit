@@ -109,9 +109,37 @@ public class LogDeCampania : Bitacora
         ProcesarReacomodoLibroPendiente();
     }
 
+    // Acceso para el menu integrado de pestanas (BitacoraPestanas).
+    public TextMeshProUGUI PlantillaTexto => plantillaEntradaLibro != null ? plantillaEntradaLibro : txtLog;
+    public RectTransform RaizLibro => raizLibro != null ? raizLibro : (txtLog != null ? txtLog.transform.parent as RectTransform : null);
+
+    public void ObtenerAnclasPaginas(out Vector2 izqMin, out Vector2 izqMax, out Vector2 derMin, out Vector2 derMax)
+    {
+        izqMin = paginaIzquierdaAnchorMin;
+        izqMax = paginaIzquierdaAnchorMax;
+        derMin = paginaDerechaAnchorMin;
+        derMax = paginaDerechaAnchorMax;
+    }
+
+    public int CantidadEntradasViaje => CantidadEntradasCampania;
+
+    public bool TryObtenerNumeroDiaViaje(int indice, out int dia)
+    {
+        return TryLeerNumeroDiaCampania(ObtenerEntradaCampania(indice), out dia);
+    }
+
+    public string ObtenerTextoViaje(int indice, out bool recursos, out bool batalla)
+    {
+        CategoriaEntrada tipo = ClasificarEntrada(ObtenerEntradaCampania(indice));
+        recursos = tipo == CategoriaEntrada.Recursos;
+        batalla = tipo == CategoriaEntrada.Batalla;
+        return ObtenerEntradaCampaniaFormateada(indice, SpriteAssetRecursos != null);
+    }
+
     private void OnEnable()
     {
         SolicitarReacomodoLibro();
+        BitacoraPestanas.Asegurar(this);
     }
 
     private void LateUpdate()
@@ -133,6 +161,12 @@ public class LogDeCampania : Bitacora
         {
             return;
         }
+
+        if (BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.EstaAbierta)
+            return;
+
+        if (EntradaTextoUI.BloquearAtajos)
+            return;
 
         float ruedaMouse = Input.mouseScrollDelta.y;
         if (ruedaMouse > 0.01f || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp))
@@ -703,14 +737,70 @@ public class LogDeCampania : Bitacora
         };
     }
 
+    protected override void AlCambiarVistaCampania()
+    {
+        SolicitarReacomodoLibro();
+    }
+
+    // Da formato (tamano/negrita/alineacion) segun el tipo de entrada. El color se aplica aparte en ColorearEntradaLibro.
     private static string FormatearTextoEntradaLibro(string texto)
     {
-        if (!EsEncabezadoDiaLibro(texto))
+        switch (ClasificarEntrada(texto))
         {
-            return texto;
+            case CategoriaEntrada.Dia:
+                return "<align=center><b><size=125%><u>" + LimpiarEncabezadoDia(texto) + "</u></size></b></align>";
+            case CategoriaEntrada.Recursos:
+                return "<size=82%>" + texto + "</size>";
+            case CategoriaEntrada.Batalla:
+            case CategoriaEntrada.Camino:
+                return "<b>" + texto + "</b>";
+            default:
+                return texto;
         }
-       
-        return "<b><size=110%>" + texto + "</size></b>";
+    }
+
+    private static string LimpiarEncabezadoDia(string texto)
+    {
+        return string.IsNullOrEmpty(texto) ? string.Empty : texto.Trim().Trim('-').Trim();
+    }
+
+    // Reemplaza el negro uniforme por un color segun el tipo de entrada.
+    private static string ColorearEntradaLibro(string textoFormateado, string textoOriginal)
+    {
+        string basico = AplicarFiltroTextoNegroBitacora(textoFormateado);
+        const string prefijoNegro = "<color=#000000>";
+        if (string.IsNullOrEmpty(basico) || !basico.StartsWith(prefijoNegro, System.StringComparison.Ordinal))
+        {
+            return basico;
+        }
+
+        string color;
+        switch (ClasificarEntrada(textoOriginal))
+        {
+            case CategoriaEntrada.Dia: color = "#4a2208"; break;
+            case CategoriaEntrada.Recursos: color = "#5a4a38"; break;
+            case CategoriaEntrada.Camino: color = "#3a2f22"; break;
+            case CategoriaEntrada.Descanso: color = "#2f4a5a"; break;
+            case CategoriaEntrada.Batalla: color = EsVictoriaLibro(textoOriginal) ? "#1f4d1f" : "#7a1a12"; break;
+            default: return basico;
+        }
+
+        return "<color=" + color + ">" + basico.Substring(prefijoNegro.Length);
+    }
+
+    private static bool EsVictoriaLibro(string texto)
+    {
+        if (string.IsNullOrEmpty(texto))
+        {
+            return false;
+        }
+
+        int corchete = texto.IndexOf(']');
+        string t = (texto.StartsWith("[", System.StringComparison.Ordinal) && corchete > 0 ? texto.Substring(corchete + 1) : texto).TrimStart('-', ' ');
+        return t.StartsWith("Victoria", System.StringComparison.Ordinal)
+            || t.StartsWith("Victory", System.StringComparison.Ordinal)
+            || t.StartsWith("Vitória", System.StringComparison.Ordinal)
+            || t.StartsWith("战胜", System.StringComparison.Ordinal);
     }
 
     private static bool EsEncabezadoDiaLibro(string texto)
@@ -792,7 +882,7 @@ public class LogDeCampania : Bitacora
             rect.anchoredPosition = new Vector2(0f, -cursorY);
             rect.sizeDelta = new Vector2(0f, medicionEntrada.AlturaVisual);
 
-            entrada.text = AplicarFiltroTextoNegroBitacora(textoLibro);
+            entrada.text = ColorearEntradaLibro(textoLibro, texto);
             entrada.gameObject.SetActive(true);
 
             cursorY += medicionEntrada.AlturaAvance + espaciadoEntradasLibro;

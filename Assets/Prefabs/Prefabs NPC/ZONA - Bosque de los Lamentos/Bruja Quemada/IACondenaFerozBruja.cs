@@ -108,6 +108,7 @@ public class IACondenaFerozBruja : IAHabilidad
 
     objetivo.estado_Condenado = Mathf.Max(objetivo.estado_Condenado, DuracionCondena);
     objetivo.GenerarTextoFlotante(TRADU.i != null ? TRADU.i.Traducir("Condenado") : "Condenado", new Color(0.78f, 0.4f, 0.95f));
+    EnemigoSoporteVfx.Condena(objetivo, new Color(0.78f, 0.4f, 0.95f), EnemigoSoporteVfx.ColorBrasa);
 
     objetivo.RemoverBuffNombre(NombreBuff);
 

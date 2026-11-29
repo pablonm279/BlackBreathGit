@@ -596,22 +596,73 @@ public class DisparoPotente : Habilidad
             dir = Vector3.right;
         }
 
-        float offsetBehind = 2.2f;
-        Vector3 spawnPos = startCas.transform.position - dir * offsetBehind;
-
         GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.FlechaPotente;
         if (flechaPrefab == null)
         {
             return;
         }
 
-        Quaternion rotacion = dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) * Quaternion.Euler(0f, -90f, 0f) : Quaternion.Euler(0f, -90f, 0f);
-        GameObject flecha = Instantiate(flechaPrefab, spawnPos, rotacion);
+        // La flecha sale del punto de origen del Explorador (su arco) y recorre la fila hasta el fondo.
+        Unidad explorador = scEstaUnidad;
+        Vector3 origen = explorador != null && explorador.puntoSaliente != null
+            ? explorador.puntoSaliente.position
+            : (explorador != null ? explorador.transform.position : startCas.transform.position) + Vector3.up * 0.4f;
+
+        Vector3 haciaFondo = endCas.transform.position - origen;
+        haciaFondo.y = 0f;
+        Vector3 dirPlano = haciaFondo.sqrMagnitude > 0.0001f ? haciaFondo.normalized : dir;
+        float largoHastaFondo = haciaFondo.magnitude + 0.8f;
+
+        // Cada unidad u obstaculo de la fila marca un punto de perforacion, ordenados por distancia.
+        List<Casilla> casillasPerforadas = new List<Casilla>();
+        foreach (var c in filaFull)
+        {
+            if (c.Presente != null)
+            {
+                casillasPerforadas.Add(c);
+            }
+        }
+        casillasPerforadas.Sort((a, b) => Vector3.Dot(a.transform.position - origen, dirPlano).CompareTo(Vector3.Dot(b.transform.position - origen, dirPlano)));
+        List<float> distancias = new List<float>();
+        foreach (var c in casillasPerforadas)
+        {
+            distancias.Add(Mathf.Max(0.1f, Vector3.Dot(c.transform.position - origen, dirPlano)));
+        }
+
+        // Carga breve en el arco antes de soltar la flecha.
+        TiroPotenteVFX.Carga(origen);
+        await BattleManager.DelayCombateAsync(220);
+
+        Quaternion rotacion = Quaternion.LookRotation(dirPlano) * Quaternion.Euler(0f, -90f, 0f);
+        GameObject flecha = Instantiate(flechaPrefab, origen, rotacion);
+
+        // El modelo de la flecha esta elevado respecto de su raiz: se compensa para que nazca en el origen.
+        if (flecha.transform.childCount > 0)
+        {
+            float elevacion = flecha.transform.GetChild(0).position.y - flecha.transform.position.y;
+            flecha.transform.position -= Vector3.up * elevacion;
+        }
+
+        TiroPotenteVFX.AdornarFlecha(flecha);
+
+        float cas = GulekGulVfx.TamanoCasilla();
+        Vector3 puntoSalida = origen + dirPlano * (largoHastaFondo - 0.4f);
+        puntoSalida.y = endCas.transform.position.y;
+
         FlechaPotenteVuelo vuelo = flecha.GetComponent<FlechaPotenteVuelo>();
         if (vuelo != null)
         {
-            vuelo.Configure(dir);
-            await vuelo.EsperarFinalAsync();
+            vuelo.ConfigurarGuiado(dirPlano, largoHastaFondo, distancias, indice =>
+            {
+                if (indice >= 0 && indice < casillasPerforadas.Count && casillasPerforadas[indice] != null)
+                {
+                    Vector3 pecho = casillasPerforadas[indice].transform.position + new Vector3(0f, cas * 0.5f, 0f);
+                    TiroPotenteVFX.Perforar(pecho, indice);
+                }
+            });
+            // El daño se resuelve cuando la flecha termina de cruzar la fila.
+            await vuelo.EsperarPerforacionesAsync();
+            GulekGulRetardador.Ejecutar(0.12f, () => TiroPotenteVFX.Salida(puntoSalida));
         }
         else
         {

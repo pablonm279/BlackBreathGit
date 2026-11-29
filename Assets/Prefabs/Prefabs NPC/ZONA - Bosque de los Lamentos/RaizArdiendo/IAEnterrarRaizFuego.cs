@@ -117,6 +117,7 @@ public class IAEnterrarRaizFuego : IAHabilidad
     casillaOrigenAlEnterrar = unidad.CasillaPosicion;
     ladoOriginal = casillaOrigenAlEnterrar != null ? casillaOrigenAlEnterrar.lado : 1;
     unidad.GenerarTextoFlotante(TRADU.i.Traducir("Enterrado"), Color.cyan);
+    EnemigoVfx.Enterrar(unidad);
 
     await BattleManager.DelayCombateAsync(200);
 

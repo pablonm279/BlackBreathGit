@@ -271,6 +271,7 @@ public class Fogata : Habilidad
 
     public async override void AplicarEfectosHabilidad(object obj, int tirada, Casilla cas)
     {
+       ExploradorVfx.Fogata(cas);
        TrampaFogata trampa = cas.AddComponent<TrampaFogata>();
        trampa.Inicializar(NIVEL);
        trampa.AsignarCreador(scEstaUnidad);

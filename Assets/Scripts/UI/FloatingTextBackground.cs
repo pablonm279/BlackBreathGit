@@ -7,7 +7,7 @@ public class FloatingTextBackground : MonoBehaviour
 {
     private const int TextureWidth = 64;
     private const int TextureHeight = 16;
-    private const float DefaultAlpha = 0.8f;
+    private const float DefaultAlpha = 0.92f;
     private static readonly Vector2 DefaultHorizontalPadding = new Vector2(2f, 4f);
     private const float DefaultVerticalPadding = 6f;
     private const float LeftFadeFraction = 0.03f;
@@ -73,8 +73,9 @@ public class FloatingTextBackground : MonoBehaviour
             backgroundRect = backgroundGo.GetComponent<RectTransform>();
             backgroundImage = backgroundGo.GetComponent<Image>();
             backgroundRect.SetParent(parentRect, false);
-            backgroundRect.SetAsFirstSibling();
         }
+
+        ColocarFondoDetrasDelTexto(parentRect);
 
         if (backgroundImage == null)
         {
@@ -85,6 +86,38 @@ public class FloatingTextBackground : MonoBehaviour
         backgroundImage.sprite = GetSharedSprite(extendFromRight);
         backgroundImage.type = Image.Type.Simple;
         backgroundImage.raycastTarget = false;
+    }
+
+    // La sombra va justo debajo del texto pero por encima de los paneles de la UI.
+    private void ColocarFondoDetrasDelTexto(RectTransform parentRect)
+    {
+        if (backgroundRect == null || targetRect == null || parentRect == null)
+        {
+            return;
+        }
+
+        Transform ancestro = targetRect;
+        while (ancestro != null && ancestro.parent != parentRect)
+        {
+            ancestro = ancestro.parent;
+        }
+
+        if (ancestro == null)
+        {
+            backgroundRect.SetAsFirstSibling();
+            return;
+        }
+
+        int indiceObjetivo = ancestro.GetSiblingIndex();
+        if (backgroundRect.GetSiblingIndex() < indiceObjetivo)
+        {
+            indiceObjetivo--;
+        }
+
+        if (backgroundRect.GetSiblingIndex() != indiceObjetivo)
+        {
+            backgroundRect.SetSiblingIndex(indiceObjetivo);
+        }
     }
 
     private void OnDisable()
@@ -100,6 +133,21 @@ public class FloatingTextBackground : MonoBehaviour
         externalAlpha = Mathf.Clamp01(value);
     }
 
+    // Para detectar el mouse sobre la franja visible del texto sin bloquear clics (raycastTarget sigue apagado).
+    public bool ContienePuntoPantalla(Vector2 puntoPantalla)
+    {
+        if (backgroundRect == null || backgroundImage == null || !backgroundImage.enabled)
+        {
+            return false;
+        }
+
+        Canvas canvas = backgroundRect.GetComponentInParent<Canvas>();
+        Camera camara = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.rootCanvas.worldCamera
+            : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(backgroundRect, puntoPantalla, camara);
+    }
+
     private void LateUpdate()
     {
         RectTransform parentRect = canvasRect != null ? canvasRect : backgroundRect != null ? backgroundRect.parent as RectTransform : null;
@@ -108,6 +156,7 @@ public class FloatingTextBackground : MonoBehaviour
             return;
         }
 
+        ColocarFondoDetrasDelTexto(parentRect);
         targetText.ForceMeshUpdate();
         Bounds textBounds = targetText.textBounds;
         float leftPadding = horizontalPadding.x;

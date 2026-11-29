@@ -350,7 +350,9 @@ public class SifonArcano : Habilidad
 
     if (obj is Unidad uni) //Acá van los efectos a Unidades.
     {
-      if (uni.TiradaSalvacion(3, ObtenerDificultadSalvacionMental()))
+      bool sifonado = uni.TiradaSalvacion(3, ObtenerDificultadSalvacionMental());
+      if (!sifonado) { CanalizadorVfx.SifonResistido(uni); }
+      if (sifonado)
       {
         //Agrega la reacción 
         ReaccionSifonArcano reaccion = new ReaccionSifonArcano();
@@ -360,6 +362,7 @@ public class SifonArcano : Habilidad
         reaccion.variableUnidad = scEstaUnidad;
         ReaccionSifonArcano reaccionPosturaDefensiva = ComponentCopier.CopyComponent(reaccion, uni.gameObject);
         reaccionPosturaDefensiva.vfxSifon = VFXAplicar(uni.gameObject);
+        CanalizadorVfx.SifonCast(scEstaUnidad, uni);
       }
 
     }

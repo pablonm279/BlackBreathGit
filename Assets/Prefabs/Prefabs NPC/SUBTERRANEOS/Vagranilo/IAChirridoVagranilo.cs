@@ -57,6 +57,7 @@ public class IAChirridoVagranilo : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
       scEstaUnidad.ReproducirAnimacionAtaque();
+      EnemigoVfx.ChirridoCarga(scEstaUnidad);
 
       Objetivo = EstablecerObjetivoPrioritario();
                      PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
@@ -80,6 +81,7 @@ public class IAChirridoVagranilo : IAHabilidad
      {
         Unidad objetivo = (Unidad)obj;
         VFXAplicar(objetivo.gameObject);
+        EnemigoVfx.Chirrido(scEstaUnidad, objetivo);
          if(objetivo.TiradaSalvacion(3, 11))
           {
             //Si falla, se aturde y hace 2d4 daño verdadero

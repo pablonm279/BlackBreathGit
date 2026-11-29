@@ -164,6 +164,7 @@ public class Nodo : MonoBehaviour
   bool reveladoPorExpedicionTutorial = false;
   public bool nodoIncendiado = false;
   public bool nodoRitual = false;
+  public bool marcaRitualKaleTav;
   public int tipoNodoOriginalRitual = 0;
   int numVisualActual = -1;
   const int CodigoSettlement = 4;
@@ -264,6 +265,7 @@ public class Nodo : MonoBehaviour
     {
       nodoRitual = false;
     }
+    if (tutorialActivo) marcaRitualKaleTav = false;
   }
 
   public void LimpiarEstadosEspecialesTutorial()
@@ -1493,6 +1495,7 @@ public class Nodo : MonoBehaviour
     LimpiarConexiones();
     nodoIncendiado = false;
     nodoRitual = false;
+    marcaRitualKaleTav = false;
     esMisterioso = false;
     reveladoPorZonaCartografiada = false;
     descubiertoPorMecanicaEspecial = false;
@@ -1549,6 +1552,7 @@ public class Nodo : MonoBehaviour
     yatiroConexiones = data.yatiroConexiones;
     nodoIncendiado = data.nodoIncendiado;
     nodoRitual = data.nodoRitual;
+    marcaRitualKaleTav = data.marcaRitualKaleTav;
     atajoSubterraneoPendiente = data.atajoSubterraneoPendiente;
     visiblePorVision = true;
     estadoVisibilidadCampania = EstadoVisibilidadNodoCampania.EnVision;
@@ -1817,7 +1821,7 @@ public class Nodo : MonoBehaviour
       || tipo == 3    // Claro
       || tipo == 5    // Recursos
       || tipo == 6    // Puesto Comercial
-      || tipo == 7    // Reclutamiento
+      || tipo == 7    // Campamento en el Camino
       || tipo == 8    // Batalla Elite
       || tipo == 11   // Región Expuesta
       || tipo == 14;  // Altar
@@ -1828,6 +1832,12 @@ public class Nodo : MonoBehaviour
     if (!revelado || tipoNodo <= 0)
     {
       Revelar(false);
+    }
+
+    if (CampaignManager.Instance != null && CampaignManager.Instance.DebugForzarTipoNodoAlLlegar > 0)
+    {
+      tipoNodo = CampaignManager.Instance.DebugForzarTipoNodoAlLlegar;
+      return tipoNodo;
     }
 
     bool llegoPorAtajo = conexionLlegada != null && conexionLlegada.EsAtajoSubterraneo;
@@ -5427,7 +5437,7 @@ if (esLaLider)
       case 4: indice = 4; break;  // 4: Asentamiento
       case 5: indice = 5; break;  // 5: Recolección de recursos
       case 6: indice = 6; break;  // 6: Puesto de comercio
-      case 7: indice = 7; break;  // 7: Adquisición de personajes (reclutamiento)
+      case 7: indice = 7; break;  // 7: Campamento
       case 8: indice = 8; break;  // 8: Combate contra enemigos de élite
       case 10: indice = 8; break; // 10: Batalla final de la zona (visual similar a élite)
       case 11: indice = 9; break; // 11: Zona expuesta (emboscada)
@@ -5440,7 +5450,9 @@ if (esLaLider)
 
 
     if (indice < 0 || indice >= transform.childCount) return false;
-    transform.GetChild(indice).gameObject.SetActive(true);
+    Transform visual = transform.GetChild(indice);
+    if (codigo == 15) OcultarCirculoRitualHeredado(visual);
+    visual.gameObject.SetActive(true);
     return true;
   }
 
@@ -5454,7 +5466,7 @@ if (esLaLider)
       case 4: return 4;  // 4: Asentamiento
       case 5: return 5;  // 5: Recoleccion de recursos
       case 6: return 6;  // 6: Puesto de comercio
-      case 7: return 7;  // 7: Adquisicion de personajes (reclutamiento)
+      case 7: return 7;  // 7: Campamento
       case 8: return 8;  // 8: Combate contra enemigos de elite
       case 10: return 8; // 10: Batalla final de la zona (visual similar a elite)
       case 11: return 9; // 11: Zona expuesta (emboscada)
@@ -5682,7 +5694,7 @@ if (esLaLider)
       case 4: descripcion = TRADU.i.Traducir("Asentamiento."); break;
       case 5: descripcion = TRADU.i.Traducir("Recolección de Recursos."); break;
       case 6: descripcion = TRADU.i.Traducir("Puesto de Comercio."); break;
-      case 7: descripcion = TRADU.i.Traducir("Adquisición de Personajes."); break;
+      case 7: descripcion = VistaCampaniaUI.L("Campamento", "Camp", "Acampamento", "营地"); break;
       case 8: descripcion = TRADU.i.Traducir("Combate directo contra enemigos de élite."); break;
       case 10: descripcion = TRADU.i.Traducir("Batalla final de la Región actual."); break;
       case 11: descripcion = TRADU.i.Traducir("<b>(!)</b> Región Expuesta, la caravana será emboscada."); break;
@@ -5908,7 +5920,11 @@ if (esLaLider)
     MarcarDescubiertoPorMecanicaEspecial();
     nodoRitual = true;
     if (transform.childCount > 15)
-      transform.GetChild(15).gameObject.SetActive(true);
+    {
+      Transform visual = transform.GetChild(15);
+      OcultarCirculoRitualHeredado(visual);
+      visual.gameObject.SetActive(true);
+    }
   }
 
   public void DesactivarRitual()
@@ -5930,6 +5946,13 @@ if (esLaLider)
     tipoNodo = tipoNodoOriginalRitual;
     tipoNodoOriginalRitual = 0;
     AplicarVisualGuardado(tipoNodo, false);
+  }
+
+  static void OcultarCirculoRitualHeredado(Transform visual)
+  {
+    // El Quad del prefab contiene el círculo. El resto incluye la efigie y los tambores.
+    Transform circulo = visual.Find("Quad");
+    if (circulo != null) circulo.gameObject.SetActive(false);
   }
 
   public void SincronizarVFXPersistentes()
@@ -5960,7 +5983,11 @@ if (esLaLider)
     if (transform.childCount > 14)
       transform.GetChild(14).gameObject.SetActive(nodoIncendiado);
     if (transform.childCount > 15)
-      transform.GetChild(15).gameObject.SetActive(nodoRitual);
+    {
+      Transform visual = transform.GetChild(15);
+      OcultarCirculoRitualHeredado(visual);
+      visual.gameObject.SetActive(nodoRitual);
+    }
 
     // Refuerzo por nombre (por si cambia el orden de hijos)
     for (int i = 0; i < transform.childCount; i++)
@@ -5973,6 +6000,7 @@ if (esLaLider)
       }
       else if (name.Contains("nodoritual"))
       {
+        OcultarCirculoRitualHeredado(child);
         child.gameObject.SetActive(nodoRitual);
       }
     }

@@ -453,6 +453,7 @@ public class Unidad : MonoBehaviour
  public float barreraDeDanio;
  public int tejidoCuracMagica;
  public bool loMatoCorrompido = false; //Si la unidad fue muerta por un enemigo corrupto, queda registrado aca
+ public float danioSobranteAlCaer = 0f; //Daño que excedió la Vida restante en el golpe que la dejó fuera de combate (tirada de Gravedad, ver SistemaHeridasCampania)
 
 //Escondido
   int estaEscondido; //0 no, 1 si y sale al recibir daño o atacar, 2 si y no sale al recibir daño ni atacar
@@ -1063,7 +1064,7 @@ public class Unidad : MonoBehaviour
 
   public void ReproducirAnimacionRecibirDanio(bool usarPoseRecibirDanio = false)
   {
-    if (usarPoseRecibirDanio && poseController != null)
+    if (usarPoseRecibirDanio && poseController != null && !omitirFlashAnimacionRecibirDanio)
     {
       poseController.PlayDamagePose();
     }
@@ -2429,7 +2430,7 @@ void ActivarEfectosCustomBuffsInicioTurno()
   if(ConsumibleA != null)
   {
     BattleManager.Instance.botonConsumibleA.SetActive(true);
-    BattleManager.Instance.botonConsumibleA.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = ConsumibleA.sNombreItem;
+    BattleManager.Instance.botonConsumibleA.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = TRADU.i != null ? TRADU.i.Traducir(ConsumibleA.sNombreItem) : ConsumibleA.sNombreItem;
     BattleManager.Instance.botonConsumibleA.GetComponent<Image>().sprite = ConsumibleA.imItem;
   }
   else
@@ -2440,7 +2441,7 @@ void ActivarEfectosCustomBuffsInicioTurno()
    if(ConsumibleB != null)
   {
     BattleManager.Instance.botonConsumibleB.SetActive(true);
-    BattleManager.Instance.botonConsumibleB.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = ConsumibleB.sNombreItem;
+    BattleManager.Instance.botonConsumibleB.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = TRADU.i != null ? TRADU.i.Traducir(ConsumibleB.sNombreItem) : ConsumibleB.sNombreItem;
     BattleManager.Instance.botonConsumibleB.GetComponent<Image>().sprite = ConsumibleB.imItem;
   }
   else
@@ -3777,6 +3778,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       float hpAntesArma = HP_actual;
       HP_actual -= danioTotal;
       if (segundaOportunidadActivada) { HP_actual = 1f; }
+      if (hpAntesArma >= 1f && HP_actual < 1f) { danioSobranteAlCaer = Mathf.Max(0f, danioTotal - hpAntesArma); }
       MostrarBarraVidaTemporalmente();
       RuntimeAnalytics.TrackCombatDamage(danioTotal, tipoDanio, esCritico, uCausante, this);
       RegistrarDanioCampania(uCausante, danioTotal);
@@ -4593,7 +4595,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
       }
       await BattleManager.DelayCombateAsync(150);
+      float hpAntesElemental = HP_actual;
       HP_actual -= danioFinalInt;
+      if (hpAntesElemental >= 1f && HP_actual < 1f) { danioSobranteAlCaer = Mathf.Max(0f, danioFinalInt - hpAntesElemental); }
       MostrarBarraVidaTemporalmente();
       RuntimeAnalytics.TrackCombatDamage(danioFinalInt, tipoDanio, false, uCausante, this);
       RegistrarDanioCampania(uCausante, danioFinalInt);
@@ -5524,6 +5528,7 @@ public void UnidadMuere()
    Casilla casillaMuerte = CasillaPosicion;
    yaMurio = true;
    EquipoEfectos.RegistrarMuerte(this, casillaMuerte);
+   BitacoraArchivo.RegistrarMuerteEnemigo(this); // Bestiario
    RuntimeAnalytics.TrackUnitDown(this);
    ObtenerPersonajeCampania(this)?.SumarVecesDerribado();
    CancelarMovimientoPendiente();

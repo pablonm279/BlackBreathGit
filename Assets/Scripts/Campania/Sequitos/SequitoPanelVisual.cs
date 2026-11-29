@@ -20,8 +20,8 @@ public static class SequitoPanelVisual
     public const float YSeparadorCuerpo = 204f;
     public const float YCuerpo = 220f;
     public const float AnchoCuerpo = 520f;
-    public const float MargenAcciones = 12f;
-    public const float AltoAcciones = 54f;
+    public const float MargenAcciones = 18f;
+    public const float AltoAcciones = 48f;
 
     static readonly Color ColorBronce = new Color(0.79f, 0.66f, 0.42f, 1f);
     static readonly Color ColorDescripcion = new Color(0.74f, 0.72f, 0.67f, 1f);
@@ -47,8 +47,12 @@ public static class SequitoPanelVisual
             return;
         }
 
-        CargarSprites();
         OcultarFondosPropios(panel);
+        OcultarArte(sequito.imSplashart);
+        foreach (Image imagen in panel.GetComponentsInChildren<Image>(true))
+        {
+            if (imagen.name.StartsWith("Separador", System.StringComparison.OrdinalIgnoreCase)) { AplicarSeparador(imagen); }
+        }
         CrearEncabezado(sequito, panel);
 
         // El Sequito de Mercaderes construye el resto en MercaderesVentana.
@@ -60,7 +64,6 @@ public static class SequitoPanelVisual
         // El Sequito de Herreros arma su cuerpo en HerreriaVentana: solo conserva el encabezado y el boton de echar.
         if (sequito.ID == 1)
         {
-            OcultarArte(sequito.imSplashart);
             CrearBotonEchar(panel);
             ConfigurarAcciones(sequito.ID, panel, ObtenerFuenteTitulo(sequito));
             HerreriaVentana.AsegurarEnSequito(sequito, panel);
@@ -69,18 +72,22 @@ public static class SequitoPanelVisual
 
         TMP_FontAsset fuenteTitulo = ObtenerFuenteTitulo(sequito);
         fuenteCuerpo = sequito.txtdesc != null ? sequito.txtdesc.font : null;
-        OcultarArte(sequito.imSplashart);
-        ConfigurarDescripcion(sequito.txtdesc);
+        float altoDescripcion = sequito.ID == 2 ? 73f : AltoDescripcion;
+        if (sequito.txtdesc != null) { CrearFondoDescripcion(panel, altoDescripcion); }
+        ConfigurarDescripcion(sequito.txtdesc, altoDescripcion);
+        if (sequito.ID == 2)
+        {
+            CrearSeparador(panel, "SeqSeparadorCuerpo", 0f, 151f);
+            sequito.GetComponent<SequitoCuranderos>()?.PrepararVista(panel);
+            return;
+        }
         ConfigurarCiviles(panel);
-        CrearSeparador(panel, "SeqSeparadorCuerpo", YSeparadorCuerpo);
+        CrearSeparador(panel, "SeqSeparadorCuerpo", 0f, YSeparadorCuerpo);
 
         switch (sequito.ID)
         {
             case 1:
                 ConfigurarHerreros(panel);
-                break;
-            case 2:
-                ConfigurarCuranderos(panel);
                 break;
             case 5:
                 ConfigurarMecanicas(sequito.txtmecanicas, panel, YCuerpo, 360f);
@@ -179,12 +186,6 @@ public static class SequitoPanelVisual
 
     // ------------------------------------------------------------------ Estructura comun
 
-    static void CargarSprites()
-    {
-        if (spriteSeparador == null) { spriteSeparador = Resources.Load<Sprite>("Imagenes/separador sequitos"); }
-        if (spriteBoton == null) { spriteBoton = Resources.Load<Sprite>("Botonopciones"); }
-    }
-
     static TMP_FontAsset ObtenerFuenteTitulo(Sequito sequito)
     {
         return sequito.txtNombre != null ? sequito.txtNombre.font : TMP_Settings.defaultFontAsset;
@@ -215,6 +216,18 @@ public static class SequitoPanelVisual
         }
     }
 
+    static void CrearFondoDescripcion(RectTransform panel, float alto)
+    {
+        if (BuscarHijoDirecto(panel, "SeqFondoDescripcion") != null) { return; }
+
+        float margen = (panel.sizeDelta.x - AnchoCuerpo) * 0.5f;
+        RectTransform fondo = InventarioVentana.Rect("SeqFondoDescripcion", panel, margen - 8f, YDescripcion - 6f, AnchoCuerpo + 16f, alto + 6f);
+        Image imagen = fondo.gameObject.AddComponent<Image>();
+        imagen.color = new Color(0.025f, 0.022f, 0.018f, 0.58f);
+        imagen.raycastTarget = false;
+        fondo.SetAsFirstSibling();
+    }
+
     static void CrearEncabezado(Sequito sequito, RectTransform panel)
     {
         RectTransform titulo = BuscarHijoDirecto(panel, "SeqTitulo");
@@ -228,17 +241,20 @@ public static class SequitoPanelVisual
             t.fontSize = 30f;
             t.color = ColorBronce;
             t.alignment = TextAlignmentOptions.Center;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 19f;
+            t.fontSizeMax = 30f;
             t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Overflow;
+            t.overflowMode = TextOverflowModes.Ellipsis;
             t.raycastTarget = false;
         }
 
         Colocar(titulo, 0f, YTitulo, AnchoCuerpo, 40f);
         ActualizarEncabezado(sequito, panel);
-        CrearSeparador(panel, "SeqSeparadorTitulo", YSeparadorTitulo);
+        CrearSeparador(panel, "SeqSeparadorTitulo", 0f, YSeparadorTitulo);
     }
 
-    static void CrearSeparador(RectTransform panel, string nombre, float y)
+    internal static void CrearSeparador(RectTransform panel, string nombre, float x, float y, float ancho = 480f, float alto = 14f)
     {
         RectTransform sep = BuscarHijoDirecto(panel, nombre);
         if (sep == null)
@@ -246,12 +262,31 @@ public static class SequitoPanelVisual
             GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             sep = go.GetComponent<RectTransform>();
             sep.SetParent(panel, false);
-            Image img = go.GetComponent<Image>();
-            img.sprite = spriteSeparador;
-            img.raycastTarget = false;
         }
 
-        Colocar(sep, 0f, y, 440f, 18f);
+        AplicarSeparador(sep.GetComponent<Image>());
+        Colocar(sep, x, y, ancho, alto);
+    }
+
+    static void AplicarSeparador(Image imagen)
+    {
+        if (spriteSeparador == null) { spriteSeparador = Resources.Load<Sprite>("SeparadorMenuSequitos"); }
+        imagen.sprite = spriteSeparador;
+        imagen.type = Image.Type.Simple;
+        imagen.preserveAspect = false;
+        imagen.color = Color.white;
+        imagen.raycastTarget = false;
+    }
+
+    internal static void AplicarArteBoton(Image imagen)
+    {
+        if (imagen == null) { return; }
+        if (spriteBoton == null) { spriteBoton = Resources.Load<Sprite>("BotonMenuSequitos"); }
+        if (spriteBoton == null) { return; }
+        imagen.sprite = spriteBoton;
+        imagen.type = Image.Type.Sliced;
+        imagen.pixelsPerUnitMultiplier = 4.5f;
+        imagen.preserveAspect = false;
     }
 
     // El arte propio de cada sequito no se usa: el panel es solo texto y acciones sobre el marco.
@@ -263,14 +298,14 @@ public static class SequitoPanelVisual
         }
     }
 
-    static void ConfigurarDescripcion(TextMeshProUGUI descripcion)
+    static void ConfigurarDescripcion(TextMeshProUGUI descripcion, float alto)
     {
         if (descripcion == null)
         {
             return;
         }
 
-        Colocar(descripcion.rectTransform, 0f, YDescripcion, AnchoCuerpo, AltoDescripcion);
+        Colocar(descripcion.rectTransform, 0f, YDescripcion, AnchoCuerpo, alto);
         descripcion.color = ColorDescripcion;
         descripcion.alignment = TextAlignmentOptions.TopLeft;
         descripcion.enableAutoSizing = true;
@@ -326,7 +361,9 @@ public static class SequitoPanelVisual
         Image fondoImagen = fondo.GetComponent<Image>();
         if (fondoImagen != null)
         {
-            fondoImagen.enabled = false;
+            fondoImagen.sprite = null;
+            fondoImagen.color = new Color(0.008f, 0.011f, 0.010f, 0.24f);
+            fondoImagen.enabled = true;
             fondoImagen.raycastTarget = true;
         }
 
@@ -391,16 +428,20 @@ public static class SequitoPanelVisual
     {
         RectTransform botonEchar = BuscarHijoDirecto(panel, "BtnEchar");
         RectTransform botonVender = BuscarHijoDirecto(panel, "VenderCronica");
+        if (botonEchar != null || botonVender != null)
+        {
+            CrearSeparador(panel, "SeqSeparadorAcciones", 0f, TamanioPanel.y - MargenAcciones - AltoAcciones - 14f);
+        }
 
         if (botonVender != null)
         {
-            ColocarAbajo(botonVender, -120f, MargenAcciones, 260f, AltoAcciones);
+            ColocarAbajo(botonVender, -100f, MargenAcciones, 244f, AltoAcciones);
             EstiloBoton(botonVender, fuenteTitulo, 15f, false);
         }
 
         if (botonEchar != null)
         {
-            ColocarAbajo(botonEchar, botonVender != null ? 125f : 0f, MargenAcciones, botonVender != null ? 160f : 190f, AltoAcciones);
+            ColocarAbajo(botonEchar, botonVender != null ? 131f : 0f, MargenAcciones, 196f, AltoAcciones);
             EstiloBoton(botonEchar, fuenteTitulo, 15f, idSequito != 11);
         }
     }
@@ -412,9 +453,7 @@ public static class SequitoPanelVisual
         Image imagen = rect.GetComponent<Image>();
         if (imagen != null)
         {
-            if (spriteBoton != null) { imagen.sprite = spriteBoton; }
-            imagen.preserveAspect = false;
-            imagen.type = Image.Type.Simple;
+            AplicarArteBoton(imagen);
             imagen.color = Color.white;
         }
 
@@ -444,7 +483,7 @@ public static class SequitoPanelVisual
             texto.color = ColorTextoBoton;
             texto.alignment = TextAlignmentOptions.Center;
             texto.textWrappingMode = TextWrappingModes.NoWrap;
-            texto.overflowMode = TextOverflowModes.Overflow;
+            texto.overflowMode = TextOverflowModes.Ellipsis;
             texto.margin = Vector4.zero;
             texto.rectTransform.anchorMin = Vector2.zero;
             texto.rectTransform.anchorMax = Vector2.one;
@@ -495,75 +534,28 @@ public static class SequitoPanelVisual
     }
 
     // Curanderos: bloque de mejora arriba y, debajo, la lista de personajes a tratar.
-    static void ConfigurarCuranderos(RectTransform panel)
-    {
-        RectTransform extras = BuscarHijoDirecto(panel, "Extras");
-        RectTransform carpa = BuscarHijoDirecto(panel, "Image");
-        if (carpa != null)
-        {
-            carpa.gameObject.SetActive(false);
-        }
-
-        if (extras == null)
-        {
-            return;
-        }
-
-        PrepararContenedorExtras(extras, YCuerpo, 500f);
-
-        RectTransform iconoMejora = BuscarDescendiente(extras, "Imagen");
-        RectTransform descMejora = BuscarDescendiente(extras, "DescMejora");
-        RectTransform botonMejora = BuscarDescendiente(extras, "btnMejorar");
-        RectTransform tratamiento = BuscarDescendiente(extras, "txtTratamiento");
-        RectTransform lista = BuscarDescendiente(extras, "ListaPersonajes");
-        RectTransform[] separadores = { BuscarDescendiente(extras, "Separador"), BuscarDescendiente(extras, "Separador (1)") };
-
-        if (iconoMejora != null)
-        {
-            iconoMejora.SetParent(extras, false);
-            Colocar(iconoMejora, -240f, 18f, 56f, 60f);
-        }
-
-        BloqueTextoYBoton(extras, descMejora, 4f, 104f);
-        ColocarSelloMejora(extras, botonMejora, 232f, 52f);
-
-        if (tratamiento != null)
-        {
-            tratamiento.SetParent(extras, false);
-            Colocar(tratamiento, 0f, 128f, 500f, 34f);
-            TextMeshProUGUI t = tratamiento.GetComponent<TextMeshProUGUI>();
-            if (t != null)
-            {
-                t.alignment = TextAlignmentOptions.Center;
-                t.fontSize = 22f;
-                t.enableAutoSizing = false;
-                t.color = ColorBronce;
-            }
-        }
-
-        if (lista != null)
-        {
-            lista.SetParent(extras, false);
-            Colocar(lista, 0f, 184f, 520f, 300f);
-        }
-
-        ReposicionarSeparadores(extras, separadores, new[] { 112f, 168f });
-    }
 
     // Herboristas: franja con los tres balsamos bajo las mecanicas.
     static void ConfigurarHerboristas(RectTransform panel)
     {
-        const float yFranja = 592f;
-        const float altoFranja = 112f;
+        const float yFranja = 580f;
+        const float altoFranja = 128f;
 
         RectTransform franja = BuscarHijoDirecto(panel, "FondoVentaBálsamos");
         if (franja != null)
         {
-            Colocar(franja, 0f, yFranja, 540f, altoFranja);
+            Colocar(franja, 0f, yFranja, AnchoCuerpo, altoFranja);
+            Image fondo = franja.GetComponent<Image>();
+            if (fondo != null)
+            {
+                AplicarArteBoton(fondo);
+                fondo.color = new Color(0.65f, 0.65f, 0.65f, 0.78f);
+                fondo.raycastTarget = false;
+            }
         }
 
         string[] balsamos = { "BalsamoFortaleza", "BalsamoEnergizante", "BalsamoClaridad" };
-        float[] xs = { -222f, -50f, 122f };
+        float[] xs = { -214f, -50f, 114f };
         for (int i = 0; i < balsamos.Length; i++)
         {
             RectTransform b = BuscarHijoDirecto(panel, balsamos[i]);
@@ -748,8 +740,7 @@ public static class SequitoPanelVisual
         Image imagen = boton.GetComponent<Image>();
         if (imagen != null)
         {
-            if (spriteBoton != null) { imagen.sprite = spriteBoton; }
-            imagen.preserveAspect = false;
+            AplicarArteBoton(imagen);
             imagen.color = Color.white;
         }
 
@@ -779,7 +770,7 @@ public static class SequitoPanelVisual
             }
 
             sep.SetParent(extras, false);
-            Colocar(sep, 0f, ys[i], 460f, 18f);
+            Colocar(sep, 0f, ys[i], 460f, 14f);
         }
     }
 

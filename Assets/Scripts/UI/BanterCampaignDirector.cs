@@ -37,6 +37,7 @@ public class BanterCampaignDirector : MonoBehaviour
     private Coroutine viajePendiente;
     private Coroutine descansoPendiente;
     private Personaje ultimoHablante;
+    private bool funeralEnDescanso;
 
     public static void Instalar(CampaignManager manager)
     {
@@ -97,6 +98,14 @@ public class BanterCampaignDirector : MonoBehaviour
         viajandoAnteriormente = manager.MoviendoCaravana;
         distanciaAlientoAnterior = manager.GetDistanciaAlientoACaravana();
         InicializarLineaBase();
+        ObituarioHomenajes.AlRealizarHomenajes -= RegistrarFuneral;
+        ObituarioHomenajes.AlRealizarHomenajes += RegistrarFuneral;
+    }
+
+    // Los homenajes se ejecutan justo antes de NotificarDescansoIniciado: ese descanso usa banters de funeral.
+    private void RegistrarFuneral(IReadOnlyList<ObituarioRegistroSaveData> realizados)
+    {
+        funeralEnDescanso = realizados != null && realizados.Count > 0;
     }
 
     private void InicializarLineaBase()
@@ -376,10 +385,14 @@ public class BanterCampaignDirector : MonoBehaviour
         }
 
         BanterBattleUI.CancelarCampania(true);
-        descansoPendiente = StartCoroutine(EmitirBanterDescansoTrasDemora());
+        BanterCampaniaDisparador disparador = funeralEnDescanso
+            ? BanterCampaniaDisparador.Funeral
+            : BanterCampaniaDisparador.Descanso;
+        funeralEnDescanso = false;
+        descansoPendiente = StartCoroutine(EmitirBanterDescansoTrasDemora(disparador));
     }
 
-    private IEnumerator EmitirBanterDescansoTrasDemora()
+    private IEnumerator EmitirBanterDescansoTrasDemora(BanterCampaniaDisparador disparador)
     {
         yield return new WaitForSecondsRealtime(2f);
         descansoPendiente = null;
@@ -394,7 +407,7 @@ public class BanterCampaignDirector : MonoBehaviour
         Personaje primero = personajes[primerIndice];
         BanterLineaCampaniaLocal primeraLinea = ElegirLineaClase(
             primero.IDClase,
-            BanterCampaniaDisparador.Descanso);
+            disparador);
         if (primeraLinea == null)
         {
             yield break;
@@ -411,7 +424,7 @@ public class BanterCampaignDirector : MonoBehaviour
             }
 
             segundo = personajes[segundoIndice];
-            segundaLinea = ElegirLineaClase(segundo.IDClase, BanterCampaniaDisparador.Descanso);
+            segundaLinea = ElegirLineaClase(segundo.IDClase, disparador);
         }
 
         bool emitido = BanterBattleUI.EmitirCampaniaDoble(
@@ -619,6 +632,7 @@ public class BanterCampaignDirector : MonoBehaviour
 
     private void OnDestroy()
     {
+        ObituarioHomenajes.AlRealizarHomenajes -= RegistrarFuneral;
         if (instance == this)
         {
             instance = null;

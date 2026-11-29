@@ -143,6 +143,8 @@ public class CampaignSaveData
   public int zonaFase;
   public int reliefSeed;
   public int pasoVientoHeladoFuerzaKaleTav;
+  public int pasoVientoHeladoRachaSinRitual;
+  public int pasoVientoHeladoRitualesAparecidos;
   public double horasTotales;
   public int posicionCaravana;
   public int tipoClima;
@@ -204,6 +206,8 @@ public class CampaignSaveData
   public float sequitoHerrerosMantArmadurasHoras;
   public int sequitoMercaderesTier;
   public float sequitoCuranderosMejoraCuracion;
+  public int curanderosProduccionModo;
+  public float curanderosProduccionHoras;
 
   public int miliciasMejoras;
   public int peligroZonaAnterior;
@@ -250,6 +254,8 @@ public class BitacoraSaveData
   public int ultimoDiaRegistrado;
   public List<BitacoraEntradaSaveData> entradasCampania = new List<BitacoraEntradaSaveData>();
   public List<BitacoraDiaSaveData> dias = new List<BitacoraDiaSaveData>();
+  public List<BestiarioRegistroSaveData> bestiario = new List<BestiarioRegistroSaveData>();
+  public List<ObituarioRegistroSaveData> obituario = new List<ObituarioRegistroSaveData>();
 }
 
 [Serializable]
@@ -268,8 +274,7 @@ public class BitacoraDiaSaveData
 [Serializable]
 public class BitacoraEntradaSaveData
 {
-  public string texto;
-}
+  public string texto;}
 
 [Serializable]
 public class MapSaveData
@@ -292,6 +297,7 @@ public class NodeSaveData
   public bool yatiroConexiones;
   public bool nodoIncendiado;
   public bool nodoRitual;
+  public bool marcaRitualKaleTav;
   public int tipoNodoOriginalRitual;
   public int visualCode;
   public bool esMisterioso;
@@ -383,10 +389,20 @@ public class CharacterSaveData
   public bool campFatigado;
   public float campBendecidoHoras;
   public bool campHerido;
+  public int campHeridaGravedad;
+  public float campHeridaHoras;
+  public float campMoribundoHoras;
+  public bool campEnCamilla;
+  public float campCamillaEventoHoras = -1f;
+  public int campCicatrices;
+  public string ultimasPalabras;
+  public string campHeridaCausa;
+  public string campHeridaFaccionId;
   public float campEnfermoHoras;
   public int campMoralEstado;
   public float campMoralHoras;
   public bool campAvergonzado;
+  public bool campMalditoKaleTav;
   public bool campMuerto;
   public bool campCorrupto;
   public bool traitHeroeLocalCivilesOtorgados;

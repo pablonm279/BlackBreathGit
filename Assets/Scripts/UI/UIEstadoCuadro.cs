@@ -310,19 +310,16 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     AsignarTextoTooltip(GenerarDescripcionBuff(buff)); //Efectos del buff
     if (Retrato != null)
     {
-      Sprite sprite = null;
-      if (!ReferenceEquals(buff, null) && buff.boolfDebufftBuff)
+      string ruta = ReferenceEquals(buff, null) ? null : buff.buffNombre switch
       {
-        sprite = ResolverSprite(imBuff, "Imagenes/Estado_buff");
-      }
-       else
-      {
-        sprite = ResolverSprite(imDebuff, "Imagenes/Estado_debuff");
-      }
-
-     
-        Retrato.sprite = sprite;
-      
+        KaleTavRituales.BuffFuerzaNombre => "Imagenes/Estado_fuerza_kaletav",
+        KaleTavRituales.BuffMaldicionNombre => "Imagenes/Estado_maldicion_kaletav",
+        _ => null
+      };
+      Sprite icono = ruta != null ? ResolverSprite(null, ruta) : null;
+      Retrato.sprite = icono != null ? icono : !ReferenceEquals(buff, null) && buff.boolfDebufftBuff
+        ? ResolverSprite(imBuff, "Imagenes/Estado_buff")
+        : ResolverSprite(imDebuff, "Imagenes/Estado_debuff");
     }
 
     if (usarDuracionBuffAsociado)
@@ -379,9 +376,27 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       return descripcionAlientoNegro;
     }
 
-    string descripcion = TraducirSeguro(buff.buffNombre) + "\n" + TraducirSeguro(buff.buffDescr) + "\n";
+    bool fuerzaKaleTav = buff.buffNombre == KaleTavRituales.BuffFuerzaNombre;
+    string nombre = buff.buffNombre switch
+    {
+      KaleTavRituales.BuffFuerzaNombre => BitacoraTextos.T("Fuerza Kale'Tav", "Kale'Tav Strength", "Força Kale'Tav", "凯尔塔夫之力"),
+      KaleTavRituales.BuffMaldicionNombre => BitacoraTextos.T("Maldición Kale'Tav", "Kale'Tav Curse", "Maldição Kale'Tav", "凯尔塔夫诅咒"),
+      _ => TraducirSeguro(buff.buffNombre)
+    };
+    string descripcion = nombre + "\n" + TraducirSeguro(buff.buffDescr) + "\n";
 
-    if (buff.percHPMax != 0) descripcion += TRADU.i.Traducir("HP Máximo: ") + "<color=" + (buff.percHPMax > 0 ? "green" : "red") + ">" + buff.percHPMax + "%" + "</color>\n";
+    if (fuerzaKaleTav && buff.percHPMax != 0)
+    {
+      string etiqueta = BitacoraTextos.T("HP Máximo", "Max HP", "PV Máximos", "最大生命值");
+      descripcion += etiqueta + ": <color=#83d589>" + buff.percHPMax.ToString("+0.##;-0.##") + "%</color>\n";
+    }
+    else if (buff.percHPMax != 0) descripcion += TRADU.i.Traducir("HP Máximo: ") + "<color=" + (buff.percHPMax > 0 ? "green" : "red") + ">" + buff.percHPMax + "%" + "</color>\n";
+
+    if (fuerzaKaleTav && buff.cantResDiv != 0)
+    {
+      string etiqueta = BitacoraTextos.T("Resistencia Divina", "Divine Resistance", "Resistência Divina", "神圣抗性");
+      descripcion += etiqueta + ": <color=#f47c72>" + buff.cantResDiv.ToString("+0.##;-0.##") + "</color>\n";
+    }
     if (buff.cantHPMax != 0) descripcion += TRADU.i.Traducir("HP Máximo: ") + "<color=" + (buff.cantHPMax > 0 ? "green" : "red") + ">" + buff.cantHPMax + "</color>\n";
 
     if (buff.percIniciativa != 0) descripcion += TRADU.i.Traducir("Iniciativa: ") + "<color=" + (buff.percIniciativa > 0 ? "green" : "red") + ">" + buff.percIniciativa + "%" + "</color>\n";

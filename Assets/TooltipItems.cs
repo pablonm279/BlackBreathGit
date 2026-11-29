@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,8 +10,6 @@ public class TooltipItems: MonoBehaviour
     public GameObject tooltipObject;
     public TextMeshProUGUI tooltipText;
     private UIFadeSlide tooltipAnim;
-    private GameObject tooltipEquipadoObject;
-    private TextMeshProUGUI tooltipEquipadoText;
     private readonly List<Transform> elementosVisualesBase = new List<Transform>();
     private readonly List<GameObject> tooltipsHabilidad = new List<GameObject>();
     private readonly List<Vector2> tamanosFondosHabilidad = new List<Vector2>();
@@ -21,7 +18,6 @@ public class TooltipItems: MonoBehaviour
     private readonly List<Vector2> tamanosFondosHabilidadFlotantes = new List<Vector2>();
     private readonly List<Vector2> tamanosTextosHabilidadFlotantes = new List<Vector2>();
     private GameObject contenedorTooltipsHabilidadFlotantes;
-    private Bounds boundsVisualesBase;
     private TMP_SpriteAsset iconosCombateSpriteAsset;
     private const float EscalaTooltipHabilidad = 0.8f;
     private const float EscalaTooltipHabilidadFlotante = EscalaTooltipHabilidad * 0.85f;
@@ -30,34 +26,50 @@ public class TooltipItems: MonoBehaviour
     private const float PaddingVerticalTooltipHabilidad = 56f;
     private const float AltoMinimoTooltipHabilidad = 220f;
 
-    // Tooltip de items: el fondo crece hacia arriba segun el texto (el borde inferior queda fijo) y lleva una barra de color de rareza.
-    private const float PaddingSuperiorItem = 30f;
-    private const float PaddingInferiorItem = 41f;
-    private const float AltoMaximoItem = 900f;
-    private const float AltoBarraRareza = 5f;
-    private const float InsetBarraRareza = 46f;
-    private const float OffsetBarraRareza = 17f;
+    private const float AnchoColumna = 316f;
+    private const float MargenFicha = 32f;
+    private const float SeparacionColumnas = 24f;
+    private const float InicioColumnasComparadas = 80f;
+    private static readonly Color Bronce = new Color(0.79f, 0.66f, 0.42f);
+    private static readonly Color Tinta = new Color(0.90f, 0.87f, 0.81f);
+    private static readonly Color MetalOscuro = new Color(0.23f, 0.19f, 0.13f);
+    private static readonly Color FondoFicha = new Color(0.018f, 0.016f, 0.016f);
+    private static readonly Color FondoSeccion = new Color(0.057f, 0.044f, 0.032f, 0.88f);
 
-    private sealed class PanelItem
+    private RectTransform ficha;
+    private RectTransform fondoHabilidades;
+    private RectTransform divisor;
+    private RectTransform divisorCompartidas;
+    private RectTransform bandaComparacion;
+    private RectTransform divisorCabecera;
+    private TextMeshProUGUI tituloComparacion;
+    private TextMeshProUGUI tituloCompartidas;
+    private Image velo;
+    private Canvas canvasFicha;
+    private CanvasGroup grupoTooltip;
+    private RectTransform origenFicha;
+    private Vector2 puntoFicha;
+    private Vector2 tamanoPantalla;
+    private float proporcionBase = 1f;
+
+    private sealed class ColumnaItem
     {
         public RectTransform raiz;
-        public RectTransform fondo;
+        public Image rareza;
+        public Image icono;
+        public Image retrato;
+        public TextMeshProUGUI etiqueta;
+        public TextMeshProUGUI propietario;
         public TextMeshProUGUI texto;
-        public Image barra;
+        public TextMeshProUGUI tituloHabilidades;
     }
 
-    private PanelItem panelPrincipal;
-    private PanelItem panelEquipado;
-    private Vector2 fondoBaseSize, textoBaseSize, fondoBasePos, textoBasePos;
-    private float bordeInferiorBaseY, bordeSuperiorBaseY;
-    private Bounds boundsVisualesBaseInicial;
-    private TMP_SpriteAsset spriteAssetOriginalTexto;
+    private ColumnaItem columnaPrincipal;
+    private ColumnaItem columnaEquipada;
     private static readonly Vector2 OffsetSeguimientoBase = new Vector2(14f, -18f);
-    private const float MargenPantalla = 6f;
-    private bool ajustePantallaActivo;
+    private const float MargenPantalla = 16f;
+    private const float MargenOrigen = 32f;
     private readonly Vector3[] esquinasTmp = new Vector3[4];
-    private bool autoAjusteFuenteBase;
-    private float fuenteMinBase, fuenteMaxBase;
 
     void Awake()
     {
@@ -73,16 +85,15 @@ public class TooltipItems: MonoBehaviour
         if (canvasTooltip == null) { canvasTooltip = tooltipObject.AddComponent<Canvas>(); }
         canvasTooltip.overrideSorting = true;
         canvasTooltip.sortingOrder = 30;
+        canvasFicha = canvasTooltip;
 
         // El tooltip no debe interceptar el mouse: si cubre el item que se esta mirando, el item pierde el hover y el tooltip parpadea.
-        CanvasGroup grupoTooltip = tooltipObject.GetComponent<CanvasGroup>();
+        grupoTooltip = tooltipObject.GetComponent<CanvasGroup>();
         if (grupoTooltip == null) { grupoTooltip = tooltipObject.AddComponent<CanvasGroup>(); }
         grupoTooltip.blocksRaycasts = false;
         grupoTooltip.interactable = false;
 
-        RegistrarElementosVisualesBase();
-        CrearTooltipEquipado();
-        CrearPanelesItem();
+        foreach (Transform hijo in tooltipObject.transform) { elementosVisualesBase.Add(hijo); }
 
         tooltipAnim = UIFadeSlideUtility.Ensure(tooltipObject);
         if (tooltipAnim != null)
@@ -98,67 +109,29 @@ public class TooltipItems: MonoBehaviour
         }
     }
 
-    public void ShowTooltip(string content, Vector3 position, Item item = null, float escalaTooltipHabilidad = EscalaTooltipHabilidad)
+    public void ShowTooltip(string content, Vector3 position, Item item = null,
+        float escalaTooltipHabilidad = EscalaTooltipHabilidad, RectTransform origen = null)
     {
-        if (tooltipObject == null) { return; }
-
-        OcultarComparacion();
-        string texto = TRADU.i != null ? TRADU.i.Traducir(content) : content;
-        ajustePantallaActivo = item != null;
+        if (tooltipObject == null || tooltipText == null) { return; }
         if (item != null)
         {
-            ActualizarLimiteSuperior(AjustarPanelItem(panelPrincipal, texto, item));
-        }
-        else
-        {
-            RestaurarPanelBase(panelPrincipal, texto);
-            ActualizarLimiteSuperior(bordeSuperiorBaseY);
-            if (tooltipAnim != null) { tooltipAnim.SetFollowMouse(true, OffsetSeguimientoBase); }
+            MostrarFicha(content, position, item, null, null, null, escalaTooltipHabilidad, origen);
+            return;
         }
 
-        MostrarTooltipsHabilidades(item, null, escalaTooltipHabilidad);
+        if (ficha != null) { ficha.gameObject.SetActive(false); }
+        foreach (Transform visual in elementosVisualesBase) { visual.gameObject.SetActive(true); }
+        tooltipText.text = Traducir(content);
+        if (tooltipAnim != null) { tooltipAnim.SetFollowMouse(true, OffsetSeguimientoBase); }
+        ActualizarVelo();
         UIFadeSlideUtility.ShowAt(tooltipObject, position);
     }
 
-    public void ShowTooltipComparado(
-        string content,
-        string contentEquipado,
-        Vector3 position,
-        Item item = null,
-        Item itemEquipado = null)
+    public void ShowTooltipComparado(string content, string contentEquipado, Vector3 position,
+        Item item = null, Item itemEquipado = null, Personaje duenoEquipado = null, RectTransform origen = null)
     {
-        if (tooltipObject == null) { return; }
-
-        ajustePantallaActivo = true;
-        float limiteSuperior = bordeSuperiorBaseY;
-        string texto = TRADU.i != null ? TRADU.i.Traducir(content) : content;
-        if (item != null)
-        {
-            limiteSuperior = Mathf.Max(limiteSuperior, AjustarPanelItem(panelPrincipal, texto, item));
-        }
-        else
-        {
-            RestaurarPanelBase(panelPrincipal, texto);
-        }
-
-        if (tooltipEquipadoObject != null && tooltipEquipadoText != null)
-        {
-            string textoEquipado = TRADU.i != null ? TRADU.i.Traducir(contentEquipado) : contentEquipado;
-            if (itemEquipado != null)
-            {
-                limiteSuperior = Mathf.Max(limiteSuperior, AjustarPanelItem(panelEquipado, textoEquipado, itemEquipado));
-            }
-            else
-            {
-                RestaurarPanelBase(panelEquipado, textoEquipado);
-            }
-
-            tooltipEquipadoObject.SetActive(true);
-        }
-
-        ActualizarLimiteSuperior(limiteSuperior);
-        MostrarTooltipsHabilidades(item, itemEquipado);
-        UIFadeSlideUtility.ShowAt(tooltipObject, position);
+        if (tooltipObject == null || tooltipText == null) { return; }
+        MostrarFicha(content, position, item, contentEquipado, itemEquipado, duenoEquipado, EscalaTooltipHabilidad, origen);
     }
 
     public void HideTooltip()
@@ -228,317 +201,322 @@ public class TooltipItems: MonoBehaviour
         }
     }
 
-    private void RegistrarElementosVisualesBase()
+    private static string Traducir(string texto)
     {
-        elementosVisualesBase.Clear();
-        for (int i = 0; i < tooltipObject.transform.childCount; i++)
-        {
-            elementosVisualesBase.Add(tooltipObject.transform.GetChild(i));
-        }
-
-        boundsVisualesBase = RectTransformUtility.CalculateRelativeRectTransformBounds(tooltipObject.transform);
-        boundsVisualesBaseInicial = boundsVisualesBase;
-
-        // Medidas de reposo del fondo y del texto: el tooltip de items las cambia en vivo y las copias de habilidades parten de estas.
-        Image fondo = null;
-        for (int i = 0; i < elementosVisualesBase.Count && fondo == null; i++)
-        {
-            fondo = elementosVisualesBase[i].GetComponent<Image>();
-        }
-
-        if (fondo != null && tooltipText != null)
-        {
-            fondoBaseSize = fondo.rectTransform.sizeDelta;
-            fondoBasePos = fondo.rectTransform.anchoredPosition;
-            textoBaseSize = tooltipText.rectTransform.sizeDelta;
-            textoBasePos = tooltipText.rectTransform.anchoredPosition;
-            bordeInferiorBaseY = fondoBasePos.y - fondoBaseSize.y * 0.5f;
-            bordeSuperiorBaseY = fondoBasePos.y + fondoBaseSize.y * 0.5f;
-        }
-
-        spriteAssetOriginalTexto = tooltipText != null ? tooltipText.spriteAsset : null;
-        if (tooltipText != null)
-        {
-            autoAjusteFuenteBase = tooltipText.enableAutoSizing;
-            fuenteMinBase = tooltipText.fontSizeMin;
-            fuenteMaxBase = tooltipText.fontSizeMax;
-        }
+        return TRADU.i != null ? TRADU.i.Traducir(texto) : texto;
     }
 
-    // Enlaza el fondo/texto del tooltip principal y del equipado, les agrega la barra de rareza y deja el autoajuste de fuente listo para textos largos.
-    private void CrearPanelesItem()
+    private static string TextoFicha(string es, string en, string pt)
     {
-        if (tooltipText == null || fondoBaseSize == Vector2.zero)
-        {
-            return;
-        }
-
-        panelPrincipal = CrearPanelItem(tooltipObject.transform as RectTransform, tooltipText);
-        if (tooltipEquipadoObject != null)
-        {
-            panelEquipado = CrearPanelItem(tooltipEquipadoObject.transform as RectTransform, tooltipEquipadoText);
-        }
+        int idioma = CatalogoModificadoresArma.IdiomaActual();
+        return idioma == 1 ? en : idioma == 2 ? pt : es;
     }
 
-    private PanelItem CrearPanelItem(RectTransform raiz, TextMeshProUGUI texto)
+    private void CrearFicha()
     {
-        if (raiz == null || texto == null)
+        RectTransform raiz = (RectTransform)tooltipObject.transform;
+        ficha = InventarioVentana.Rect("FichaItem", raiz, 0f, 0f, 1f, 1f);
+        ficha.anchorMin = ficha.anchorMax = raiz.pivot;
+        ficha.anchoredPosition = Vector2.zero;
+        proporcionBase = Mathf.Abs(raiz.localScale.y) / Mathf.Max(0.01f, Mathf.Abs(raiz.localScale.x));
+
+        Image arte = CrearRecuadro("Marco", ficha, FondoFicha).GetComponent<Image>();
+        arte.sprite = Resources.Load<Sprite>("MarcoFichaItem");
+        if (arte.sprite != null)
         {
-            return null;
+            arte.color = Color.white;
+            arte.type = Image.Type.Sliced;
+            arte.pixelsPerUnitMultiplier = 4f;
         }
+        InventarioVentana.Estirar(arte.rectTransform);
 
-        Image fondoImg = null;
-        for (int i = 0; i < raiz.childCount && fondoImg == null; i++)
-        {
-            fondoImg = raiz.GetChild(i).GetComponent<Image>();
-        }
+        fondoHabilidades = CrearRecuadro("SeccionHabilidades", ficha, FondoSeccion);
+        bandaComparacion = CrearRecuadro("CabeceraComparacion", ficha, FondoSeccion);
+        divisorCabecera = CrearRecuadro("DivisorCabecera", ficha, MetalOscuro);
+        divisor = CrearRecuadro("DivisorComparacion", ficha, MetalOscuro);
+        divisorCompartidas = CrearRecuadro("DivisorCompartidas", ficha, MetalOscuro);
+        tituloComparacion = CrearTexto("Comparacion", ficha, 19f, Bronce, TextAlignmentOptions.Center);
+        tituloComparacion.characterSpacing = 1f;
+        columnaPrincipal = CrearColumna("Item", ficha);
+        columnaEquipada = CrearColumna("Equipado", ficha);
+        tituloCompartidas = CrearTexto("HabilidadesCompartidas", ficha, 14f, Bronce, TextAlignmentOptions.Center);
 
-        if (fondoImg == null)
-        {
-            return null;
-        }
-
-        GameObject barraObj = new GameObject("BarraRareza", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        RectTransform barraRect = barraObj.GetComponent<RectTransform>();
-        barraRect.SetParent(raiz, false);
-        barraRect.anchorMin = new Vector2(0.5f, 0.5f);
-        barraRect.anchorMax = new Vector2(0.5f, 0.5f);
-        barraRect.pivot = new Vector2(0.5f, 0.5f);
-        Image barra = barraObj.GetComponent<Image>();
-        barra.raycastTarget = false;
-        barraObj.SetActive(false);
-
-        return new PanelItem { raiz = raiz, fondo = fondoImg.rectTransform, texto = texto, barra = barra };
+        Canvas raizCanvas = canvasFicha.rootCanvas;
+        RectTransform rectVelo = CrearRecuadro("VeloTooltipItems", raizCanvas.transform, Color.clear);
+        InventarioVentana.Estirar(rectVelo);
+        Canvas canvasVelo = rectVelo.gameObject.AddComponent<Canvas>();
+        canvasVelo.overrideSorting = true;
+        canvasVelo.sortingLayerID = canvasFicha.sortingLayerID;
+        canvasVelo.sortingOrder = canvasFicha.sortingOrder - 1;
+        velo = rectVelo.GetComponent<Image>();
+        velo.gameObject.SetActive(false);
     }
 
-    // Deja el panel con sus medidas originales y sin barra (textos que no son items, p. ej. horarios de actividades).
-    private void RestaurarPanelBase(PanelItem panel, string contenido)
+    private ColumnaItem CrearColumna(string nombre, RectTransform padre)
     {
-        if (panel == null)
+        RectTransform raiz = InventarioVentana.Rect(nombre, padre, 0f, 0f, AnchoColumna, 0f);
+        Image icono = CrearRecuadro("Icono", raiz, Color.white).GetComponent<Image>();
+        icono.preserveAspect = true;
+        Image retrato = CrearRecuadro("Retrato", raiz, Color.white).GetComponent<Image>();
+        retrato.preserveAspect = true;
+        return new ColumnaItem
         {
-            if (tooltipText != null) { tooltipText.text = contenido; }
-            return;
-        }
-
-        RestaurarAjusteFuente(panel.texto);
-        panel.texto.spriteAsset = spriteAssetOriginalTexto;
-        panel.texto.text = contenido;
-        panel.fondo.sizeDelta = fondoBaseSize;
-        panel.fondo.anchoredPosition = fondoBasePos;
-        panel.texto.rectTransform.sizeDelta = textoBaseSize;
-        panel.texto.rectTransform.anchoredPosition = textoBasePos;
-        if (panel.barra != null) { panel.barra.gameObject.SetActive(false); }
+            raiz = raiz,
+            rareza = CrearRecuadro("Rareza", raiz, Color.white).GetComponent<Image>(),
+            icono = icono,
+            retrato = retrato,
+            etiqueta = CrearTexto("Etiqueta", raiz, 13f, Bronce, TextAlignmentOptions.MidlineLeft),
+            propietario = CrearTexto("Propietario", raiz, 12f, Tinta, TextAlignmentOptions.MidlineLeft),
+            texto = CrearTexto("Descripcion", raiz, 16f, Tinta, TextAlignmentOptions.TopLeft),
+            tituloHabilidades = CrearTexto("TituloHabilidades", raiz, 14f, Bronce, TextAlignmentOptions.Center)
+        };
     }
 
-    // Texto de item: el fondo se estira para que entre todo (borde inferior fijo). Devuelve el borde superior resultante.
-    private float AjustarPanelItem(PanelItem panel, string contenido, Item item)
+    private static RectTransform CrearRecuadro(string nombre, Transform padre, Color color)
     {
-        if (panel == null)
-        {
-            if (tooltipText != null) { tooltipText.text = contenido; }
-            return bordeSuperiorBaseY;
-        }
+        RectTransform rect = InventarioVentana.Rect(nombre, padre, 0f, 0f, 0f, 0f);
+        Image imagen = rect.gameObject.AddComponent<Image>();
+        imagen.color = color;
+        imagen.raycastTarget = false;
+        return rect;
+    }
 
-        // TMP solo mide bien si el texto esta activo en la jerarquia (el tooltip puede estar oculto, con alfa 0).
+    private TextMeshProUGUI CrearTexto(string nombre, Transform padre, float tamano, Color color, TextAlignmentOptions alineacion)
+    {
+        TextMeshProUGUI texto = InventarioVentana.Texto(nombre, padre, string.Empty, tamano, color,
+            alineacion, FontStyles.Normal, tooltipText.font, 0f, 0f, 0f, 0f);
+        texto.spriteAsset = iconosCombateSpriteAsset;
+        texto.textWrappingMode = TextWrappingModes.Normal;
+        texto.overflowMode = TextOverflowModes.Overflow;
+        return texto;
+    }
+
+    private void MostrarFicha(string contenido, Vector3 posicion, Item item, string contenidoEquipado,
+        Item equipado, Personaje dueno, float escalaHabilidad, RectTransform origen)
+    {
         if (!tooltipObject.activeSelf) { tooltipObject.SetActive(true); }
-        if (!panel.raiz.gameObject.activeSelf) { panel.raiz.gameObject.SetActive(true); }
+        if (ficha == null) { CrearFicha(); }
+        ficha.gameObject.SetActive(true);
 
-        TextMeshProUGUI texto = panel.texto;
-        RectTransform textoRect = texto.rectTransform;
-        texto.spriteAsset = iconosCombateSpriteAsset != null ? iconosCombateSpriteAsset : spriteAssetOriginalTexto;
-        texto.text = contenido;
+        bool compara = !string.IsNullOrEmpty(contenidoEquipado);
+        float ancho = MargenFicha * 2f + AnchoColumna * (compara ? 2f : 1f) + (compara ? SeparacionColumnas : 0f);
+        float cabecera = compara ? InicioColumnasComparadas : MargenFicha;
+        tituloComparacion.gameObject.SetActive(compara);
+        bandaComparacion.gameObject.SetActive(compara);
+        divisorCabecera.gameObject.SetActive(compara);
+        tituloComparacion.text = TextoFicha("COMPARACIÓN DE EQUIPO", "EQUIPMENT COMPARISON", "COMPARAÇÃO DE EQUIPAMENTO");
+        InventarioVentana.Anclar(tituloComparacion.rectTransform, MargenFicha, 25f, ancho - MargenFicha * 2f, 30f);
+        InventarioVentana.Anclar(bandaComparacion, MargenFicha, 20f, ancho - MargenFicha * 2f, 44f);
+        InventarioVentana.Anclar(divisorCabecera, MargenFicha, 65f, ancho - MargenFicha * 2f, 1f);
 
-        // Se mide a tamano de fuente fijo y con un alto enorme para leer el alto real del texto acomodado al ancho del panel.
-        float escalaY = Mathf.Max(0.01f, Mathf.Abs(textoRect.localScale.y));
-        texto.enableAutoSizing = false;
-        texto.fontSize = fuenteMaxBase;
-        textoRect.sizeDelta = new Vector2(textoBaseSize.x, 4000f);
-        texto.ForceMeshUpdate();
-        float altoTexto = texto.textBounds.size.y + 6f;
+        float xDerecha = MargenFicha + AnchoColumna + SeparacionColumnas;
+        float altoIzquierda = LlenarColumna(columnaPrincipal, contenido, item, null, MargenFicha, cabecera,
+            compara ? TextoFicha("ÍTEM SEÑALADO", "HOVERED ITEM", "ITEM EM DESTAQUE") : string.Empty);
+        columnaEquipada.raiz.gameObject.SetActive(compara);
+        float altoDerecha = compara ? LlenarColumna(columnaEquipada, contenidoEquipado, equipado, dueno,
+            xDerecha, cabecera, TextoFicha("EQUIPADO", "EQUIPPED", "EQUIPADO")) : 0f;
+        float inicioHabilidades = cabecera + Mathf.Max(altoIzquierda, altoDerecha) + 10f;
 
-        float altoNecesario = altoTexto * escalaY + PaddingSuperiorItem + PaddingInferiorItem;
-        float altoFondo = Mathf.Clamp(altoNecesario, fondoBaseSize.y, AltoMaximoItem);
-        float altoTextoVisual = altoFondo - PaddingSuperiorItem - PaddingInferiorItem;
-        float superior = bordeInferiorBaseY + altoFondo;
-
-        panel.fondo.sizeDelta = new Vector2(fondoBaseSize.x, altoFondo);
-        panel.fondo.anchoredPosition = new Vector2(fondoBasePos.x, bordeInferiorBaseY + altoFondo * 0.5f);
-        textoRect.sizeDelta = new Vector2(textoBaseSize.x, altoTextoVisual / escalaY);
-        textoRect.anchoredPosition = new Vector2(textoBasePos.x, superior - PaddingSuperiorItem - altoTextoVisual * 0.5f);
-
-        if (altoNecesario > AltoMaximoItem)
+        List<string> propias = ItemTooltipFormatter.ConstruirTooltipsHabilidades(item);
+        List<string> otras = ItemTooltipFormatter.ConstruirTooltipsHabilidades(equipado);
+        List<string> compartidas = new List<string>();
+        for (int i = 0; i < propias.Count;)
         {
-            // Item con muchisimo texto: se reduce la fuente para que entre en el alto maximo.
-            texto.fontSizeMin = 8f;
-            texto.fontSizeMax = fuenteMaxBase;
-            texto.enableAutoSizing = true;
-            texto.ForceMeshUpdate();
+            int coincidencia = otras.IndexOf(propias[i]);
+            if (coincidencia < 0) { i++; continue; }
+            compartidas.Add(propias[i]);
+            propias.RemoveAt(i);
+            otras.RemoveAt(coincidencia);
         }
 
-        if (panel.barra != null)
-        {
-            panel.barra.color = ItemTooltipFormatter.ObtenerColorBarraRareza(item != null ? item.iRareza : 0);
-            RectTransform barraRect = panel.barra.rectTransform;
-            barraRect.sizeDelta = new Vector2(fondoBaseSize.x - InsetBarraRareza * 2f, AltoBarraRareza);
-            barraRect.anchoredPosition = new Vector2(fondoBasePos.x, superior - OffsetBarraRareza);
-            panel.barra.gameObject.SetActive(true);
-        }
+        int indice = 0;
+        float izquierda = ColocarHabilidades(propias, columnaPrincipal.tituloHabilidades, MargenFicha,
+            AnchoColumna, inicioHabilidades, escalaHabilidad, ref indice);
+        float derecha = ColocarHabilidades(otras, columnaEquipada.tituloHabilidades, xDerecha,
+            AnchoColumna, inicioHabilidades, escalaHabilidad, ref indice);
+        float finColumnas = Mathf.Max(izquierda, derecha);
+        float final = ColocarHabilidades(compartidas, tituloCompartidas, MargenFicha,
+            ancho - MargenFicha * 2f, finColumnas, escalaHabilidad, ref indice);
+        for (int i = indice; i < tooltipsHabilidad.Count; i++) { tooltipsHabilidad[i].SetActive(false); }
 
-        return superior;
+        fondoHabilidades.gameObject.SetActive(indice > 0);
+        float margenHabilidades = MargenFicha - 8f;
+        InventarioVentana.Anclar(fondoHabilidades, margenHabilidades, inicioHabilidades,
+            ancho - margenHabilidades * 2f, final - inicioHabilidades);
+        divisorCompartidas.gameObject.SetActive(compartidas.Count > 0 && finColumnas > inicioHabilidades);
+        InventarioVentana.Anclar(divisorCompartidas, MargenFicha, finColumnas, ancho - MargenFicha * 2f, 1f);
+        divisor.gameObject.SetActive(compara);
+        InventarioVentana.Anclar(divisor, xDerecha - SeparacionColumnas * 0.5f, cabecera, 1f, finColumnas - cabecera);
+        ficha.sizeDelta = new Vector2(ancho, final + MargenFicha);
+        foreach (Transform visual in elementosVisualesBase) { visual.gameObject.SetActive(false); }
+
+        origenFicha = origen;
+        puntoFicha = posicion;
+        if (tooltipAnim != null) { tooltipAnim.SetFollowMouse(false, Vector2.zero); }
+        UIFadeSlideUtility.ShowAt(tooltipObject, PosicionarFicha());
+        ActualizarVelo();
     }
 
-    private void RestaurarAjusteFuente(TextMeshProUGUI texto)
+    private float LlenarColumna(ColumnaItem columna, string contenido, Item item, Personaje dueno,
+        float x, float y, string etiqueta)
     {
-        texto.fontSizeMin = fuenteMinBase;
-        texto.fontSizeMax = fuenteMaxBase;
-        texto.enableAutoSizing = autoAjusteFuenteBase;
-    }
+        bool cabeceraVisible = !string.IsNullOrEmpty(etiqueta);
+        float yDescripcion = cabeceraVisible ? 42f : 5f;
+        InventarioVentana.Anclar(columna.raiz, x, y, AnchoColumna, 0f);
+        columna.etiqueta.text = etiqueta;
+        columna.etiqueta.gameObject.SetActive(cabeceraVisible);
+        InventarioVentana.Anclar(columna.etiqueta.rectTransform, 0f, 0f, 144f, 30f);
 
-    // Las habilidades que se muestran sobre el item se apilan encima del panel mas alto.
-    private void ActualizarLimiteSuperior(float superior)
-    {
-        Vector3 min = boundsVisualesBaseInicial.min;
-        Vector3 max = boundsVisualesBaseInicial.max;
-        max.y += superior - bordeSuperiorBaseY;
-        Bounds nuevo = new Bounds();
-        nuevo.SetMinMax(min, max);
-        boundsVisualesBase = nuevo;
-    }
-
-    // Las copias de habilidades parten siempre de las medidas de reposo, no de las que dejo el ultimo tooltip de item.
-    private void RestaurarMedidasBaseEnCopia(GameObject copia)
-    {
-        Image img = copia.GetComponent<Image>();
-        if (img != null && fondoBaseSize != Vector2.zero) { img.rectTransform.sizeDelta = fondoBaseSize; }
-        TextMeshProUGUI t = copia.GetComponent<TextMeshProUGUI>();
-        if (t != null && textoBaseSize != Vector2.zero) { t.rectTransform.sizeDelta = textoBaseSize; RestaurarAjusteFuente(t); }
-    }
-
-    private void CrearTooltipEquipado()
-    {
-        if (tooltipText == null || tooltipObject.transform.childCount == 0)
+        // El retrato y su nombre se mantienen dentro de la cabecera de la columna equipada.
+        columna.retrato.sprite = dueno != null ? dueno.spRetrato : null;
+        columna.retrato.enabled = columna.retrato.sprite != null;
+        InventarioVentana.Anclar(columna.retrato.rectTransform, AnchoColumna - 161f, 0f, 30f, 30f);
+        columna.propietario.gameObject.SetActive(dueno != null);
+        if (dueno != null)
         {
-            return;
+            string clase = Traducir(Equipo.ObtenerTextoClase(dueno.IDClase));
+            columna.propietario.text = "<b>" + dueno.sNombre + "</b>\n"
+                + TextoFicha("Nivel ", "Level ", "Nível ") + Mathf.Max(1, (int)dueno.fNivelActual) + " · " + clase;
+            columna.propietario.overflowMode = TextOverflowModes.Ellipsis;
+            InventarioVentana.Anclar(columna.propietario.rectTransform, AnchoColumna - 124f, 0f, 124f, 32f);
         }
 
-        RectTransform tooltipRect = tooltipObject.GetComponent<RectTransform>();
-        if (tooltipRect == null)
-        {
-            return;
-        }
+        columna.rareza.color = item != null ? ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza) : MetalOscuro;
+        InventarioVentana.Anclar(columna.rareza.rectTransform, 0f, yDescripcion - 4f, AnchoColumna, 2f);
+        columna.icono.sprite = item != null ? item.imItem : null;
+        columna.icono.enabled = columna.icono.sprite != null;
+        InventarioVentana.Anclar(columna.icono.rectTransform, 0f, yDescripcion + 4f, 36f, 36f);
 
-        Bounds boundsVisuales = RectTransformUtility.CalculateRelativeRectTransformBounds(tooltipObject.transform);
-        GameObject comparacion = new GameObject("TooltipEquipped", typeof(RectTransform));
-        RectTransform comparacionRect = comparacion.GetComponent<RectTransform>();
-        comparacionRect.SetParent(tooltipObject.transform, false);
-        comparacionRect.anchorMin = tooltipRect.pivot;
-        comparacionRect.anchorMax = tooltipRect.pivot;
-        comparacionRect.pivot = tooltipRect.pivot;
-        comparacionRect.sizeDelta = tooltipRect.rect.size;
-        comparacionRect.anchoredPosition = new Vector2(boundsVisuales.size.x + 12f, 0f);
-
-        for (int i = 0; i < elementosVisualesBase.Count; i++)
-        {
-            Transform original = elementosVisualesBase[i];
-            GameObject copia = Instantiate(original.gameObject, comparacionRect);
-            if (original == tooltipText.transform)
-            {
-                tooltipEquipadoText = copia.GetComponent<TextMeshProUGUI>();
-            }
-        }
-
-        tooltipEquipadoObject = comparacion;
-        tooltipEquipadoObject.SetActive(false);
+        float inicioTexto = columna.icono.enabled ? 45f : 0f;
+        float anchoTexto = AnchoColumna - inicioTexto;
+        columna.texto.text = Traducir(contenido);
+        float alto = Mathf.Max(42f, columna.texto.GetPreferredValues(columna.texto.text, anchoTexto, Mathf.Infinity).y + 5f);
+        InventarioVentana.Anclar(columna.texto.rectTransform, inicioTexto, yDescripcion + 3f, anchoTexto, alto);
+        return yDescripcion + alto + 3f;
     }
 
-    private void MostrarTooltipsHabilidades(Item item, Item itemSecundario = null, float escala = EscalaTooltipHabilidad)
+    private float ColocarHabilidades(List<string> descripciones, TextMeshProUGUI titulo, float x,
+        float ancho, float y, float escala, ref int indice)
     {
-        OcultarTooltipsHabilidades();
-        int indicePanel = 0;
-        MostrarTooltipsHabilidadesDeItem(item, boundsVisualesBase.center.x, ref indicePanel, escala);
-        if (itemSecundario != null)
+        titulo.gameObject.SetActive(descripciones.Count > 0);
+        if (descripciones.Count == 0) { return y; }
+
+        bool compartida = titulo == tituloCompartidas;
+        titulo.text = compartida
+            ? TextoFicha("HABILIDAD COMPARTIDA", "SHARED GRANTED ABILITY", "HABILIDADE COMPARTILHADA")
+            : TextoFicha("HABILIDAD OTORGADA", "GRANTED ABILITY", "HABILIDADE CONCEDIDA");
+        if (descripciones.Count > 1)
         {
-            float centroSecundario = boundsVisualesBase.center.x + boundsVisualesBase.size.x + SeparacionTooltips;
-            MostrarTooltipsHabilidadesDeItem(itemSecundario, centroSecundario, ref indicePanel, escala);
+            titulo.text = compartida
+                ? TextoFicha("HABILIDADES COMPARTIDAS", "SHARED GRANTED ABILITIES", "HABILIDADES COMPARTILHADAS")
+                : TextoFicha("HABILIDADES OTORGADAS", "GRANTED ABILITIES", "HABILIDADES CONCEDIDAS");
         }
-    }
+        Vector2 origenTitulo = compartida ? Vector2.zero : ((RectTransform)titulo.transform.parent).anchoredPosition;
+        InventarioVentana.Anclar(titulo.rectTransform, x - origenTitulo.x, y + origenTitulo.y + 3f, ancho, 25f);
 
-    private void MostrarTooltipsHabilidadesDeItem(Item item, float centroX, ref int indicePanel, float escala)
-    {
-        if (item == null)
+        int porFila = compartida && descripciones.Count > 1 ? 2 : 1;
+        float celda = ancho / porFila;
+        float altoFila = 0f;
+        y += 30f;
+        for (int i = 0; i < descripciones.Count; i++, indice++)
         {
-            return;
-        }
-
-        List<string> contenidos = ItemTooltipFormatter.ConstruirTooltipsHabilidades(item);
-        float bordeInferior = boundsVisualesBase.max.y + SeparacionTooltips;
-        for (int i = 0; i < contenidos.Count; i++)
-        {
-            GameObject panel = indicePanel < tooltipsHabilidad.Count
-                ? tooltipsHabilidad[indicePanel]
-                : CrearTooltipHabilidad();
-            if (panel == null)
-            {
-                continue;
-            }
-
-            AjustarTooltipHabilidad(panel, contenidos[i], tamanosFondosHabilidad[indicePanel], tamanosTextosHabilidad[indicePanel]);
-
-            RectTransform panelRect = panel.GetComponent<RectTransform>();
-            panelRect.localScale = Vector3.one * escala;
-            float altoEscalado = panelRect.sizeDelta.y * escala;
-            panelRect.anchoredPosition = new Vector2(
-                centroX,
-                bordeInferior + (altoEscalado * 0.5f));
-            bordeInferior += altoEscalado + SeparacionTooltips;
+            GameObject panel = indice < tooltipsHabilidad.Count ? tooltipsHabilidad[indice] : CrearHabilidadIntegrada();
             panel.SetActive(true);
-            indicePanel++;
+            RectTransform rect = (RectTransform)panel.transform;
+            AjustarTooltipHabilidad(panel, descripciones[i], tamanosFondosHabilidad[indice], tamanosTextosHabilidad[indice]);
+
+            float escalaFinal = Mathf.Min(escala, (celda - 10f) / Mathf.Max(1f, rect.rect.width));
+            rect.localScale = new Vector3(escalaFinal, escalaFinal * proporcionBase, 1f);
+            Vector2 tamano = rect.sizeDelta;
+            int columna = i % porFila;
+            float centro = columna == 0 && i == descripciones.Count - 1 ? ancho * 0.5f : celda * (columna + 0.5f);
+            InventarioVentana.Anclar(rect, x + centro - tamano.x * escalaFinal * 0.5f,
+                y, tamano.x, tamano.y);
+            altoFila = Mathf.Max(altoFila, tamano.y * rect.localScale.y);
+            if ((i + 1) % porFila == 0 || i == descripciones.Count - 1)
+            {
+                y += altoFila + 9f;
+                altoFila = 0f;
+            }
         }
+        return y;
     }
 
-    private GameObject CrearTooltipHabilidad()
+    private GameObject CrearHabilidadIntegrada()
     {
-        RectTransform tooltipRect = tooltipObject.GetComponent<RectTransform>();
-        if (tooltipRect == null)
-        {
-            return null;
-        }
-
-        GameObject panel = new GameObject("TooltipAbility", typeof(RectTransform));
-        RectTransform panelRect = panel.GetComponent<RectTransform>();
-        panelRect.SetParent(tooltipObject.transform, false);
-        panelRect.anchorMin = tooltipRect.pivot;
-        panelRect.anchorMax = tooltipRect.pivot;
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.localScale = Vector3.one * EscalaTooltipHabilidad;
-
-        for (int i = 0; i < elementosVisualesBase.Count; i++)
-        {
-            GameObject copia = Instantiate(elementosVisualesBase[i].gameObject, panelRect);
-            RectTransform copiaRect = copia.GetComponent<RectTransform>();
-            if (copiaRect == null)
-            {
-                continue;
-            }
-
-            RestaurarMedidasBaseEnCopia(copia);
-            copiaRect.anchorMin = new Vector2(0.5f, 0.5f);
-            copiaRect.anchorMax = new Vector2(0.5f, 0.5f);
-            copiaRect.pivot = new Vector2(0.5f, 0.5f);
-            copiaRect.anchoredPosition = Vector2.zero;
-        }
-
-        tooltipsHabilidad.Add(panel);
+        GameObject panel = CrearPanelHabilidad(ficha, "HabilidadOtorgada");
         Image fondo = panel.GetComponentInChildren<Image>(true);
         TextMeshProUGUI texto = panel.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (texto != null && iconosCombateSpriteAsset != null)
-        {
-            texto.spriteAsset = iconosCombateSpriteAsset;
-        }
         tamanosFondosHabilidad.Add(fondo != null ? fondo.rectTransform.sizeDelta : Vector2.zero);
         tamanosTextosHabilidad.Add(texto != null ? texto.rectTransform.sizeDelta : Vector2.zero);
-        panel.SetActive(false);
+        tooltipsHabilidad.Add(panel);
         return panel;
+    }
+
+    private Vector2 PosicionarFicha()
+    {
+        Canvas raiz = canvasFicha.rootCanvas;
+        Camera camara = raiz.renderMode == RenderMode.ScreenSpaceOverlay ? null : raiz.worldCamera;
+        Rect pantalla = raiz.pixelRect;
+        tamanoPantalla = pantalla.size;
+        ficha.localScale = new Vector3(1f, 1f / Mathf.Max(0.01f, proporcionBase), 1f);
+        Rect limitesFicha = LimitesPantalla(ficha, camara);
+        Vector2 espacio = pantalla.size - Vector2.one * (MargenPantalla * 2f);
+        float escala = Mathf.Min(1f, espacio.x / Mathf.Max(1f, limitesFicha.width), espacio.y / Mathf.Max(1f, limitesFicha.height));
+
+        Rect origen = origenFicha != null ? LimitesPantalla(origenFicha, camara) : new Rect(puntoFicha, Vector2.zero);
+        float libreDerecha = pantalla.xMax - MargenPantalla - origen.xMax - MargenOrigen;
+        float libreIzquierda = origen.xMin - MargenOrigen - pantalla.xMin - MargenPantalla;
+        float libreLateral = Mathf.Max(libreDerecha, libreIzquierda);
+        float ancho = limitesFicha.width * escala;
+        if (origenFicha != null && libreLateral < ancho && libreLateral >= ancho * 0.84f)
+        {
+            escala *= libreLateral / ancho;
+        }
+        ficha.localScale *= Mathf.Max(0.01f, escala);
+
+        Vector2 tamano = limitesFicha.size * escala;
+        float x = libreDerecha >= tamano.x ? origen.xMax + MargenOrigen : origen.xMin - MargenOrigen - tamano.x;
+        float arriba = puntoFicha.y + tamano.y * 0.38f;
+        if (libreDerecha < tamano.x && libreIzquierda < tamano.x)
+        {
+            float sobre = pantalla.yMax - MargenPantalla - origen.yMax - MargenOrigen;
+            float debajo = origen.yMin - MargenOrigen - pantalla.yMin - MargenPantalla;
+            if (sobre >= tamano.y || debajo >= tamano.y)
+            {
+                x = origen.center.x - tamano.x * 0.5f;
+                arriba = sobre >= tamano.y ? origen.yMax + MargenOrigen + tamano.y : origen.yMin - MargenOrigen;
+            }
+            else
+            {
+                x = libreDerecha >= libreIzquierda ? pantalla.xMax - MargenPantalla - tamano.x : pantalla.xMin + MargenPantalla;
+            }
+        }
+        return new Vector2(
+            Mathf.Clamp(x, pantalla.xMin + MargenPantalla, pantalla.xMax - MargenPantalla - tamano.x),
+            Mathf.Clamp(arriba, pantalla.yMin + MargenPantalla + tamano.y, pantalla.yMax - MargenPantalla));
+    }
+
+    private Rect LimitesPantalla(RectTransform rect, Camera camara)
+    {
+        rect.GetWorldCorners(esquinasTmp);
+        Vector2 min = RectTransformUtility.WorldToScreenPoint(camara, esquinasTmp[0]);
+        Vector2 max = min;
+        for (int i = 1; i < esquinasTmp.Length; i++)
+        {
+            Vector2 punto = RectTransformUtility.WorldToScreenPoint(camara, esquinasTmp[i]);
+            min = Vector2.Min(min, punto);
+            max = Vector2.Max(max, punto);
+        }
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
+    private void ActualizarVelo()
+    {
+        if (velo == null) { return; }
+        bool visible = ficha.gameObject.activeInHierarchy;
+        velo.gameObject.SetActive(visible);
+        if (visible) { velo.color = new Color(0f, 0f, 0f, grupoTooltip.alpha * 0.44f); }
     }
 
     private RectTransform ObtenerContenedorTooltipsHabilidadFlotantes(RectTransform referencia)
@@ -625,7 +603,7 @@ public class TooltipItems: MonoBehaviour
                 continue;
             }
 
-            RestaurarMedidasBaseEnCopia(copia);
+            copia.SetActive(true);
             copiaRect.anchorMin = new Vector2(0.5f, 0.5f);
             copiaRect.anchorMax = new Vector2(0.5f, 0.5f);
             copiaRect.pivot = new Vector2(0.5f, 0.5f);
@@ -668,92 +646,24 @@ public class TooltipItems: MonoBehaviour
         panel.GetComponent<RectTransform>().sizeDelta = new Vector2(fondoRect.rect.width, altoPanel);
     }
 
-    private void OcultarTooltipsHabilidades()
+    void LateUpdate()
     {
-        for (int i = 0; i < tooltipsHabilidad.Count; i++)
+        ActualizarVelo();
+        if (ficha != null && ficha.gameObject.activeInHierarchy && canvasFicha.rootCanvas.pixelRect.size != tamanoPantalla)
         {
-            tooltipsHabilidad[i].SetActive(false);
+            UIFadeSlideUtility.ShowAt(tooltipObject, PosicionarFicha());
         }
     }
 
-    private void OcultarComparacion()
+    private void OnDisable()
     {
-        if (tooltipEquipadoObject != null)
-        {
-            tooltipEquipadoObject.SetActive(false);
-        }
-    }
-    
-    void Update()
-    {
-        if (tooltipObject != null && tooltipObject.activeSelf && tooltipAnim == null)
-        {
-            tooltipObject.transform.position = Input.mousePosition;
-        }
-
-        AjustarPosicionAPantalla();
+        if (velo != null) { velo.gameObject.SetActive(false); }
     }
 
-    // Los tooltips de items pueden ser altos (y a veces dobles): se corre el desplazamiento respecto del mouse para que no se salgan de la pantalla.
-    private void AjustarPosicionAPantalla()
+    private void OnDestroy()
     {
-        if (!ajustePantallaActivo || tooltipAnim == null || panelPrincipal == null || tooltipObject == null || !tooltipObject.activeSelf)
-        {
-            return;
-        }
-
-        Canvas canvas = tooltipObject.GetComponentInParent<Canvas>();
-        if (canvas == null || canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
-        {
-            return;
-        }
-
-        Vector3 pivote = tooltipObject.transform.position;
-        float minX = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
-        AcumularEsquinas(panelPrincipal.fondo, ref minX, ref maxX, ref maxY);
-        if (tooltipEquipadoObject != null && tooltipEquipadoObject.activeSelf && panelEquipado != null)
-        {
-            AcumularEsquinas(panelEquipado.fondo, ref minX, ref maxX, ref maxY);
-        }
-
-        for (int i = 0; i < tooltipsHabilidad.Count; i++)
-        {
-            if (tooltipsHabilidad[i].activeSelf)
-            {
-                AcumularEsquinas(tooltipsHabilidad[i].GetComponent<RectTransform>(), ref minX, ref maxX, ref maxY);
-            }
-        }
-
-        if (minX > maxX)
-        {
-            return;
-        }
-
-        Vector2 mouse = Input.mousePosition;
-        Vector2 offset = OffsetSeguimientoBase;
-        float arriba = mouse.y + offset.y + (maxY - pivote.y);
-        offset.y -= Mathf.Max(0f, arriba - (Screen.height - MargenPantalla));
-        float derecha = mouse.x + offset.x + (maxX - pivote.x);
-        offset.x -= Mathf.Max(0f, derecha - (Screen.width - MargenPantalla));
-        float izquierda = mouse.x + offset.x - (pivote.x - minX);
-        offset.x += Mathf.Max(0f, MargenPantalla - izquierda);
-        tooltipAnim.SetFollowMouse(true, offset);
+        if (velo != null) { Destroy(velo.gameObject); }
     }
 
-    private void AcumularEsquinas(RectTransform rect, ref float minX, ref float maxX, ref float maxY)
-    {
-        if (rect == null)
-        {
-            return;
-        }
-
-        rect.GetWorldCorners(esquinasTmp);
-        for (int i = 0; i < 4; i++)
-        {
-            minX = Mathf.Min(minX, esquinasTmp[i].x);
-            maxX = Mathf.Max(maxX, esquinasTmp[i].x);
-            maxY = Mathf.Max(maxY, esquinasTmp[i].y);
-        }
-    }
  }
 

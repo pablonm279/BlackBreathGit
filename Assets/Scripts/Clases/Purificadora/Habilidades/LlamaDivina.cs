@@ -447,6 +447,7 @@ public class LlamaDivina : Habilidad
        if(resultadoTirada == -1)
        {//PIFIA 
          print("Pifia");
+         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, -1);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
          //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -454,12 +455,14 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 0)
        {//FALLO
          print("Fallo");
+         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 0);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
        }
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
+         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 1);
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -474,6 +477,7 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 2)
        {//GOLPE
          print("Golpe");
+         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 2);
 
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -486,6 +490,7 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 3)
        {//CRITICO
          print("Crítico");
+         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 3);
 
          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -561,6 +566,7 @@ public class LlamaDivina : Habilidad
         }
 
         GameObject proyectil = Instantiate(flechaPrefab);
+        PurificadoraVfx.AdornarLlama(proyectil);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;

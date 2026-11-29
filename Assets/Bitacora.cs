@@ -15,6 +15,13 @@ public abstract class Bitacora : MonoBehaviour
     private readonly List<string> bufferNombresCaidos = new List<string>();
 
     private ContextoBatalla contextoBatallaPendiente;
+    // Para las heridas: quien hirio al personaje (Obituario si muere despues, fuera de la batalla).
+    public string FaccionIdBatallaPendiente => contextoBatallaPendiente != null ? contextoBatallaPendiente.FactionId : string.Empty;
+    public string FaccionNombreBatallaPendiente => contextoBatallaPendiente != null ? contextoBatallaPendiente.FactionName : string.Empty;
+    private FiltroBitacora filtroActual = FiltroBitacora.Todo;
+    private readonly List<int> indicesVista = new List<int>();
+    private int conteoVistaCalculado = -1;
+    private bool vistaSucia = true;
     private bool debugTextoFlotanteRecursosEmitido;
     private bool ancladoALaUltimaPagina = true;
     private bool mostrandoCombate;
@@ -29,6 +36,12 @@ public abstract class Bitacora : MonoBehaviour
 
     private static readonly Regex RegexGuionInicial =
         new Regex(@"^((?:\s*<[^>]+>\s*)*)-\s*", RegexOptions.Compiled);
+
+    private static readonly Regex RegexEncabezadoDiaEntrada =
+        new Regex(@"^[\s-]*(?:D\u00EDa|Dia|Day|\u5929)\s*\d+\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex RegexPrefijoHoraEntrada =
+        new Regex(@"^[\s-]*(?:\[[^\]]*\]\s*)?", RegexOptions.Compiled);
 
     private static readonly Regex RegexColorTags =
         new Regex(@"</?color(?:=[^>]+)?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -59,7 +72,20 @@ public abstract class Bitacora : MonoBehaviour
     protected abstract int SizePasadoPct { get; }
     protected abstract bool DebugTextoFlotanteRecursos { get; set; }
     protected abstract string DebugMensajeTextoFlotanteRecursos { get; }
-    protected int CantidadEntradasCampania => entradasCampania.Count;
+    protected int CantidadEntradasCampania => ObtenerVistaCampania().Count;
+    public FiltroBitacora FiltroActual => filtroActual;
+    public int VersionRegistroCampania { get; private set; }
+
+    protected static bool TryLeerNumeroDiaCampania(string texto, out int dia)
+    {
+        dia = 0;
+        if (!RegexEncabezadoDiaEntrada.IsMatch(texto))
+            return false;
+        int inicio = texto.TrimEnd().Length - 1;
+        while (inicio >= 0 && char.IsDigit(texto[inicio]))
+            inicio--;
+        return int.TryParse(texto.Substring(inicio + 1).Trim(), out dia);
+    }
 
     private void Awake()
     {
@@ -214,6 +240,18 @@ public abstract class Bitacora : MonoBehaviour
         AgregarEntradaCampania(ConstruirTextoLlegadaNodo(tipoNodo));
     }
 
+    // Nodo de Evento: linea propia del evento (BitacoraLlegadaEventos); si no tiene, la generica.
+    public void RegistrarLlegadaEvento(int idEvento)
+    {
+        if (idEvento > 0 && BitacoraLlegadaEventos.TryObtener(idEvento, out string linea))
+        {
+            AgregarEntradaCampania(linea);
+            return;
+        }
+
+        RegistrarLlegadaNodo(2);
+    }
+
     public void RegistrarDescanso()
     {
         AgregarEntradaCampania(TraducirTextoBitacora(TextoBitacoraId.CaravanaDescanso));
@@ -263,6 +301,7 @@ public abstract class Bitacora : MonoBehaviour
             : contextoBatallaPendiente.FactionName.Trim();
 
         bufferNombresCaidos.Clear();
+        var caidosNuevos = new List<ObituarioRegistroSaveData>();
         if (personajes != null)
         {
             foreach (string persistentId in contextoBatallaPendiente.ParticipantIds)
@@ -279,6 +318,12 @@ public abstract class Bitacora : MonoBehaviour
                 }
 
                 bufferNombresCaidos.Add(personajeEncontrado.sNombre);
+                ObituarioRegistroSaveData registro = BitacoraArchivo.RegistrarCaida(personajeEncontrado, nombreFaccion, diaActual,
+                    contextoBatallaPendiente.FactionId);
+                if (registro != null)
+                {
+                    caidosNuevos.Add(registro);
+                }
             }
         }
 
@@ -288,6 +333,18 @@ public abstract class Bitacora : MonoBehaviour
         {
             AgregarEntradaCampania(resumen);
         }
+
+        foreach (ObituarioRegistroSaveData caido in caidosNuevos)
+        {
+            string palabras = UltimasPalabras.LineaBitacora(caido);
+            if (!string.IsNullOrEmpty(palabras))
+            {
+                AgregarEntradaCampania(palabras);
+            }
+        }
+
+        // Duelo: el resto de la caravana tira TS Mental por cada caido nuevo.
+        ObituarioHomenajes.ResolverDuelo(caidosNuevos, personajes);
     }
 
     public void Escribir(string mensaje, bool esCombate = false)
@@ -317,6 +374,9 @@ public abstract class Bitacora : MonoBehaviour
 
     public void Limpiar()
     {
+        BitacoraArchivo.Limpiar();
+        vistaSucia = true;
+        VersionRegistroCampania++;
         entradasCampania.Clear();
         entradasBatalla.Clear();
         bufferNombresCaidos.Clear();
@@ -364,6 +424,7 @@ public abstract class Bitacora : MonoBehaviour
     {
         BitacoraSaveData data = new BitacoraSaveData();
         data.ultimoDiaRegistrado = ultimoDiaRegistrado;
+        BitacoraArchivo.Exportar(data);
 
         for (int i = 0; i < entradasCampania.Count; i++)
         {
@@ -375,6 +436,10 @@ public abstract class Bitacora : MonoBehaviour
 
     public void ImportarSaveData(BitacoraSaveData data, int diaFallback, int esperanza, int oro, int materiales, int suministros, int tipoClimaActual = 0)
     {
+        BitacoraArchivo.Importar(data);
+        vistaSucia = true;
+        VersionRegistroCampania++;
+        filtroActual = FiltroBitacora.Todo;
         entradasCampania.Clear();
         entradasBatalla.Clear();
         bufferNombresCaidos.Clear();
@@ -560,6 +625,174 @@ public abstract class Bitacora : MonoBehaviour
         }
     }
 
+    public void EstablecerFiltro(FiltroBitacora filtro)
+    {
+        if (filtroActual == filtro)
+        {
+            return;
+        }
+
+        filtroActual = filtro;
+        vistaSucia = true;
+        VersionRegistroCampania++;
+        AlCambiarVistaCampania();
+        mostrandoCombate = false;
+        ancladoALaUltimaPagina = true;
+        paginaVisible = GetUltimaPagina();
+        ReconstruirTexto(false);
+    }
+
+    // Cantidad de entradas "reales" (sin cabeceras ni recursos) que coinciden con un filtro. Para los contadores de las fichas.
+    public int ContarEntradasDeFiltro(FiltroBitacora filtro)
+    {
+        int total = 0;
+        for (int i = 0; i < entradasCampania.Count; i++)
+        {
+            CategoriaEntrada categoria = ClasificarEntrada(entradasCampania[i]);
+            if (categoria == CategoriaEntrada.Dia || categoria == CategoriaEntrada.Recursos)
+            {
+                continue;
+            }
+
+            if (filtro == FiltroBitacora.Todo || CoincideConFiltro(categoria, filtro))
+            {
+                total++;
+            }
+        }
+
+        return total;
+    }
+
+    private List<int> ObtenerVistaCampania()
+    {
+        if (!vistaSucia && conteoVistaCalculado == entradasCampania.Count)
+        {
+            return indicesVista;
+        }
+
+        indicesVista.Clear();
+        int cantidad = entradasCampania.Count;
+        if (filtroActual == FiltroBitacora.Todo)
+        {
+            for (int i = 0; i < cantidad; i++)
+            {
+                indicesVista.Add(i);
+            }
+        }
+        else
+        {
+            int indiceCabecera = -1;
+            bool cabeceraAgregada = false;
+            for (int i = 0; i < cantidad; i++)
+            {
+                CategoriaEntrada categoria = ClasificarEntrada(entradasCampania[i]);
+                if (categoria == CategoriaEntrada.Dia)
+                {
+                    indiceCabecera = i;
+                    cabeceraAgregada = false;
+                    continue;
+                }
+
+                if (categoria == CategoriaEntrada.Recursos || !CoincideConFiltro(categoria, filtroActual))
+                {
+                    continue;
+                }
+
+                if (indiceCabecera >= 0 && !cabeceraAgregada)
+                {
+                    indicesVista.Add(indiceCabecera);
+                    cabeceraAgregada = true;
+                }
+
+                indicesVista.Add(i);
+            }
+        }
+
+        conteoVistaCalculado = cantidad;
+        vistaSucia = false;
+        return indicesVista;
+    }
+
+    private static bool CoincideConFiltro(CategoriaEntrada categoria, FiltroBitacora filtro)
+    {
+        switch (filtro)
+        {
+            case FiltroBitacora.Camino: return categoria == CategoriaEntrada.Camino || categoria == CategoriaEntrada.Descanso;
+            case FiltroBitacora.Batallas: return categoria == CategoriaEntrada.Batalla;
+            case FiltroBitacora.Eventos: return categoria == CategoriaEntrada.Evento;
+            default: return true;
+        }
+    }
+
+    protected enum CategoriaEntrada
+    {
+        Dia,
+        Recursos,
+        Camino,
+        Batalla,
+        Descanso,
+        Evento
+    }
+
+    // Deduce el tipo de entrada desde su texto (funciona con guardados viejos y en los 4 idiomas).
+    protected static CategoriaEntrada ClasificarEntrada(string texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return CategoriaEntrada.Evento;
+        }
+
+        if (RegexEncabezadoDiaEntrada.IsMatch(texto))
+        {
+            return CategoriaEntrada.Dia;
+        }
+
+        string t = RegexPrefijoHoraEntrada.Replace(texto, string.Empty);
+        if (t.Contains(" | ")
+            && (t.StartsWith("Esperanza:", StringComparison.Ordinal)
+                || t.StartsWith("Hope:", StringComparison.Ordinal)
+                || t.StartsWith("Esperan\u00E7a:", StringComparison.Ordinal)
+                || t.StartsWith("\u5E0C\u671B:", StringComparison.Ordinal)))
+        {
+            return CategoriaEntrada.Recursos;
+        }
+
+        if (t.StartsWith("Victoria frente", StringComparison.Ordinal)
+            || t.StartsWith("Derrota frente", StringComparison.Ordinal)
+            || t.StartsWith("Victory against", StringComparison.Ordinal)
+            || t.StartsWith("Defeat against", StringComparison.Ordinal)
+            || t.StartsWith("Vit\u00F3ria contra", StringComparison.Ordinal)
+            || t.StartsWith("Derrota contra", StringComparison.Ordinal)
+            || t.StartsWith("\u6218\u80DC\u4E86", StringComparison.Ordinal)
+            || t.StartsWith("\u8D25\u4E8E", StringComparison.Ordinal))
+        {
+            return CategoriaEntrada.Batalla;
+        }
+
+        if (t.StartsWith("La caravana descans", StringComparison.Ordinal)
+            || t.StartsWith("The caravan rested", StringComparison.Ordinal)
+            || t.StartsWith("A caravana descansou", StringComparison.Ordinal)
+            || t.StartsWith("\u8F66\u961F\u4F11\u6574", StringComparison.Ordinal))
+        {
+            return CategoriaEntrada.Descanso;
+        }
+
+        if (t.StartsWith("La caravana ha ", StringComparison.Ordinal)
+            || t.StartsWith("La tierra se ha abierto", StringComparison.Ordinal)
+            || t.StartsWith("The caravan ", StringComparison.Ordinal)
+            || t.StartsWith("The ground opened", StringComparison.Ordinal)
+            || t.StartsWith("A caravana ", StringComparison.Ordinal)
+            || t.StartsWith("A terra se abriu", StringComparison.Ordinal)
+            || t.StartsWith("\u8F66\u961F", StringComparison.Ordinal)
+            || t.StartsWith("\u5927\u5730", StringComparison.Ordinal)
+            || BitacoraLlegadaEventos.EsLineaDeLlegada(t))
+        {
+            return CategoriaEntrada.Camino;
+        }
+
+        return CategoriaEntrada.Evento;
+    }
+
     private void AgregarEntradaCampaniaInterna(string mensaje)
     {
         if (string.IsNullOrWhiteSpace(mensaje))
@@ -568,6 +801,7 @@ public abstract class Bitacora : MonoBehaviour
         }
 
         entradasCampania.Add(mensaje);
+        VersionRegistroCampania++;
     }
 
     private void DescartarEntradasPreviasAlPrimerDia()
@@ -606,12 +840,12 @@ public abstract class Bitacora : MonoBehaviour
             return Mathf.Max(1, cantidadPaginasPersonalizada);
         }
 
-        if (entradasCampania.Count <= 0)
+        if (CantidadEntradasCampania <= 0)
         {
             return 1;
         }
 
-        return Mathf.CeilToInt(entradasCampania.Count / (float)RegistrosPorPaginaCampania);
+        return Mathf.CeilToInt(CantidadEntradasCampania / (float)RegistrosPorPaginaCampania);
     }
 
     private void RecortarEntradasCombateSiExcede()
@@ -699,7 +933,7 @@ public abstract class Bitacora : MonoBehaviour
 
     private string ConstruirTextoCampania()
     {
-        if (entradasCampania.Count == 0)
+        if (CantidadEntradasCampania == 0)
         {
             return AplicarFiltroTextoNegroBitacora(TraducirTextoBitacora(TextoBitacoraId.SinRegistros));
         }
@@ -790,12 +1024,13 @@ public abstract class Bitacora : MonoBehaviour
 
     protected string ObtenerEntradaCampania(int indice)
     {
-        if (indice < 0 || indice >= entradasCampania.Count)
+        List<int> vista = ObtenerVistaCampania();
+        if (indice < 0 || indice >= vista.Count)
         {
             return string.Empty;
         }
 
-        return entradasCampania[indice];
+        return entradasCampania[vista[indice]];
     }
 
     protected string ObtenerEntradaCampaniaFormateada(int indice, bool incluirIconos)
@@ -803,6 +1038,11 @@ public abstract class Bitacora : MonoBehaviour
         return TextoRecursosCampania.FormatearRecursos(
             NormalizarMensajeRender(ObtenerEntradaCampania(indice)),
             incluirIconos);
+    }
+
+    // Se llama cuando cambia el filtro de la bitacora de viaje (las subclases invalidan su paginado).
+    protected virtual void AlCambiarVistaCampania()
+    {
     }
 
     protected virtual bool TryGetCantidadPaginasCampania(out int cantidadPaginas)
@@ -831,13 +1071,13 @@ public abstract class Bitacora : MonoBehaviour
     {
         if (TryGetRangoPaginaCampania(pagina, out indiceInicial, out indiceFinal))
         {
-            indiceInicial = Mathf.Clamp(indiceInicial, 0, entradasCampania.Count);
-            indiceFinal = Mathf.Clamp(indiceFinal, indiceInicial, entradasCampania.Count);
+            indiceInicial = Mathf.Clamp(indiceInicial, 0, CantidadEntradasCampania);
+            indiceFinal = Mathf.Clamp(indiceFinal, indiceInicial, CantidadEntradasCampania);
             return;
         }
 
         indiceInicial = (pagina - 1) * RegistrosPorPaginaCampania;
-        indiceFinal = Mathf.Min(indiceInicial + RegistrosPorPaginaCampania, entradasCampania.Count);
+        indiceFinal = Mathf.Min(indiceInicial + RegistrosPorPaginaCampania, CantidadEntradasCampania);
     }
 
     protected static string NormalizarMensajeRender(string texto)

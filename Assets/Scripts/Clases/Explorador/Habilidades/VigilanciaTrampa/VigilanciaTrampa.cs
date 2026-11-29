@@ -7,8 +7,11 @@ public class VigilanciaTrampa : Trampa
 {
   
   TiroconArco tiroArco;
-  public void InicializarCreador(Unidad creadora)
+  private float retardoAparicionVisual;
+
+  public void InicializarCreador(Unidad creadora, float retardoVisual = 0f)
   {
+    retardoAparicionVisual = retardoVisual;
     AsignarCreador(creadora);
     Inicializar();
   }
@@ -124,6 +127,9 @@ public class VigilanciaTrampa : Trampa
       float posY = gameObject.GetComponent<Casilla>().posY;
       canvas.sortingOrder = 60 - Mathf.RoundToInt(10 * posY) -2;
     }
+
+    // Placa fina de casilla y glow suave en el ojo.
+    VigilanciaVFX.AplicarMarca(GOvfx, GetComponent<Casilla>(), retardoAparicionVisual);
   }
 
 }

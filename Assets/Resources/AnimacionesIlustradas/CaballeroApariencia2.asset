@@ -19,6 +19,9 @@ MonoBehaviour:
   reposo: {fileID: 21300000, guid: 531b0485e562547a9b695016475cd686, type: 3}
   anticipacion: {fileID: 21300000, guid: 2f4e7fd7832951b79b5fe62b0cf4b829, type: 3}
   impacto: {fileID: 21300000, guid: f0bf4834979250dfb82b3d686b34bdbe, type: 3}
+  poseSiguesTu: {fileID: 21300000, guid: 6b129e2940054a75b23f831db80b78e2, type: 3}
+  anticipacionCorteHorizontal: {fileID: 21300000, guid: 2aa198e88be047e7b78f0e36a65043ae, type: 3}
+  impactoCorteHorizontal: {fileID: 21300000, guid: 7a22422b8c984fa19152ddad6f6b8819, type: 3}
   apoyo: {x: 0.5, y: 0.054}
   escalaHorizontal: 1.3653333333333333
   desplazamientoHorizontal: 0.03500000000000003

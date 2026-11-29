@@ -304,6 +304,7 @@ public class ArrojarAbrojos : Habilidad
 
     foreach (Casilla c in CasillasXcas)
       {
+        AcechadorVfx.ArrojarAbrojos(c, Vector3.Distance(c.transform.position, cas.transform.position) / VfxKit.Cas * 0.08f);
         c.AddComponent<Abrojo>();
         c.GetComponent<Abrojo>().InicializarCreador(scEstaUnidad, NIVEL);
 

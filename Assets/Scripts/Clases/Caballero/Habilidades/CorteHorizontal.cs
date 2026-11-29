@@ -343,39 +343,107 @@ public class CorteHorizontal : Habilidad
     }
     
     
-   public override async Task Resolver(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
-   {
-    BattleManager.Instance?.OcultarPanelDescripcionHabilidad(this, true);
-    // El log de uso ahora está centralizado en Habilidad.Resolver
-     VFXAplicarOrigen(Usuario.gameObject);
-
-     MeleeApproachMover acercamientoMelee = MeleeApproachMover.ObtenerOCrear(scEstaUnidad);
-     bool hizoAproximacion = false;
-
-     try
-     {
-       object objetivoVisual = acercamientoMelee != null
-         ? acercamientoMelee.ElegirObjetivoVisualCentral(Objetivos)
-         : null;
-       if (acercamientoMelee != null && objetivoVisual != null)
-       {
-         hizoAproximacion = await acercamientoMelee.PrepararAproximacionIAAsync(esMelee, 1, objetivoVisual, false);
-       }
-
-       await base.Resolver(Objetivos, cas);
-     }
-     finally
-     {
-       if (hizoAproximacion && acercamientoMelee != null)
-       {
-         await acercamientoMelee.VolverAPosicionInicialAsync();
-       }
-     }
-   }
-
-    protected override Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    public override async Task Resolver(List<object> Objetivos, Casilla cas)
     {
-        return base.EsperarPreImpactoAsync(objetivos, casillaOrigenTrampas);
+        BattleManager batalla = BattleManager.Instance;
+        Casilla seleccion = cas != null ? cas : batalla.casillaClickHabilidad;
+        Casilla centro = seleccion != null ? seleccion : ObtenerCentroSinSeleccion(Objetivos);
+        if (seleccion != null)
+        {
+            Objetivos = new List<object>(3);
+            AgregarObjetivo(Objetivos, ObtenerCasillaDelTajo(centro, -1));
+            AgregarObjetivo(Objetivos, centro);
+            AgregarObjetivo(Objetivos, ObtenerCasillaDelTajo(centro, 1));
+        }
+
+        Casilla llegada = ObtenerCasillaAnterior(centro, scEstaUnidad.CasillaPosicion);
+        bool puedeAproximarse = llegada != null && !batalla.DebeRestringirMeleePorInmovilizacion(scEstaUnidad, esMelee)
+            && batalla.TryFiltrarObjetivosHostilesPorProvocacion(scEstaUnidad, esHostil, Objetivos, out _);
+        if (!puedeAproximarse)
+        {
+            await base.Resolver(Objetivos, centro);
+            return;
+        }
+
+        MeleeApproachMover acercamiento = MeleeApproachMover.ObtenerOCrear(scEstaUnidad);
+        bool hizoAproximacion = false;
+        batalla.bOcupado = true;
+        try
+        {
+            hizoAproximacion = await acercamiento.PrepararAproximacionAlCentroAsync(llegada);
+            await base.Resolver(Objetivos, centro);
+        }
+        finally
+        {
+            try
+            {
+                if (hizoAproximacion)
+                {
+                    batalla.bOcupado = true;
+                    await acercamiento.VolverAPosicionInicialAsync();
+                }
+            }
+            finally
+            {
+                batalla.bOcupado = false;
+            }
+        }
+    }
+
+    internal static Casilla ObtenerCasillaAnterior(Casilla centro, Casilla origen)
+    {
+        if (centro == null || origen == null) return null;
+
+        const int primeraColumna = 3;
+        bool cruzaLineaCentral = centro.posX == primeraColumna;
+        GameObject ladoObj = cruzaLineaCentral ? origen.ladoGO : centro.ladoGO;
+        LadoManager lado = ladoObj != null ? ladoObj.GetComponent<LadoManager>() : null;
+        int columna = cruzaLineaCentral ? primeraColumna : centro.posX + 1;
+        return lado != null ? lado.ObtenerCasillaPorIndex(columna, centro.posY) : null;
+    }
+
+    internal static Casilla ObtenerCasillaDelTajo(Casilla centro, int desplazamiento)
+    {
+        LadoManager lado = centro.ladoGO != null ? centro.ladoGO.GetComponent<LadoManager>() : null;
+        return lado != null ? lado.ObtenerCasillaPorIndex(centro.posX, centro.posY + desplazamiento) : null;
+    }
+
+    private Casilla ObtenerCentroSinSeleccion(List<object> objetivos)
+    {
+        Casilla origen = scEstaUnidad.CasillaPosicion;
+        if (origen == null || origen.ladoOpuesto == null) return null;
+        LadoManager lado = origen.ladoOpuesto.GetComponent<LadoManager>();
+        if (lado == null) return null;
+
+        if (objetivos != null)
+        {
+            foreach (object objetivo in objetivos)
+            {
+                Casilla casilla = objetivo is Unidad unidad ? unidad.CasillaPosicion : (objetivo as Obstaculo)?.CasillaPosicion;
+                if (casilla != null && casilla.lado != origen.lado)
+                {
+                    int fila = Mathf.Abs(casilla.posY - origen.posY) <= 1 ? origen.posY : casilla.posY;
+                    return lado.ObtenerCasillaPorIndex(casilla.posX, fila);
+                }
+            }
+        }
+
+        return lado.ObtenerCasillaPorIndex(2, origen.posY);
+    }
+
+    private static void AgregarObjetivo(List<object> objetivos, Casilla casilla)
+    {
+        if (casilla == null || casilla.Presente == null) return;
+        if (casilla.Presente.TryGetComponent(out Unidad unidad))
+            objetivos.Add(unidad);
+        else if (casilla.Presente.TryGetComponent(out Obstaculo obstaculo))
+            objetivos.Add(obstaculo);
+    }
+
+    protected override async Task EsperarPreImpactoAsync(List<object> objetivos, Casilla centro)
+    {
+        await base.EsperarPreImpactoAsync(objetivos, centro);
+        CorteHorizontalVFX.Tajo(scEstaUnidad, centro);
     }
 
     protected override Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
@@ -451,7 +519,7 @@ public class CorteHorizontal : Habilidad
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
         EfectoAdicional(objetivo);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo.gameObject, true);
       }
      
         objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -486,32 +554,10 @@ public class CorteHorizontal : Habilidad
         }
        }
     }
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(GameObject objetivo, bool critico = false)
   {
-    VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteHorizontalImpacto");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5); 
-            //---
-
-  }
-  
-   void VFXAplicarOrigen(GameObject objetivo)
-  {
-    VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteHorizontalOrigen");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5); 
-            //---
-
+    // Impacto leve procedural sobre cada afectado (reemplaza al prefab VFX_CorteHorizontalImpacto).
+    CorteHorizontalVFX.Impacto(objetivo.GetComponent<Unidad>(), critico);
   }
     //Provisorio
   private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -520,7 +566,9 @@ public class CorteHorizontal : Habilidad
     private void ObtenerObjetivos()
     {
       //Cualquier objetivo en 1 de alcance 3 de ancho
+      lCasillasafectadas.Clear();
       lObjetivosPosibles.Clear();
+      lObstaculosPosibles.Clear();
       
       //Melee - Si está en columna 3 de su lado, aumenta el rango ignorando cada columna vacia del lado opuesto
       int rangoPlus = 0;

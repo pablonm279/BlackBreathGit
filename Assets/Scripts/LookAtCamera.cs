@@ -105,8 +105,26 @@ public class LookAtCamera : MonoBehaviour
   private bool hayPoseCongelada;
   private float mezclaTrasSeleccion = 1f;
 
+  private LookAtCamera billboardPadre;
+  private bool billboardPadreBuscado;
+
   private void LateUpdate() // para que lo haga último en el frame
 {
+    if (!billboardPadreBuscado)
+    {
+        billboardPadreBuscado = true;
+        billboardPadre = transform.parent != null ? transform.parent.GetComponentInParent<LookAtCamera>() : null;
+    }
+
+    if (inclinacionCamara > 0f && billboardPadre != null && billboardPadre.inclinacionCamara > 0f)
+    {
+        // Billboard anidado (p. ej. textos flotantes dentro del canvas de la unidad): hereda la orientacion del canvas.
+        // Orientarlo por su cuenta lo desfasa del padre y, bajo la escala no uniforme del canvas, se ve cizallado.
+        transform.rotation = billboardPadre.transform.rotation
+          * (invert != billboardPadre.invert ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity);
+        return;
+    }
+
     if (inclinacionCamara > 0f && TryObtenerRotacionParalelaCamara(out Quaternion rotacionViva, out Quaternion giroVivo))
     {
         BattleManager manager = BattleManager.Instance;

@@ -63,6 +63,7 @@ public class IAZarkilGrito : IAHabilidad
 
     
     VFXAplicar(gameObject);
+    EnemigoSoporteVfx.Grito(scEstaUnidad, EnemigoSoporteVfx.ColorRojoZarkil);
     object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
     List<object> unidadesEnZona = ObtenerUnidadesEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo));
     PrepararInicioAnimacion(unidadesEnZona, null);//Despues de establecer objetivo
@@ -117,6 +118,7 @@ public class IAZarkilGrito : IAHabilidad
             buff.DuracionBuffRondas = 1;
             buff.cantAPMax += 2;
             buff.AplicarBuff(obj);
+            EnemigoSoporteVfx.AuraBuff(obj, EnemigoSoporteVfx.ColorRojoZarkil, 0.1f);
             // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
             Buff buffComponent = ComponentCopier.CopyComponent(buff, obj.gameObject);
           }

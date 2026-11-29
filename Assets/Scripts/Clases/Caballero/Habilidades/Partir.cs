@@ -424,6 +424,7 @@ public class Partir : Habilidad
       if (resultadoTirada == -1)
       {//PIFIA 
         print("Pifia");
+        PartirVFX.Fallo(objetivo);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
         //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
         scEstaUnidad.EstablecerAPActualA(0);
@@ -431,6 +432,7 @@ public class Partir : Habilidad
       else if (resultadoTirada == 0)
       {//FALLO
         print("Fallo");
+        PartirVFX.Fallo(objetivo);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
       }
@@ -446,7 +448,7 @@ public class Partir : Habilidad
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo.gameObject, 0.6f);
 
 
       }
@@ -475,8 +477,8 @@ public class Partir : Habilidad
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        
-                 VFXAplicar(objetivo.gameObject);
+
+                 VFXAplicar(objetivo.gameObject, 1.3f);
 
       }
      
@@ -516,20 +518,23 @@ public class Partir : Habilidad
       }
       return false;
     }
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(GameObject objetivo, float intensidad = 1f)
     {
-         VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Partir");
+      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Partir");
 
-    for (int i = 0; i < 3; i++)
-    {
-      GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-      vfx.transform.parent = objetivo.transform;
-     
-      //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-      Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-      RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
-    }
+      for (int i = 0; i < 3; i++)
+      {
+        GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+        vfx.transform.parent = objetivo.transform;
+        PartirVFX.AjustarCorte(vfx); // un poco mas arriba, arranca antes y ~10% mas rapido
 
+        //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
+        Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
+        RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
+      }
+
+      // VFX extra procedural: impacto destructivo rojo sobre el corte del prefab.
+      PartirVFX.Golpe(objetivo.GetComponent<Unidad>(), intensidad);
     }
 
     //Provisorio

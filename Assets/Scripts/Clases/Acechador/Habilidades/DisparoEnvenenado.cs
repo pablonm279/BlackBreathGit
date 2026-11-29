@@ -425,6 +425,7 @@ public class DisparoEnvenenado : Habilidad
       if (resultadoTirada == -1)
       {//PIFIA 
         print("Pifia");
+        AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, -1);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
         //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -432,12 +433,14 @@ public class DisparoEnvenenado : Habilidad
       else if (resultadoTirada == 0)
       {//FALLO
         print("Fallo");
+        AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 0);
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
       }
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
+        AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 1);
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -453,6 +456,7 @@ public class DisparoEnvenenado : Habilidad
       else if (resultadoTirada == 2)
       {//GOLPE
         print("Golpe");
+        AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 2);
 
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -465,6 +469,7 @@ public class DisparoEnvenenado : Habilidad
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Crítico");
+        AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 3);
 
         float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
@@ -509,6 +514,7 @@ public class DisparoEnvenenado : Habilidad
         }
 
         GameObject proyectil = Instantiate(proyPrefab);
+        AcechadorVfx.AdornarVirote(proyectil);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;

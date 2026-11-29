@@ -110,6 +110,7 @@ public class IARayoNecrotico : IAHabilidad
     Vector3 destino = objetivo.puntoEntrante.transform.position;
 
     GameObject lineaGO = new GameObject("VFX_RayoNecrotico");
+    EnemigoSoporteVfx.RayoNecrotico(scEstaUnidad, objetivo);
     if (BattleManager.Instance != null)
     {
       lineaGO.transform.SetParent(BattleManager.Instance.transform, true);

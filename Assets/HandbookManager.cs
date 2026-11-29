@@ -39,52 +39,16 @@ public class HandbookManager : MonoBehaviour
         int nIdioma = TRADU.i != null ? TRADU.i.nIdioma : 1;
         CerrartodasSolapas();
 
-        GameObject target = null;
-        switch (ID)
-        {
-            case 1: target = solapaZonas; break;
-            case 2: target = solapaMapa; break;
-            case 3: target = solapaCiviles; break;
-            case 4: target = solapaRecursos; break;
-            case 5: target = solapaAlientoNegro; break;
-            case 6: target = solapaPersonajes; break;
-            case 7: target = solapaEstados; break;
-            case 8: target = solapaExploracion; break;
-            default: return;
-        }
+        GameObject target = ObtenerSolapa(ID);
 
         if (target == null) return;
 
         GameObject hijoActivado = ActivarContenidoPorIdioma(target, nIdioma);
 
-        // Para chino no existe un hijo propio de idioma: ActivarContenidoPorIdioma cae al hijo
-        // en español (childIdioma = 1 por defecto). En vez de depender del barrido global de
-        // traducción (que corre una sola vez al iniciar/cambiar idioma y puede no haber
-        // alcanzado a este contenido si el handbook se abre después), traducimos directamente
-        // los textos de ese hijo, cacheando el original la primera vez para no retraducir un
-        // texto que ya está en chino en aperturas posteriores de la misma solapa.
-        if (TRADU.i != null && nIdioma == TRADU.IdiomaChinoSimplificado && hijoActivado != null)
+        if (nIdioma == TRADU.IdiomaChinoSimplificado && hijoActivado != null)
         {
-            TextMeshProUGUI[] textos = hijoActivado.GetComponentsInChildren<TextMeshProUGUI>(true);
-            for (int i = 0; i < textos.Length; i++)
-            {
-                TextMeshProUGUI texto = textos[i];
-                if (texto == null)
-                {
-                    continue;
-                }
-
-                if (!textosOriginalesHandbook.TryGetValue(texto, out string original))
-                {
-                    original = texto.text;
-                    textosOriginalesHandbook[texto] = original;
-                }
-
-                if (!string.IsNullOrEmpty(original))
-                {
-                    texto.text = TRADU.i.Traducir(original);
-                }
-            }
+            foreach (TextMeshProUGUI texto in hijoActivado.GetComponentsInChildren<TextMeshProUGUI>(true))
+                texto.text = LeerTexto(texto, nIdioma);
         }
 
         if (target.transform.childCount > 0)
@@ -141,36 +105,58 @@ public class HandbookManager : MonoBehaviour
         transform.parent.gameObject.SetActive(false);
     }
 
-    private static GameObject ActivarContenidoPorIdioma(GameObject solapa, int nIdioma)
+    public GameObject ObtenerContenido(int id, int idioma)
     {
-        if (solapa == null) return null;
+        return ObtenerContenidoPorIdioma(ObtenerSolapa(id), idioma);
+    }
 
-        int childCount = solapa.transform.childCount;
-        int childIdioma = 1;
+    public string LeerTexto(TextMeshProUGUI texto, int idioma)
+    {
+        if (idioma != TRADU.IdiomaChinoSimplificado || TRADU.i == null)
+            return HeridasManualTexto.ReemplazarSeccionVieja(texto.text);
 
-        if (nIdioma == TRADU.IdiomaIngles && childCount > 2)
+        if (!textosOriginalesHandbook.TryGetValue(texto, out string original))
         {
-            childIdioma = 2;
+            original = texto.text;
+            textosOriginalesHandbook[texto] = original;
         }
-        else if (nIdioma == TRADU.IdiomaPortugues && childCount > 3)
-        {
-            childIdioma = 3;
-        }
+        return string.IsNullOrEmpty(original) ? original : HeridasManualTexto.ReemplazarSeccionVieja(TRADU.i.Traducir(original));
+    }
 
-        if (childCount > childIdioma)
+    private GameObject ObtenerSolapa(int id)
+    {
+        switch (id)
         {
-            GameObject hijo = solapa.transform.GetChild(childIdioma).gameObject;
-            hijo.SetActive(true);
-            return hijo;
+            case 1: return solapaZonas;
+            case 2: return solapaMapa;
+            case 3: return solapaCiviles;
+            case 4: return solapaRecursos;
+            case 5: return solapaAlientoNegro;
+            case 6: return solapaPersonajes;
+            case 7: return solapaEstados;
+            case 8: return solapaExploracion;
+            default: return null;
         }
+    }
 
-        if (childCount > 1)
-        {
-            GameObject hijo = solapa.transform.GetChild(1).gameObject;
-            hijo.SetActive(true);
-            return hijo;
-        }
+    private static GameObject ActivarContenidoPorIdioma(GameObject solapa, int idioma)
+    {
+        GameObject contenido = ObtenerContenidoPorIdioma(solapa, idioma);
+        if (contenido != null)
+            contenido.SetActive(true);
+        return contenido;
+    }
 
-        return null;
+    private static GameObject ObtenerContenidoPorIdioma(GameObject solapa, int idioma)
+    {
+        if (solapa == null || solapa.transform.childCount <= 1)
+            return null;
+
+        int hijo = 1;
+        if (idioma == TRADU.IdiomaIngles && solapa.transform.childCount > 2)
+            hijo = 2;
+        else if (idioma == TRADU.IdiomaPortugues && solapa.transform.childCount > 3)
+            hijo = 3;
+        return solapa.transform.GetChild(hijo).gameObject;
     }
 }

@@ -442,6 +442,7 @@ public class SiguesTu : Habilidad
      void VFXAplicar(GameObject objetivo)
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_SiguesTu");
+      SiguesTuVFX.Marcar(objetivo.GetComponent<Unidad>()); // capa procedural sutil sobre el enemigo
 
     GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;

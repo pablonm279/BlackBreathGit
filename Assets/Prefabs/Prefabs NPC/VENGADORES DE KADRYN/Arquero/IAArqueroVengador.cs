@@ -107,6 +107,7 @@ public class IAArqueroVengador : IAHabilidad
 //     print("Defensa: "+ defensaObjetivo);
 
      int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+     EnemigoVfx.Golpe(EnemigoVfx.Estilo.Saeta, scEstaUnidad, objetivo, resultadoTirada);
       //  print("Resultado tirada "+resultadoTirada);
 
 

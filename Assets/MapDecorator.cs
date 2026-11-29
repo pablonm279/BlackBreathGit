@@ -2345,7 +2345,10 @@ public class MapDecorator : MonoBehaviour
         if (rotarYRandom) go.transform.rotation = Quaternion.Euler(0f,UnityEngine.Random.Range(0f, 360f), 0f);
         var zonaDecoracion = GetComponent<AtributosZona>();
         if (zonaDecoracion != null && zonaDecoracion.ID == 2 && zonaDecoracion.pasovientoheladoContenedorGameObjects != null)
+        {
             zonaDecoracion.pasovientoheladoContenedorGameObjects.GetComponent<AmbientePasoVientoHelado>()?.ArmonizarDecoracion(go);
+            KaleTavCampaniaVisual.DecorarInstancia(zonaDecoracion, prefab, go);
+        }
         if (batchActualEsRellenoRemovible)
         {
             decoracionesRemoviblesSobreCaminos.Add(go);

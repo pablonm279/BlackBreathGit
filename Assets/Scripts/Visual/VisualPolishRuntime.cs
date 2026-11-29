@@ -22,6 +22,8 @@ public sealed class VisualPolishRuntime : MonoBehaviour
   private const float CampaignParticleReductionPerQualityLevel = 0.25f;
   private const float CampaignBlackBreathReductionPerQualityLevel = 0.30f;
   private const float CampaignParticleBaseMultiplier = 0.60f;
+  private const float CampaignSnowDensityMultiplier = 1.20f;
+  private const float BattleSnowDensityMultiplier = 1.10f;
   private const float CampaignBlackBreathBaseMultiplier = 0.45f;
   private const float CampaignGeneratedVfxBaseMultiplier = 0.25f;
   private const float CampaignLargePointLightRange = 40f;
@@ -401,13 +403,28 @@ public sealed class VisualPolishRuntime : MonoBehaviour
     ParticleSystem[] systems = FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
     float multiplier = CampaignParticleBaseMultiplier
       * ResolveQualityAmountMultiplier(CampaignParticleReductionPerQualityLevel);
+    MenuDescanso menuDescanso = FindFirstObjectByType<MenuDescanso>(FindObjectsInactive.Include);
+    Transform raizNieve = menuDescanso != null && menuDescanso.climaNieve != null ? menuDescanso.climaNieve.transform : null;
     for (int i = 0; i < systems.Length; i++)
     {
       ParticleSystem ps = systems[i];
       if (ps == null) { continue; }
       if (ps.gameObject.scene != scene) { continue; }
 
-      ApplyParticleSystemAmountScale(ps, multiplier);
+      bool esNieve = (raizNieve != null && ps.transform.IsChildOf(raizNieve)) || ps.name == "Copos al viento";
+      ApplyParticleSystemAmountScale(ps, esNieve ? multiplier * CampaignSnowDensityMultiplier : multiplier);
+    }
+  }
+
+  // Nieve de batalla: +10% de densidad (idempotente, parte siempre de los valores originales del prefab).
+  public static void ApplyBattleSnowDensity(GameObject root)
+  {
+    if (root == null) { return; }
+
+    ParticleSystem[] systems = root.GetComponentsInChildren<ParticleSystem>(true);
+    for (int i = 0; i < systems.Length; i++)
+    {
+      ApplyParticleSystemAmountScale(systems[i], BattleSnowDensityMultiplier);
     }
   }
 

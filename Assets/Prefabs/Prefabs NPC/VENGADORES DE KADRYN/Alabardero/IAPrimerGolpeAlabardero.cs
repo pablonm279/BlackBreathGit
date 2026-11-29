@@ -124,6 +124,7 @@ public class IAPrimerGolpeAlabardero : IAHabilidad
       }
 
    
+      EnemigoVfx.PrimerGolpeMarca(casillaObjetivo);
       TrampaPrimerGolpeAlabardero trampa = casillaObjetivo.gameObject.AddComponent<TrampaPrimerGolpeAlabardero>();
       trampa.InicializarCreador(scEstaUnidad);
     }

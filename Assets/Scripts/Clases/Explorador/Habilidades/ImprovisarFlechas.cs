@@ -304,6 +304,7 @@ public class ImprovisarFlechas : Habilidad
         Usuario.GetComponent<ClaseExplorador>().CambiarCantidadFlechas(flechasCreadas);
 
         VFXAplicar(Usuario);
+        ExploradorVfx.ImprovisarFlechas(scEstaUnidad);
        scEstaUnidad.EstablecerAPActualA(0);
        /////////////////////////////////////////////
        //BUFF ---- Así se aplica un buff/debuff

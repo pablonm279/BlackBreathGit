@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,17 +28,16 @@ public class MenuSequitos : MonoBehaviour
    Sequito contenidoActivo;
 
    // ------------------------------------------------------------------ Disposicion del menu
-   // El marco (Sequitos_fondo) se agranda para que entre el panel de contenido completo de cada sequito
-   // (SequitoPanelVisual.TamanioPanel). Los demas elementos mantienen su posicion relativa al marco.
-   // Las medidas del marco original se tomaron del arte: lista a la izquierda, contenido a la derecha.
+   // Los marcadores serializados del tutorial conservan su posicion relativa al menu original.
    static readonly Vector2 CentroMarco = new Vector2(56f, 9.84f);
    static readonly Vector2 MarcoOriginal = new Vector2(1200f, 808f);
    static readonly Vector2 MarcoNuevo = new Vector2(1330f, 986f);
-   static readonly Vector2 CentroMarcoListaOriginal = new Vector2(-238f, -12f);
-   static readonly Vector2 CentroMarcoContenidoOriginal = new Vector2(346f, -12f);
-   static readonly Vector2 InteriorLista = new Vector2(585f, 821f);
+   static readonly Vector2 CentroMarcoLista = new Vector2(-326f, -36f);
+   static readonly Vector2 CentroMarcoContenido = new Vector2(326f, -36f);
+   static readonly Vector2 InteriorLista = new Vector2(550f, 800f);
    const float AltoMaximoEntrada = 120f;
-   const float AltoMinimoEntrada = 52f;
+   const float AltoMinimoEntrada = 42f;
+   static readonly Color TextoBronce = new Color(0.93f, 0.79f, 0.54f);
    bool disposicionAplicada;
 
    Vector2 EscalaMarco
@@ -75,7 +75,7 @@ public class MenuSequitos : MonoBehaviour
 
    public Vector2 CentroContenido
    {
-      get { return RemapearAlMarco(CentroMarcoContenidoOriginal); }
+      get { return CentroMarco + CentroMarcoContenido; }
    }
 
    public void AsegurarDisposicion()
@@ -83,17 +83,88 @@ public class MenuSequitos : MonoBehaviour
       if (disposicionAplicada) { return; }
       disposicionAplicada = true;
 
-      Transform fondo = transform.Find("ImageFondo");
+      RectTransform fondo = transform.Find("ImageFondo") as RectTransform;
       if (fondo != null)
       {
-         RectTransform rf = fondo as RectTransform;
-         if (rf != null) { rf.sizeDelta = MarcoNuevo; }
+         fondo.sizeDelta = MarcoNuevo;
+         Image imagen = fondo.GetComponent<Image>();
+         if (imagen != null)
+         {
+            imagen.sprite = Resources.Load<Sprite>("MarcoMenuSequitos");
+            imagen.type = Image.Type.Simple;
+            imagen.preserveAspect = false;
+            imagen.color = imagen.sprite != null ? Color.white : new Color(0.04f, 0.05f, 0.047f);
+         }
+
+         CrearInterior(fondo, "ZonaLista", CentroMarcoLista.x, 576f);
+         CrearInterior(fondo, "ZonaContenido", CentroMarcoContenido.x, 616f);
+         SequitoPanelVisual.CrearSeparador(fondo, "SeparadorCabecera", 0f, 86f, 1212f, 20f);
       }
 
-      string[] nombresReubicados = { "txtTITULOSequitos", "Hotkey", "Cerrar", "marcaTuto (1)", "marcaTuto (2)" };
+      string[] nombresReubicados = { "marcaTuto (1)", "marcaTuto (2)" };
       for (int i = 0; i < nombresReubicados.Length; i++)
       {
          ReubicarEnMarco(transform.Find(nombresReubicados[i]));
+      }
+
+      RectTransform titulo = transform.Find("txtTITULOSequitos") as RectTransform;
+      if (titulo != null)
+      {
+         titulo.pivot = new Vector2(0.5f, 0.5f);
+         AsignarPosicionLocal(titulo, CentroMarco + new Vector2(0f, MarcoNuevo.y * 0.5f - 56f));
+         titulo.sizeDelta = new Vector2(440f, 39f);
+         TextMeshProUGUI texto = titulo.GetComponent<TextMeshProUGUI>();
+         texto.alignment = TextAlignmentOptions.Center;
+         texto.margin = Vector4.zero;
+         texto.color = TextoBronce;
+         texto.fontSize = 30f;
+         texto.characterSpacing = 2f;
+      }
+
+      RectTransform hotkey = transform.Find("Hotkey") as RectTransform;
+      if (hotkey != null)
+      {
+         AsignarPosicionLocal(hotkey, CentroMarco + new Vector2(-MarcoNuevo.x * 0.5f + 54f, MarcoNuevo.y * 0.5f - 56f));
+         hotkey.pivot = new Vector2(0f, 0.5f);
+         hotkey.localScale = Vector3.one;
+         TextMeshProUGUI texto = hotkey.GetComponent<TextMeshProUGUI>();
+         texto.alignment = TextAlignmentOptions.MidlineLeft;
+         texto.margin = Vector4.zero;
+         texto.color = new Color(0.72f, 0.67f, 0.57f);
+      }
+
+      // Con el marco agrandado la X queda en la franja de la barra superior, que se dibuja despues y se llevaba el clic.
+      // La imagen decorativa de la barra (TopBarImagen, 206 px de alto a todo el ancho) deja de capturar raycasts.
+      Canvas canvasRaiz = GetComponentInParent<Canvas>();
+      Transform topBar = canvasRaiz != null ? canvasRaiz.transform.Find("V2-BarraSuperior/TopBarImagen") : null;
+      Image imgTopBar = topBar != null ? topBar.GetComponent<Image>() : null;
+      if (imgTopBar != null) { imgTopBar.raycastTarget = false; }
+
+      RectTransform cerrar = transform.Find("Cerrar") as RectTransform;
+      if (cerrar != null)
+      {
+         AsignarPosicionLocal(cerrar, CentroMarco + MarcoNuevo * 0.5f - new Vector2(45f, 42f));
+         cerrar.sizeDelta = new Vector2(42f, 36f);
+         cerrar.localScale = Vector3.one;
+         SequitoPanelVisual.AplicarArteBoton(cerrar.GetComponent<Image>());
+         TextMeshProUGUI texto = cerrar.GetComponentInChildren<TextMeshProUGUI>(true);
+         if (texto != null)
+         {
+            InventarioVentana.Estirar(texto.rectTransform);
+            texto.alignment = TextAlignmentOptions.Center;
+            texto.margin = Vector4.zero;
+            texto.fontSize = 20f;
+            texto.color = TextoBronce;
+            texto.raycastTarget = false;
+         }
+      }
+      if (cerrar != null && cerrar.GetComponent<Canvas>() == null)
+      {
+         Canvas padreCanvas = GetComponentInParent<Canvas>();
+         Canvas canvasCerrar = cerrar.gameObject.AddComponent<Canvas>();
+         canvasCerrar.overrideSorting = true;
+         canvasCerrar.sortingOrder = (padreCanvas != null ? padreCanvas.sortingOrder : 0) + 1;
+         if (cerrar.GetComponent<GraphicRaycaster>() == null) { cerrar.gameObject.AddComponent<GraphicRaycaster>(); }
       }
 
       if (placeholderContenido != null)
@@ -116,7 +187,7 @@ public class MenuSequitos : MonoBehaviour
             ci.anchorMax = new Vector2(0.5f, 0.5f);
             ci.pivot = new Vector2(0.5f, 0.5f);
             ci.sizeDelta = InteriorLista;
-            AsignarPosicionLocal(ci, RemapearAlMarco(CentroMarcoListaOriginal));
+            AsignarPosicionLocal(ci, CentroMarco + CentroMarcoLista);
 
             GridLayoutGroup grid = ci.GetComponent<GridLayoutGroup>();
             if (grid != null)
@@ -124,11 +195,21 @@ public class MenuSequitos : MonoBehaviour
                grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
                grid.constraintCount = 1;
                grid.childAlignment = TextAnchor.UpperCenter;
+               grid.spacing = new Vector2(0f, 8f);
             }
          }
       }
 
       ActualizarListaSequitos();
+   }
+
+   static void CrearInterior(RectTransform fondo, string nombre, float x, float ancho)
+   {
+      RectTransform interior = InventarioVentana.Rect(nombre, fondo, 0f, 0f, ancho, 824f);
+      SequitoPanelVisual.Colocar(interior, x, 117f, ancho, 824f);
+      Image imagen = interior.gameObject.AddComponent<Image>();
+      imagen.color = new Color(0.012f, 0.018f, 0.018f, 0.44f);
+      imagen.raycastTarget = false;
    }
 
    // Una sola columna: el alto de cada entrada se achica cuando hay muchos sequitos para que entren todos en el marco.
@@ -138,35 +219,48 @@ public class MenuSequitos : MonoBehaviour
       GridLayoutGroup grid = contenedorInstancias.GetComponent<GridLayoutGroup>();
       if (grid == null) { return; }
 
-      int cantidad = Mathf.Max(1, lstSequitos.Count);
+      int cantidad = 0;
+      foreach (Transform entrada in contenedorInstancias)
+      {
+         if (entrada.gameObject.activeSelf) { cantidad++; }
+      }
       float separacion = grid.spacing.y;
-      float alto = Mathf.Clamp((InteriorLista.y - separacion * (cantidad - 1)) / cantidad, AltoMinimoEntrada, AltoMaximoEntrada);
-      grid.cellSize = new Vector2(InteriorLista.x, alto);
-      AjustarNombresEntradas(alto);
+      int filas = Mathf.Max(1, cantidad);
+      float altoDisponible = InteriorLista.y - grid.padding.vertical - separacion * (filas - 1);
+      float alto = Mathf.Clamp(altoDisponible / filas, AltoMinimoEntrada, AltoMaximoEntrada);
+      grid.cellSize = new Vector2(480f, alto);
+      AjustarEntradas(alto);
    }
 
-   // Con muchos sequitos las entradas quedan bajas (y angostas por su arte): el nombre se achica para no pisar el icono.
-   void AjustarNombresEntradas(float altoCelda)
+   void AjustarEntradas(float altoCelda)
    {
       for (int i = 0; i < contenedorInstancias.childCount; i++)
       {
          Transform entrada = contenedorInstancias.GetChild(i);
          Image arte = entrada.GetComponent<Image>();
          Transform nombre = entrada.Find("Nombre");
-         if (arte == null || arte.sprite == null || nombre == null) { continue; }
+         if (arte == null || nombre == null) { continue; }
 
          TMPro.TextMeshProUGUI texto = nombre.GetComponent<TMPro.TextMeshProUGUI>();
          RectTransform rt = nombre as RectTransform;
          if (texto == null || rt == null) { continue; }
 
-         float ancho = altoCelda * (arte.sprite.rect.width / arte.sprite.rect.height);
-         ancho = Mathf.Min(ancho, InteriorLista.x);
+         SequitoPanelVisual.AplicarArteBoton(arte);
+         arte.color = contenidoActivo != null && entrada == contenidoActivo.transform
+            ? new Color(1f, 0.91f, 0.70f) : new Color(0.78f, 0.77f, 0.70f);
+         InventarioVentana.Estirar(rt);
+         rt.offsetMin = new Vector2(24f, 4f);
+         rt.offsetMax = new Vector2(-24f, -4f);
+         rt.localScale = Vector3.one;
          texto.enableAutoSizing = true;
-         texto.fontSizeMax = 22f;
-         texto.fontSizeMin = 11f;
-         texto.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-         rt.sizeDelta = new Vector2(ancho * 0.66f, altoCelda * 0.7f);
-         rt.anchoredPosition = new Vector2(ancho * 0.1f, rt.anchoredPosition.y);
+         texto.fontSizeMax = altoCelda < 60f ? 19f : 22f;
+         texto.fontSizeMin = 13f;
+         texto.textWrappingMode = TextWrappingModes.NoWrap;
+         texto.overflowMode = TextOverflowModes.Ellipsis;
+         texto.margin = Vector4.zero;
+         texto.alignment = TextAlignmentOptions.Center;
+         texto.color = TextoBronce;
+         texto.raycastTarget = false;
       }
    }
 
@@ -231,6 +325,7 @@ public class MenuSequitos : MonoBehaviour
 
       contenidoActivo = sequito;
       contenidoActivo.MostrarContenido();
+      ActualizarListaSequitos();
    }
 
    public void OcultarContenidosInstancias()
@@ -244,6 +339,7 @@ public class MenuSequitos : MonoBehaviour
       }
 
       contenidoActivo = null;
+      ActualizarListaSequitos();
    }
 
    public void MostrarContenidoSequitoTutorial(string stepId)
@@ -300,6 +396,7 @@ public class MenuSequitos : MonoBehaviour
       {
          if (sequito != null)
          {
+            sequito.gameObject.SetActive(false);
             Destroy(sequito.gameObject);
          }
       }
@@ -560,6 +657,7 @@ public class MenuSequitos : MonoBehaviour
       if (secuenciasActivasPorId.TryGetValue(ID, out Sequito sequitoActivo) && sequitoActivo != null)
       {
          secuenciasActivasPorId.Remove(ID);
+         sequitoActivo.gameObject.SetActive(false);
          Destroy(sequitoActivo.gameObject);
       }
       else

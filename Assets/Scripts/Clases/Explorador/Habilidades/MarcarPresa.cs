@@ -298,6 +298,7 @@ public class MarcarPresa : Habilidad
           
           Unidad objetivo = (Unidad)obj;
           VFXAplicar(objetivo.gameObject);
+          ExploradorVfx.MarcarPresa(scEstaUnidad, objetivo);
 
           BattleManager.Instance.EscribirLog(TRADU.i.Traducir(scEstaUnidad.uNombre) + " " + TRADU.i.Traducir("usa ") + TRADU.i.Traducir(nombre) + " -> " + TRADU.i.Traducir(objetivo.uNombre) + ".");
 

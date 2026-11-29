@@ -86,6 +86,7 @@ public class IAMordiscoArdiente : IAHabilidad
           float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
           int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, bonusdadocrit+scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.MordidaArdiente, scEstaUnidad, objetivo, resultadoTirada);
           
         
 

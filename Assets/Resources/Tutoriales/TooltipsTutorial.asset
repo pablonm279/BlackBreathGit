@@ -18,16 +18,16 @@ MonoBehaviour:
     side: 3
     panelOffset: {x: 0, y: 0}
     textoEs: "Un personaje ha ca\xEDdo en combate y ahora est\xE1 <b>Herido</b>.
-      Tiene penalizaciones en combate, y si vuelve a caer mientras est\xE1 herido:
-      morir\xE1.\nPuedes tratarlo en el S\xE9quito de Curanderos."
+      Tiene penalizaciones en combate hasta que la herida se cure con el tiempo.\nEn
+      una camilla del S\xE9quito de Curanderos sanar\xE1 el doble de r\xE1pido."
     textoEn: 'A character has fallen in combat and is now <b>Wounded</b>. They suffer
-      combat penalties, and if they fall again while wounded, they will die.
+      combat penalties until the wound heals over time.
 
-      You
-      can treat them in the Healers'' Retinue.'
+      On a stretcher of
+      the Healers'' Retinue they will heal twice as fast.'
     textoPt: "Um personagem caiu em combate e agora est\xE1 <b>Ferido</b>. Ele sofre
-      penalidades em combate e, se cair novamente enquanto estiver ferido, morrer\xE1.\nVoc\xEA
-      pode trat\xE1-lo no S\xE9quito de Curandeiros."
+      penalidades em combate at\xE9 a ferida sarar com o tempo.\nEm uma maca do S\xE9quito
+      de Curandeiros sarar\xE1 duas vezes mais r\xE1pido."
     showPointer: 0
     pointerOffset: {x: 0, y: 0}
     pointerDirection: 0
@@ -125,19 +125,19 @@ MonoBehaviour:
     side: 0
     panelOffset: {x: 0, y: 0}
     textoEs: "Uno de los nodos a los cuales puedes viajar desde la posici\xF3n actual
-      es una \"Regi\xF3n Expuesta\" (\xCDcono: OjoRojo).\n\nUna Regi\xF3n Expuesta implica
-      que la caravana <b>ser\xE1</b> emboscada si viaja a ese nodo, adem\xE1s, ser\xE1
-      una batalla con <b>refuerzos</b> a todo o nada, si pierdes, la caravana ser\xE1
-      destru\xEDda.\n\nUna emboscada aplicar\xE1 penalizaciones a tus combatientes
+      es una \"Regi\xF3n Expuesta\" (\xCDcono: OjoRojo).\n\nUna Regi\xF3n Expuesta
+      implica que la caravana <b>ser\xE1</b> emboscada si viaja a ese nodo, adem\xE1s,
+      ser\xE1 una batalla con <b>refuerzos</b> a todo o nada, si pierdes, la caravana
+      ser\xE1 destru\xEDda.\n\nUna emboscada aplicar\xE1 penalizaciones a tus combatientes
       que no est\xE9n en <b>Actividad de Campa\xF1a: Guardia</b>, por lo tanto, si
       no tienes otra opci\xF3n acu\xE9rdate de cambiar su actividad a <b>Guardia</b>."
     textoEn: 'One of the nodes you can travel to from your current position is an
       "Exposed Region" (Icon: Red Eye).
 
 
-      An Exposed Region means the caravan <b>will</b>
-      be ambushed if it travels to that node. It will also be an all-or-nothing battle
-      with <b>reinforcements</b>: if you lose, the caravan will be destroyed.
+      An Exposed Region means the caravan
+      <b>will</b> be ambushed if it travels to that node. It will also be an all-or-nothing
+      battle with <b>reinforcements</b>: if you lose, the caravan will be destroyed.
 
 
       An
@@ -145,11 +145,11 @@ MonoBehaviour:
       Guard</b>, so if you have no other option, remember to switch their activity
       to <b>Guard</b>.'
     textoPt: "Um dos n\xF3s para os quais voc\xEA pode viajar a partir da posi\xE7\xE3o
-      atual \xE9 uma \"Regi\xE3o Exposta\" (\xCDcone: Olho Vermelho).\n\nUma Regi\xE3o Exposta
-      significa que a caravana <b>ser\xE1</b> emboscada se viajar para esse n\xF3.
-      Al\xE9m disso, ser\xE1 uma batalha com <b>refor\xE7os</b> de tudo ou nada:
-      se voc\xEA perder, a caravana ser\xE1 destru\xEDda.\n\nUma emboscada aplica
-      penalidades aos combatentes que n\xE3o estejam em <b>Atividade de Campanha:
+      atual \xE9 uma \"Regi\xE3o Exposta\" (\xCDcone: Olho Vermelho).\n\nUma Regi\xE3o
+      Exposta significa que a caravana <b>ser\xE1</b> emboscada se viajar para esse
+      n\xF3. Al\xE9m disso, ser\xE1 uma batalha com <b>refor\xE7os</b> de tudo ou
+      nada: se voc\xEA perder, a caravana ser\xE1 destru\xEDda.\n\nUma emboscada
+      aplica penalidades aos combatentes que n\xE3o estejam em <b>Atividade de Campanha:
       Guarda</b>; portanto, se n\xE3o tiver outra op\xE7\xE3o, lembre-se de mudar
       a atividade deles para <b>Guarda</b>."
     showPointer: 0
@@ -277,9 +277,20 @@ MonoBehaviour:
     size: 1
     side: 0
     panelOffset: {x: 0, y: 0}
-    textoEs: "A veces deberás mover a tu personaje para poder alcanzar a los enemigos con sus habilidades.\n\nPuedes mantener la tecla \"Shift\" para luego previsualizar el alcance de la Habilidad seleccionada desde otra casilla que esté bajo el mouse, mientras mantengas \"Shift\"."
-    textoEn: "Sometimes you will need to move your character so their abilities can reach enemies.\n\nYou can hold the \"Shift\" key to preview the selected Ability's range from another tile under the mouse while you keep holding \"Shift\"."
-    textoPt: "Às vezes, você precisará mover seu personagem para alcançar os inimigos com suas habilidades.\n\nVocê pode manter a tecla \"Shift\" pressionada para previsualizar o alcance da Habilidade selecionada a partir de outra casa sob o mouse enquanto mantiver \"Shift\" pressionado."
+    textoEs: "A veces deber\xE1s mover a tu personaje para poder alcanzar a los enemigos
+      con sus habilidades.\n\nPuedes mantener la tecla \"Shift\" para luego previsualizar
+      el alcance de la Habilidad seleccionada desde otra casilla que est\xE9 bajo
+      el mouse, mientras mantengas \"Shift\"."
+    textoEn: 'Sometimes you will need to move your character so their abilities can
+      reach enemies.
+
+
+      You can hold the "Shift" key to preview the selected
+      Ability''s range from another tile under the mouse while you keep holding "Shift".'
+    textoPt: "\xC0s vezes, voc\xEA precisar\xE1 mover seu personagem para alcan\xE7ar
+      os inimigos com suas habilidades.\n\nVoc\xEA pode manter a tecla \"Shift\"
+      pressionada para previsualizar o alcance da Habilidade selecionada a partir
+      de outra casa sob o mouse enquanto mantiver \"Shift\" pressionado."
     showPointer: 0
     pointerOffset: {x: 0, y: 0}
     pointerDirection: 0
@@ -339,8 +350,8 @@ MonoBehaviour:
       This happens when their attack
       roll is a 1 (5% chance).
 
-      When they Fumble, they lose 1
-      <b>AP</b> that turn, but their turn does not end. Enemies can Fumble too.'
+      When they Fumble, they lose 1 <b>AP</b> that
+      turn, but their turn does not end. Enemies can Fumble too.'
     textoPt: "Seu Personagem teve uma <b>Falha Cr\xEDtica</b>.\nIsso ocorre quando
       a rolagem de ataque dele tira 1 (5% de chance).\nAo ter uma Falha Cr\xEDtica,
       ele perde 1 <b>PA</b> nesse turno, mas o turno n\xE3o termina. Os Inimigos

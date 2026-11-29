@@ -11,6 +11,7 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
   private RectTransform overlayRoot;
   private CanvasGroup overlayGroup;
   private Image overlayTint;
+  private EspejoMallaUnidad espejoTint;
   private Image overlayHalo;
   private Image overlaySmokeA;
   private Image overlaySmokeB;
@@ -99,6 +100,7 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
         overlayRoot = null;
         overlayGroup = null;
         overlayTint = null;
+        espejoTint = null;
         overlayHalo = null;
         overlaySmokeA = null;
         overlaySmokeB = null;
@@ -125,6 +127,7 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
     overlayGroup.blocksRaycasts = false;
 
     overlayTint = CrearImagen("Tint", overlayRoot, null);
+    espejoTint = overlayTint.gameObject.AddComponent<EspejoMallaUnidad>();
     overlayHalo = CrearImagen("Halo", overlayRoot, spriteBase);
     overlaySmokeA = CrearImagen("SmokeA", overlayRoot, spriteBase);
     overlaySmokeB = CrearImagen("SmokeB", overlayRoot, spriteBase);
@@ -177,6 +180,13 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
     overlayTint.overrideSprite = unidad.uImage.overrideSprite;
     overlayTint.type = unidad.uImage.type;
     overlayTint.preserveAspect = unidad.uImage.preserveAspect;
+    // La ilustracion de la unidad se deforma por malla (respiracion, desplazamiento y escala de cada frame):
+    // el tint copia esa misma deformacion para no quedar corrido respecto del sprite.
+    if (espejoTint != null)
+    {
+      espejoTint.fuente = unidad.uImage.GetComponent<UnidadAnimacionIlustrada>();
+    }
+    overlayTint.SetVerticesDirty();
 
     float tiempo = Time.time;
     float pulsoHalo = 0.5f + (0.5f * Mathf.Sin((tiempo * 2.45f) + faseHalo));
@@ -191,7 +201,7 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
     ConfigurarCapa(
       overlayTint,
       Vector2.zero,
-      tamano * 1.03f,
+      tamano,
       new Color(0.01f, 0.01f, 0.02f, Mathf.Lerp(0.62f, 0.8f, pulsoHalo)));
 
     ConfigurarCapa(
@@ -308,5 +318,22 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
       SpriteMeshType.FullRect);
     spriteSuave.name = "EscondidoParticulaRuntime";
     return spriteSuave;
+  }
+}
+
+/// <summary>
+/// Aplica sobre una imagen copia (tint de Escondido) la misma deformacion de malla que la animacion ilustrada
+/// aplica al sprite de la unidad, para que ambas coincidan exactamente.
+/// </summary>
+public sealed class EspejoMallaUnidad : BaseMeshEffect
+{
+  public UnidadAnimacionIlustrada fuente;
+
+  public override void ModifyMesh(VertexHelper vh)
+  {
+    if (fuente != null)
+    {
+      fuente.ModifyMesh(vh);
+    }
   }
 }

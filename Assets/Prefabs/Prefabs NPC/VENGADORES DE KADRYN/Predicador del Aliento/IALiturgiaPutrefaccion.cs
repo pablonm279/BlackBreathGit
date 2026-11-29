@@ -136,6 +136,7 @@ public class IALiturgiaPutrefaccion : IAHabilidad
       : objetivo.transform.position + Vector3.up * AlturaHalo;
 
     GameObject haloGO = new GameObject("VFX_LiturgiaPutrefaccion");
+    EnemigoSoporteVfx.Liturgia(objetivo);
     if (BattleManager.Instance != null)
     {
       haloGO.transform.SetParent(BattleManager.Instance.transform, true);
