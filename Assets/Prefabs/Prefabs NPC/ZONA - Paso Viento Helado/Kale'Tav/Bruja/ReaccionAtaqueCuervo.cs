@@ -72,7 +72,7 @@ public class ReaccionAtaqueCuervo : Reaccion
 
         //---------------Ataque Cuervo Ojos----------------
         // Secuencia: rotulo -> el cuervo sale del hombro -> vuela en arco -> pica (aca cae el efecto) -> vuelve.
-        await scEstaBruja.AnimarAtaqueCuervoAsync(uTriggerer, () => ataqueCuervo.AplicarEfectosCuervo(uTriggerer, false));
+        await scEstaBruja.AnimarAtaqueCuervoAsync(uTriggerer, () => ataqueCuervo.AplicarEfectosCuervo(uTriggerer, false), false, false); // false: la bruja no cambia de pose
         //--------------------------
         usos--;
         if(usos == 0)

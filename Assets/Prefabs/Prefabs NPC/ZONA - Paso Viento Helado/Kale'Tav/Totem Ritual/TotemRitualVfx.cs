@@ -45,6 +45,7 @@ public class TotemRitualVfx : MonoBehaviour
         cas = GulekGulVfx.TamanoCasilla();
 
         contenedorRuna = new GameObject("TotemRitual_Runa");
+        contenedorRuna.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         GameObject g = new GameObject("Giro");
         g.transform.SetParent(contenedorRuna.transform, false);
         giroRuna = g.transform;
@@ -137,11 +138,7 @@ public class TotemRitualVfx : MonoBehaviour
         if (runa != null)
         {
             float escala = cas * (0.9f + 0.7f * intensidad);
-            Transform planoRuna = contenedorRuna.transform;
-            planoRuna.localScale = new Vector3(escala, escala, 1f);
-            // Mantener el círculo en pantalla pese a la inclinación de la cámara.
-            GameObject camaraBatalla = BattleManager.Instance?.goCamara;
-            if (camaraBatalla != null) { planoRuna.rotation = camaraBatalla.transform.rotation; }
+            contenedorRuna.transform.localScale = new Vector3(escala, escala, 1f);
             runa.color = new Color(1f, 1f, 1f, Mathf.Clamp01(0.12f + 0.55f * intensidad) * latido * (intensidad > 0.001f ? 1f : 0f));
             giroRuna.localRotation = Quaternion.Euler(0f, 0f, -tiempo * (10f + 30f * intensidad));
         }

@@ -3,14 +3,14 @@ using UnityEngine;
 
 // Estado del combate de ritual Kale'Tav (formato con refuerzos de ambos lados).
 // - Un Tótem Ritual aparece en la retaguardia enemiga (columna 1, filas 2-4).
-// - En cada turno suyo avanza el ritual una etapa; en la etapa 6 el ritual queda completado
+// - En cada turno suyo avanza el ritual una etapa; en la etapa 5 el ritual queda completado
 //   aunque despues se gane la batalla.
 // - Si el tótem cae antes, cada Kale'Tav en el campo tira TS Mental CD 12; si falla, huye y cuenta como destruido.
 // MenuBatallas lee RitualCompletadoEnBatalla al resolver el resultado.
 public static class KaleTavTotemRitual
 {
     public const string RutaPrefabTotem = "KaleTav/Totem Ritual Kale'Tav";
-    public const int EtapaFinal = 6;
+    public const int EtapaFinal = 5;
     public const int ColumnaTotem = 1;   // retaguardia enemiga
     public const int FilaMinTotem = 2;
     public const int FilaMaxTotem = 4;

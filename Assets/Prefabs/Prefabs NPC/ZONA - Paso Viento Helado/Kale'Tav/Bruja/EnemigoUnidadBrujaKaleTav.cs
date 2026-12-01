@@ -67,7 +67,7 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
     /// Secuencia legible del cuervo: rotulo, el cuervo sale del hombro, vuela en arco hasta la cabeza del objetivo,
     /// pica (el efecto se aplica en el primer picotazo) y vuelve. alImpactar se invoca una sola vez.
     /// </summary>
-    public async Task AnimarAtaqueCuervoAsync(Unidad objetivo, Func<bool> alImpactar, bool noEsperarRegreso = false)
+    public async Task AnimarAtaqueCuervoAsync(Unidad objetivo, Func<bool> alImpactar, bool noEsperarRegreso = false, bool cambiarPoseBruja = true)
     {
         if (cuervoAusente || objetivo == null || HP_actual <= 0f)
         {
@@ -77,7 +77,7 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
         // noEsperarRegreso (ataque activo): la tarea se libera apenas cae el efecto, para entrar en el margen de
         // tiempo del IA (1,9 s); el cuervo termina de volver solo, sin retener el turno.
         TaskCompletionSource<bool> liberar = noEsperarRegreso ? new TaskCompletionSource<bool>() : null;
-        Task completo = EjecutarAnimacionCuervoAsync(objetivo, alImpactar, liberar);
+        Task completo = EjecutarAnimacionCuervoAsync(objetivo, alImpactar, liberar, cambiarPoseBruja);
 
         if (liberar != null)
         {
@@ -94,7 +94,7 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
         }
     }
 
-    private async Task EjecutarAnimacionCuervoAsync(Unidad objetivo, Func<bool> alImpactar, TaskCompletionSource<bool> liberar)
+    private async Task EjecutarAnimacionCuervoAsync(Unidad objetivo, Func<bool> alImpactar, TaskCompletionSource<bool> liberar, bool cambiarPoseBruja)
     {
         cuervoAusente = true;
         BrujaCuervo cuervo = null;
@@ -107,8 +107,9 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
         {
             // 1) Anticipacion: se anuncia la accion y la bruja hace la pose de ataque antes de soltar al cuervo.
             MostrarRotuloHabilidadIA(TRADU.i.Traducir("Ataque de Cuervo"), new Color(0.78f, 0.7f, 1f, 1f));
-            ReproducirAnimacionAtaque(true);
-            await BattleManager.DelayCombateAsync(Mathf.RoundToInt(650 * f));
+            // En la reaccion (cambiarPoseBruja = false) la bruja no cambia de pose ni hace la animacion de ataque.
+            if (cambiarPoseBruja) { ReproducirAnimacionAtaque(true); }
+            await BattleManager.DelayCombateAsync(Mathf.RoundToInt((cambiarPoseBruja ? 650 : 350) * f));
 
             if (HP_actual <= 0f || objetivo == null)
             {
@@ -117,7 +118,7 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
 
             // 2) El cuervo (negro) sale del hombro; la bruja pasa a mostrarse sin cuervo.
             Vector3 hombro = ObtenerPuntoCuervoBruja();
-            PonerCuervoAusente(true);
+            PonerCuervoAusente(true); // mientras el cuervo esta fuera (no disponible), la bruja se muestra sin cuervo
             BrujaCuervoVfx.Plumas(hombro, 3, 0.7f);
             cuervo = BrujaCuervoVfx.Crear(hombro);
 

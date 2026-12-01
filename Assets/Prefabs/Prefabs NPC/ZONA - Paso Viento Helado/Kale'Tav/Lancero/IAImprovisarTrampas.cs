@@ -53,6 +53,7 @@ public class IAImprovisarTrampas : IAHabilidad
         await BattleManager.DelayCombateAsync(2300);
         // Esto es cuando el objetivo es uno solo.
         AplicarEfectosHabilidad(scEstaUnidad);
+        await BattleManager.DelayCombateAsync(1500); // la pose de dejar trampas dura 1.5s mas
       }
       finally
       {

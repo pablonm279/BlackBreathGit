@@ -575,6 +575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invert: 1
+  inclinacionCamara: 0.67
 --- !u!1 &5662508880646372543
 GameObject:
   m_ObjectHideFlags: 0
@@ -781,6 +782,7 @@ MonoBehaviour:
   poneTrampas: 0
   poneObstaculo: 0
   esHostil: 0
+  origenMagico: 0
   esDiscreta: 0
   tipoPorcentaje: 0
   penetracionArmadura: 0
@@ -907,7 +909,7 @@ MonoBehaviour:
   estaCargando: {fileID: 0}
   valorCargando: 0
   uRetrato: {fileID: 21300000, guid: 593b4acd67b016a43a7b265730ea3bd5, type: 3}
-  uImage: {fileID: 7996714464312373375, guid: 0ceb8cfcca5f3d44ebbbe39f4ff88c2a, type: 3}
+  uImage: {fileID: 7996714464312373375}
   uNombre: "Can\xEDbal Kale'Tav"
   tags:
   - Humanoide
@@ -916,9 +918,9 @@ MonoBehaviour:
   mod_iniciativa: 4
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 21
-  mod_maxHP: 21
-  HP_actual: 21
+  at_maxHP: 25
+  mod_maxHP: 25
+  HP_actual: 25
   at_maxAccionP: 4
   esInmobil: 0
   mod_maxAccionP: 4
@@ -929,8 +931,8 @@ MonoBehaviour:
   ValentiaP_actual: 0
   at_CarFuerza: 2
   mod_CarFuerza: 2
-  at_CarAgilidad: 4
-  mod_CarAgilidad: 4
+  at_CarAgilidad: 5
+  mod_CarAgilidad: 5
   at_CarPoder: 1
   mod_CarPoder: 1
   at_Armadura: 0
@@ -1002,10 +1004,13 @@ MonoBehaviour:
   bonusdam_necro: 0
   bonusdam_divino: 0
   debuffsImpactoArma: []
+  modsArma: {fileID: 0}
+  modsArmadura: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
   resistenciaEstadosPorcentaje: 0
+  resistenciaMagicaPorcentaje: 0
   espinasDanioPlano: 0
   espinasDanioPorcentaje: 0
   penetracionArmaduraPlano: 0
@@ -1013,6 +1018,7 @@ MonoBehaviour:
   barreraDeDanio: 0
   tejidoCuracMagica: 0
   loMatoCorrompido: 0
+  danioSobranteAlCaer: 0
   entroComoAliado: 0
   offsetVueloY: 13
   duracionAnimacionVuelo: 0.4
@@ -1064,6 +1070,7 @@ MonoBehaviour:
   scEstaUnidad: {fileID: 0}
   esHostil: 0
   ignoraProvocacion: 0
+  origenMagico: 0
   prioridad: 0
   costoAP: 0
   pPrioridad: 0

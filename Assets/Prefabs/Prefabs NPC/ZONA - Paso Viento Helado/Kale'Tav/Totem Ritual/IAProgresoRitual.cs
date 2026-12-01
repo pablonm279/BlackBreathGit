@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 // Progreso Ritual I..VI: una vez por turno del Tótem.
-// - Sube la etapa del ritual (buff "Ritual N" + VFX persistente mas intenso). En la etapa 6 el ritual se completa.
+// - Sube la etapa del ritual (buff "Ritual N" + VFX persistente mas intenso). En la etapa 5 el ritual se completa.
 // - Cura 10% de la vida maxima a cada Kale'Tav vivo en el campo.
 // - Cada unidad del jugador tira TS Mental CD 10; si falla recibe 1d8 de daño Arcano.
 public class IAProgresoRitual : IAHabilidad

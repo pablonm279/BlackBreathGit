@@ -670,9 +670,9 @@ MonoBehaviour:
   mod_iniciativa: 1
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 385
-  mod_maxHP: 385
-  HP_actual: 385
+  at_maxHP: 405
+  mod_maxHP: 405
+  HP_actual: 405
   at_maxAccionP: 4
   esInmobil: 1
   mod_maxAccionP: 4
@@ -681,8 +681,8 @@ MonoBehaviour:
   at_maxMeritoP: 0
   mod_maxValentiaP: 0
   ValentiaP_actual: 0
-  at_CarFuerza: 10
-  mod_CarFuerza: 10
+  at_CarFuerza: 12
+  mod_CarFuerza: 12
   at_CarAgilidad: 2
   mod_CarAgilidad: 2
   at_CarPoder: 2
@@ -709,18 +709,18 @@ MonoBehaviour:
   Defensa_BonusPASinUsar: 0
   at_Ataque: 0
   mod_Ataque: 0
-  mod_DanioPorcentaje: 15
-  at_CriticoRangoDado: 0
-  mod_CriticoRangoDado: 0
+  mod_DanioPorcentaje: 20
+  at_CriticoRangoDado: 2
+  mod_CriticoRangoDado: 2
   bonusCritDadoRecibido: 0
   "at_CriticoDa\xF1oBonus": 0
   "mod_CriticoDa\xF1oBonus": 0
-  at_TSReflejos: 1
-  mod_TSReflejos: 1
-  at_TSFortaleza: 8
-  mod_TSFortaleza: 8
-  at_TSMental: 3
-  mod_TSMental: 3
+  at_TSReflejos: 2
+  mod_TSReflejos: 2
+  at_TSFortaleza: 9
+  mod_TSFortaleza: 9
+  at_TSMental: 4
+  mod_TSMental: 4
   ConsumibleA: {fileID: 0}
   ConsumibleB: {fileID: 0}
   estado_ardiendo: 0
@@ -770,6 +770,7 @@ MonoBehaviour:
   barreraDeDanio: 0
   tejidoCuracMagica: 0
   loMatoCorrompido: 0
+  danioSobranteAlCaer: 0
   entroComoAliado: 0
   offsetVueloY: 13
   duracionAnimacionVuelo: 0.4

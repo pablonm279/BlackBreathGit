@@ -788,8 +788,8 @@ MonoBehaviour:
   mod_CarAgilidad: 2
   at_CarPoder: 3
   mod_CarPoder: 3
-  at_Armadura: 2
-  mod_Armadura: 2
+  at_Armadura: 3
+  mod_Armadura: 3
   at_ResFuego: -5
   mod_ResFuego: -5
   at_ResHielo: 0
@@ -808,7 +808,7 @@ MonoBehaviour:
   mod_Defensa: 2
   Defensa_AtaquesRepetidosRonda: 0
   Defensa_BonusPASinUsar: 0
-  at_Ataque: 1
+  at_Ataque: 2
   mod_Ataque: 0
   mod_DanioPorcentaje: 0
   at_CriticoRangoDado: 0
@@ -858,6 +858,7 @@ MonoBehaviour:
   bonusdam_divino: 0
   debuffsImpactoArma: []
   modsArma: {fileID: 0}
+  modsArmadura: {fileID: 0}
   reduccionDanioRecibidoPorcentaje: 0
   reduccionDanioCriticoRecibidoPorcentaje: 0
   aumentoDanioCriticoRecibidoPorcentaje: 0
@@ -870,6 +871,7 @@ MonoBehaviour:
   barreraDeDanio: 0
   tejidoCuracMagica: 0
   loMatoCorrompido: 0
+  danioSobranteAlCaer: 0
   entroComoAliado: 0
   offsetVueloY: 13
   duracionAnimacionVuelo: 0.4

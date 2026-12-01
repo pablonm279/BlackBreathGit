@@ -789,8 +789,8 @@ MonoBehaviour:
   mod_CarPoder: 3
   at_Armadura: 3
   mod_Armadura: 3
-  at_ResFuego: 0
-  mod_ResFuego: 0
+  at_ResFuego: -3
+  mod_ResFuego: -3
   at_ResHielo: 0
   mod_ResHielo: 0
   at_ResRayo: 0
@@ -870,6 +870,7 @@ MonoBehaviour:
   barreraDeDanio: 0
   tejidoCuracMagica: 0
   loMatoCorrompido: 0
+  danioSobranteAlCaer: 0
   entroComoAliado: 0
   offsetVueloY: 13
   duracionAnimacionVuelo: 0.4
