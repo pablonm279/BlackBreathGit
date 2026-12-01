@@ -866,7 +866,7 @@ MonoBehaviour:
     categoria: KaleTav
     retrato: {fileID: 21300000, guid: 593b4acd67b016a43a7b265730ea3bd5, type: 3}
     ilustracion: {fileID: 21300000, guid: b922bdffab4286345ba1f62d4be12067, type: 3}
-    vida: 21
+    vida: 25
     tags:
     - Humanoide
     - Kale'Tav
@@ -892,7 +892,7 @@ MonoBehaviour:
     inmuneOscuridad: 0
     inmuneTrampas: 0
     fuerza: 2
-    agilidad: 4
+    agilidad: 5
     poder: 1
   - id: Efigie Animada
     nombre: Efigie Animada
@@ -909,7 +909,7 @@ MonoBehaviour:
     tsFortaleza: 3
     tsReflejos: 2
     tsMental: 4
-    armadura: 2
+    armadura: 3
     resFuego: -5
     resHielo: 0
     resRayo: -3
@@ -1126,6 +1126,70 @@ MonoBehaviour:
     fuerza: 1
     agilidad: 3
     poder: 1
+  - id: Grito de Escarcha
+    nombre: Grito de Escarcha
+    categoria: Escarcha
+    retrato: {fileID: 21300000, guid: 5a10c0de000000000000000000000016, type: 3}
+    ilustracion: {fileID: 21300000, guid: 5a10c0de000000000000000000000011, type: 3}
+    vida: 41
+    tags:
+    - Etereo
+    iniciativa: 4
+    puntosAccion: 0
+    defensa: 15
+    tsFortaleza: 2
+    tsReflejos: 4
+    tsMental: 4
+    armadura: 0
+    resFuego: -5
+    resHielo: 99
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 12
+    resEstadosPct: 0
+    volador: 0
+    etereo: 1
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 0
+    agilidad: 2
+    poder: 4
+  - id: Suspiro de Escarcha
+    nombre: Suspiro de Escarcha
+    categoria: Escarcha
+    retrato: {fileID: 21300000, guid: 5a10c0de000000000000000000000005, type: 3}
+    ilustracion: {fileID: 21300000, guid: 5a10c0de000000000000000000000001, type: 3}
+    vida: 18
+    tags:
+    - Etereo
+    iniciativa: 6
+    puntosAccion: 0
+    defensa: 13
+    tsFortaleza: 0
+    tsReflejos: 3
+    tsMental: 2
+    armadura: 0
+    resFuego: -5
+    resHielo: 99
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 12
+    resEstadosPct: 0
+    volador: 0
+    etereo: 1
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 1
+    fuerza: 0
+    agilidad: 2
+    poder: 3
   - id: Zarkil Comandante
     nombre: Comandante Zarkil
     categoria: Zarkil
