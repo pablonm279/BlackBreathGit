@@ -1217,7 +1217,7 @@ public class SequitoMercaderes : MonoBehaviour
 
         if (UsarArmasProcedurales && itemSeleccionado is Arma)
         {
-            Arma procedural = GeneradorArmasProcedurales.GenerarParaGrupo(GetItemDatabase(), random);
+            Arma procedural = GeneradorArmasProcedurales.GenerarParaGrupo(GetItemDatabase(), random, RarezaMinRecompensa);
             if (procedural != null)
             {
                 return procedural;

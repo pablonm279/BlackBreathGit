@@ -168,6 +168,8 @@ public class Nodo : MonoBehaviour
   public int tipoNodoOriginalRitual = 0;
   int numVisualActual = -1;
   const int CodigoSettlement = 4;
+  public const int CodigoMarcadorSalidaSubterranea = 13;
+  public const int CodigoMarcadorEntradaSubterranea = 17;
   const int IndiceVisualSettlement = 4;
   const float MultiplicadorEscalaSettlement = 1.18f;
   bool escalaSettlementInicializada = false;
@@ -399,6 +401,8 @@ public class Nodo : MonoBehaviour
       conexionLlegada.recorridoPorCaravana = true;
     }
     scMapaManager.nodoActual = this;
+    if (numVisualActual == CodigoMarcadorSalidaSubterranea && tipoNodo > 0)
+      AplicarVisualGuardado(tipoNodo, false);
     if (scMapaManager != null)
     {
       scMapaManager.NotificarFinViajeCaravana();
@@ -4421,6 +4425,11 @@ if (esLaLider)
     AplicarVisualGuardado(tipoNodo, false);
   }
 
+  // Paso Vientohelado: chances (en %) de suavizar combates al tirar el tipo de nodo.
+  const int ChancePasoBatallaAOtroNodo = 30;
+  const int ChancePasoEliteABatalla = 30;
+  const int ChancePasoEliteAEvento = 10;
+
   void Revelar(bool esAtajo, bool permitirNodoMisterioso)
   {
     if (DebeMantenerMisteriosoHastaExpedicion())
@@ -4601,6 +4610,23 @@ if (esLaLider)
         }
       }
       if (posXNodo == 11) { tipoNodo = 10; }
+
+      // Paso Vientohelado: menos combates comunes y élite para compensar los combates de ritual Kale'Tav.
+      // Solo en la tirada inicial del tipo (no afecta nodos ya revelados ni cargados desde save).
+      if (CampaignManager.Instance.scAtributosZona.ID == 2)
+      {
+        int tirada = UnityEngine.Random.Range(0, 100);
+        if (tipoNodo == 1 && tirada < ChancePasoBatallaAOtroNodo)
+        {
+          int[] reemplazos = { 2, 5, 7, 14, 6 }; // Evento, Recursos, Campamento, Santuario, Puesto Comercial
+          tipoNodo = reemplazos[UnityEngine.Random.Range(0, reemplazos.Length)];
+        }
+        else if (tipoNodo == 8)
+        {
+          if (tirada < ChancePasoEliteABatalla) { tipoNodo = 1; }
+          else if (tirada < ChancePasoEliteABatalla + ChancePasoEliteAEvento) { tipoNodo = 2; }
+        }
+      }
     }
 
     //Correctores por zona
@@ -5670,79 +5696,14 @@ if (esLaLider)
   public void ProcesarMouseEnterDesdeRaycast()
   {
     if (!visiblePorVision) return;
-    if (EventSystem.current.IsPointerOverGameObject()) return;
+    if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
     cursorSobreNodo = true;
     if (!EsDescubiertoRemoto())
     {
       AplicarPreviewHoverCaminosPosibles();
     }
 
-    if (!revelado)
-    {
-      descripcion = TRADU.i.Traducir("Nodo Desconocido.");
-      Vector3 posicionTooltip = Input.mousePosition;
-      if (EsDescubiertoRemoto()) descripcion += "\n" + ObtenerTextoFueraAlcanceVision();
-      TooltipNodos.Instance.ShowTooltip(descripcion, posicionTooltip, this);
-      return;
-    }
-
-    switch (tipoNodo)
-    {
-      case 1: descripcion = TRADU.i.Traducir("Combate directo."); break;
-      case 2: descripcion = TRADU.i.Traducir("Evento aleatorio."); break;
-      case 3: descripcion = TRADU.i.Traducir("Claro tranquilo."); break;
-      case 4: descripcion = TRADU.i.Traducir("Asentamiento."); break;
-      case 5: descripcion = TRADU.i.Traducir("Recolección de Recursos."); break;
-      case 6: descripcion = TRADU.i.Traducir("Puesto de Comercio."); break;
-      case 7: descripcion = VistaCampaniaUI.L("Campamento", "Camp", "Acampamento", "营地"); break;
-      case 8: descripcion = TRADU.i.Traducir("Combate directo contra enemigos de élite."); break;
-      case 10: descripcion = TRADU.i.Traducir("Batalla final de la Región actual."); break;
-      case 11: descripcion = TRADU.i.Traducir("<b>(!)</b> Región Expuesta, la caravana será emboscada."); break;
-      case 15: descripcion = TRADU.i.Traducir("Batalla Kale'Tav"); break;
-      case 16: descripcion = TRADU.i.Traducir("Ubicación de la Misión de Salvamento"); break;
-
-      default: descripcion = TRADU.i.Traducir("Nodo Desconocido."); break;
-    }
-    if (esMisterioso)
-    {
-      descripcion = CampaignManager.Instance != null && CampaignManager.Instance.PuedeEnviarExploradoresATooltip(this)
-        ? ObtenerTextoTooltipNodoMisteriosoConExploradores()
-        : TRADU.i.Traducir("Nodo Misterioso, no se ha logrado revelar.");
-    }
-    if (transform.GetChild(11).gameObject.activeInHierarchy) descripcion = TRADU.i.Traducir("Salida del atajo subterraneo, no sabemos que hay del otro lado.");
-    if (transform.GetChild(12).gameObject.activeInHierarchy) descripcion = TRADU.i.Traducir("Santuario de Purificadores.");
-    if (TieneFaccionScoutRevelada())
-      descripcion += "\n--" + ObtenerFaccionScoutReveladaNombre() + "--";
-    if (EsDescubiertoRemoto())
-      descripcion += "\n" + ObtenerTextoFueraAlcanceVision();
-
-    if (CampaignManager.Instance != null && scMapaManager != null && scMapaManager.nodoActual != null)
-    {
-      CaminoConexion conexionViaje = scMapaManager.nodoActual.ObtenerConexionHacia(this);
-      if (conexionViaje != null)
-      {
-        descripcion += "\n" + CampaignManager.Instance.ObtenerTextoDuracionViaje(conexionViaje);
-      }
-    }
-
-    Vector3 pos = Input.mousePosition;
-    TooltipNodos.Instance.ShowTooltip(descripcion, pos, this);
-  }
-
-  string ObtenerTextoTooltipNodoMisteriosoConExploradores()
-  {
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-    switch (idioma)
-    {
-      case TRADU.IdiomaIngles:
-        return "Mysterious Node: RBM to send 5 Scouts";
-      case TRADU.IdiomaPortugues:
-        return "Nó Misterioso: botão direito do mouse para enviar 5 Exploradores";
-      case TRADU.IdiomaChinoSimplificado:
-        return "神秘节点：右键点击派出5名斥候";
-      default:
-        return "Nodo Misterioso: boton derecho del mouse para enviar 5 Exploradores";
-    }
+    if (TooltipNodos.Instance != null) TooltipNodos.Instance.ShowTooltip(this);
   }
 
   void OnMouseExit()
@@ -5755,27 +5716,11 @@ if (esLaLider)
     ProcesarMouseExitDesdeRaycast();
   }
 
-  string ObtenerTextoFueraAlcanceVision()
-  {
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-    switch (idioma)
-    {
-      case TRADU.IdiomaIngles:
-        return "<color=#91A3A8>Outside vision range.</color>";
-      case TRADU.IdiomaPortugues:
-        return "<color=#91A3A8>Fora do alcance de visao.</color>";
-      case TRADU.IdiomaChinoSimplificado:
-        return "<color=#91A3A8>超出视野范围。</color>";
-      default:
-        return "<color=#91A3A8>Fuera del alcance de vision.</color>";
-    }
-  }
-
   public void ProcesarMouseExitDesdeRaycast()
   {
     cursorSobreNodo = false;
     RestaurarPreviewHoverCaminosPosibles();
-    TooltipNodos.Instance.HideTooltip();
+    if (TooltipNodos.Instance != null) TooltipNodos.Instance.HideTooltip();
   }
 
   void AplicarPreviewHoverCaminosPosibles()
@@ -7160,6 +7105,35 @@ private static float CalcularPitchSubterraneo(float progreso, float tramoEntrada
 public int ObtenerVisualCodeActual()
 {
   return numVisualActual;
+}
+
+public int ObtenerCodigoMarcadorCampania()
+{
+  if (!revelado) return 0;
+
+  Nodo actual = scMapaManager != null ? scMapaManager.nodoActual : null;
+  if (actual != null && !UsaConfiguracionTutorial())
+  {
+    if (actual == this)
+    {
+      foreach (CaminoConexion conexion in conexionesSalientes)
+        if (EsAtajoSubterraneoVigente(conexion)) return CodigoMarcadorEntradaSubterranea;
+    }
+    else if (EsAtajoSubterraneoVigente(actual.ObtenerConexionHacia(this)))
+    {
+      return CodigoMarcadorSalidaSubterranea;
+    }
+  }
+
+  if (numVisualActual == CodigoMarcadorSalidaSubterranea && (actual == this || nodoDespejado))
+    return tipoNodo;
+  return numVisualActual > 0 ? numVisualActual : tipoNodo;
+}
+
+static bool EsAtajoSubterraneoVigente(CaminoConexion conexion)
+{
+  return conexion != null && conexion.EsAtajoSubterraneo && !conexion.recorridoPorCaravana
+    && conexion.destino != null && conexion.destino.gameObject.activeInHierarchy;
 }
 
 public bool ObtenerEstadoMisterioso()

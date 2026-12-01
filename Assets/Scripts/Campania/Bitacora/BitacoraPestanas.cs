@@ -49,13 +49,37 @@ public partial class BitacoraPestanas : MonoBehaviour
     private MenuDescanso descansoDeTributos;
     private bool cambiando;
     private int version, idioma = -1;
+    private int escenaAbierta;
+    private Canvas canvasRaiz;
+    private Transform padreCampania;
+
+    private bool EnBatalla => administrador != null && administrador.escenaActual != 0;
+
+    // La raíz vive en el Canvas de campaña; en batalla se muda al canvas compartido (activo en ambas escenas).
+    private void UbicarSegunEscena()
+    {
+        escenaAbierta = administrador != null ? administrador.escenaActual : 0;
+        Transform padre = EnBatalla && administrador.CanvasCompartidoTransform != null
+            ? administrador.CanvasCompartidoTransform
+            : padreCampania;
+        if (padre != null && raiz.parent != padre)
+            raiz.SetParent(padre, false);
+        if (canvasRaiz != null)
+        {
+            canvasRaiz.overrideSorting = true;
+            canvasRaiz.sortingOrder = EnBatalla ? 60 : 6;
+        }
+        raiz.SetAsLastSibling();
+    }
 
     public static void Asegurar(LogDeCampania logCampania)
     {
         if (Instance != null || logCampania == null)
             return;
         var objeto = new GameObject(nameof(BitacoraPestanas));
-        objeto.transform.SetParent(logCampania.transform, false);
+        // Bajo AdministradorEscenas (siempre activo) para que la Bitácora también funcione en batalla.
+        var adminEscenas = FindFirstObjectByType<AdministradorEscenas>(FindObjectsInactive.Include);
+        objeto.transform.SetParent(adminEscenas != null ? adminEscenas.transform : logCampania.transform, false);
         Instance = objeto.AddComponent<BitacoraPestanas>();
         Instance.log = logCampania;
     }
@@ -77,9 +101,26 @@ public partial class BitacoraPestanas : MonoBehaviour
     {
         if (!Preparar())
             return;
-        if (administrador != null && administrador.escenaActual != 0)
+        int escena = administrador != null ? administrador.escenaActual : 0;
+        if (EstaAbierta && escena != escenaAbierta)
         {
             Cerrar();
+            return;
+        }
+        if (EnBatalla)
+        {
+            if (!EstaAbierta)
+                return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Cerrar();
+                return;
+            }
+            AjustarEscala();
+            if (ayuda != null && ayuda.gameObject.activeSelf)
+                PosicionarAyuda();
+            if (idioma != BitacoraTextos.Idioma || version != VersionActual())
+                Refrescar();
             return;
         }
         bool logAbierto = campania.LogEstaAbierto();
@@ -110,7 +151,7 @@ public partial class BitacoraPestanas : MonoBehaviour
 
     public bool AlternarManual()
     {
-        if (!Preparar() || (administrador != null && administrador.escenaActual != 0))
+        if (!Preparar())
             return false;
         if (EstaAbierta && actual == Pestana.Manual)
             Cerrar();
@@ -135,7 +176,7 @@ public partial class BitacoraPestanas : MonoBehaviour
             return;
         cambiando = true;
         OcultarAyuda();
-        if (actual == Pestana.Viaje && campania != null && campania.GoLog != null)
+        if (!EnBatalla && actual == Pestana.Viaje && campania != null && campania.GoLog != null)
             campania.GoLog.SetActive(false);
         RestaurarLog();
         descansoDeTributos = null;
@@ -143,13 +184,40 @@ public partial class BitacoraPestanas : MonoBehaviour
         if (administrador == null || administrador.escenaActual == 0)
             ReproducirPapel(0.58f, 0.82f);
         cambiando = false;
+        AvisoMuerteUI.ReanudarTrasObituario(administrador == null || administrador.escenaActual == 0);
+    }
+
+    internal bool MostrarCaido(ObituarioRegistroSaveData registro)
+    {
+        if (registro == null || cambiando || !Preparar())
+            return false;
+
+        caidoSeleccionado = registro;
+        if (EstaAbierta && actual == Pestana.Obituario && descansoDeTributos == null)
+            Refrescar();
+        else
+            Mostrar(Pestana.Obituario);
+        return true;
     }
 
     public void Mostrar(Pestana pestana) => Mostrar(pestana, null);
 
+    // Abre el Bestiario en la página de ese enemigo (botón del InfoChar en batalla).
+    public bool MostrarEnemigo(string idEnemigo)
+    {
+        if (string.IsNullOrEmpty(idEnemigo) || cambiando || !Preparar())
+            return false;
+        enemigoSeleccionado = idEnemigo;
+        if (EstaAbierta && actual == Pestana.Bestiario)
+            Refrescar();
+        else
+            Mostrar(Pestana.Bestiario);
+        return true;
+    }
+
     private void Mostrar(Pestana pestana, MenuDescanso origen)
     {
-        if (cambiando || !Preparar() || (administrador != null && administrador.escenaActual != 0))
+        if (cambiando || !Preparar())
             return;
         if (EstaAbierta && actual == pestana)
         {
@@ -167,9 +235,15 @@ public partial class BitacoraPestanas : MonoBehaviour
             diaSeleccionado = 0;
         if (raiz == null)
             Construir();
+        if (abriendo)
+            UbicarSegunEscena();
         actual = pestana;
         raiz.gameObject.SetActive(true);
-        if (pestana == Pestana.Viaje)
+        if (EnBatalla)
+        {
+            // En batalla la primera pestaña es el registro del combate: no se toca el libro de viaje.
+        }
+        else if (pestana == Pestana.Viaje)
         {
             OcultarLog();
             campania.GoLog.SetActive(true);
@@ -250,11 +324,13 @@ public partial class BitacoraPestanas : MonoBehaviour
     private void Construir()
     {
         PrepararSonidoPapel();
-        raiz = Rect("CanvasLog_Bitacora", campania.GoLog.transform.parent);
+        padreCampania = campania.GoLog.transform.parent;
+        raiz = Rect("CanvasLog_Bitacora", padreCampania);
         Interior(raiz);
         var canvas = raiz.gameObject.AddComponent<Canvas>();
         canvas.overrideSorting = true;
         canvas.sortingOrder = 6;
+        canvasRaiz = canvas;
         raiz.gameObject.AddComponent<GraphicRaycaster>();
         var fondo = Imagen("Fondo", raiz, new Color32(14, 12, 11, 182));
         fondo.raycastTarget = true;
@@ -347,14 +423,15 @@ public partial class BitacoraPestanas : MonoBehaviour
         libro.localScale = new Vector3(escala, escala, 1);
     }
 
-    private int VersionActual() => actual == Pestana.Viaje ? log.VersionRegistroCampania : BitacoraArchivo.Version;
+    private int VersionActual() => actual != Pestana.Viaje ? BitacoraArchivo.Version
+        : EnBatalla ? log.VersionRegistroBatalla : log.VersionRegistroCampania;
 
     private void Refrescar()
     {
         OcultarAyuda();
         idioma = BitacoraTextos.Idioma;
         version = VersionActual();
-        string[] titulos = { BitacoraTextos.PestanaViaje, BitacoraTextos.PestanaBestiario,
+        string[] titulos = { EnBatalla ? BitacoraTextos.PestanaBatalla : BitacoraTextos.PestanaViaje, BitacoraTextos.PestanaBestiario,
             BitacoraTextos.PestanaObituario, BitacoraTextos.PestanaHandbook };
         for (int i = 0; i < titulos.Length; i++)
         {
@@ -375,14 +452,16 @@ public partial class BitacoraPestanas : MonoBehaviour
         titulo.font = subtitulo.font = tituloDetalle.font = Fuente();
         titulo.text = titulos[(int)actual];
         tituloDetalle.text = string.Empty;
-        subtitulo.gameObject.SetActive(actual != Pestana.Viaje);
-        filtros.gameObject.SetActive(actual == Pestana.Viaje);
+        subtitulo.gameObject.SetActive(actual != Pestana.Viaje || EnBatalla);
+        filtros.gameObject.SetActive(actual == Pestana.Viaje && !EnBatalla);
         Limpiar(lista);
         Limpiar(detalle);
         filas.Clear();
         switch (actual)
         {
-            case Pestana.Viaje: RefrescarViaje(); break;
+            case Pestana.Viaje:
+                if (EnBatalla) RefrescarBatalla(); else RefrescarViaje();
+                break;
             case Pestana.Bestiario: RefrescarBestiario(); break;
             case Pestana.Obituario: RefrescarObituario(); break;
             case Pestana.Manual: RefrescarManual(); break;

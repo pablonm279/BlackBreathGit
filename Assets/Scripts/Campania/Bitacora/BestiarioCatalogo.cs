@@ -90,11 +90,12 @@ public static class BestiarioCategorias
     public const string KaleTav = "KaleTav";
     public const string Salvajes = "Salvajes";
     public const string Zarkil = "Zarkil";
+    public const string Escarcha = "Escarcha";
     public const string Otros = "Otros";
 
     public static readonly string[] Orden =
     {
-        Bandidos, Corrompidos, Vengadores, BosqueLamentos, KaleTav, Salvajes, Zarkil, Subterraneos, Otros
+        Bandidos, Corrompidos, Vengadores, BosqueLamentos, KaleTav, Salvajes, Escarcha, Zarkil, Subterraneos, Otros
     };
 
     public static string Nombre(string clave)
@@ -109,6 +110,7 @@ public static class BestiarioCategorias
             case KaleTav: return BitacoraTextos.T("Kale'Tav", "Kale'Tav", "Kale'Tav", "凯尔塔夫");
             case Salvajes: return BitacoraTextos.T("Salvajes del Paso", "Wilds of the Pass", "Selvagens do Passo", "山口野兽");
             case Zarkil: return BitacoraTextos.T("Zarkil", "Zarkil", "Zarkil", "扎基尔");
+            case Escarcha: return BitacoraTextos.T("Espectros de Escarcha", "Frost Specters", "Espectros de Geada", "霜之幽灵");
             default: return BitacoraTextos.T("Otros", "Others", "Outros", "其他");
         }
     }

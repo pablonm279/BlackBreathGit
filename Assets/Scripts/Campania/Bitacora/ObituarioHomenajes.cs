@@ -386,9 +386,16 @@ public static class ObituarioHomenajes
         }
     }
 
+    // Homenajes realizados al confirmar el ultimo descanso. Si una emboscada interrumpe ese descanso, la caravana pelea
+    // Furiosa (MenuDescanso activa HomenajeInterrumpido durante esa batalla; el homenaje igual cuenta como hecho).
+    public static IReadOnlyList<ObituarioRegistroSaveData> RealizadosEnUltimoDescanso { get; private set; } =
+        new List<ObituarioRegistroSaveData>();
+    public static bool HomenajeInterrumpido { get; set; }
+
     // Se llama al confirmar el descanso, antes de que transcurran las horas.
     public static void EjecutarProgramados()
     {
+        RealizadosEnUltimoDescanso = new List<ObituarioRegistroSaveData>();
         CampaignManager campania = CampaignManager.Instance;
         if (programados.Count == 0 || campania == null || campania.scMenuPersonajes == null)
         {
@@ -445,6 +452,7 @@ public static class ObituarioHomenajes
         }
 
         programados.Clear();
+        RealizadosEnUltimoDescanso = realizados;
         if (realizados.Count == 0)
         {
             return;

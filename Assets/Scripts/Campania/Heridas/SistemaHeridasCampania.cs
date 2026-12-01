@@ -176,9 +176,11 @@ public static class SistemaHeridasCampania
     // ------------------------------------------------------------------ Caida en combate
 
     // Se llama una vez por personaje que termino la batalla fuera de combate.
-    public static ResultadoCaidaCampania ResolverCaida(Personaje pers, Unidad uni, bool derrota, bool esTutorial, out string resumen)
+    public static ResultadoCaidaCampania ResolverCaida(Personaje pers, Unidad uni, bool derrota, bool esTutorial,
+        out string resumen, out DetalleCaidaCampania detalle)
     {
         resumen = string.Empty;
+        detalle = null;
         CampaignManager cm = CampaignManager.Instance;
         if (pers == null || pers.Camp_Muerto)
         {
@@ -188,11 +190,17 @@ public static class SistemaHeridasCampania
         int cicatricesPrevias = Mathf.Max(0, pers.Camp_Cicatrices);
         float sobrante = uni != null ? Mathf.Max(0f, uni.danioSobranteAlCaer) : 0f;
         bool endeble = pers.TieneRasgo(PersonajeTraitCatalog.TraitEndeble);
-        int dc = DcBaseGravedad
-            + Mathf.FloorToInt(sobrante / DanioSobrantePorPuntoDc)
-            + DcPorCicatriz * cicatricesPrevias
-            + (derrota ? DcPorDerrota : 0)
-            + (endeble ? DcPorEndeble : 0);
+        detalle = new DetalleCaidaCampania
+        {
+            danioSobrante = sobrante,
+            dcSobrante = Mathf.FloorToInt(sobrante / DanioSobrantePorPuntoDc),
+            dcCicatrices = DcPorCicatriz * cicatricesPrevias,
+            cicatricesPrevias = cicatricesPrevias,
+            dcDerrota = derrota ? DcPorDerrota : 0,
+            dcEndeble = endeble ? DcPorEndeble : 0,
+            tutorial = esTutorial
+        };
+        int dc = DcBaseGravedad + detalle.dcSobrante + detalle.dcCicatrices + detalle.dcDerrota + detalle.dcEndeble;
         int dado = Random.Range(1, 21);
         int bonus = pers.ObtenerTSFortalezaTotalCampania();
         int margen = dado + bonus - dc;
@@ -203,6 +211,11 @@ public static class SistemaHeridasCampania
         {
             resultado = ResultadoCaidaCampania.Leve;
         }
+
+        detalle.dado = dado;
+        detalle.bonus = bonus;
+        detalle.dc = dc;
+        detalle.resultado = resultado;
 
         if (!esTutorial)
         {
@@ -263,8 +276,82 @@ public static class SistemaHeridasCampania
         }
 
         resumen += ". " + tirada + ".";
+
+        detalle.cicatricesTotales = pers.Camp_Cicatrices;
+        detalle.gravedadFinal = pers.GravedadHerida;
+        detalle.horasHerida = HorasRealesRestantesHerida(pers);
+        detalle.horasMoribundo = pers.HorasLimiteMoribundo;
+        detalle.enCamilla = pers.EstaEnCamilla;
         return resultado;
     }
+
+    // Desgaste: quien NO cayo pero termino la pelea con poca Vida tira Fortaleza. Con 40% o menos, DC 10 o Herida Leve;
+    // con 20% o menos, DC 12 o Herida Grave. Sin cicatriz. Devuelve false si no corresponde tirar.
+    public const float UmbralDesgasteLeve = 0.40f;
+    public const float UmbralDesgasteGrave = 0.20f;
+    public const int DcDesgasteLeve = 10;
+    public const int DcDesgasteGrave = 12;
+
+    public static bool ResolverDesgaste(Personaje pers, bool esTutorial, out string resumen, out DetalleCaidaCampania detalle)
+    {
+        resumen = string.Empty;
+        detalle = null;
+        if (pers == null || pers.Camp_Muerto || pers.EstaMoribundo || esTutorial)
+        {
+            return false;
+        }
+
+        float maximo = pers.ObtenerVidaMaximaConFuerza();
+        float porcentaje = maximo > 0f ? pers.ObtenerVidaActualConFuerza() / maximo : 1f;
+        if (porcentaje > UmbralDesgasteLeve)
+        {
+            return false;
+        }
+
+        bool grave = porcentaje <= UmbralDesgasteGrave;
+        int dc = grave ? DcDesgasteGrave : DcDesgasteLeve;
+        int dado = Random.Range(1, 21);
+        int bonus = pers.ObtenerTSFortalezaTotalCampania();
+        bool resiste = dado + bonus >= dc; // empatar es ganar
+        ResultadoCaidaCampania resultado = resiste
+            ? ResultadoCaidaCampania.Nada
+            : (grave ? ResultadoCaidaCampania.Grave : ResultadoCaidaCampania.Leve);
+
+        if (!resiste)
+        {
+            CampaignManager cm = CampaignManager.Instance;
+            string causa = cm != null && cm.logDeCampania != null ? cm.logDeCampania.FaccionNombreBatallaPendiente : string.Empty;
+            string faccion = cm != null && cm.logDeCampania != null ? cm.logDeCampania.FaccionIdBatallaPendiente : string.Empty;
+            AplicarHeridaPorCaida(pers, (GravedadHeridaCampania)(int)resultado, causa, faccion);
+        }
+
+        detalle = new DetalleCaidaCampania
+        {
+            porDesgaste = true,
+            porcentajeVida = Mathf.RoundToInt(porcentaje * 100f),
+            resultado = resultado,
+            dado = dado,
+            bonus = bonus,
+            dc = dc,
+            cicatricesTotales = pers.Camp_Cicatrices,
+            gravedadFinal = pers.GravedadHerida,
+            horasHerida = HorasRealesRestantesHerida(pers)
+        };
+
+        string tirada = T("Fortaleza", "Fortitude", "Fortaleza", "坚韧") + ": " + dado + (bonus >= 0 ? " + " : " - ") + Mathf.Abs(bonus)
+            + " = " + (dado + bonus) + " vs DC " + dc;
+        resumen = resiste
+            ? pers.sNombre + T(" terminó muy golpeado, pero resiste", " ended badly battered, but holds up",
+                " terminou muito machucado, mas resiste", "伤痕累累，但挺住了")
+            : pers.sNombre + (pers.GravedadHerida == GravedadHeridaCampania.Grave
+                ? T(" terminó muy golpeado y sufre una Herida Grave", " ended badly battered and suffers a Severe Wound",
+                    " terminou muito machucado e sofre uma Ferida Grave", "伤痕累累，身受重伤")
+                : T(" terminó muy golpeado y sufre una Herida Leve", " ended badly battered and suffers a Light Wound",
+                    " terminou muito machucado e sofre uma Ferida Leve", "伤痕累累，受了轻伤"));
+        resumen += " (" + detalle.porcentajeVida + T("% de Vida", "% Health", "% de Vida", "% 生命") + "). " + tirada + ".";
+        return true;
+    }
+
 
     public static ResultadoCaidaCampania ResultadoPorMargen(int margen)
     {
@@ -542,6 +629,8 @@ public static class SistemaHeridasCampania
             {
                 ObituarioHomenajes.ResolverDuelo(new[] { registro }, cm.scMenuPersonajes.listaPersonajes);
             }
+
+            AvisoMuerteUI.Mostrar(pers, registro); // avisa al jugador y le deja escribir el epitafio
         }
 
         RuntimeAnalytics.TrackCharacterState(pers, "dead", "wounds");
@@ -565,8 +654,14 @@ public static class SistemaHeridasCampania
             float periodo = HorasPeriodoProduccion(cm);
             while (cm.curanderosProduccionHoras >= periodo)
             {
+                if (!Producir(cm))
+                {
+                    // Inventario lleno: el encargo queda listo y espera, sin acumular horas de mas ni perderse.
+                    cm.curanderosProduccionHoras = periodo;
+                    break;
+                }
+
                 cm.curanderosProduccionHoras -= periodo;
-                Producir(cm);
             }
         }
 
@@ -609,8 +704,29 @@ public static class SistemaHeridasCampania
         refrescoPendiente = true;
     }
 
-    private static void Producir(CampaignManager cm)
+    private static bool avisoInventarioLlenoMostrado;
+
+    // Devuelve false solo si no hay lugar en el inventario (el encargo espera); true si se produjo o no habia nada que hacer.
+    private static bool Producir(CampaignManager cm)
     {
+        Equipo equipo = cm.scMenuPersonajes != null ? cm.scMenuPersonajes.scEquipo : null;
+        if (equipo != null && !equipo.HayEspacioInventario())
+        {
+            if (!avisoInventarioLlenoMostrado)
+            {
+                avisoInventarioLlenoMostrado = true;
+                cm.EscribirLog(T(
+                    "-Los Curanderos tienen listo un encargo, pero el inventario está lleno. Libera espacio para recibirlo.",
+                    "-The Healers have an order ready, but the inventory is full. Free up space to receive it.",
+                    "-Os Curandeiros têm uma encomenda pronta, mas o inventário está cheio. Libere espaço para recebê-la.",
+                    "-医者已备好一份成品，但物品栏已满。腾出空间后即可领取。"));
+                IndicadorCuranderosUI.Mostrar(true);
+            }
+
+            return false;
+        }
+
+        avisoInventarioLlenoMostrado = false;
         ItemDatabase db = ItemSaveCatalog.GetRuntimeItemDatabase(cm);
         Item item = null;
         if (cm.curanderosProduccionModo == ModoProduccionUnguentos)
@@ -627,15 +743,17 @@ public static class SistemaHeridasCampania
             }
         }
 
-        if (item == null || cm.scMenuPersonajes == null || cm.scMenuPersonajes.scEquipo == null)
+        if (item == null || equipo == null)
         {
-            return;
+            return true;
         }
 
-        cm.scMenuPersonajes.scEquipo.listInventario.Add(item.gameObject);
+        equipo.listInventario.Add(item.gameObject);
         RuntimeAnalytics.TrackItemAcquired(item, "healers_production");
         cm.EscribirLog(T("-Los Curanderos preparan: ", "-The Healers prepare: ", "-Os Curandeiros preparam: ", "-医者制作了：")
             + item.sNombreItem + ".");
+        IndicadorCuranderosUI.Mostrar(false); // marca en el boton de Sequitos hasta que se abra el panel de Curanderos
+        return true;
     }
 
     public static Item InstanciarUnguento(ItemDatabase db)

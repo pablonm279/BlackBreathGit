@@ -3,23 +3,24 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// DEBUG (solo editor o build de desarrollo): fila de botones sobre el retrato del menu de personaje
+// DEBUG (solo editor o build de desarrollo): fila de botones arriba del menu de personaje
 // para herir, poner Moribundo, sumar/quitar Cicatrices, curar y matar al personaje seleccionado.
+// Va en el panel del menu, con canvas propio de orden alto para que ningun otro elemento la tape.
 public static class HeridasDebugUI
 {
     private const string NombreFila = "DebugHeridas";
 
     public static bool Disponible => Application.isEditor || Debug.isDebugBuild;
 
-    public static void Asegurar(Image retrato, TMP_FontAsset fuente, Personaje personaje, Action refrescar)
+    public static void Asegurar(Transform panelMenu, TMP_FontAsset fuente, Personaje personaje, Action refrescar)
     {
-        if (retrato == null || !Disponible)
+        if (panelMenu == null || !Disponible)
         {
             return;
         }
 
-        Transform existente = retrato.transform.Find(NombreFila);
-        GameObject fila = existente != null ? existente.gameObject : CrearFila(retrato.transform);
+        Transform existente = panelMenu.Find(NombreFila);
+        GameObject fila = existente != null ? existente.gameObject : CrearFila(panelMenu);
         bool visible = personaje != null && !personaje.Camp_Muerto;
         fila.SetActive(visible);
         if (!visible)
@@ -46,17 +47,22 @@ public static class HeridasDebugUI
 
     private static GameObject CrearFila(Transform padre)
     {
-        GameObject fila = new GameObject(NombreFila, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        GameObject fila = new GameObject(NombreFila, typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster),
+            typeof(HorizontalLayoutGroup));
         RectTransform rect = fila.GetComponent<RectTransform>();
         rect.SetParent(padre, false);
-        // Encima del retrato, alineada a su borde izquierdo (el retrato esta pegado al borde izquierdo de la pantalla).
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 8f);
+        // Arriba al centro del panel del menu de personaje.
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -10f);
         rect.sizeDelta = new Vector2(640f, 30f);
+        // Canvas propio por encima del resto de la UI del menu (sigue recibiendo clicks por su GraphicRaycaster).
+        Canvas canvas = fila.GetComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 30000;
         HorizontalLayoutGroup layout = fila.GetComponent<HorizontalLayoutGroup>();
-        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.childAlignment = TextAnchor.MiddleCenter;
         layout.spacing = 4f;
         layout.childControlWidth = false;
         layout.childControlHeight = false;

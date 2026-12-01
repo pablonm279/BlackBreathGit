@@ -392,10 +392,11 @@ public class CharacterSaveData
   public int campHeridaGravedad;
   public float campHeridaHoras;
   public float campMoribundoHoras;
+  public float campMoribundoHorasInicial;
+  public float campCamillaHorasTotales;
   public bool campEnCamilla;
   public float campCamillaEventoHoras = -1f;
   public int campCicatrices;
-  public string ultimasPalabras;
   public string campHeridaCausa;
   public string campHeridaFaccionId;
   public float campEnfermoHoras;

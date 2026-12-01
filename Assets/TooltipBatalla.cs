@@ -16,6 +16,7 @@ public class TooltipBatalla : MonoBehaviour
     [SerializeField] private float preferredTextMaxWidth = 260f;
     public bool usoSoloCostoMov;
     private UIFadeSlide tooltipAnim;
+    private TooltipEstadoBatalla estadoCompacto;
     private Coroutine ocultarTooltipEstadoCoroutine;
 
     private const float DemoraOcultarTooltipEstado = 0.08f;
@@ -77,6 +78,7 @@ public class TooltipBatalla : MonoBehaviour
     {
         if (usoSoloCostoMov) { return; }
         if (tooltipObject == null) { return; }
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
 
         PrepararMostrarTooltip(true);
         desdeBarraVida = false;
@@ -92,6 +94,18 @@ public class TooltipBatalla : MonoBehaviour
     }
 
     bool desdeBarraVida = false;
+
+    internal TooltipEstadoBatalla MostrarEstado(UIEstadoCuadro cuadro, string texto)
+    {
+        // tooltipObject es este mismo GameObject y se desactiva al ocultar el tooltip general;
+        // el tooltip de estado vive en el canvas raiz, asi que no depende de que este activo.
+        if (usoSoloCostoMov || tooltipObject == null)
+            return null;
+
+        HideTooltipSinAnim();
+        estadoCompacto = TooltipEstadoBatalla.Mostrar(tooltipObject.GetComponentInParent<Canvas>(true), cuadro, texto);
+        return estadoCompacto;
+    }
 
     public void ShowTooltipText(string txt)
     {
@@ -129,6 +143,7 @@ public class TooltipBatalla : MonoBehaviour
     private void PrepararMostrarTooltip(bool seguirPuntero)
     {
         CancelarOcultadoTooltipEstado();
+        OcultarEstadoCompacto();
         if (tooltipAnim != null)
         {
             tooltipAnim.SetFollowMouse(seguirPuntero, new Vector2(14f, -18f));
@@ -147,6 +162,7 @@ public class TooltipBatalla : MonoBehaviour
     {
         if (usoSoloCostoMov) { return; }
         if (tooltipObject == null) { return; }
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
 
         PrepararMostrarTooltip(true);
         desdeBarraVida = false;
@@ -159,6 +175,7 @@ public class TooltipBatalla : MonoBehaviour
     {
         if (usoSoloCostoMov) { return; }
         if (tooltipObject == null) { return; }
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
 
         PrepararMostrarTooltip(true);
         desdeBarraVida = false;
@@ -171,6 +188,7 @@ public class TooltipBatalla : MonoBehaviour
     {
         if (!usoSoloCostoMov) { return; }
         if (tooltipObject == null) { return; }
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
 
         PrepararMostrarTooltip(true);
         desdeBarraVida = false;
@@ -286,6 +304,7 @@ public class TooltipBatalla : MonoBehaviour
     public void HideTooltip()
     {
         CancelarOcultadoTooltipEstado();
+        OcultarEstadoCompacto();
         UIFadeSlideUtility.Hide(tooltipObject);
         desdeBarraVida = false;
     }
@@ -293,8 +312,16 @@ public class TooltipBatalla : MonoBehaviour
     public void HideTooltipSinAnim()
     {
         CancelarOcultadoTooltipEstado();
+        OcultarEstadoCompacto();
         UIFadeSlideUtility.HideImmediate(tooltipObject);
         desdeBarraVida = false;
+    }
+
+    // El tooltip de un icono de estado solo lo cierra el propio icono al salir el puntero.
+    private void OcultarEstadoCompacto()
+    {
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
+        estadoCompacto?.Ocultar();
     }
 
     void LateUpdate()

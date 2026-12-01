@@ -476,10 +476,10 @@ public static class ClimaZonaCatalog
             case ClimaTormentaNieve:
                 return LocalizarTooltip(
                     idioma,
-                    "Tormenta de Nieve: solo permite Descansar o Guardia. -35% velocidad de viaje, -20% Recolecciones, -25% Emboscada. Cada tramo recorrido da -3 Esperanza.",
-                    "Snowstorm: only Rest or Guard is allowed. -35% travel speed, -20% Gathering, -25% Ambush chance. Each traveled segment causes -3 Hope.",
-                    "Tempestade de Neve: só permite Descansar ou Vigiar. -35% de velocidade de viagem, -20% de Coletas, -25% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
-                    "暴风雪：仅允许休息或警戒。旅行速度 -35%，采集 -20%，伏击 -25%。每经过一段路程 -3 希望。");
+                    "Tormenta de Nieve: solo permite Descansar o Guardia. -20% velocidad de viaje, -20% Recolecciones, -25% Emboscada. Cada tramo recorrido da -3 Esperanza.",
+                    "Snowstorm: only Rest or Guard is allowed. -20% travel speed, -20% Gathering, -25% Ambush chance. Each traveled segment causes -3 Hope.",
+                    "Tempestade de Neve: só permite Descansar ou Vigiar. -20% de velocidade de viagem, -20% de Coletas, -25% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
+                    "暴风雪：仅允许休息或警戒。旅行速度 -20%，采集 -20%，伏击 -25%。每经过一段路程 -3 希望。");
             case ClimaNiebla:
                 return LocalizarTooltip(
                     idioma,

@@ -11,6 +11,15 @@ public sealed class NodoVisualRework : MonoBehaviour
   const float VelocidadAparicion = 4f;
   const float DuracionRevelado = 1.55f;
   const float EscalaGeneralMarcador = 0.85f;
+  const float AnchoPlacaNodo = 2.63f;
+  const float AlturaPlacaNodo = 0.80f;
+
+  static readonly string[] ArteMarcadores = {
+    "00-sin-revelar", "01-batalla", "02-evento", "03-claro", "04-asentamiento", "05-recursos", "06-comercio",
+    "07-campamento", "08-elite", null, "10-final", "11-zona-expuesta", "12-misterioso", "13-salida-subterranea",
+    "14-santuario", "15-ritual-kaletav", "16-salvamento", "17-entrada-subterranea"
+  };
+  static readonly Sprite[] spritesMarcadores = new Sprite[ArteMarcadores.Length];
   const float BrilloGeneralMarcador = 0.90f;
   const float OpacidadRevelado = 0.85f;
 
@@ -29,6 +38,7 @@ public sealed class NodoVisualRework : MonoBehaviour
   static Material materialHaloRevelado;
   static Material materialNiebla;
   static Texture2D texturaVfxSuave;
+  static Sprite spriteSombraContacto;
   static Camera camaraEscalaPantalla;
   static float profundidadReferenciaPantalla;
 
@@ -38,6 +48,11 @@ public sealed class NodoVisualRework : MonoBehaviour
   Transform aroTipo;
   Transform aroEstado;
   Renderer rendererPedestal;
+  SpriteRenderer placaNodo;
+  SpriteRenderer sombraContacto;
+  int codigoPlacaNodo = -1;
+  bool muestraPlacaNodo;
+  readonly List<Renderer> renderersIconosOriginales = new List<Renderer>();
   Renderer rendererAroTipo;
   Renderer rendererAroEstado;
   LineRenderer hazVertical;
@@ -145,7 +160,9 @@ public sealed class NodoVisualRework : MonoBehaviour
     contenidoGo.transform.SetParent(raizMarcador, false);
     contenidoMarcador = contenidoGo.transform;
 
+    CrearSombraContacto();
     CrearPedestal();
+    CrearPlacaNodo();
     aroTipo = CrearAro("AroTipo", mallaAroCompleto, 0.075f, out rendererAroTipo);
     aroEstado = CrearAro("AroEstado", mallaAroSegmentado, 0.095f, out rendererAroEstado);
     CrearHazVertical();
@@ -176,6 +193,71 @@ public sealed class NodoVisualRework : MonoBehaviour
     {
       collider.isTrigger = true;
     }
+  }
+
+  void CrearSombraContacto()
+  {
+    GameObject objeto = new GameObject("Sombra de contacto");
+    objeto.layer = gameObject.layer;
+    Transform sombra = objeto.transform;
+    sombra.SetParent(contenidoMarcador, false);
+    sombra.localPosition = new Vector3(0f, 0.02f, 0f);
+    sombra.localRotation = Quaternion.Euler(90f, 0f, 0f);
+    sombra.localScale = new Vector3(3.8f, 3.3f, 1f);
+    sombraContacto = objeto.AddComponent<SpriteRenderer>();
+    sombraContacto.sprite = spriteSombraContacto;
+    sombraContacto.sortingOrder = -1;
+    sombraContacto.color = new Color(0.055f, 0.066f, 0.085f, 0.48f);
+    sombraContacto.enabled = false;
+    ConfigurarRenderer(sombraContacto);
+  }
+
+  void CrearPlacaNodo()
+  {
+    GameObject objeto = new GameObject("Placa del nodo");
+    objeto.layer = gameObject.layer;
+    Transform placa = objeto.transform;
+    placa.SetParent(contenidoMarcador, false);
+    placa.localPosition = new Vector3(0f, AlturaPlacaNodo, 0f);
+    placa.localScale = Vector3.one * AnchoPlacaNodo;
+    placaNodo = objeto.AddComponent<SpriteRenderer>();
+    placaNodo.enabled = false;
+    ConfigurarRenderer(placaNodo);
+  }
+
+  public static Sprite ObtenerSpriteMarcadorCampania(int codigo)
+  {
+    if (codigo < 0 || codigo >= ArteMarcadores.Length || ArteMarcadores[codigo] == null) return null;
+    if (spritesMarcadores[codigo] != null) return spritesMarcadores[codigo];
+    string nombre = ArteMarcadores[codigo];
+    Texture2D textura = Resources.Load<Texture2D>("NodosCampania/" + nombre);
+    if (textura == null) return null;
+    Sprite sprite = Sprite.Create(textura, new Rect(0, 0, textura.width, textura.height),
+      new Vector2(0.5f, 0.5f), textura.width, 0, SpriteMeshType.FullRect);
+    sprite.name = nombre;
+    sprite.hideFlags = HideFlags.HideAndDontSave;
+    spritesMarcadores[codigo] = sprite;
+    return sprite;
+  }
+
+  void ActualizarPlacaNodo(int codigo, bool inaccesible)
+  {
+    if (codigo != codigoPlacaNodo)
+    {
+      codigoPlacaNodo = codigo;
+      placaNodo.sprite = ObtenerSpriteMarcadorCampania(codigo);
+      muestraPlacaNodo = placaNodo.sprite != null;
+      placaNodo.enabled = muestraPlacaNodo;
+      sombraContacto.enabled = muestraPlacaNodo;
+      foreach (Renderer original in renderersIconosOriginales)
+        if (original != null) original.forceRenderingOff = muestraPlacaNodo;
+    }
+    if (!muestraPlacaNodo) return;
+
+    float intensidad = inaccesible ? 0.71f : 1f;
+    placaNodo.color = new Color(intensidad, intensidad, intensidad, 1f);
+    Camera camara = camaraEscalaPantalla != null ? camaraEscalaPantalla : Camera.main;
+    if (camara != null) placaNodo.transform.rotation = camara.transform.rotation * Quaternion.Euler(18f, 0f, 0f);
   }
 
   Transform CrearAro(string nombre, Mesh malla, float altura, out Renderer rendererAro)
@@ -447,7 +529,8 @@ public sealed class NodoVisualRework : MonoBehaviour
       * escalaMisterio
       * EscalaGeneralMarcador
       * compensacionPerspectiva;
-    AplicarCompensacionPerspectivaIconos(compensacionPerspectiva);
+    ActualizarPlacaNodo(codigoVisual, inaccesible);
+    if (!muestraPlacaNodo) AplicarCompensacionPerspectivaIconos(compensacionPerspectiva);
     aroTipo.localScale = Vector3.one * (!inaccesible && disponible ? Mathf.Lerp(1f, 1.025f, pulso) : 1f);
 
     bool mostrarEstado = !inaccesible && (disponible || actual || hover || urgente);
@@ -726,16 +809,7 @@ public sealed class NodoVisualRework : MonoBehaviour
     return nodo != null && nodo.posXNodo == 0 && nodo.posYNodo == 0;
   }
 
-  int ObtenerCodigoVisual()
-  {
-    if (!nodo.revelado)
-    {
-      return 0;
-    }
-
-    int codigo = nodo.ObtenerVisualCodeActual();
-    return codigo > 0 ? codigo : nodo.tipoNodo;
-  }
+  int ObtenerCodigoVisual() => nodo.ObtenerCodigoMarcadorCampania();
 
   bool HayVisualOriginalActivo()
   {
@@ -863,8 +937,9 @@ public sealed class NodoVisualRework : MonoBehaviour
         Transform hijo = visual.GetChild(j);
         if (hijo != null
           && hijo.name.StartsWith("Quad", System.StringComparison.OrdinalIgnoreCase)
-          && hijo.GetComponent<Renderer>() != null)
+          && hijo.TryGetComponent(out Renderer rendererIcono))
         {
+          renderersIconosOriginales.Add(rendererIcono);
           hijo.localScale *= 0.872f;
           iconosOriginales.Add(hijo);
           escalasBaseIconosOriginales.Add(hijo.localScale);
@@ -934,8 +1009,9 @@ public sealed class NodoVisualRework : MonoBehaviour
       case 10: return new Color(0.78f, 0.24f, 1f, 1f);    // Élite / final
       case 11: return new Color(1f, 0.25f, 0.08f, 1f);    // Emboscada
       case 12: return new Color(1f, 0.62f, 0.10f, 1f);    // Misterioso
-      case 13: return new Color(0.10f, 0.78f, 0.42f, 1f); // Atajo
-      case 14: return new Color(0.55f, 0.90f, 1f, 1f);    // Santuario
+      case Nodo.CodigoMarcadorSalidaSubterranea: return new Color(0.10f, 0.78f, 0.52f, 1f);
+      case Nodo.CodigoMarcadorEntradaSubterranea: return new Color(0.47f, 0.69f, 0.42f, 1f);
+      case 14: return new Color(0.91f, 0.82f, 0.48f, 1f); // Santuario
       case 15: return new Color(0.83f, 0.18f, 1f, 1f);    // Ritual
       case 16: return new Color(1f, 0.84f, 0.28f, 1f);    // Salvamento
       default: return new Color(0.92f, 0.58f, 0.12f, 1f); // Oculto
@@ -999,6 +1075,15 @@ public sealed class NodoVisualRework : MonoBehaviour
     if (texturaVfxSuave == null)
     {
       texturaVfxSuave = CrearTexturaVfxSuave();
+    }
+
+    if (spriteSombraContacto == null)
+    {
+      spriteSombraContacto = Sprite.Create(texturaVfxSuave,
+        new Rect(0, 0, texturaVfxSuave.width, texturaVfxSuave.height), new Vector2(0.5f, 0.5f),
+        texturaVfxSuave.width, 0, SpriteMeshType.FullRect);
+      spriteSombraContacto.name = "Sombra de contacto del nodo";
+      spriteSombraContacto.hideFlags = HideFlags.HideAndDontSave;
     }
 
     if (materialHaloRevelado == null)

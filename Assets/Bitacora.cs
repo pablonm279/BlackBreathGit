@@ -76,6 +76,20 @@ public abstract class Bitacora : MonoBehaviour
     public FiltroBitacora FiltroActual => filtroActual;
     public int VersionRegistroCampania { get; private set; }
 
+    // Lectura del registro de la batalla actual (pestana "Batalla" de la Bitacora en combate).
+    public int VersionRegistroBatalla { get; private set; }
+    public int CantidadEntradasBatalla => entradasBatalla.Count;
+    public bool TryObtenerEntradaBatalla(int indice, out int ronda, out string texto)
+    {
+        ronda = 0;
+        texto = null;
+        if (indice < 0 || indice >= entradasBatalla.Count)
+            return false;
+        ronda = entradasBatalla[indice].Ronda;
+        texto = entradasBatalla[indice].Texto;
+        return true;
+    }
+
     protected static bool TryLeerNumeroDiaCampania(string texto, out int dia)
     {
         dia = 0;
@@ -323,6 +337,7 @@ public abstract class Bitacora : MonoBehaviour
                 if (registro != null)
                 {
                     caidosNuevos.Add(registro);
+                    AvisoMuerteUI.Encolar(personajeEncontrado, registro); // se muestra al cerrar la pantalla de resultados
                 }
             }
         }
@@ -363,6 +378,7 @@ public abstract class Bitacora : MonoBehaviour
         if (esCombate)
         {
             entradasBatalla.Add(new EntradaCombate { Ronda = rondaActual, Texto = limpia });
+            VersionRegistroBatalla++;
             mostrandoCombate = true;
             RecortarEntradasCombateSiExcede();
             ReconstruirTexto(false);

@@ -17,12 +17,13 @@ public partial class Personaje
     [SerializeField, Min(0f)] private float campHeridaHorasRestantes;
     // Moribundo fuera de camilla: horas hasta morir.
     [SerializeField, Min(0f)] private float campMoribundoHorasLimite;
+    // Para el relleno del retrato: plazo con el que quedo Moribundo y duracion total de la estabilizacion en camilla.
+    [SerializeField, Min(0f)] private float campMoribundoHorasLimiteInicial;
+    [SerializeField, Min(0f)] private float campCamillaHorasTotales;
     [SerializeField] private bool campEnCamilla;
     // Moribundo en camilla: el evento ocurre cuando las horas restantes bajan de este valor. < 0 = ya ocurrio.
     [SerializeField] private float campCamillaEventoEnHoras = -1f;
     public int Camp_Cicatrices;
-    // Escritas por el jugador desde el menu de personaje; si quedan vacias se sortean al morir (ver UltimasPalabras).
-    public string UltimasPalabras;
     // Quien lo dejo asi, para el Obituario si muere fuera de la batalla.
     [SerializeField] private string campHeridaCausa;
     [SerializeField] private string campHeridaFaccionId;
@@ -32,6 +33,26 @@ public partial class Personaje
     public bool EstaEnCamilla => campEnCamilla;
     public float HorasRestantesHerida => Mathf.Max(0f, campHeridaHorasRestantes);
     public float HorasLimiteMoribundo => Mathf.Max(0f, campMoribundoHorasLimite);
+    public float HorasLimiteMoribundoInicial => campMoribundoHorasLimiteInicial;
+    public float HorasCamillaTotales => campCamillaHorasTotales;
+
+    // 0 = recien caido, 1 = muere (Moribundo fuera de camilla).
+    public float ProgresoHaciaMuerte()
+    {
+        float inicial = campMoribundoHorasLimiteInicial > 0.0001f
+            ? campMoribundoHorasLimiteInicial
+            : Mathf.Max(campMoribundoHorasLimite, 24f); // partidas guardadas antes de este campo
+        return Mathf.Clamp01(1f - campMoribundoHorasLimite / inicial);
+    }
+
+    // 1 = recien acostado, 0 = estabilizado (Moribundo en camilla).
+    public float ProgresoRestanteEstabilizacion()
+    {
+        float total = campCamillaHorasTotales > 0.0001f
+            ? campCamillaHorasTotales
+            : Mathf.Max(campHeridaHorasRestantes, 48f); // partidas guardadas antes de este campo
+        return Mathf.Clamp01(campHeridaHorasRestantes / total);
+    }
     public float CamillaEventoEnHoras => campCamillaEventoEnHoras;
     public string CausaHerida => campHeridaCausa ?? string.Empty;
     public string FaccionHerida => campHeridaFaccionId ?? string.Empty;
@@ -65,6 +86,8 @@ public partial class Personaje
     {
         AplicarHerida(GravedadHeridaCampania.Moribundo, 0f, causa, faccionId);
         campMoribundoHorasLimite = Mathf.Max(0f, horasLimite);
+        campMoribundoHorasLimiteInicial = campMoribundoHorasLimite;
+        campCamillaHorasTotales = 0f;
         fVidaActual = 0f;
     }
 
@@ -86,6 +109,7 @@ public partial class Personaje
     public void IniciarEstabilizacionCamilla(float horas)
     {
         campHeridaHorasRestantes = Mathf.Max(0f, horas);
+        campCamillaHorasTotales = campHeridaHorasRestantes;
         campCamillaEventoEnHoras = campHeridaHorasRestantes * 0.5f;
     }
 
@@ -137,5 +161,11 @@ public partial class Personaje
 
         Camp_Herido = campHeridaGravedad != GravedadHeridaCampania.Ninguna;
         campEnCamilla = enCamilla && Camp_Herido;
+    }
+
+    public void RestaurarProgresoMoribundo(float limiteInicial, float camillaTotales)
+    {
+        campMoribundoHorasLimiteInicial = Mathf.Max(0f, limiteInicial);
+        campCamillaHorasTotales = Mathf.Max(0f, camillaTotales);
     }
 }

@@ -139,6 +139,7 @@ public static class BestiarioCatalogoGenerador
         if (r.Contains("/ZONA - Bosque de los Lamentos/")) return BestiarioCategorias.BosqueLamentos;
         if (r.Contains("/Kale'Tav/")) return BestiarioCategorias.KaleTav;
         if (r.Contains("/Salvajes/")) return BestiarioCategorias.Salvajes;
+        if (r.Contains("/Espectros de Escarcha/")) return BestiarioCategorias.Escarcha;
         if (r.Contains("/ZONA - Nedukazal/")) return BestiarioCategorias.Zarkil;
         return BestiarioCategorias.Otros;
     }

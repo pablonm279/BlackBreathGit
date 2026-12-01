@@ -671,6 +671,33 @@ public static class BestiarioHabilidades
                 "Reflexos (CD 12) ou é empurrado e fica Derrubado: -2 Defesa (1 rodada).",
                 "反射（难度12）失败则被撞开并被击倒：防御-2（1回合）。"), 3)
         };
+        datos["Suspiro de Escarcha"] = new List<BestiarioHabilidadInfo>
+        {
+            H("Roce Gélido", 2, 0, true, Fu, 4, 1, 6, 1, 5, E(
+                "Crítico con 19-20.",
+                "Critical on 19-20.",
+                "Crítico com 19-20.",
+                "19-20即为暴击。"))
+        };
+        Pas(datos, "Suspiro de Escarcha", P("Último Suspiro", E(
+            "Al morir deja Picos de Escarcha en su casilla y en las contiguas de su columna.",
+            "On death it leaves Frost Spikes on its tile and the adjacent tiles in its column.",
+            "Ao morrer deixa Espinhos de Geada na sua casa e nas contíguas da sua coluna.",
+            "死亡时在其所在格及同列相邻格留下霜刺。")));
+        datos["Grito de Escarcha"] = new List<BestiarioHabilidadInfo>
+        {
+            H("Garra", 2, 0, true, Fu, 6, 1, 8, 2, 5, null),
+            H("Abrazo del Invierno", 3, 0, true, Fu, 8, 1, 8, 8, 5, E(
+                "Fortaleza (CD 15) o queda Congelado (2 acumulaciones). Si impacta, deja Trampas de Hielo alrededor del objetivo (Reflejos CD 14 o 2d10 de frío).",
+                "Fortitude (DC 15) or be Frozen (2 stacks). On a hit, it leaves Ice Traps around the target (Reflexes DC 14 or 2d10 cold).",
+                "Fortitude (CD 15) ou fica Congelado (2 acúmulos). Se acertar, deixa Armadilhas de Gelo ao redor do alvo (Reflexos CD 14 ou 2d10 de frio).",
+                "强韧（难度14）失败则被冻结（2层）。命中时在目标周围留下冰陷阱（反射难度13，失败受1d10寒冷伤害）。"), 3)
+        };
+        Pas(datos, "Grito de Escarcha", P("Devorar Escarcha", E(
+            "Al empezar su turno absorbe hasta 3 Picos de Escarcha contiguos: cura 5% de su vida por cada uno y gana +1d6 de daño de frío por 2 turnos.",
+            "At the start of its turn it absorbs up to 3 adjacent Frost Spikes: heals 5% of its life for each and gains +1d6 cold damage for 2 turns.",
+            "No início do seu turno absorve até 3 Espinhos de Geada contíguos: cura 5% da sua vida por cada um e ganha +1d6 de dano de frio por 2 turnos.",
+            "回合开始时吸收最多3个相邻的霜刺：每个恢复5%生命，并获得+1d6寒冷伤害，持续2回合。")));
         datos["Pajaro Rompehielos"] = new List<BestiarioHabilidadInfo>
         {
             H("Picotazo Rompehielo", 3, 0, true, Fu, 0, 2, 8, 0, 2, E(

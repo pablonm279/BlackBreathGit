@@ -494,13 +494,13 @@ public static class PresagioCatalog
       categoria = "nodos",
       presagiosIncompatibles = new[] { AmenazasEscondidas },
       nombreEs = "Advertencias de Amenazas",
-      descripcionEs = "los nodos de Batalla Elite arrancan revelados en el mapa.",
+      descripcionEs = "los nodos de Batalla Difícil arrancan revelados en el mapa.",
       nombreEn = "Threat Warnings",
-      descripcionEn = "Elite Battle nodes start revealed on the map.",
+      descripcionEn = "Difficult Battle nodes start revealed on the map.",
       nombrePt = "Avisos de Ameaças",
-      descripcionPt = "os nodos de Batalha de Elite começam revelados no mapa.",
+      descripcionPt = "os nodos de Batalha Difícil começam revelados no mapa.",
       nombreZh = "威胁警讯",
-      descripcionZh = "精英战斗节点在地图上开局即已揭示。"
+      descripcionZh = "艰难战斗节点在地图上开局即已揭示。"
     },
     new PresagioDefinition
     {
@@ -509,13 +509,13 @@ public static class PresagioCatalog
       categoria = "nodos",
       presagiosIncompatibles = new[] { AdvertenciasDeAmenazas },
       nombreEs = "Amenazas Escondidas",
-      descripcionEs = "los nodos de Batalla Elite siempre serán Misteriosos.",
+      descripcionEs = "los nodos de Batalla Difícil siempre serán Misteriosos.",
       nombreEn = "Hidden Threats",
-      descripcionEn = "Elite Battle nodes will always be Mysterious.",
+      descripcionEn = "Difficult Battle nodes will always be Mysterious.",
       nombrePt = "Ameaças Escondidas",
-      descripcionPt = "os nodos de Batalha de Elite sempre serão Misteriosos.",
+      descripcionPt = "os nodos de Batalha Difícil sempre serão Misteriosos.",
       nombreZh = "潜藏威胁",
-      descripcionZh = "精英战斗节点将始终保持神秘。"
+      descripcionZh = "艰难战斗节点将始终保持神秘。"
     },
     new PresagioDefinition
     {

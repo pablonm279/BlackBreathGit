@@ -61,6 +61,38 @@ public class BanterBattleDirector : MonoBehaviour
             "We’re under attack! Hold formation!",
             "Estamos sob ataque! Mantenham a formação!")
     };
+    // Emboscada que interrumpe el homenaje a los caidos (ObituarioHomenajes.HomenajeInterrumpido): reemplaza la alerta de inicio.
+    private static readonly BanterLineaLocal[] lineasFuriaHomenaje =
+    {
+        new BanterLineaLocal(
+            "furia_homenaje_01",
+            BanterDisparador.EmboscadaEnemiga,
+            "¡Ni siquiera nos dejan despedirlos en paz!",
+            "They won't even let us say goodbye in peace!",
+            "Nem nos deixam nos despedir em paz!",
+            "连让我们好好送别他们都不行！"),
+        new BanterLineaLocal(
+            "furia_homenaje_02",
+            BanterDisparador.EmboscadaEnemiga,
+            "¡Interrumpieron el lamento! ¡Que lo paguen con sangre!",
+            "They interrupted the mourning! Make them pay in blood!",
+            "Interromperam o lamento! Que paguem com sangue!",
+            "他们打断了哀悼！让他们血债血偿！"),
+        new BanterLineaLocal(
+            "furia_homenaje_03",
+            BanterDisparador.EmboscadaEnemiga,
+            "¿Ni ante una tumba tienen respeto? ¡Acabemos con ellos!",
+            "Not even a grave earns their respect? Let's finish them!",
+            "Nem diante de um túmulo têm respeito? Vamos acabar com eles!",
+            "连在坟前都不知敬畏？干掉他们！"),
+        new BanterLineaLocal(
+            "furia_homenaje_04",
+            BanterDisparador.EmboscadaEnemiga,
+            "¡Por los caídos! ¡Que no quede ninguno en pie!",
+            "For the fallen! Leave none of them standing!",
+            "Pelos caídos! Que nenhum fique de pé!",
+            "为了逝者！一个都别放过！")
+    };
     private static readonly BanterLineaLocal[] lineasLlegadaEnemiga =
     {
         new BanterLineaLocal(
@@ -428,7 +460,8 @@ public class BanterBattleDirector : MonoBehaviour
         }
 
         Unidad hablante = candidatos[Random.Range(0, candidatos.Count)];
-        BanterLineaLocal linea = lineasEmboscadaEnemiga[Random.Range(0, lineasEmboscadaEnemiga.Length)];
+        BanterLineaLocal[] pool = ObituarioHomenajes.HomenajeInterrumpido ? lineasFuriaHomenaje : lineasEmboscadaEnemiga;
+        BanterLineaLocal linea = pool[Random.Range(0, pool.Length)];
         suprimirBanterComienzoPorIntroEmboscada = true;
         EmitirLinea(hablante, linea, BanterDisparador.EmboscadaEnemiga);
     }
@@ -458,6 +491,13 @@ public class BanterBattleDirector : MonoBehaviour
         }
 
         Unidad hablante = candidatos[Random.Range(0, candidatos.Count)];
+        if (ObituarioHomenajes.HomenajeInterrumpido)
+        {
+            suprimirBanterComienzoPorIntroEmboscada = true;
+            EmitirLinea(hablante, lineasFuriaHomenaje[Random.Range(0, lineasFuriaHomenaje.Length)], BanterDisparador.EmboscadaEnemiga);
+            return;
+        }
+
         BanterLineaLocal linea = string.IsNullOrWhiteSpace(nombreFaccionEnemiga)
             ? lineaLlegadaEnemigaSinFaccion
             : lineasLlegadaEnemiga[Random.Range(0, lineasLlegadaEnemiga.Length)];
@@ -635,7 +675,7 @@ public class BanterBattleDirector : MonoBehaviour
     private static float DuracionParaTexto(string texto)
     {
         int caracteresExtra = Mathf.Max(0, (texto?.Length ?? 0) - 70);
-        return Mathf.Clamp(4f + caracteresExtra * 0.018f, 4f, 5.5f);
+        return Mathf.Clamp(4f + caracteresExtra * 0.018f, 4f, 5.5f) + 1.5f;
     }
 
     private static bool PermiteRespuesta(BanterDisparador disparador)

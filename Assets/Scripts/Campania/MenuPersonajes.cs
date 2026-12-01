@@ -582,8 +582,6 @@ public class MenuPersonajes : MonoBehaviour
     }
     RepresentarEstadosCampaniaSeleccionado();
     RepresentarCicatricesRetrato();
-    UltimasPalabrasUI.Asegurar(RetratoGrande, txtNombre != null ? txtNombre.font : null, pSel);
-    HeridasDebugUI.Asegurar(RetratoGrande, txtNombre != null ? txtNombre.font : null, pSel, ActualizarInfo); // DEBUG: solo editor/dev
     float experienciaNecesaria = pSel.ObtenerExperienciaNecesariaParaProximoNivel();
     //txtExperiencia.text = $"" + pSel.fExperienciaActual + "/" + experienciaNecesaria;
     txtNivel.text = "" + pSel.fNivelActual;
@@ -717,7 +715,9 @@ public class MenuPersonajes : MonoBehaviour
 
   // Cicatrices: marcas sobre el retrato grande, cada una con el tooltip del estado Cicatrices.
   private const int MaxMarcasCicatriz = 6;
-  private const float TamanoMarcaCicatriz = 34f;
+  private const float TamanoMarcaCicatriz = 34f * 1.10f;
+  private const float PasoMarcaCicatriz = 26f;
+  private static readonly Color ColorMarcaCicatriz = new Color32(255, 87, 75, 255);
   private RectTransform contenedorCicatricesRetrato;
 
   private void RepresentarCicatricesRetrato()
@@ -729,27 +729,42 @@ public class MenuPersonajes : MonoBehaviour
 
     if (contenedorCicatricesRetrato == null)
     {
-      GameObject go = new GameObject("CicatricesRetrato", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+      GameObject go = new GameObject("CicatricesRetrato", typeof(RectTransform), typeof(VerticalLayoutGroup));
       contenedorCicatricesRetrato = go.GetComponent<RectTransform>();
       contenedorCicatricesRetrato.SetParent(RetratoGrande.transform, false);
-      contenedorCicatricesRetrato.anchorMin = new Vector2(0f, 1f);
-      contenedorCicatricesRetrato.anchorMax = new Vector2(1f, 1f);
+      contenedorCicatricesRetrato.anchorMin = contenedorCicatricesRetrato.anchorMax = new Vector2(0f, 1f);
       contenedorCicatricesRetrato.pivot = new Vector2(0.5f, 1f);
-      contenedorCicatricesRetrato.anchoredPosition = new Vector2(0f, -6f);
-      contenedorCicatricesRetrato.sizeDelta = new Vector2(0f, TamanoMarcaCicatriz);
-      HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
+      contenedorCicatricesRetrato.sizeDelta = new Vector2(TamanoMarcaCicatriz,
+        TamanoMarcaCicatriz + MaxMarcasCicatriz * PasoMarcaCicatriz);
+      VerticalLayoutGroup layout = go.GetComponent<VerticalLayoutGroup>();
       layout.childAlignment = TextAnchor.UpperCenter;
-      layout.spacing = 2f;
+      layout.spacing = PasoMarcaCicatriz - TamanoMarcaCicatriz;
       layout.childControlWidth = false;
       layout.childControlHeight = false;
       layout.childForceExpandWidth = false;
       layout.childForceExpandHeight = false;
     }
 
+    RectTransform retrato = RetratoGrande.rectTransform;
+    Rect limitesRetrato = retrato.rect;
+    float margenLateral = TamanoMarcaCicatriz * 0.5f + 6f;
+    Vector2 posicion = new Vector2(margenLateral, -6f);
+    if (imCorazon != null)
+    {
+      RectTransform corazon = imCorazon.rectTransform;
+      Vector3 bordeInferior = retrato.InverseTransformPoint(corazon.TransformPoint(
+        new Vector3(corazon.rect.center.x, corazon.rect.yMin, 0f)));
+      posicion.x = Mathf.Clamp(bordeInferior.x - limitesRetrato.xMin, margenLateral, limitesRetrato.width - margenLateral);
+      posicion.y = Mathf.Min(bordeInferior.y - limitesRetrato.yMax, 0f) - 3f;
+    }
+    contenedorCicatricesRetrato.anchoredPosition = posicion;
+
     contenedorCicatricesRetrato.SetAsLastSibling();
     for (int i = contenedorCicatricesRetrato.childCount - 1; i >= 0; i--)
     {
-      Destroy(contenedorCicatricesRetrato.GetChild(i).gameObject);
+      GameObject marcaAnterior = contenedorCicatricesRetrato.GetChild(i).gameObject;
+      marcaAnterior.SetActive(false);
+      Destroy(marcaAnterior);
     }
 
     int cicatrices = pSel != null && !pSel.Camp_Muerto ? Mathf.Max(0, pSel.Camp_Cicatrices) : 0;
@@ -764,10 +779,7 @@ public class MenuPersonajes : MonoBehaviour
       UIEstadoPersonajeCamp estado = marca.AddComponent<UIEstadoPersonajeCamp>();
       estado.Representar(UIEstadoPersonajeCamp.TipoEstadoCampania.Cicatrices, pSel);
       Image imagen = marca.GetComponent<Image>();
-      if (imagen.sprite == null)
-      {
-        imagen.color = new Color(0.62f, 0.12f, 0.1f, 0.9f); // sin arte todavia: marca roja simple
-      }
+      imagen.color = imagen.sprite != null ? ColorMarcaCicatriz : new Color32(190, 49, 40, 230);
     }
 
     if (cicatrices > MaxMarcasCicatriz)
@@ -775,12 +787,12 @@ public class MenuPersonajes : MonoBehaviour
       GameObject extra = new GameObject("CicatricesExtra", typeof(RectTransform), typeof(TextMeshProUGUI));
       RectTransform rect = extra.GetComponent<RectTransform>();
       rect.SetParent(contenedorCicatricesRetrato, false);
-      rect.sizeDelta = new Vector2(TamanoMarcaCicatriz * 1.4f, TamanoMarcaCicatriz);
+      rect.sizeDelta = new Vector2(TamanoMarcaCicatriz, TamanoMarcaCicatriz);
       TextMeshProUGUI texto = extra.GetComponent<TextMeshProUGUI>();
       texto.text = "+" + (cicatrices - MaxMarcasCicatriz);
       texto.fontSize = 22f;
       texto.alignment = TextAlignmentOptions.Center;
-      texto.color = new Color(0.9f, 0.75f, 0.7f, 1f);
+      texto.color = new Color32(255, 148, 136, 255);
       texto.raycastTarget = false;
     }
   }

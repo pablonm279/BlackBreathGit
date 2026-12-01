@@ -67,6 +67,61 @@ public partial class BitacoraPestanas
         SeleccionarDia(Mathf.Max(0, dias.FindIndex(dia => dia.numero == diaSeleccionado)));
     }
 
+    // ---- Pestaña "Batalla" (en combate reemplaza a Viaje): registro de la batalla actual, agrupado por ronda.
+    private readonly List<int> rondasBatalla = new List<int>();
+    private int rondaSeleccionada = -1;
+    private int ultimaRondaVista = -1;
+
+    private void RefrescarBatalla()
+    {
+        subtitulo.text = BitacoraTextos.T("Registro del combate", "Combat log", "Registro do combate", "战斗记录");
+        rondasBatalla.Clear();
+        int cantidad = log.CantidadEntradasBatalla;
+        for (int i = 0; i < cantidad; i++)
+        {
+            if (log.TryObtenerEntradaBatalla(i, out int ronda, out _) && !rondasBatalla.Contains(ronda))
+                rondasBatalla.Add(ronda);
+        }
+
+        if (rondasBatalla.Count == 0)
+        {
+            Parrafo(lista, BitacoraTextos.RegistroBatallaVacio, 26, FontStyles.Italic);
+            return;
+        }
+
+        rondasBatalla.Sort();
+        rondasBatalla.Reverse(); // la ronda en curso arriba
+        int rondaActual = rondasBatalla[0];
+        // Si empezó una ronda nueva mientras se miraba la última, se sigue a la nueva.
+        if (rondaSeleccionada < 0 || rondaSeleccionada == ultimaRondaVista)
+            rondaSeleccionada = rondaActual;
+        ultimaRondaVista = rondaActual;
+
+        for (int i = 0; i < rondasBatalla.Count; i++)
+        {
+            int indice = i;
+            CrearFila(BitacoraTextos.Ronda + " " + rondasBatalla[i], () => SeleccionarRonda(indice));
+        }
+        SeleccionarRonda(Mathf.Max(0, rondasBatalla.IndexOf(rondaSeleccionada)));
+    }
+
+    private void SeleccionarRonda(int indice)
+    {
+        int ronda = rondasBatalla[indice];
+        rondaSeleccionada = ronda;
+        AbrirDetalle(indice, BitacoraTextos.Ronda + " " + ronda);
+        int cantidad = log.CantidadEntradasBatalla;
+        for (int i = 0; i < cantidad; i++)
+        {
+            if (!log.TryObtenerEntradaBatalla(i, out int r, out string texto) || r != ronda)
+                continue;
+            var entrada = Parrafo(detalle, texto, 23);
+            entrada.spriteAsset = log.SpriteAssetCombate;
+            entrada.overrideColorTags = true;
+            Separador(detalle, 4);
+        }
+    }
+
     private void SeleccionarDia(int indice)
     {
         DiaViaje dia = dias[indice];
@@ -389,6 +444,22 @@ public partial class BitacoraPestanas
             firma.horizontalAlignment = HorizontalAlignmentOptions.Center;
             Separador(detalle, 6);
         }
+        // Epitafio: click para escribirlo o corregirlo (reabre la pantalla de muerte, ver AvisoMuerteUI).
+        bool tieneEpitafio = !string.IsNullOrEmpty(registro.epitafio);
+        var epitafio = Parrafo(detalle, tieneEpitafio
+                ? BitacoraTextos.T("Epitafio: ", "Epitaph: ", "Epitáfio: ", "墓志铭：") + registro.epitafio
+                : BitacoraTextos.T("Escribir epitafio…", "Write an epitaph…", "Escrever epitáfio…", "撰写墓志铭……"),
+            24, FontStyles.Italic, tieneEpitafio ? Tinta : Tenue);
+        epitafio.horizontalAlignment = HorizontalAlignmentOptions.Center;
+        epitafio.raycastTarget = true;
+        var botonEpitafio = epitafio.gameObject.AddComponent<Button>();
+        botonEpitafio.targetGraphic = epitafio;
+        var coloresEpitafio = botonEpitafio.colors;
+        coloresEpitafio.highlightedColor = new Color(1f, 0.82f, 0.7f, 1f);
+        botonEpitafio.colors = coloresEpitafio;
+        Sprite retratoCaido = campania.ObtenerRetratoObituario(registro);
+        botonEpitafio.onClick.AddListener(() => AvisoMuerteUI.EditarEpitafio(registro, retratoCaido));
+        Separador(detalle, 6);
         var datos = DatosConIlustracion(campania.ObtenerRetratoObituario(registro), 190, 220);
         Dato(datos, BitacoraTextos.DiasViajados, registro.diasViajados.ToString());
         Dato(datos, BitacoraTextos.EnemigosEliminados, registro.enemigosEliminados.ToString());
@@ -513,6 +584,7 @@ public partial class BitacoraPestanas
     private void RefrescarManual()
     {
         subtitulo.text = BitacoraTextos.T("Índice", "Contents", "Índice", "目录");
+        AlinearSeccionManualConEscena();
         if (manualCampania == null && administrador != null && administrador.HandbookCampania != null)
         {
             foreach (HandbookManager manual in administrador.HandbookCampania.GetComponentsInChildren<HandbookManager>(true))
@@ -536,19 +608,77 @@ public partial class BitacoraPestanas
             BitacoraTextos.T("Exploración", "Exploration", "Exploração", "探索"),
             HeridasManualTexto.Titulo
         };
-        for (int i = 0; i < temas.Length; i++)
+        string[] temasCombate =
         {
-            int tema = i + 1;
-            string nombre = temas[i];
-            CrearFila(nombre, () => SeleccionarTema(tema, nombre));
+            BitacoraTextos.T("Conceptos básicos", "Basic concepts", "Conceitos básicos", "基本概念"),
+            BitacoraTextos.T("Estructura del campo", "Battlefield structure", "Estrutura do campo", "战场结构"),
+            BitacoraTextos.T("Turnos y rondas", "Turns and rounds", "Turnos e rodadas", "回合与轮次"),
+            BitacoraTextos.T("Puntos de Acción", "Action Points", "Pontos de Ação", "行动点"),
+            BitacoraTextos.T("Ataque y defensa", "Attack and defense", "Ataque e defesa", "攻击与防御"),
+            BitacoraTextos.T("Daños", "Damage", "Dano", "伤害"),
+            BitacoraTextos.T("Estados", "Status effects", "Estados", "状态")
+        };
+
+        // Dos secciones: Campaña y Combate. En batalla, Combate va primero y es la que se abre por defecto.
+        bool combatePrimero = EnBatalla;
+        int fila = 0;
+        int filaElegida = -1;
+        string nombreElegido = null;
+        for (int seccion = 0; seccion < 2; seccion++)
+        {
+            bool combate = (seccion == 0) == combatePrimero;
+            string[] lista = combate ? temasCombate : temas;
+            Parrafo(this.lista, combate ? BitacoraTextos.ManualSeccionCombate : BitacoraTextos.ManualSeccionCampania,
+                25, FontStyles.Bold | FontStyles.SmallCaps, Bordo);
+            for (int i = 0; i < lista.Length; i++)
+            {
+                int tema = i + 1;
+                int indiceFila = fila++;
+                string nombre = lista[i];
+                CrearFila(nombre, () => SeleccionarTema(tema, nombre, combate, indiceFila));
+                if (combate == temaEsCombate && tema == (combate ? temaCombateSeleccionado : temaSeleccionado))
+                {
+                    filaElegida = indiceFila;
+                    nombreElegido = nombre;
+                }
+            }
         }
-        SeleccionarTema(temaSeleccionado, temas[temaSeleccionado - 1]);
+        if (filaElegida < 0)
+        {
+            temaEsCombate = combatePrimero;
+            filaElegida = 0;
+            nombreElegido = combatePrimero ? temasCombate[temaCombateSeleccionado - 1] : temas[temaSeleccionado - 1];
+        }
+        SeleccionarTema(temaEsCombate ? temaCombateSeleccionado : temaSeleccionado, nombreElegido, temaEsCombate, filaElegida);
     }
 
-    private void SeleccionarTema(int tema, string nombre)
+    private bool temaEsCombate;
+    private int temaCombateSeleccionado = 1;
+    private int escenaManual = -1;
+
+    // Al abrir el Manual en otra escena, arranca por la sección de esa escena (batalla = Combate).
+    private void AlinearSeccionManualConEscena()
     {
-        temaSeleccionado = tema;
-        AbrirDetalle(tema - 1, nombre);
+        int escena = administrador != null ? administrador.escenaActual : 0;
+        if (escena == escenaManual)
+            return;
+        escenaManual = escena;
+        temaEsCombate = EnBatalla;
+    }
+
+    private void SeleccionarTema(int tema, string nombre, bool combate, int indiceFila)
+    {
+        temaEsCombate = combate;
+        if (combate)
+            temaCombateSeleccionado = tema;
+        else
+            temaSeleccionado = tema;
+        AbrirDetalle(indiceFila, nombre);
+        if (combate)
+        {
+            MostrarContenidoManual(manualCombate, tema, nombre);
+            return;
+        }
         if (tema == HeridasManualTexto.TemaManual) // tema armado por codigo (sin contenido en la escena)
         {
             string[] parrafos = HeridasManualTexto.Parrafos();
@@ -566,6 +696,11 @@ public partial class BitacoraPestanas
             || manual.solapaEstados == manual.solapaExploracion))
             manual = manualCombate;
 
+        MostrarContenidoManual(manual, tema, nombre);
+    }
+
+    private void MostrarContenidoManual(HandbookManager manual, int tema, string nombre)
+    {
         GameObject contenido = manual != null ? manual.ObtenerContenido(tema, idioma) : null;
         if (contenido == null)
         {

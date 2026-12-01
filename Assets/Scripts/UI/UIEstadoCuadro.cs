@@ -30,6 +30,27 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   private bool textosStacksCacheados;
   private int ultimoValorTextoStacksAplicado = int.MinValue;
   private UnidadCanvas unidadCanvasBarraVida;
+  private bool tooltipDeFicha;
+  private Image focoFicha;
+  private TooltipEstadoBatalla tooltipCompacto;
+
+  internal void ConfigurarParaFicha(Image foco, bool hoverIcono)
+  {
+    tooltipDeFicha = true;
+    focoFicha = foco;
+    focoFicha.enabled = false;
+    if (goTooltip != null)
+      goTooltip.SetActive(false);
+    CachearTextosStacks();
+    foreach (TextMeshProUGUI contador in textosStacksCache)
+      contador.enabled = false;
+    if (Retrato != null)
+    {
+      Retrato.preserveAspect = true;
+      Retrato.raycastTarget = hoverIcono;
+      Retrato.raycastPadding = Vector4.zero;
+    }
+  }
 
   void Awake()
   {
@@ -45,7 +66,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   void OnEnable()
   {
     ultimoValorTextoStacksAplicado = int.MinValue;
-    if (textoStacksConfigurado)
+    if (textoStacksConfigurado && !tooltipDeFicha)
     {
       AplicarTextoStacks(valorTextoStacksActual);
     }
@@ -53,12 +74,10 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
   void OnDisable()
   {
+    hoverManual = false;
+    if (iconoBarraVidaBajoPuntero == this) { iconoBarraVidaBajoPuntero = null; }
     NotificarPunteroSobreEstado(false);
-    if (debarravida)
-    {
-      TooltipBatalla tooltipBatalla = scTooltipBatalla != null ? scTooltipBatalla : TooltipBatalla.Instance;
-      tooltipBatalla?.SolicitarOcultarTooltipEstado();
-    }
+    OcultarTooltipCompacto();
   }
 
   private void NotificarPunteroSobreEstado(bool encima)
@@ -75,6 +94,136 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   void Update()
   {
     ActualizarTextoDesdeBuffAsociado();
+    ProponerHoverPorGeometria();
+  }
+
+  // Los iconos de la barra de vida viven en canvas world-space (uno por unidad) y el raycast del
+  // EventSystem a veces los tapa o los pierde. Su hover se resuelve por geometria en pantalla:
+  // en Update cada icono se postula si el puntero cae en su zona, y en LateUpdate gana el de
+  // centro mas cercano (uno solo en toda la batalla, aunque se solapen iconos de varias unidades).
+  // Mientras el puntero esta sobre un icono, su tooltip tiene prioridad: el resto de los
+  // tooltips de batalla no lo ocultan (ver TooltipBatalla) y aqui se reafirma cada frame.
+  private const float MargenHoverPixeles = 6f;
+  private const float MargenHoverRelativo = 0.3f;
+  private static readonly Vector3[] esquinasHover = new Vector3[4];
+  private static UIEstadoCuadro iconoBarraVidaBajoPuntero;
+  private static UIEstadoCuadro candidatoHover;
+  private static float distanciaCandidatoHover;
+  private static int frameCandidatoHover = -1;
+  internal static bool HayIconoBarraVidaBajoPuntero => iconoBarraVidaBajoPuntero != null;
+
+  private bool hoverManual;
+  private Canvas canvasHover;
+
+  private bool HoverPorGeometria => debarravida && !tooltipDeFicha;
+
+  private void ProponerHoverPorGeometria()
+  {
+    if (!HoverPorGeometria) { return; }
+
+    Camera camara = CamaraHover(ObtenerCanvasHover());
+    if (!RectHoverPantalla(camara, out Rect zona, out Vector2 centro)) { return; }
+
+    Vector2 puntero = Input.mousePosition;
+    if (!zona.Contains(puntero)) { return; }
+
+    float distancia = (puntero - centro).sqrMagnitude;
+    if (frameCandidatoHover != Time.frameCount || distancia < distanciaCandidatoHover)
+    {
+      frameCandidatoHover = Time.frameCount;
+      candidatoHover = this;
+      distanciaCandidatoHover = distancia;
+    }
+  }
+
+  void LateUpdate()
+  {
+    if (!HoverPorGeometria) { return; }
+
+    bool encima = frameCandidatoHover == Time.frameCount && candidatoHover == this;
+    if (encima)
+    {
+      iconoBarraVidaBajoPuntero = this;
+    }
+    else if (iconoBarraVidaBajoPuntero == this)
+    {
+      iconoBarraVidaBajoPuntero = null;
+    }
+
+    if (encima != hoverManual)
+    {
+      hoverManual = encima;
+      if (encima)
+      {
+        TooltipBatalla.InstanceCostoMovimiento?.HideTooltipSinAnim();
+        MostrarTooltip();
+      }
+      else
+      {
+        OcultarTooltip();
+      }
+      return;
+    }
+
+    // Otros sistemas (hover de casillas/unidades, refresco de iconos) ocultan tooltips de batalla
+    // en cualquier momento; si el puntero sigue sobre el icono, se vuelve a mostrar.
+    if (!hoverManual) { return; }
+    if (tooltipCompacto != null && tooltipCompacto.MuestraA(this)) { return; }
+    if (tooltipCompacto == null && (TooltipBatalla.Instance == null || string.IsNullOrEmpty(ObtenerTextoTooltip()))) { return; }
+
+    MostrarTooltip();
+  }
+
+  private Canvas ObtenerCanvasHover()
+  {
+    if (canvasHover == null)
+    {
+      canvasHover = GetComponentInParent<Canvas>();
+      if (canvasHover != null) { canvasHover = canvasHover.rootCanvas; }
+    }
+
+    return canvasHover;
+  }
+
+  internal static Camera CamaraHover(Canvas canvas)
+  {
+    if (canvas == null) { return Camera.main; }
+
+    Canvas raiz = canvas.rootCanvas;
+    if (raiz.renderMode == RenderMode.ScreenSpaceOverlay) { return null; }
+
+    return raiz.worldCamera != null ? raiz.worldCamera : Camera.main;
+  }
+
+  // Zona de hover del icono en pixeles de pantalla: su rectangulo proyectado mas un margen
+  // minimo en pixeles, para que un icono chico siga siendo facil de apuntar.
+  internal bool RectHoverPantalla(Camera camara, out Rect zona, out Vector2 centro)
+  {
+    zona = default;
+    centro = default;
+    RectTransform rectTransform = transform as RectTransform;
+    if (rectTransform == null) { return false; }
+
+    Canvas canvas = ObtenerCanvasHover();
+    if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay && camara == null) { return false; }
+
+    rectTransform.GetWorldCorners(esquinasHover);
+    Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+    Vector2 max = new Vector2(float.MinValue, float.MinValue);
+    for (int i = 0; i < 4; i++)
+    {
+      Vector2 punto = RectTransformUtility.WorldToScreenPoint(camara, esquinasHover[i]);
+      min = Vector2.Min(min, punto);
+      max = Vector2.Max(max, punto);
+    }
+
+    Vector2 tamano = max - min;
+    if (tamano.x <= 0f || tamano.y <= 0f) { return false; }
+
+    float margen = Mathf.Max(MargenHoverPixeles, Mathf.Min(tamano.x, tamano.y) * MargenHoverRelativo);
+    centro = (min + max) * 0.5f;
+    zona = Rect.MinMaxRect(min.x - margen, min.y - margen, max.x + margen, max.y + margen);
+    return true;
   }
 
   private void AsegurarRetrato()
@@ -683,6 +832,9 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     }
   }
 
+  // Texto del tooltip ya traducido (el InfoChar lo usa para nombrar el estado en la lista).
+  public string TextoTooltip => ObtenerTextoTooltip();
+
   private string ObtenerTextoTooltip()
   {
     if (!string.IsNullOrEmpty(textoTooltipActual))
@@ -695,6 +847,18 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
   public void ActivarTooltip()
   {
+    if (HoverPorGeometria) { return; }
+    MostrarTooltip();
+  }
+
+  public void DesactivarTooltip()
+  {
+    if (HoverPorGeometria) { return; }
+    OcultarTooltip();
+  }
+
+  private void MostrarTooltip()
+  {
     NotificarPunteroSobreEstado(true);
     string textoTooltip = ObtenerTextoTooltip();
     if (string.IsNullOrEmpty(textoTooltip))
@@ -702,40 +866,38 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       return;
     }
 
-    if (!debarravida && goTooltip != null)
-      goTooltip.SetActive(true);
-
-
-    if (debarravida)
+    if (tooltipDeFicha)
+    {
+      tooltipCompacto = TooltipEstadoBatalla.Mostrar(GetComponentInParent<Canvas>(), this, textoTooltip);
+      focoFicha.enabled = tooltipCompacto != null;
+    }
+    else if (debarravida)
     {
       BuscartooltipBatallaTag();
       if (scTooltipBatalla != null)
-      {
-        scTooltipBatalla.ShowTooltipText(textoTooltip);
-      }
-
-     
-
+        tooltipCompacto = scTooltipBatalla.MostrarEstado(this, textoTooltip);
+    }
+    else if (goTooltip != null)
+    {
+      goTooltip.SetActive(true);
     }
   }
 
-  public void DesactivarTooltip()
+  private void OcultarTooltip()
   {
     NotificarPunteroSobreEstado(false);
-    
-    if (!debarravida && goTooltip != null)
+    OcultarTooltipCompacto();
+    if (!tooltipDeFicha && !debarravida && goTooltip != null)
       goTooltip.SetActive(false);
+  }
 
-
-    if (debarravida)
-    {
-      BuscartooltipBatallaTag();
-
-      if (scTooltipBatalla != null)
-      {
-        scTooltipBatalla.SolicitarOcultarTooltipEstado();
-      }
-    }
+  private void OcultarTooltipCompacto()
+  {
+    if (tooltipCompacto != null)
+      tooltipCompacto.Ocultar(this);
+    tooltipCompacto = null;
+    if (focoFicha != null)
+      focoFicha.enabled = false;
   }
 
   public bool debarravida = false;

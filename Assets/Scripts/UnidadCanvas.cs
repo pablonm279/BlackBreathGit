@@ -113,6 +113,8 @@ public class UnidadCanvas : MonoBehaviour
     private readonly HashSet<UIEstadoCuadro> estadosConPuntero = new HashSet<UIEstadoCuadro>();
     private bool posicionEstadosPendiente;
     private bool mostrarBarraEstadosPendiente;
+    private bool punteroCercaEstados;
+    private Canvas canvasHoverEstados;
     private readonly List<Buff> buffsFirmaBuffer = new List<Buff>();
     private readonly List<Reaccion> reaccionesFirmaBuffer = new List<Reaccion>();
     private readonly List<Marca> marcasFirmaBuffer = new List<Marca>();
@@ -153,6 +155,86 @@ public class UnidadCanvas : MonoBehaviour
         ActualizarEscalaBarraSiCambia(unidadCacheada);
         ActualizarPulsoTextoProbabilidad();
         ActualizarEstadosIconos();
+        ActualizarPunteroCercaEstados();
+    }
+
+    // Mientras el puntero ande cerca de los iconos de estado (en la posicion con barra o sin barra),
+    // el contenedor no se desliza: asi el icono no se corre justo cuando el mouse llega a el.
+    private void ActualizarPunteroCercaEstados()
+    {
+        bool cerca = CalcularPunteroCercaEstados();
+        if (cerca == punteroCercaEstados) { return; }
+
+        punteroCercaEstados = cerca;
+        if (cerca)
+        {
+            if (movimientoEstadosCoroutine != null)
+            {
+                StopCoroutine(movimientoEstadosCoroutine);
+                movimientoEstadosCoroutine = null;
+                mostrarBarraEstadosPendiente = barraVidaVisible == true;
+                posicionEstadosPendiente = true;
+            }
+            return;
+        }
+
+        estadosConPuntero.RemoveWhere(icono => icono == null);
+        if (estadosConPuntero.Count == 0 && posicionEstadosPendiente)
+        {
+            posicionEstadosPendiente = false;
+            ActualizarPosicionEstados(mostrarBarraEstadosPendiente, false);
+        }
+    }
+
+    private bool CalcularPunteroCercaEstados()
+    {
+        if (!posicionesEstadosInicializadas || rectTransformEstados == null || rectTransformEstados.parent == null)
+        {
+            return false;
+        }
+
+        if (canvasHoverEstados == null)
+        {
+            canvasHoverEstados = rectTransformEstados.GetComponentInParent<Canvas>();
+        }
+
+        Camera camara = UIEstadoCuadro.CamaraHover(canvasHoverEstados);
+        bool hayIconos = false;
+        Rect zona = default;
+        foreach (Transform hijo in rectTransformEstados)
+        {
+            UIEstadoCuadro icono = hijo.GetComponent<UIEstadoCuadro>();
+            if (icono == null || !icono.isActiveAndEnabled) { continue; }
+            if (!icono.RectHoverPantalla(camara, out Rect rectIcono, out _)) { continue; }
+
+            zona = hayIconos ? Rect.MinMaxRect(
+                Mathf.Min(zona.xMin, rectIcono.xMin), Mathf.Min(zona.yMin, rectIcono.yMin),
+                Mathf.Max(zona.xMax, rectIcono.xMax), Mathf.Max(zona.yMax, rectIcono.yMax)) : rectIcono;
+            hayIconos = true;
+        }
+
+        if (!hayIconos) { return false; }
+
+        Vector2 puntero = Input.mousePosition;
+        if (zona.Contains(puntero)) { return true; }
+
+        // La misma zona trasladada a las dos posiciones posibles del contenedor.
+        Vector2 actual = rectTransformEstados.anchoredPosition;
+        Vector3 origenMundo = rectTransformEstados.position;
+        Vector2 origenPantalla = RectTransformUtility.WorldToScreenPoint(camara, origenMundo);
+        return ContieneDesplazada(zona, puntero, camara, origenMundo, origenPantalla, posicionEstadosConBarra - actual)
+            || ContieneDesplazada(zona, puntero, camara, origenMundo, origenPantalla, posicionEstadosSinBarra - actual);
+    }
+
+    private bool ContieneDesplazada(Rect zona, Vector2 puntero, Camera camara, Vector3 origenMundo, Vector2 origenPantalla, Vector2 desplazamientoLocal)
+    {
+        if (desplazamientoLocal.sqrMagnitude < 0.0001f) { return false; }
+
+        Vector3 desplazamientoMundo = rectTransformEstados.parent.TransformVector(desplazamientoLocal);
+        Vector2 destinoPantalla = RectTransformUtility.WorldToScreenPoint(camara, origenMundo + desplazamientoMundo);
+        Rect desplazada = zona;
+        desplazada.position += destinoPantalla - origenPantalla;
+        return desplazada.Contains(puntero);
     }
 
     private void ActualizarTextosSiCambian(Unidad unidad)
@@ -576,7 +658,7 @@ public class UnidadCanvas : MonoBehaviour
 
         Vector2 posicionObjetivo = mostrarBarra ? posicionEstadosConBarra : posicionEstadosSinBarra;
         estadosConPuntero.RemoveWhere(estado => estado == null);
-        if (!inmediato && estadosConPuntero.Count > 0)
+        if (!inmediato && (estadosConPuntero.Count > 0 || punteroCercaEstados))
         {
             mostrarBarraEstadosPendiente = mostrarBarra;
             posicionEstadosPendiente = true;
@@ -617,7 +699,7 @@ public class UnidadCanvas : MonoBehaviour
 
         estadosConPuntero.Remove(estado);
         estadosConPuntero.RemoveWhere(icono => icono == null);
-        if (estadosConPuntero.Count == 0 && posicionEstadosPendiente)
+        if (estadosConPuntero.Count == 0 && !punteroCercaEstados && posicionEstadosPendiente)
         {
             posicionEstadosPendiente = false;
             ActualizarPosicionEstados(mostrarBarraEstadosPendiente, false);

@@ -18,6 +18,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
     private const string EscenaMenuPrincipal = "ES-MenuPrincipal";
     private const float DefaultBrightness = 0.65f;
     private const float AudioSfxOffsetY = -60.7f;
+    private const float AudioDesplazamientoMaestro = 30f; // cuanto bajan musica y efectos al agregar el volumen general arriba
     private const float FpsLimitOffsetY = -85f;
     private const float EscalaTextoSliderOffsetY = -80f;
     private const float EscalaTextoSeparacionEtiquetaY = -19f;
@@ -26,6 +27,8 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     public Slider volMusicaSlider;
     [NonSerialized] private Slider volSfxSlider;
+    [NonSerialized] private Slider volMaestroSlider;
+    private TextMeshProUGUI etiquetaVolMaestro;
     public AudioSource musicaFondo;
     private TextMeshProUGUI etiquetaVolMusica;
     private TextMeshProUGUI etiquetaVolSfx;
@@ -440,6 +443,13 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         }
         AplicarVolumenSfx(volumenSfx);
 
+        float volumenMaestro = AjustesAudio.ObtenerVolumenMaestro();
+        if (volMaestroSlider != null)
+        {
+            volMaestroSlider.SetValueWithoutNotify(volumenMaestro);
+        }
+        AudioListener.volume = volumenMaestro;
+
         // Sonido en segundo plano
         musicInBackground = PlayerPrefs.GetInt("Background_Sound", 1) == 1;
         if (musicInBackgroundToggle != null)
@@ -489,7 +499,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         bool fs = PlayerPrefs.GetInt("fullscreen", 1) == 1;
         if (fullscreenToggle != null)
             fullscreenToggle.SetIsOnWithoutNotify(fs);
-        Screen.fullScreen = fs;
+        Screen.fullScreenMode = ModoVentana(fs);
 
         // Brillo
         float brillo = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefBrightness, DefaultBrightness));
@@ -792,11 +802,40 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         // print($"Aplicando resolución {r.width}x{r.height} | Fullscreen = {full}");
 
         // Aplicar TODO junto: resolución + fullscreen
-        Screen.SetResolution(r.width, r.height, full);
+        Screen.SetResolution(r.width, r.height, ModoVentana(full));
 
         // Guardamos
         PlayerPrefs.SetInt("res_index", index);
         PlayerPrefs.SetInt("fullscreen", full ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+
+    // "Sin bordes" (borderless): pantalla completa como ventana sin bordes, a la resolucion del escritorio.
+    public const string PrefSinBordes = "fullscreen_borderless";
+    public static bool SinBordesActivo { get { return PlayerPrefs.GetInt(PrefSinBordes, 0) == 1; } }
+
+    private static FullScreenMode ModoVentana(bool pantallaCompleta)
+    {
+        if (!pantallaCompleta) { return FullScreenMode.Windowed; }
+        return SinBordesActivo ? FullScreenMode.FullScreenWindow : FullScreenMode.ExclusiveFullScreen;
+    }
+
+    // Modo de pantalla: 0 = ventana, 1 = pantalla completa, 2 = pantalla completa sin bordes.
+    public int ModoPantallaIndice
+    {
+        get
+        {
+            bool full = fullscreenToggle != null ? fullscreenToggle.isOn : PlayerPrefs.GetInt("fullscreen", 1) == 1;
+            return !full ? 0 : (SinBordesActivo ? 2 : 1);
+        }
+    }
+
+    public void AplicarModoPantalla(int indice)
+    {
+        if (fullscreenToggle == null) { return; }
+        fullscreenToggle.SetIsOnWithoutNotify(indice > 0);
+        PlayerPrefs.SetInt(PrefSinBordes, indice == 2 ? 1 : 0);
+        AplicarResolucion();
         PlayerPrefs.Save();
     }
 
@@ -1853,6 +1892,68 @@ public void CambiarIdioma(int idioma)
                 rectSliderSfx.anchoredPosition = posSlider;
             }
         }
+
+        AsegurarControlVolumenMaestro();
+    }
+
+    // Slider de volumen general: clon del de musica, ubicado debajo del control mas bajo del panel de audio.
+    private void AsegurarControlVolumenMaestro()
+    {
+        if (volMaestroSlider == null)
+        {
+            Transform existente = PanelAudio.transform.Find("SliderMaster");
+            if (existente != null) { volMaestroSlider = existente.GetComponent<Slider>(); }
+        }
+        if (etiquetaVolMaestro == null)
+        {
+            Transform existente = PanelAudio.transform.Find("txtMasterVolume");
+            if (existente != null) { etiquetaVolMaestro = existente.GetComponent<TextMeshProUGUI>(); }
+        }
+        if (volMaestroSlider != null && etiquetaVolMaestro != null) { return; }
+
+        // Los tres volumenes quedan juntos: general arriba, luego musica y efectos.
+        // Musica y efectos bajan un poco para dejar lugar al general sin tocar el resto del panel.
+        RectTransform rectSliderMusica = volMusicaSlider.transform as RectTransform;
+        RectTransform rectEtiquetaMusica = etiquetaVolMusica.transform as RectTransform;
+        RectTransform[] bajar =
+        {
+            rectSliderMusica, rectEtiquetaMusica,
+            volSfxSlider != null ? volSfxSlider.transform as RectTransform : null,
+            etiquetaVolSfx != null ? etiquetaVolSfx.transform as RectTransform : null
+        };
+        for (int i = 0; i < bajar.Length; i++)
+        {
+            if (bajar[i] == null) { continue; }
+            Vector2 p = bajar[i].anchoredPosition;
+            p.y -= AudioDesplazamientoMaestro;
+            bajar[i].anchoredPosition = p;
+        }
+        float ySlider = rectSliderMusica.anchoredPosition.y - AudioSfxOffsetY;
+
+        if (etiquetaVolMaestro == null)
+        {
+            GameObject clon = Instantiate(etiquetaVolMusica.gameObject, etiquetaVolMusica.transform.parent);
+            clon.name = "txtMasterVolume";
+            etiquetaVolMaestro = clon.GetComponent<TextMeshProUGUI>();
+            RectTransform rect = clon.transform as RectTransform;
+            Vector2 pos = rect.anchoredPosition;
+            pos.y = ySlider + (rectEtiquetaMusica.anchoredPosition.y - rectSliderMusica.anchoredPosition.y);
+            rect.anchoredPosition = pos;
+        }
+
+        if (volMaestroSlider == null)
+        {
+            GameObject clon = Instantiate(volMusicaSlider.gameObject, volMusicaSlider.transform.parent);
+            clon.name = "SliderMaster";
+            volMaestroSlider = clon.GetComponent<Slider>();
+            RectTransform rect = clon.transform as RectTransform;
+            Vector2 pos = rect.anchoredPosition;
+            pos.y = ySlider;
+            rect.anchoredPosition = pos;
+            volMaestroSlider.minValue = 0f;
+            volMaestroSlider.maxValue = 1f;
+            volMaestroSlider.onValueChanged.AddListener(AjustesAudio.EstablecerVolumenMaestro);
+        }
     }
 
     private TextMeshProUGUI CrearEtiquetaSfx()
@@ -1935,21 +2036,30 @@ public void CambiarIdioma(int idioma)
         int idioma = TRADU.i != null ? TRADU.i.nIdioma : nIdioma;
         string textoMusica = "Volumen de la Musica";
         string textoSfx = "Volumen de Efectos";
+        string textoMaestro = "Volumen General";
 
         if (idioma == TRADU.IdiomaIngles)
         {
             textoMusica = "Music Volume";
             textoSfx = "SFX Volume";
+            textoMaestro = "Master Volume";
         }
         else if (idioma == TRADU.IdiomaPortugues)
         {
             textoMusica = "Volume da Musica";
             textoSfx = "Volume de Efeitos";
+            textoMaestro = "Volume Geral";
         }
         else if (idioma == TRADU.IdiomaChinoSimplificado)
         {
             textoMusica = ChineseLocalization.Get("Volumen de la Musica", "Music Volume");
             textoSfx = ChineseLocalization.Get("Volumen de Efectos", "SFX Volume");
+            textoMaestro = ChineseLocalization.Get("Volumen General", "Master Volume");
+        }
+
+        if (etiquetaVolMaestro != null)
+        {
+            etiquetaVolMaestro.text = textoMaestro;
         }
 
         if (etiquetaVolMusica != null)
@@ -2068,6 +2178,8 @@ public static class AjustesAudio
 {
     public const string PrefVolMusica = "Vol_Musica";
     public const string PrefVolSfx = "Vol_SFX";
+    public const string PrefVolMaestro = "Vol_Maestro";
+    public const float VolumenMaestroPorDefecto = 1f;
     public const float VolumenMusicaPorDefecto = 0.8f;
     public const float VolumenSfxPorDefecto = 0.8f;
     private const float AumentoVolumenSfx = 0.15f;
@@ -2076,6 +2188,25 @@ public static class AjustesAudio
     static float? volumenSfxCache;
 
     public static event Action<float> VolumenSfxCambiado;
+
+    // Volumen general: escala todo el audio del juego (musica, efectos, ambiente y narrador).
+    public static float ObtenerVolumenMaestro()
+    {
+        return Mathf.Clamp01(PlayerPrefs.GetFloat(PrefVolMaestro, VolumenMaestroPorDefecto));
+    }
+
+    public static void EstablecerVolumenMaestro(float volumen)
+    {
+        float v = Mathf.Clamp01(volumen);
+        PlayerPrefs.SetFloat(PrefVolMaestro, v);
+        AudioListener.volume = v;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AplicarVolumenMaestroAlIniciar()
+    {
+        AudioListener.volume = ObtenerVolumenMaestro();
+    }
 
     public static float ObtenerVolumenMusica()
     {

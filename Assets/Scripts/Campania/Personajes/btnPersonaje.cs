@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -287,6 +287,30 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     return prefabEstadoCampania;
   }
 
+  static readonly Color ColorRellenoMoribundo = new Color(0f, 0f, 0f, 0.92f);
+  static readonly Color ColorRellenoMoribundoCamilla = new Color(0.36f, 0.015f, 0.02f, 0.72f);
+  bool colorVidaOriginalGuardado;
+  Color colorVidaOriginal;
+  int origenVidaOriginal;
+
+  internal static void AplicarRellenoVida(Image imagen, Personaje personaje, Color colorNormal, int origenNormal)
+  {
+    float vidaMaxima = personaje.ObtenerVidaMaximaConFuerza();
+    float valor = vidaMaxima > 0f ? 1f - personaje.ObtenerVidaActualConFuerza() / vidaMaxima : 1f;
+    imagen.color = colorNormal;
+    imagen.fillOrigin = origenNormal;
+
+    // Un personaje moribundo muestra el plazo de muerte o el progreso de estabilización.
+    if (personaje.EstaMoribundo && !personaje.Camp_Muerto)
+    {
+      bool enCamilla = personaje.EstaEnCamilla;
+      imagen.fillOrigin = (int)Image.OriginVertical.Bottom;
+      imagen.color = enCamilla ? ColorRellenoMoribundoCamilla : ColorRellenoMoribundo;
+      valor = enCamilla ? personaje.ProgresoRestanteEstabilizacion() : personaje.ProgresoHaciaMuerte();
+    }
+    imagen.fillAmount = Mathf.Clamp01(valor);
+  }
+
   public void representarVida()
   {
     AsegurarReferencias();
@@ -299,15 +323,16 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (personajeRepresentado != null)
     {
 
-      float vidaMaxEscalada = personajeRepresentado.ObtenerVidaMaximaConFuerza();
-      float vidaActualEscalada = personajeRepresentado.ObtenerVidaActualConFuerza();
-      float valor = vidaMaxEscalada > 0f ? 1f - (vidaActualEscalada / vidaMaxEscalada) : 1f;
-
       if (vidaRepresenta != null)
       {
-        vidaRepresenta.fillAmount = Mathf.Clamp01(valor);
+        if (!colorVidaOriginalGuardado)
+        {
+          colorVidaOriginal = vidaRepresenta.color;
+          origenVidaOriginal = vidaRepresenta.fillOrigin;
+          colorVidaOriginalGuardado = true;
+        }
+        AplicarRellenoVida(vidaRepresenta, personajeRepresentado, colorVidaOriginal, origenVidaOriginal);
       }
-
 
       if (!CampaignManager.Instance.goMenuBatallas.activeInHierarchy) //Muestra efecto de subida pendiente
       {
@@ -347,6 +372,16 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (txtPersonajeRepresentado == null)
     {
       return;
+    }
+
+    if (transform.parent != null && transform.parent.parent != null && transform.parent.parent.name == "V2-BarraPersonajes")
+    {
+      TipografiaMapaCampania.AplicarNombre(txtPersonajeRepresentado);
+      var marco = transform.Find("Marco");
+      if (marco != null && marco.TryGetComponent(out Image borde))
+      {
+        borde.color = new Color(.94f, .94f, .94f, borde.color.a);
+      }
     }
 
     if (EstaEnContenedorMenuBatallas())
@@ -489,8 +524,8 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       hash = hash * 31 + (personajeRepresentado.Camp_Herido ? 1 : 0);
       hash = hash * 31 + (int)personajeRepresentado.GravedadHerida;
       hash = hash * 31 + (personajeRepresentado.EstaEnCamilla ? 1 : 0);
-      hash = hash * 31 + Mathf.CeilToInt(SistemaHeridasCampania.HorasRealesRestantesHerida(personajeRepresentado));
-      hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.HorasLimiteMoribundo);
+      hash = hash * 31 + Mathf.CeilToInt(SistemaHeridasCampania.HorasRealesRestantesHerida(personajeRepresentado) * (personajeRepresentado.EstaMoribundo ? 4f : 1f));
+      hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.HorasLimiteMoribundo * 4f);
       hash = hash * 31 + (personajeRepresentado.Camp_Corrupto ? 1 : 0);
       // Horas enteras: con floats cualquier variacion minima recreaba los iconos de estado y hacia parpadear su tooltip.
       hash = hash * 31 + Mathf.CeilToInt(personajeRepresentado.ObtenerHorasRestantesEnfermo());
@@ -515,79 +550,39 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
     LimpiarEstadosCampania();
 
-    if (personajeRepresentado != null)
-    {
-      if (personajeRepresentado.Camp_Muerto || contenedorEstadosCampania == null)
-      {
-        return;
-      }
-
-      if (personajeRepresentado.EstaMoribundo)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Moribundo);
-      }
-      else if (personajeRepresentado.GravedadHerida == GravedadHeridaCampania.Grave)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.HeridaGrave);
-      }
-      else if (personajeRepresentado.Camp_Herido)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Herido);
-      }
-
-      if (personajeRepresentado.EstaEnCamilla)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.EnCamilla);
-      }
-
-      if (personajeRepresentado.Camp_Corrupto)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Corrupto);
-      }
-
-      if (personajeRepresentado.EstaEnfermo())
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Enfermo);
-      }
-
-      if (personajeRepresentado.TieneMoralBaja())
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.BajaMoral);
-      }
-
-      if (personajeRepresentado.TieneMoralAlta())
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.AltaMoral);
-      }
-
-      if (personajeRepresentado.Camp_Fatigado)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Fatigado);
-      }
-
-      if (personajeRepresentado.EstaBendecido())
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Bendecido);
-      }
-
-      if (personajeRepresentado.Camp_Avergonzado)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Avergonzado);
-      }
-
-      if (ObituarioHomenajes.EstaAngustiado(personajeRepresentado))
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Angustiado);
-      }
-
-      if (MostrarMaldicionKaleTav)
-      {
-        CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.MalditoKaleTav);
-      }
-    }
+    if (personajeRepresentado == null || personajeRepresentado.Camp_Muerto || contenedorEstadosCampania == null) return;
+    bool mostrarHerida = CampaignManager.Instance?.scMenuBatallas?.AnunciaHeridaEnResultados(this) != true;
+    foreach (var estado in ObtenerEstadosCampania(personajeRepresentado, mostrarHerida))
+      CrearEstadoCampania(estado);
   }
 
-  bool MostrarMaldicionKaleTav => KaleTavRituales.EstaMaldito(personajeRepresentado)
+  internal static IEnumerable<UIEstadoPersonajeCamp.TipoEstadoCampania> ObtenerEstadosCampania(
+    Personaje personaje, bool incluirHerida = true, bool incluirFatigaDeCombate = false)
+  {
+    if (personaje == null || personaje.Camp_Muerto) yield break;
+    if (incluirHerida)
+    {
+      if (personaje.EstaMoribundo) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Moribundo;
+      else if (personaje.GravedadHerida == GravedadHeridaCampania.Grave) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.HeridaGrave;
+      else if (personaje.Camp_Herido) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Herido;
+    }
+
+    if (personaje.EstaEnCamilla) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.EnCamilla;
+    if (personaje.Camp_Corrupto) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Corrupto;
+    if (personaje.EstaEnfermo()) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Enfermo;
+    if (personaje.TieneMoralBaja()) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.BajaMoral;
+    if (personaje.TieneMoralAlta()) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.AltaMoral;
+    if (personaje.Camp_Fatigado || (incluirFatigaDeCombate && personaje.PuedeRealizarActividades() && personaje.ActividadSeleccionada == 2))
+      yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Fatigado;
+    if (personaje.EstaBendecido()) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Bendecido;
+    if (personaje.Camp_Avergonzado) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Avergonzado;
+    if (ObituarioHomenajes.EstaAngustiado(personaje)) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.Angustiado;
+    if (DebeMostrarMaldicionKaleTav(personaje)) yield return UIEstadoPersonajeCamp.TipoEstadoCampania.MalditoKaleTav;
+  }
+
+  bool MostrarMaldicionKaleTav => DebeMostrarMaldicionKaleTav(personajeRepresentado);
+
+  static bool DebeMostrarMaldicionKaleTav(Personaje personaje) => KaleTavRituales.EstaMaldito(personaje)
     && KaleTavRituales.EstaEnPasoVientoHelado() && KaleTavRituales.FuerzaActual > 0;
 
   private void RepresentarRetrato()

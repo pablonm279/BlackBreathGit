@@ -10,6 +10,7 @@ using UnityEngine.EventSystems;
 
 public class MenuDescanso : MonoBehaviour
 {
+  const int MaxExtraSuministrosDescanso = 20;
   const int TipoNodoClaro = 3;
   const int TipoNodoAsentamiento = 4;
   const int TipoNodoRecursos = 5;
@@ -50,6 +51,12 @@ public class MenuDescanso : MonoBehaviour
   private bool forzarEventoBroteTutorialEnDescanso;
   private bool hoversTareasCivilesConfigurados;
   private GameObject botonPedirAyuda;
+  private MenuDescansoVista vistaDescanso;
+  private bool vistaDescansoActiva;
+  private bool ayudaDescansoAbierta;
+  private Graphic fondoDescansoAnterior;
+  private bool fondoDescansoAnteriorVisible;
+  private readonly List<CanvasGroup> gruposDescansoAnterior = new List<CanvasGroup>();
   private readonly Dictionary<GameObject, Vector3> escalaOriginalBotonesTareasCiviles = new Dictionary<GameObject, Vector3>();
 
   float valor = 0;
@@ -64,6 +71,7 @@ public class MenuDescanso : MonoBehaviour
   {
     ActualizarVisibilidadBotonPedirAyuda();
     ObituarioHomenajes.RegistrarDescanso(this, true);
+    PrepararVistaDescanso();
     ActualizarBotonHomenajes();
   }
 
@@ -71,6 +79,93 @@ public class MenuDescanso : MonoBehaviour
   {
     ObituarioHomenajes.RegistrarDescanso(this, false);
     BitacoraPestanas.Instance?.SalirDeTributos(this);
+    ayudaDescansoAbierta = false;
+    vistaDescanso?.Mostrar(false);
+  }
+
+  private void PrepararVistaDescanso()
+  {
+    vistaDescansoActiva = CampaignManager.Instance != null && !CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+    if (vistaDescansoActiva && vistaDescanso == null)
+    {
+      fondoDescansoAnterior = GetComponent<Graphic>();
+      fondoDescansoAnteriorVisible = fondoDescansoAnterior != null && fondoDescansoAnterior.enabled;
+      foreach (Transform hijo in transform)
+        gruposDescansoAnterior.Add(hijo.gameObject.AddComponent<CanvasGroup>());
+      vistaDescanso = new MenuDescansoVista((RectTransform)transform, SeleccionarActividadCivil, Descansar,
+        () => gameObject.SetActive(false), AbrirObituarioDesdeDescanso, AlternarPanelAyudaNuevo,
+        AlternarSolicitudAyudaNueva, CerrarPanelAyudaNuevo);
+    }
+
+    if (fondoDescansoAnterior != null)
+      fondoDescansoAnterior.enabled = !vistaDescansoActiva && fondoDescansoAnteriorVisible;
+    foreach (CanvasGroup grupo in gruposDescansoAnterior)
+    {
+      grupo.enabled = vistaDescansoActiva;
+      grupo.alpha = 0;
+      grupo.blocksRaycasts = false;
+      grupo.interactable = false;
+    }
+
+    vistaDescanso?.Mostrar(vistaDescansoActiva);
+    if (!vistaDescansoActiva) return;
+    if (widgetTributos != null) widgetTributos.gameObject.SetActive(false);
+    if (toggleMenuMisiones != null) toggleMenuMisiones.SetIsOnWithoutNotify(false);
+    if (goMenuMisiones != null) goMenuMisiones.SetActive(false);
+    ActualizarVistaDescanso();
+  }
+
+  private static int DuracionTareaCivil(int tarea) => tarea == 5 ? 6 : tarea == 4 ? 10 : 8;
+
+  private void ActualizarVistaDescanso()
+  {
+    if (!vistaDescansoActiva || vistaDescanso == null) return;
+    int tarea = tareaCivilSeleccionada > 0 ? tareaCivilSeleccionada : 1;
+    bool solicitaAyuda = toggleMenuMisiones != null && toggleMenuMisiones.isOn;
+    string sinTirada = null;
+    if (solicitaAyuda)
+      sinTirada = VistaCampaniaUI.L("Con una misión de salvamento activa se omite la tirada de emboscada.",
+        "An active rescue mission skips the ambush roll.", "Uma missão de resgate ativa pula a rolagem de emboscada.", "启用救援任务后，跳过伏击判定。");
+    else if (CampaignManager.Instance != null && CampaignManager.Instance.DebugIgnorarCombatesActivo)
+      sinTirada = VistaCampaniaUI.L("La configuración actual omite los combates.", "The current settings skip battles.",
+        "A configuração atual pula os combates.", "当前设置跳过战斗。");
+    vistaDescanso.Actualizar(tarea, DuracionTareaCivil(tarea), tareaCivilDescripcion != null ? tareaCivilDescripcion.text : "",
+      chancesExploracion, chancesAtaqueACaravana, sinTirada, FeriaBloqueadaPorLluvia(),
+      ObituarioHomenajes.CantidadPendientes, ObituarioHomenajes.CantidadProgramados, solicitaAyuda);
+  }
+
+  private void AlternarPanelAyudaNuevo()
+  {
+    ayudaDescansoAbierta = !ayudaDescansoAbierta;
+    RefrescarPanelAyudaNuevo();
+  }
+
+  private void CerrarPanelAyudaNuevo()
+  {
+    ayudaDescansoAbierta = false;
+    RefrescarPanelAyudaNuevo();
+  }
+
+  private void AlternarSolicitudAyudaNueva()
+  {
+    if (toggleMenuMisiones == null) return;
+    if (!toggleMenuMisiones.isOn && (MetaprogresionManager.Instance == null || MetaprogresionManager.Instance.MisionesSalvamento < 1)) return;
+    toggleMenuMisiones.SetIsOnWithoutNotify(!toggleMenuMisiones.isOn);
+    ActualizarVistaDescanso();
+    RefrescarPanelAyudaNuevo();
+  }
+
+  private void RefrescarPanelAyudaNuevo()
+  {
+    var meta = MetaprogresionManager.Instance;
+    int suministros = 30 + (meta != null ? meta.SerriaTierGranjas * 15 : 0);
+    string recompensa = VistaCampaniaUI.L(
+      $"+25 Esperanza · +{suministros} Suministros\n+20 Materiales · +200 Oro\n+1 Explorador o Acechador",
+      $"+25 Hope · +{suministros} Supplies\n+20 Materials · +200 Gold\n+1 Explorer or Stalker",
+      $"+25 Esperança · +{suministros} Suprimentos\n+20 Materiais · +200 Ouro\n+1 Explorador ou Espreitador",
+      $"+25 希望 · +{suministros} 补给\n+20 材料 · +200 金币\n+1 探索者或潜猎者");
+    vistaDescanso?.MostrarAyuda(ayudaDescansoAbierta, meta != null ? meta.MisionesSalvamento : 0,
+      toggleMenuMisiones != null && toggleMenuMisiones.isOn, recompensa);
   }
 
   // ---------- Homenajes a los caidos (ver ObituarioHomenajes) ----------
@@ -104,6 +199,11 @@ public class MenuDescanso : MonoBehaviour
   private void ActualizarBotonHomenajes()
   {
     bool enTutorial = CampaignManager.Instance != null && CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+    if (vistaDescansoActiva)
+    {
+      ActualizarVistaDescanso();
+      return;
+    }
     bool mostrar = !enTutorial && ObituarioHomenajes.HayHomenajesPendientes && textEmboscadaChances != null;
     if (botonPedirAyuda != null && botonPedirAyuda.transform is RectTransform ayuda)
       ayuda.anchoredPosition = posicionPedirAyuda + (mostrar ? Vector2.up * 17f : Vector2.zero);
@@ -471,7 +571,7 @@ public class MenuDescanso : MonoBehaviour
       tareaCivilDescripcion.text = TRADU.i.Traducir("<b><u>Recolección de Suministros</b></u>\n\n");
       tareaCivilDescripcion.text += TRADU.i.Traducir("Los civiles reúnen suministros cerca del campamento.\n\n");
       int suministrosMinimos = (int)CampaignManager.Instance.AplicarRecoleccionSuministrosPresagios(valor);
-      int suministrosMaximos = (int)CampaignManager.Instance.AplicarRecoleccionSuministrosPresagios(valor + 10);
+      int suministrosMaximos = (int)CampaignManager.Instance.AplicarRecoleccionSuministrosPresagios(valor + MaxExtraSuministrosDescanso);
       tareaCivilDescripcion.text += "<color=#d8a205>• +" + suministrosMinimos + "–" + suministrosMaximos + " " + TRADU.i.Traducir("Suministros") + "</color>\n\n";
 
       chancesAtaqueACaravana = 25 + CampaignManager.Instance.scAtributosZona.modChanceEmboscada;
@@ -534,7 +634,8 @@ public class MenuDescanso : MonoBehaviour
       tareaCivilDescripcion.text += TRADU.i.Traducir("Los civiles organizan una feria con juegos y celebraciones.\n\n");
       tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#d8a205>• +10-15 Esperanza</color>\n");
       tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#bb280d>• Consumo de Suministros +20%</color>\n");
-      tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#bb280d>• Riesgo de Emboscada +10%</color>\n\n");
+      tareaCivilDescripcion.text += "<color=#bb280d>• " + VistaCampaniaUI.L("Riesgo base de emboscada +5 puntos",
+        "Base ambush risk +5 percentage points", "Risco base de emboscada +5 pontos", "基础伏击风险 +5 个百分点") + "</color>\n\n";
 
       chancesAtaqueACaravana = 30 + CampaignManager.Instance.scAtributosZona.modChanceEmboscada;
       chancesExploracion = 60 + CampaignManager.Instance.scAtributosZona.modChanceExploracion;
@@ -585,7 +686,7 @@ public class MenuDescanso : MonoBehaviour
 
     }
 
-    float horasTarea = n == 5 ? 6f : n == 4 ? 10f : 8f;
+    int horasTarea = DuracionTareaCivil(n);
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
     string etiquetaDuracion = idioma == TRADU.IdiomaIngles
       ? "Duration: "
@@ -594,6 +695,7 @@ public class MenuDescanso : MonoBehaviour
 
     Actualizar();
     ActualizarEscalaTareaCivilSeleccionada();
+    ActualizarVistaDescanso();
 
   }
 
@@ -659,7 +761,7 @@ public class MenuDescanso : MonoBehaviour
       chancesAtaqueACaravana += CampaignManager.Instance.estadosCaravana.ObtenerModificadorEmboscadaDescansoPendiente();
     }
 
-    float duracionDescansoHoras = tareaCivilSeleccionada == 5 ? 6f : tareaCivilSeleccionada == 4 ? 10f : 8f;
+    float duracionDescansoHoras = DuracionTareaCivil(tareaCivilSeleccionada);
     if (campaignManager.AccionIncluyeNoche(duracionDescansoHoras))
     {
       chancesAtaqueACaravana += 5;
@@ -670,6 +772,14 @@ public class MenuDescanso : MonoBehaviour
 
     // +10% por cada homenaje a un caido elegido para este descanso.
     chancesAtaqueACaravana += ObituarioHomenajes.ModificadorEmboscadaDescanso;
+
+    // Descansar en un nodo de pelea (normal/elite) tras la batalla: -15%. En Zona Expuesta: -25%.
+    if (CampaignManager.Instance.scMapaManager.nodoActual != null)
+    {
+      int tipoNodoDescanso = CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo;
+      if (tipoNodoDescanso == 1 || tipoNodoDescanso == 8) { chancesAtaqueACaravana -= 15; }
+      else if (tipoNodoDescanso == 11) { chancesAtaqueACaravana -= 25; }
+    }
 
     if (CampaignManager.Instance.intTipoClima == 6) //Almas Danzantes
     {
@@ -839,7 +949,7 @@ public class MenuDescanso : MonoBehaviour
     {
       climaInicioDescanso = campaignManager.intTipoClima;
     }
-    float duracionDescansoHoras = tareaCivilSeleccionada == 5 ? 6f : tareaCivilSeleccionada == 4 ? 10f : 8f;
+    float duracionDescansoHoras = DuracionTareaCivil(tareaCivilSeleccionada);
     Nodo nodoDescanso = campaignManager != null && campaignManager.scMapaManager != null
       ? campaignManager.scMapaManager.nodoActual
       : null;
@@ -912,12 +1022,23 @@ public class MenuDescanso : MonoBehaviour
       campaignManager.EscribirLog(TRADU.i.Traducir("-La Caravana ha sufrido un Ataque durante el descanso. Probabilidades ") + chancesAtaqueACaravana + TRADU.i.Traducir("% - Tirada: 1d100 = ") + tiradaEmboscadaDescanso);
       campaignManager.TryAutosaveCampania("descanso_interrumpido", out _);
       TutorialTooltipManager.TryShow(TooltipEmboscadaNormalId);
+      // Homenaje interrumpido: toda la caravana pelea Furiosa (AdministradorEscenas) y abre con banters de furia.
+      ObituarioHomenajes.HomenajeInterrumpido = ObituarioHomenajes.RealizadosEnUltimoDescanso.Count > 0;
+      if (ObituarioHomenajes.HomenajeInterrumpido)
+      {
+        campaignManager.EscribirLog(BitacoraTextos.T(
+          "-La emboscada interrumpe el homenaje a los caídos. La caravana pelea Furiosa.",
+          "-The ambush interrupts the tribute to the fallen. The caravan fights Furious.",
+          "-A emboscada interrompe a homenagem aos caídos. A caravana luta Furiosa.",
+          "-伏击打断了对逝者的悼念。整支车队怒火中烧地投入战斗。"));
+      }
       campaignManager.scMenuBatallas.EventoBatallaCaravana(0, 3);
 
       while (campaignManager.BATALLA_EnCurso > 0)
       {
         await Task.Yield();
       }
+      ObituarioHomenajes.HomenajeInterrumpido = false;
 
       await TranscurrirHorasDescanso(
         horasRestantesTrasEmboscada,
@@ -931,7 +1052,7 @@ public class MenuDescanso : MonoBehaviour
 
     if (tareaCivilSeleccionada == 1)
     {
-      int random = UnityEngine.Random.Range(0, 21);
+      int random = UnityEngine.Random.Range(0, MaxExtraSuministrosDescanso + 1);
       float total = CampaignManager.Instance.AplicarRecoleccionSuministrosPresagios(valor + random);
 
       CampaignManager.Instance.CambiarSuministrosActuales((int)total);

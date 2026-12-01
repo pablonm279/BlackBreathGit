@@ -48,7 +48,7 @@ public class AdministradorEscenas : MonoBehaviour
 
   // Personajes forzados a desplegar en Ataque a Caravana (se les aplica "Sorprendido" al inicio)
   public List<Personaje> PersonajesSorprendidosInicioCaravana = new List<Personaje>();
-  public List<RefuerzoAliadoCaravanaOrdenItem> OrdenRefuerzosAliadosCaravana = new List<RefuerzoAliadoCaravanaOrdenItem>();
+  public List<RefuerzoAliadoCaravanaOrdenItem> OrdenRefuerzosAliadosCaravana;
 
 
   public MeshRenderer mrFondoBatalla;
@@ -108,10 +108,18 @@ public class AdministradorEscenas : MonoBehaviour
     MenuOpciones.SetActive(!MenuOpciones.activeInHierarchy);
   }
 
+  // Canvas compartido (activo en campaña y en batalla): la Bitácora se cuelga de acá durante los combates.
+  public Transform CanvasCompartidoTransform => ObtenerCanvasLogHandbook() != null ? ObtenerCanvasLogHandbook().transform : null;
+
   public bool HandbookBatallaAbierto
   {
     get
     {
+      if (escenaActual != 0 && BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.EstaAbierta)
+      {
+        return true;
+      }
+
       if (HandbookCampania == null || !HandbookCampania.activeInHierarchy)
       {
         return false;
@@ -1916,7 +1924,7 @@ public class AdministradorEscenas : MonoBehaviour
         buff.DuracionBuffRondas = -1;
         buff.suprimeTextoFlotante = true; // no mostrar texto flotante al iniciar combate
         buff.cantResHie -= 3;
-        buff.cantAPMax -= 1;
+        buff.cantAtAgi -= 1;
         buff.cantResFue += 2;
         buff.AplicarBuff(u, null, false);//OJO, el false es para que NO sea removible por habilidades
         // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
@@ -2137,6 +2145,12 @@ public class AdministradorEscenas : MonoBehaviour
 
     }
 
+    //Picos de Escarcha del Paso (Nieve / Tormenta de Nieve)
+    if (!esPrimerCombateTutorial && !esCombateFinalTutorial && !esEncuentroJefeGulekGul)
+    {
+      GenerarPicosEscarchaPorClima();
+    }
+
     if (nodoIncendiadoActual)
     {
       GenerarFuegoNodoIncendiado();
@@ -2215,6 +2229,45 @@ public class AdministradorEscenas : MonoBehaviour
     finally
     {
       cargandoBatalla = false;
+    }
+  }
+
+  // Paso Viento Helado con Nieve: 2 a 3 Picos de Escarcha al inicio; Tormenta de Nieve: 4 a 6.
+  void GenerarPicosEscarchaPorClima()
+  {
+    CampaignManager campania = CampaignManager.Instance;
+    if (campania == null || campania.scAtributosZona == null || BattleManager.Instance == null)
+    {
+      return;
+    }
+
+    if (campania.scAtributosZona.ID != EscarchaUtil.ZonaPasoVientoHeladoId || !EscarchaUtil.EsClimaEscarcha(campania.intTipoClima))
+    {
+      return;
+    }
+
+    bool tormenta = campania.intTipoClima == EscarchaUtil.ClimaTormentaNieve;
+    int cantidad = tormenta
+      ? UnityEngine.Random.Range(EscarchaUtil.PicosTormentaMin, EscarchaUtil.PicosTormentaMax + 1)
+      : UnityEngine.Random.Range(EscarchaUtil.PicosNieveMin, EscarchaUtil.PicosNieveMax + 1);
+
+    List<Casilla> libres = new List<Casilla>();
+    foreach (LadoManager lado in new[] { BattleManager.Instance.ladoA, BattleManager.Instance.ladoB })
+    {
+      if (lado == null) { continue; }
+      lado.ActualizarListaDeCasillasEnLado();
+      foreach (Casilla casilla in lado.casillasLado)
+      {
+        if (CasillaEstaDisponibleParaSpawn(casilla)) { libres.Add(casilla); }
+      }
+    }
+
+    for (int i = 0; i < cantidad && libres.Count > 0; i++)
+    {
+      int indice = UnityEngine.Random.Range(0, libres.Count);
+      Casilla elegida = libres[indice];
+      libres.RemoveAt(indice);
+      EscarchaUtil.CrearPicoEn(elegida);
     }
   }
 
@@ -3244,12 +3297,14 @@ public class AdministradorEscenas : MonoBehaviour
     return null;
   }
 
-  bool EsEncuentroSubterraneo(int idEncuentro)
+  bool EsEncuentroSubterraneo(int idEncuentro) => EsEncuentroSubterraneo(idEncuentro, encuentroGeneradoActual);
+
+  internal static bool EsEncuentroSubterraneo(int idEncuentro, EncounterDefinition encuentro)
   {
-    if (encuentroGeneradoActual != null)
+    if (encuentro != null)
     {
-      return encuentroGeneradoActual.battleType == BattleEncounterType.Subterraneo
-        || encuentroGeneradoActual.zoneType == EncounterZoneType.Subterraneo;
+      return encuentro.battleType == BattleEncounterType.Subterraneo
+        || encuentro.zoneType == EncounterZoneType.Subterraneo;
     }
 
     return idEncuentro > 399 && idEncuentro < 450;
@@ -5059,6 +5114,19 @@ public class AdministradorEscenas : MonoBehaviour
       angustiado.AplicarBuff(unidad);
       ComponentCopier.CopyComponent(angustiado, GO.gameObject);
     }
+    if (ObituarioHomenajes.HomenajeInterrumpido) //Furioso: una emboscada interrumpio el homenaje a los caidos
+    {
+      Buff furioso = new Buff();
+      furioso.buffNombre = BitacoraTextos.T("Furioso", "Furious", "Furioso", "狂怒");
+      furioso.forzarTextoFlotanteInicioCombate = true;
+      furioso.boolfDebufftBuff = true;
+      furioso.DuracionBuffRondas = -1;
+      furioso.cantDefensa -= 1;
+      furioso.cantAtaque += 2;
+      furioso.cantDanioPorcentaje += 15;
+      furioso.AplicarBuff(unidad);
+      ComponentCopier.CopyComponent(furioso, GO.gameObject);
+    }
     KaleTavRituales.AplicarBuffMaldicion(pers, unidad); //Maldición Kale'Tav
     if (pers.Camp_Corrupto) //Corrupto
     {
@@ -5629,7 +5697,7 @@ public class AdministradorEscenas : MonoBehaviour
 
     if (campaignManager.scMenuBatallas != null)
     {
-      campaignManager.scMenuBatallas.resultadoBatallaParaHeridas = resultado; // los refuerzos tiran Gravedad dentro de Plasmar
+      campaignManager.scMenuBatallas.PrepararHeridasBatalla(resultado); // los refuerzos tiran Gravedad dentro de Plasmar
     }
     PlasmarEfectosBatallaEnPersonajes();
     campaignManager.logDeCampania?.LimpiarDesdeBatalla();
@@ -6003,151 +6071,58 @@ public class AdministradorEscenas : MonoBehaviour
   void AsignarRefuerzosAliados(bool filtrarPorActividadGuardia = true)
   {
     AdministradorEscenas scAdminEscenas = CampaignManager.Instance.scMenuBatallas.scAdministradorEscenas;
-    bool usarOrdenPersonalizadoCaravana = OrdenRefuerzosAliadosCaravana != null && OrdenRefuerzosAliadosCaravana.Count > 0;
-    List<Personaje> personajesOrdenados = new List<Personaje>();
-    Dictionary<Personaje, GameObject> refuerzosHeroesPorPersonaje = new Dictionary<Personaje, GameObject>();
-    Dictionary<string, Queue<GameObject>> refuerzosMilicianosPorPrefab = new Dictionary<string, Queue<GameObject>>();
+    List<RefuerzoAliadoCaravanaOrdenItem> ordenConfirmado = OrdenRefuerzosAliadosCaravana;
+    OrdenRefuerzosAliadosCaravana = null;
+    int índiceHéroe = 0;
 
-    if (usarOrdenPersonalizadoCaravana)
+    bool PuedeEntrar(Personaje personaje) => personaje != null && personaje != Personaje1 && personaje != Personaje2
+      && personaje != Personaje3 && personaje != Personaje4 && !personaje.Camp_Muerto && personaje.fVidaActual > 1f
+      && !personaje.EstaIncapacitadoPorHeridas()
+      && (!filtrarPorActividadGuardia || !EsActividadGuardiaParaCaravana(personaje));
+
+    void AñadirUnidad(GameObject prefab, bool usanIconoMilicia)
     {
-      foreach (RefuerzoAliadoCaravanaOrdenItem refuerzo in OrdenRefuerzosAliadosCaravana)
+      if (prefab == null) return;
+      GameObject aliado = Instantiate(prefab);
+      aliado.SetActive(false);
+      if (usanIconoMilicia && aliado.TryGetComponent(out Unidad unidad))
       {
-        if (refuerzo != null && refuerzo.EsPersonaje && refuerzo.personaje != null && !personajesOrdenados.Contains(refuerzo.personaje))
-        {
-          personajesOrdenados.Add(refuerzo.personaje);
-        }
+        Sprite icono = MesaFormacionBatalla.ObtenerIconoMiliciano();
+        if (icono != null) unidad.uRetrato = icono;
       }
+      BattleManager.Instance.aliadosRefuerzos.Add(aliado);
     }
 
-    foreach (Personaje pers in CampaignManager.Instance.scMenuPersonajes.listaPersonajes)
+    if (ordenConfirmado != null)
     {
-      if (pers != null && !personajesOrdenados.Contains(pers))
+      var héroesAñadidos = new HashSet<Personaje>();
+      foreach (var refuerzo in ordenConfirmado)
       {
-        personajesOrdenados.Add(pers);
+        if (refuerzo == null) continue;
+        if (refuerzo.EsPersonaje && PuedeEntrar(refuerzo.personaje) && héroesAñadidos.Add(refuerzo.personaje))
+          scAdminEscenas.ColocarPersonajecomoUnidad(refuerzo.personaje, ++índiceHéroe);
+        else if (refuerzo.EsUnidadPrefab)
+          AñadirUnidad(refuerzo.prefabRefuerzo, refuerzo.esMiliciano);
       }
-    }
-
-    int cantRefuerzoAliadoHeroe = 0;
-    foreach (Personaje pers in personajesOrdenados)
-    {
-      if (pers == Personaje1 || pers == Personaje2 || pers == Personaje3 || pers == Personaje4)
-      {
-        continue; // Ya está desplegado al inicio, no duplicar como refuerzo.
-      }
-      if (!pers.Camp_Muerto && pers.fVidaActual > 1) //Si no está muerto y tiene vida
-      {
-        if (!filtrarPorActividadGuardia || !EsActividadGuardiaParaCaravana(pers))
-        {
-          cantRefuerzoAliadoHeroe++;
-          //Si no está haciendo guardia, lo agrega como refuerzo, pero no lo muestra
-          scAdminEscenas.ColocarPersonajecomoUnidad(pers, cantRefuerzoAliadoHeroe);
-          if (!refuerzosHeroesPorPersonaje.ContainsKey(pers) && BattleManager.Instance.aliadosRefuerzos.Count > 0)
-          {
-            refuerzosHeroesPorPersonaje.Add(pers, BattleManager.Instance.aliadosRefuerzos[BattleManager.Instance.aliadosRefuerzos.Count - 1]);
-          }
-        }
-      }
-
-    }
-    //Agrega milicianos como refuerzos
-    int cantidadMilicianos = (int)CampaignManager.Instance.GetMiliciasActual() / 10; //Cada 10 milicianos, uno se une como refuerzo
-    if (cantidadMilicianos > 0)
-    {
-      bool tieneDesertores = CampaignManager.Instance.scMenuSequito.TieneSequito(6);
-      var prefabs = scAdminEscenas.ContenedorPrefabsBatalla;
-
-      for (int i = 0; i < cantidadMilicianos; i++)
-      {
-        GameObject aliado;
-        GameObject prefabOrigen;
-
-        if (tieneDesertores)
-        {
-          prefabOrigen = i % 2 == 0 ? prefabs.Desertor2 : prefabs.Desertor1;
-          aliado = Instantiate(prefabOrigen);
-        }
-        else
-        {
-          prefabOrigen = i % 2 == 0 ? prefabs.Miliciano2 : prefabs.Miliciano1;
-          aliado = Instantiate(prefabOrigen);
-        }
-
-        aliado.SetActive(false);
-        BattleManager.Instance.aliadosRefuerzos.Add(aliado);
-        if (prefabOrigen != null)
-        {
-          string clavePrefab = prefabOrigen.name;
-          if (!refuerzosMilicianosPorPrefab.TryGetValue(clavePrefab, out Queue<GameObject> colaPrefab))
-          {
-            colaPrefab = new Queue<GameObject>();
-            refuerzosMilicianosPorPrefab.Add(clavePrefab, colaPrefab);
-          }
-
-          colaPrefab.Enqueue(aliado);
-        }
-      }
-    }
-
-    if (usarOrdenPersonalizadoCaravana)
-    {
-      List<GameObject> refuerzosOrdenados = new List<GameObject>(BattleManager.Instance.aliadosRefuerzos.Count);
-      HashSet<GameObject> refuerzosYaOrdenados = new HashSet<GameObject>();
-
-      foreach (RefuerzoAliadoCaravanaOrdenItem refuerzo in OrdenRefuerzosAliadosCaravana)
-      {
-        if (refuerzo == null)
-        {
-          continue;
-        }
-
-        if (refuerzo.EsPersonaje && refuerzo.personaje != null && refuerzosHeroesPorPersonaje.TryGetValue(refuerzo.personaje, out GameObject refuerzoHeroe) && refuerzoHeroe != null && !refuerzosYaOrdenados.Contains(refuerzoHeroe))
-        {
-          refuerzosOrdenados.Add(refuerzoHeroe);
-          refuerzosYaOrdenados.Add(refuerzoHeroe);
-          continue;
-        }
-
-        if (refuerzo.EsUnidadPrefab && refuerzo.prefabRefuerzo != null && refuerzosMilicianosPorPrefab.TryGetValue(refuerzo.prefabRefuerzo.name, out Queue<GameObject> colaPrefab))
-        {
-          while (colaPrefab.Count > 0)
-          {
-            GameObject refuerzoMilicia = colaPrefab.Dequeue();
-            if (refuerzoMilicia == null || refuerzosYaOrdenados.Contains(refuerzoMilicia))
-            {
-              continue;
-            }
-
-            refuerzosOrdenados.Add(refuerzoMilicia);
-            refuerzosYaOrdenados.Add(refuerzoMilicia);
-            break;
-          }
-        }
-      }
-
-      foreach (GameObject refuerzoPendiente in BattleManager.Instance.aliadosRefuerzos)
-      {
-        if (refuerzoPendiente != null && !refuerzosYaOrdenados.Contains(refuerzoPendiente))
-        {
-          refuerzosOrdenados.Add(refuerzoPendiente);
-        }
-      }
-
-      BattleManager.Instance.aliadosRefuerzos.Clear();
-      BattleManager.Instance.aliadosRefuerzos.AddRange(refuerzosOrdenados);
     }
     else
     {
-      // Da vuelta la lista de refuerzos aliados
+      // Encuentros iniciados por el juego sin pasar por la Mesa de formación.
+      foreach (Personaje personaje in CampaignManager.Instance.scMenuPersonajes.listaPersonajes)
+        if (PuedeEntrar(personaje)) scAdminEscenas.ColocarPersonajecomoUnidad(personaje, ++índiceHéroe);
+
+      int cantidadMilicianos = (int)CampaignManager.Instance.GetMiliciasActual() / 10;
+      bool desertores = CampaignManager.Instance.scMenuSequito.TieneSequito(6);
+      var prefabs = scAdminEscenas.ContenedorPrefabsBatalla;
+      for (int i = 0; i < cantidadMilicianos && prefabs != null; i++)
+      {
+        GameObject prefab = desertores ? (i % 2 == 0 ? prefabs.Desertor2 : prefabs.Desertor1)
+          : (i % 2 == 0 ? prefabs.Miliciano2 : prefabs.Miliciano1);
+        AñadirUnidad(prefab, !desertores);
+      }
       BattleManager.Instance.aliadosRefuerzos.Reverse();
     }
-
-    if (usarOrdenPersonalizadoCaravana)
-    {
-      OrdenRefuerzosAliadosCaravana.Clear();
-    }
-
     BattleManager.Instance.ActualizarAliadosRefUI();
-
   }
 
   // El manual de campana vive dentro de la Bitacora (pestana Manual); en batalla sigue el flujo original.
@@ -6177,7 +6152,8 @@ public class AdministradorEscenas : MonoBehaviour
       return;
     }
 
-    if (escenaActual == 0 && BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.AlternarManual())
+    // Campaña y batalla: la H abre el Manual dentro de la Bitácora (en batalla, con los temas de combate primero).
+    if (BitacoraPestanas.Instance != null && BitacoraPestanas.Instance.AlternarManual())
     {
       return;
     }

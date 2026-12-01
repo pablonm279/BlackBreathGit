@@ -29,5 +29,5 @@ public static class EntradaTextoUI
         }
     }
 
-    public static bool BloquearAtajos => EscribiendoTexto || UltimasPalabrasUI.VentanaAbierta;
+    public static bool BloquearAtajos => EscribiendoTexto || AvisoMuerteUI.Abierto;
 }

@@ -39,6 +39,8 @@ public class RefuerzoAliadoCaravanaOrdenItem
    public GameObject prefabRefuerzo;
    public string nombreVisible;
    public Sprite retrato;
+   public bool esMiliciano;
+   public bool PuedeReforzar = true;
 
    public bool EsPersonaje => tipo == TipoRefuerzoAliadoCaravana.Personaje && personaje != null;
    public bool EsUnidadPrefab => tipo == TipoRefuerzoAliadoCaravana.UnidadPrefab && prefabRefuerzo != null;
@@ -67,6 +69,8 @@ public class MenuBatallas : MonoBehaviour
  public GameObject contenedorUIPersonajesFuera; 
 
  public AdministradorEscenas scAdministradorEscenas;
+ readonly HashSet<string> refuerzosExcluidos = new HashSet<string>();
+ MesaFormacionBatalla mesaFormacion;
  List<RefuerzoAliadoCaravanaOrdenItem> ordenRefuerzosCaravana = new List<RefuerzoAliadoCaravanaOrdenItem>();
 
  [Header("Generador de encuentros")]
@@ -100,8 +104,6 @@ public class MenuBatallas : MonoBehaviour
  public GameObject txtDerrota;
  public TextMeshProUGUI txtRecompensa;
  public TextMeshProUGUI faccionBatalla;
- public TextMeshProUGUI txtPoderenemigo;
- public TextMeshProUGUI txtPoderaliado;
 
  public TextMeshProUGUI txtMilicianosDisponibles;
 
@@ -115,6 +117,7 @@ public class MenuBatallas : MonoBehaviour
     { "Corruptos", "Corrupted" },
     { "Criaturas del Bosque", "Forest Creatures" },
     { "Criaturas del Paso", "Pass Creatures" },
+    { "Espectros de Escarcha", "Frost Specters" },
     { "Etereos", "Ethereals" },
     { "Kale'Tav", "Kale'Tav" },
     { "Lobos del Bosque", "Forest Wolves" },
@@ -130,6 +133,7 @@ public class MenuBatallas : MonoBehaviour
     { "Corruptos", "Corrompidos" },
     { "Criaturas del Bosque", "Criaturas da Floresta" },
     { "Criaturas del Paso", "Criaturas do Paso" },
+    { "Espectros de Escarcha", "Espectros de Geada" },
     { "Etereos", "Etéreos" },
     { "Kale'Tav", "Kale'Tav" },
     { "Lobos del Bosque", "Lobos da Floresta" },
@@ -147,9 +151,15 @@ public class MenuBatallas : MonoBehaviour
     RefrescarTextosUIBatallaSegunIdioma();
  }
 
+ void OnDisable()
+ {
+    mesaFormacion?.Visibilidad(false);
+ }
+
  void Update()
  {
     RefrescarTextosUIBatallaSegunIdioma();
+    mesaFormacion?.Visibilidad(EnPreparacionDeBatalla());
  }
 
   void SetBotonComenzarInteractable(bool interactable)
@@ -1056,11 +1066,11 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
        contenedorUIPersonajesFuera.SetActive(mostrarListaSecundaria);
     }
 
-    RefrescarBotonesPersonaje(contenedorUIPersonajes);
-    RefrescarBotonesPersonaje(contenedorUIPersonajesFuera);
+    RefrescarBotonesPersonaje(contenedorUIPersonajes, mostrarListaSecundaria);
+    RefrescarBotonesPersonaje(contenedorUIPersonajesFuera, mostrarListaSecundaria);
  }
 
- void RefrescarBotonesPersonaje(GameObject contenedor)
+ void RefrescarBotonesPersonaje(GameObject contenedor, bool mostrarPreviewPersonaje)
  {
     if (contenedor == null)
     {
@@ -1072,6 +1082,10 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
        btnPersonaje btn = child.GetComponent<btnPersonaje>();
        if (btn != null)
        {
+          if (child.TryGetComponent<HoverVistaCampania>(out var preview))
+          {
+             preview.enabled = mostrarPreviewPersonaje;
+          }
           btn.RepresentarTodo();
        }
     }
@@ -1091,15 +1105,16 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
     return new RefuerzoAliadoCaravanaOrdenItem
     {
-       id = "personaje:" + pers.GetInstanceID(),
+       id = IdRefuerzoPersonaje(pers),
        tipo = TipoRefuerzoAliadoCaravana.Personaje,
+       PuedeReforzar = !EnDefensaDeCaravana() || !EsGuardiaParaCaravana(pers),
        personaje = pers,
        nombreVisible = pers.sNombre,
        retrato = pers.spRetrato
     };
  }
 
- RefuerzoAliadoCaravanaOrdenItem CrearRefuerzoCaravanaDesdePrefab(GameObject prefabRefuerzo, int indice)
+ RefuerzoAliadoCaravanaOrdenItem CrearRefuerzoCaravanaDesdePrefab(GameObject prefabRefuerzo, int indice, bool miliciano)
  {
     if (prefabRefuerzo == null)
     {
@@ -1117,7 +1132,8 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
        id = "unidad:" + indice + ":" + prefabRefuerzo.name,
        tipo = TipoRefuerzoAliadoCaravana.UnidadPrefab,
        prefabRefuerzo = prefabRefuerzo,
-       nombreVisible = nombreVisible,
+       nombreVisible = miliciano ? VistaCampaniaUI.L("Miliciano", "Militiaman", "Miliciano", "民兵") : nombreVisible,
+       esMiliciano = miliciano,
        retrato = retrato
     };
  }
@@ -1165,7 +1181,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
          ? (i % 2 == 0 ? prefabs.Desertor2 : prefabs.Desertor1)
          : (i % 2 == 0 ? prefabs.Miliciano2 : prefabs.Miliciano1);
 
-       RefuerzoAliadoCaravanaOrdenItem refuerzoMilicia = CrearRefuerzoCaravanaDesdePrefab(prefabRefuerzo, i);
+       RefuerzoAliadoCaravanaOrdenItem refuerzoMilicia = CrearRefuerzoCaravanaDesdePrefab(prefabRefuerzo, i, !tieneDesertores);
        if (refuerzoMilicia != null)
        {
           candidatos.Add(refuerzoMilicia);
@@ -1222,6 +1238,8 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
  void ReiniciarOrdenRefuerzosCaravana()
  {
     ordenRefuerzosCaravana.Clear();
+    refuerzosExcluidos.Clear();
+    mesaFormacion?.ReiniciarDesplazamiento();
     SincronizarOrdenRefuerzosCaravana();
  }
 
@@ -1311,6 +1329,11 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
  public void ConfirmarOrdenRefuerzosCaravanaDesdeUI()
  {
+    if (mesaFormacion != null && EnPreparacionDeBatalla())
+    {
+       SincronizarOrdenRefuerzosCaravana();
+       return;
+    }
     if (contenedorUIPersonajesFuera == null)
     {
        return;
@@ -1333,7 +1356,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
  public List<RefuerzoAliadoCaravanaOrdenItem> ObtenerOrdenRefuerzosAliadosCaravana()
  {
     SincronizarOrdenRefuerzosCaravana();
-    return new List<RefuerzoAliadoCaravanaOrdenItem>(ordenRefuerzosCaravana);
+    return ordenRefuerzosCaravana.FindAll(refuerzo => refuerzo.PuedeReforzar && !RefuerzoExcluido(refuerzo.id));
  }
 
  void CrearBotonPersonajeEnContenedor(GameObject contenedor, Personaje pers, bool seleccionado, float escala)
@@ -1470,128 +1493,134 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
    AjustarSeleccionAlMaximo(limiteVisual);
 
    int seleccionados = ContarAliadosSeleccionados();
+   bool minimoTres = RequiereTresParaComenzar();
+   ActualizarTextoSeleccionadosPersonajes($"{seleccionados}/{limiteVisual}");
+   if (btnComenzar != null)
+      btnComenzar.SetActive(seleccionados >= (minimoTres ? 3 : 1));
 
-        string textoSeleccionados;
-        if (tutorial != null && tutorial.tutorialActivo && tutorial.pasoActual < 4)
-        {
-            textoSeleccionados = $"{seleccionados}/1"; // Forzar a 1 durante el tutorial
-        }
-        else if (tutorial != null && tutorial.tutorialActivo && tutorial.pasoActual < 40)
-        {
-            textoSeleccionados = $"{seleccionados}/3";
-        }
-        else
-        {
-            textoSeleccionados = $"{seleccionados}/" + limiteVisual;
-        }
+   LimpiarContenedor(contenedorUIPersonajes);
+   LimpiarContenedor(contenedorUIPersonajesFuera);
+   if (DebeUsarListaRefuerzosAliados()) PoblarListaAtaqueCaravana();
+   else PoblarListaBatallaNormal();
 
-        ActualizarTextoSeleccionadosPersonajes(textoSeleccionados);
-    // Verifica si todos los personajes son null
-    bool todosVacios = scAdministradorEscenas.Personaje1 == null &&
-                       scAdministradorEscenas.Personaje2 == null &&
-                       scAdministradorEscenas.Personaje3 == null &&
-                       scAdministradorEscenas.Personaje4 == null;
-
-        if (DebeExigirTresParticipantesBatallaFinalTutorial()
-            || (CampaignManager.Instance.scTutorialManager.tutorialActivo && CampaignManager.Instance.scTutorialManager.pasoActual == 50))
-        {
-            btnComenzar.SetActive(seleccionados > 2);
-
-        }
-        else
-        {
-            // Configura el estado del botón basíndose en si hay personajes seleccionados o no
-            btnComenzar.SetActive(!todosVacios);
-        }
-
-    LimpiarContenedor(contenedorUIPersonajes);
-    LimpiarContenedor(contenedorUIPersonajesFuera);
-
-        if (DebeUsarListaRefuerzosAliados())
-        {
-            PoblarListaAtaqueCaravana();
-        }
-        else
-        {
-            PoblarListaBatallaNormal();
-        }
-
-    ActualizarTextoFaccionBatalla();
-    ActualizarTextoPoderesBatalla();
-    ActualizarVisibilidadListasBatalla();
-    return;
-   
-
-    foreach (Transform transform in contenedorUIPersonajes.transform)//Esto remueve los botones anteriores antes de recalcular que botones corresponden
-            {
-                Destroy(transform.gameObject);
-            }
-
-        if (!UIEmpezarBatallaACaravana.activeInHierarchy)
-        {
-            foreach (Personaje pers in CampaignManager.Instance.scMenuPersonajes.listaPersonajes)
-            {
-                if (!pers.Camp_Muerto)
-                {
-                    GameObject btnPers = Instantiate(prefabBtnPersonaje, contenedorUIPersonajes.transform);
-                    btnPersonaje btn = btnPers.GetComponent<btnPersonaje>();
-                    if (btn != null)
-                    {
-                        btn.personajeRepresentado = pers;
-                    }
-                }
-
-            }
-        }
-        else //Si es ataque a la caravana, solo muestra los personajes haciendo guardia
-        {
-            foreach (Personaje pers in CampaignManager.Instance.scMenuPersonajes.listaPersonajes)
-            {
-                if (!pers.Camp_Muerto && pers.fVidaActual > 1) //Si no está muerto y tiene vida
-                {
-                    if (EsGuardiaParaCaravana(pers))
-                    {
-                        GameObject btnPers = Instantiate(prefabBtnPersonaje, contenedorUIPersonajes.transform);
-                        btnPersonaje btn = btnPers.GetComponent<btnPersonaje>();
-                        if (btn != null)
-                        {
-                            btn.personajeRepresentado = pers;
-                        }
-                    }
-                   
-                }
-            }
-        }
-
-        foreach (Transform child in contenedorUIPersonajes.transform)
-        {
-            // Intenta obtener el componente btnPersonaje del hijo
-            btnPersonaje btn = child.GetComponent<btnPersonaje>();
-
-            if (btn != null) // Asegúrate de que el componente btnPersonaje exista
-            {
-                btn.RepresentarTodo();
-
-                bool estaSeleccionado =
-                    scAdministradorEscenas.Personaje1 == btn.personajeRepresentado ||
-                    scAdministradorEscenas.Personaje2 == btn.personajeRepresentado ||
-                    scAdministradorEscenas.Personaje3 == btn.personajeRepresentado ||
-                    scAdministradorEscenas.Personaje4 == btn.personajeRepresentado;
-
-                btn.SetSeleccionado(estaSeleccionado);
-
-            }
-        }
-   
-
-    ActualizarTextoFaccionBatalla();
-
+   ActualizarTextoFaccionBatalla();
+   ActualizarVisibilidadListasBatalla();
+   ActualizarMesaFormacion();
  }
 
- void ActualizarTextoPoderesBatalla()
+ bool EnDefensaDeCaravana() => UIEmpezarBatallaACaravana != null && UIEmpezarBatallaACaravana.activeInHierarchy;
+
+ bool EnPreparacionDeBatalla() => (UITerminarBatalla == null || !UITerminarBatalla.activeInHierarchy)
+    && (EnDefensaDeCaravana() || (UIEmpezarBatalla != null && UIEmpezarBatalla.activeInHierarchy));
+
+ bool RequiereTresParaComenzar()
  {
-    ActualizarTextoPoderAliado();
-    ActualizarTextoPoderEnemigo();
+    var tutorial = CampaignManager.Instance?.scTutorialManager;
+    return DebeExigirTresParticipantesBatallaFinalTutorial()
+       || (tutorial != null && tutorial.tutorialActivo && tutorial.pasoActual == 50);
+ }
+
+ static string IdRefuerzoPersonaje(Personaje personaje) => "personaje:" + personaje.GetInstanceID();
+ internal bool RefuerzoExcluido(string id) => refuerzosExcluidos.Contains(id);
+
+ internal void AlternarRefuerzoExcluido(string id)
+ {
+    if (!EnPreparacionDeBatalla() || !ordenRefuerzosCaravana.Exists(item => item.id == id)) return;
+    if (!refuerzosExcluidos.Add(id)) refuerzosExcluidos.Remove(id);
+    ActualizarMesaFormacion();
+ }
+
+ internal void MoverRefuerzoAntes(string id, string antesDe)
+ {
+    if (!EnPreparacionDeBatalla() || id == antesDe || RefuerzoExcluido(id)) return;
+    int indice = ordenRefuerzosCaravana.FindIndex(item => item.id == id && item.PuedeReforzar);
+    if (indice < 0) return;
+    var movido = ordenRefuerzosCaravana[indice];
+    ordenRefuerzosCaravana.RemoveAt(indice);
+    int destino = antesDe != null ? ordenRefuerzosCaravana.FindIndex(item => item.id == antesDe) : -1;
+    ordenRefuerzosCaravana.Insert(destino < 0 ? ordenRefuerzosCaravana.Count : destino, movido);
+    ActualizarMesaFormacion();
+ }
+
+ void ActualizarMesaFormacion()
+ {
+    if (!EnPreparacionDeBatalla() || scAdministradorEscenas == null)
+    {
+       mesaFormacion?.Visibilidad(false);
+       return;
+    }
+
+    if (mesaFormacion == null)
+       mesaFormacion = new MesaFormacionBatalla(this, UIEmpezarBatalla, UIEmpezarBatallaACaravana,
+          contenedorUIPersonajes, contenedorUIPersonajesFuera, btnComenzar, transform.Find("FondoPersonajes")?.gameObject);
+
+    var campaña = CampaignManager.Instance;
+    bool defensa = EnDefensaDeCaravana();
+    bool campamento = defensa && campaña != null && campaña.campamentoEnCamino.DefensaEnCurso;
+    bool larga = DebeUsarListaRefuerzosAliados();
+    bool emboscada = esEmboscadaEnemiga == 1;
+    string titulo = campamento ? VistaCampaniaUI.L("Defensa del campamento", "Camp defense", "Defesa do acampamento", "营地防卫")
+       : defensa ? VistaCampaniaUI.L("Ataque a la caravana", "Caravan attack", "Ataque à caravana", "车队遇袭")
+       : esBatallaFinal ? VistaCampaniaUI.L("Batalla final", "Final battle", "Batalha final", "最终战斗")
+       : esBatallaRitualKaleTav ? VistaCampaniaUI.L("Ritual de Kale’Tav", "Kale’Tav ritual", "Ritual de Kale’Tav", "卡莱塔夫仪式")
+       : emboscada ? VistaCampaniaUI.L("Emboscada", "Ambush", "Emboscada", "伏击")
+       : encuentroTipoActual == BattleEncounterType.Elite ? VistaCampaniaUI.L("Batalla Difícil", "Difficult Battle", "Batalha Difícil", "艰难战斗")
+       : VistaCampaniaUI.L("Batalla", "Battle", "Batalha", "战斗");
+
+    string faccion = emboscada ? VistaCampaniaUI.L("Atacantes desconocidos", "Unknown attackers", "Atacantes desconhecidos", "袭击者未知")
+       : encuentroGeneradoActual != null ? ObtenerNombreFaccionTraducido(encuentroGeneradoActual.factionId, encuentroGeneradoActual.factionName)
+       : string.Empty;
+    string reconocimiento = string.Empty;
+    if (!emboscada)
+    {
+       var unidades = encuentroGeneradoActual?.units;
+       int iniciales = 0;
+       bool refuerzosEnemigos = false;
+       if (unidades != null)
+          foreach (var unidad in unidades)
+          {
+             if (unidad?.prefab == null) continue;
+             if (unidad.spawnAsReinforcement) refuerzosEnemigos = true;
+             else iniciales++;
+          }
+       if (iniciales > 0)
+          reconocimiento = VistaCampaniaUI.L($"{iniciales} enemigos al inicio", $"{iniciales} enemies at the start",
+             $"{iniciales} inimigos no início", $"开场 {iniciales} 名敌人");
+       if (refuerzosEnemigos || larga)
+          reconocimiento += (reconocimiento.Length > 0 ? "  ·  " : "") + VistaCampaniaUI.L("Refuerzos enemigos previstos",
+             "Enemy reinforcements expected", "Reforços inimigos previstos", "预计有敌军增援");
+    }
+
+    List<Personaje> formacion = ObtenerSeleccionadosEnOrden();
+    List<Personaje> reservas = new List<Personaje>();
+    var personajes = campaña?.scMenuPersonajes?.listaPersonajes;
+    if (!larga && personajes != null)
+       foreach (Personaje personaje in personajes)
+          if (personaje != null && !personaje.Camp_Muerto && !EstaSeleccionado(personaje)) reservas.Add(personaje);
+    if (larga) SincronizarOrdenRefuerzosCaravana();
+    bool puedeComenzar = formacion.Count >= (RequiereTresParaComenzar() ? 3 : 1);
+    string requisito = !puedeComenzar
+       ? RequiereTresParaComenzar()
+          ? VistaCampaniaUI.L("Seleccioná tres héroes para comenzar.", "Select three heroes to start.", "Selecione três heróis para começar.", "选择三名英雄后开始。")
+          : VistaCampaniaUI.L("Seleccioná al menos un héroe.", "Select at least one hero.", "Selecione ao menos um herói.", "至少选择一名英雄。")
+       : defensa ? VistaCampaniaUI.L("Los huecos pueden completarse con héroes disponibles.", "Open slots may be filled with eligible heroes.",
+          "Vagas podem ser preenchidas com heróis disponíveis.", "空位可由符合条件的英雄补上。") : string.Empty;
+    string aviso = !defensa ? string.Empty : campamento
+       ? VistaCampaniaUI.L("Si perdés la defensa, el campamento se pierde.", "If you lose the defense, the camp is lost.",
+          "Se perder a defesa, o acampamento será perdido.", "防守失败将失去营地。")
+       : VistaCampaniaUI.L("Si perdés la defensa, la caravana será destruida.", "If you lose the defense, the caravan is destroyed.",
+          "Se perder a defesa, a caravana será destruída.", "防守失败将摧毁车队。");
+    mesaFormacion.Visibilidad(true);
+    mesaFormacion.Dibujar(new MesaFormacionBatalla.Datos {
+       titulo = titulo, faccion = faccion, reconocimiento = reconocimiento, aviso = aviso, requisito = requisito,
+       cupo = ObtenerLimiteAliadosVisual(), larga = larga, puedeComenzar = puedeComenzar && !bloqueoComenzarBatalla,
+       formacion = formacion, reservas = reservas, refuerzos = ordenRefuerzosCaravana,
+       clima = campaña != null ? campaña.intTipoClima : 1,
+       zona = campaña?.scAtributosZona != null ? campaña.scAtributosZona.ID : 0,
+       encuentro = EventoBatallaID,
+       iconoClima = campaña?.widgetClima != null ? campaña.widgetClima.sprite : null,
+       subterraneo = AdministradorEscenas.EsEncuentroSubterraneo(EventoBatallaID, encuentroGeneradoActual)
+    });
  }
 
  void RefrescarTextosUIBatallaSegunIdioma()
@@ -1604,181 +1633,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
     idiomaUIBatallaCache = idiomaActual;
     ActualizarTextoFaccionBatalla();
-    ActualizarTextoPoderesBatalla();
- }
-
- void ActualizarTextoPoderAliado()
- {
-    if (txtPoderaliado == null)
-    {
-       return;
-    }
-
-    int poderAliado = ObtenerPoderAliadoPreview();
-    txtPoderaliado.text = FormatearTextoPoderAliado(poderAliado);
-    txtPoderaliado.gameObject.SetActive(true);
- }
-
- void ActualizarTextoPoderEnemigo()
- {
-    if (txtPoderenemigo == null)
-    {
-       return;
-    }
-
-    if (esEmboscadaEnemiga == 1)
-    {
-       txtPoderenemigo.text = FormatearTextoPoderEnemigoOculto();
-       txtPoderenemigo.gameObject.SetActive(true);
-       return;
-    }
-
-    int poderEnemigo = ObtenerPoderEnemigoPreview();
-    txtPoderenemigo.text = FormatearTextoPoderEnemigo(poderEnemigo);
-    txtPoderenemigo.gameObject.SetActive(true);
- }
-
- int ObtenerPoderAliadoPreview()
- {
-    int poderTotal = 0;
-    List<Personaje> seleccionados = ObtenerSeleccionadosEnOrden();
-    foreach (Personaje personaje in seleccionados)
-    {
-       if (personaje == null)
-       {
-          continue;
-       }
-
-       int poderPersonaje = 2 + Mathf.RoundToInt(personaje.fNivelActual);
-       float vidaMaxima = Mathf.Max(1f, personaje.fVidaMaxima);
-       float porcentajeVida = personaje.fVidaActual / vidaMaxima;
-
-       if (porcentajeVida < 0.8f)
-       {
-          poderPersonaje -= 1;
-       }
-       if (porcentajeVida < 0.3f)
-       {
-          poderPersonaje -= 1;
-       }
-
-       poderTotal += Mathf.Max(0, poderPersonaje);
-    }
-
-    return poderTotal;
- }
-
- int ObtenerBuffPoderEquipo(Personaje personaje)
- {
-    if (personaje == null)
-    {
-       return 0;
-    }
-
-    int buffPoder = 0;
-    if (personaje.itemArma != null)
-    {
-       buffPoder += personaje.itemArma.buffPoder;
-    }
-    if (personaje.itemArmadura != null)
-    {
-       buffPoder += personaje.itemArmadura.buffPoder;
-    }
-    if (personaje.Accesorio1 != null)
-    {
-       buffPoder += personaje.Accesorio1.buffPoder;
-    }
-    if (personaje.Accesorio2 != null)
-    {
-       buffPoder += personaje.Accesorio2.buffPoder;
-    }
-
-    return buffPoder;
- }
-
- int ObtenerPoderEnemigoPreview()
- {
-    if (encuentroGeneradoActual == null || encuentroGeneradoActual.units == null)
-    {
-       return ObtenerPoderEnemigoFallbackPorFase();
-    }
-
-    int poderTotal = 0;
-    foreach (EncounterUnitSlot slot in encuentroGeneradoActual.units)
-    {
-       if (slot == null)
-       {
-          continue;
-       }
-
-       Unidad unidad = slot.prefab != null ? slot.prefab.GetComponent<Unidad>() : null;
-       if (unidad != null)
-       {
-          int poderUnidad = Mathf.Max(0, Mathf.RoundToInt(unidad.mod_CarPoder));
-          poderTotal += Mathf.Max(poderUnidad, Mathf.Max(0, slot.tierCost));
-       }
-       else
-       {
-          poderTotal += Mathf.Max(0, slot.tierCost);
-       }
-    }
-
-    return poderTotal > 0 ? poderTotal : ObtenerPoderEnemigoFallbackPorFase();
- }
-
- int ObtenerPoderEnemigoFallbackPorFase()
- {
-    AtributosZona atributosZona = CampaignManager.Instance != null ? CampaignManager.Instance.scAtributosZona : null;
-    int fase = atributosZona != null ? Mathf.Max(1, atributosZona.FASE) : 1;
-    return 8 + ((fase - 1) * 3);
- }
-
- string FormatearTextoPoderAliado(int poder)
- {
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-    switch (idioma)
-    {
-       case TRADU.IdiomaChinoSimplificado:
-          return string.Format(ChineseLocalization.Get("Poder aliado: {0}", "Ally Power: {0}"), poder);
-       case TRADU.IdiomaIngles:
-          return "Ally Power: " + poder;
-       case TRADU.IdiomaPortugues:
-          return "Poder aliado: " + poder;
-       default:
-          return "Poder aliado: " + poder;
-    }
- }
-
- string FormatearTextoPoderEnemigo(int poder)
- {
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-    switch (idioma)
-    {
-       case TRADU.IdiomaChinoSimplificado:
-          return string.Format(ChineseLocalization.Get("Poder enemigo: {0}", "Enemy Power: {0}"), poder);
-       case TRADU.IdiomaIngles:
-          return "Enemy Power: " + poder;
-       case TRADU.IdiomaPortugues:
-          return "Poder enemigo: " + poder;
-       default:
-          return "Poder enemigo: " + poder;
-    }
- }
-
- string FormatearTextoPoderEnemigoOculto()
- {
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-    switch (idioma)
-    {
-       case TRADU.IdiomaChinoSimplificado:
-          return ChineseLocalization.Get("Poder enemigo: ??", "Enemy Power: ??");
-       case TRADU.IdiomaIngles:
-          return "Enemy Power: ??";
-       case TRADU.IdiomaPortugues:
-          return "Poder enemigo: ??";
-       default:
-          return "Poder enemigo: ??";
-    }
+    if (mesaFormacion != null && EnPreparacionDeBatalla()) ActualizarMesaFormacion();
  }
 
  void ActualizarTextoFaccionBatalla()
@@ -1961,9 +1816,21 @@ public void DejanEnListaParticipantesSolo()
             if(!participo)
             {
              Destroy(boton.gameObject);
-            }else{btn.representarVida();}
+            }
+            else
+            {
+             btn.representarVida();
+             // Pantalla de resultados: sin ficha de preview del personaje, para que no tape el hover de la insignia de heridas.
+             HoverVistaCampania fichaPreview = boton.GetComponent<HoverVistaCampania>();
+             if (fichaPreview != null)
+             {
+                fichaPreview.Ocultar();
+                Destroy(fichaPreview);
+             }
+            }
     }
 
+  ColocarInsigniasCaidas(); // resultado de la tirada de Gravedad sobre el retrato de cada caido
   }
 
  public void Seleccionar(Personaje pers)
@@ -1973,6 +1840,8 @@ public void DejanEnListaParticipantesSolo()
     {
        return;
     }
+    if (!EstaSeleccionado(pers) && (pers.Camp_Muerto || pers.EstaIncapacitadoPorHeridas()
+        || (DebeUsarListaRefuerzosAliados() && RefuerzoExcluido(IdRefuerzoPersonaje(pers))))) return;
 
     if (UIEmpezarBatallaACaravana == null || !UIEmpezarBatallaACaravana.activeInHierarchy)
     {
@@ -2736,6 +2605,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
    resultadoBatallaParaHeridas = resultado;
    UIEmpezarBatalla.SetActive(false);
    UITerminarBatalla.SetActive(true);
+   mesaFormacion?.Visibilidad(false);
    LimpiarItemReward();
    ActualizarVisibilidadListasBatalla();
    transicionJefeZonaPendiente = false;
@@ -2900,7 +2770,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     }
          
 
-   // Ritual Kale'Tav: perder o dejar llegar el tótem a la etapa 6 completa el ritual (la partida sigue).
+   // Ritual Kale'Tav: perder o dejar llegar el tótem a la etapa 5 completa el ritual (la partida sigue).
    if (esBatallaRitualKaleTav && (!fueVictoria || KaleTavTotemRitual.RitualCompletadoEnBatalla))
    {
       AplicarRitualCompletadoEnBatallaKaleTav(fueVictoria);
@@ -3070,6 +2940,47 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     // Resultado de la batalla en curso para la tirada de Gravedad (los refuerzos se procesan antes de EfectosDeBatallaEnCampaña).
     public int resultadoBatallaParaHeridas = 1;
 
+    // Tiradas de Gravedad de la ultima batalla, para las insignias sobre los retratos de la pantalla de resultados.
+    readonly Dictionary<Personaje, DetalleCaidaCampania> caidasUltimaBatalla = new Dictionary<Personaje, DetalleCaidaCampania>();
+
+    // Se llama al terminar la batalla, antes de procesar a los participantes (refuerzos incluidos).
+    public void PrepararHeridasBatalla(int resultado)
+    {
+        resultadoBatallaParaHeridas = resultado;
+        caidasUltimaBatalla.Clear();
+    }
+
+    void ColocarInsigniasCaidas()
+    {
+        if (contenedorUIPersonajes == null)
+        {
+            return;
+        }
+
+        foreach (Transform boton in contenedorUIPersonajes.transform)
+        {
+            btnPersonaje btn = boton.GetComponent<btnPersonaje>();
+            if (btn != null && btn.personajeRepresentado != null
+                && caidasUltimaBatalla.TryGetValue(btn.personajeRepresentado, out DetalleCaidaCampania detalle))
+            {
+                InsigniaCaidaUI.Colocar(btn.transform, btn.personajeRepresentado, detalle);
+                if (AnunciaHeridaEnResultados(btn))
+                    btn.RepresentarIconos();
+            }
+        }
+    }
+
+    internal bool AnunciaHeridaEnResultados(btnPersonaje btn)
+    {
+        var personaje = btn.personajeRepresentado;
+        return UITerminarBatalla != null && UITerminarBatalla.activeInHierarchy
+            && contenedorUIPersonajes != null && btn.transform.parent == contenedorUIPersonajes.transform
+            && personaje != null && personaje.GravedadHerida != GravedadHeridaCampania.Ninguna
+            && caidasUltimaBatalla.TryGetValue(personaje, out DetalleCaidaCampania detalle)
+            && (int)detalle.resultado == (int)personaje.GravedadHerida
+            && btn.transform.Find("Marco/" + InsigniaCaidaUI.NombreObjeto) != null;
+    }
+
     bool EsTutorialParaHeridas()
     {
         CampaignManager cm = CampaignManager.Instance;
@@ -3095,16 +3006,17 @@ public void EfectosDeBatallaEnCampaña(int resultado)
                 // Tirada de Gravedad (ver SistemaHeridasCampania): Nada / Leve / Grave / Moribundo / Muerte, y +1 Cicatriz.
                 bool estabaHeridoAntes = pers.GravedadHerida != GravedadHeridaCampania.Ninguna;
                 ResultadoCaidaCampania resultadoCaida = SistemaHeridasCampania.ResolverCaida(
-                    pers, uni, EsResultadoDerrota(resultadoBatallaParaHeridas), EsTutorialParaHeridas(), out string resumenCaida);
+                    pers, uni, EsResultadoDerrota(resultadoBatallaParaHeridas), EsTutorialParaHeridas(),
+                    out string resumenCaida, out DetalleCaidaCampania detalleCaida);
                 seHirioEnEstaBatalla = !estabaHeridoAntes
                     && (resultadoCaida == ResultadoCaidaCampania.Leve || resultadoCaida == ResultadoCaidaCampania.Grave);
+                if (detalleCaida != null)
+                {
+                    caidasUltimaBatalla[pers] = detalleCaida; // insignia sobre su retrato en la pantalla de resultados
+                }
                 if (!string.IsNullOrEmpty(resumenCaida))
                 {
                     CampaignManager.Instance.EscribirLog("-" + resumenCaida);
-                    if (txtRecompensa != null)
-                    {
-                        txtRecompensa.text += "\n\n- " + resumenCaida;
-                    }
                 }
 
                 if (!pers.Camp_Muerto && uni != null)
@@ -3132,6 +3044,17 @@ public void EfectosDeBatallaEnCampaña(int resultado)
                 }
                 }
 
+            }
+            else if (!pers.Camp_Muerto)
+            {
+                // No cayo, pero termino muy golpeado: tirada de Fortaleza por desgaste (<=40% Vida DC 10 Leve; <=20% DC 12 Grave).
+                bool estabaHeridoAntes = pers.GravedadHerida != GravedadHeridaCampania.Ninguna;
+                if (SistemaHeridasCampania.ResolverDesgaste(pers, EsTutorialParaHeridas(), out string resumenDesgaste, out DetalleCaidaCampania detalleDesgaste))
+                {
+                    caidasUltimaBatalla[pers] = detalleDesgaste;
+                    CampaignManager.Instance.EscribirLog("-" + resumenDesgaste);
+                    seHirioEnEstaBatalla = !estabaHeridoAntes && detalleDesgaste.resultado != ResultadoCaidaCampania.Nada;
+                }
             }
 
             if (!pers.Camp_Muerto && pers.Camp_Herido && !pers.EstaMoribundo && pers.TieneRasgo(PersonajeTraitCatalog.TraitResistente))
@@ -3247,6 +3170,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     }
 
     MostrarTooltipsPostBatallaSiCorresponde();
+    AvisoMuerteUI.MostrarPendientes(); // caidos en combate: pantalla de muerte con epitafio
     if (resultadoCampamentoPendiente != null)
     {
       ResultadoCampamentoEnCamino desenlace = resultadoCampamentoPendiente;
@@ -3292,6 +3216,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
 
     bloqueoComenzarBatalla = true;
     SetBotonComenzarInteractable(false);
+    mesaFormacion?.DeshabilitarComienzo();
 
     if (scAdministradorEscenas == null)
     {
@@ -3301,7 +3226,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     }
 
     AjustarSeleccionAlMaximo();
-    if (DebeExigirTresParticipantesBatallaFinalTutorial() && ContarAliadosSeleccionados() < 3)
+    if (ContarAliadosSeleccionados() < (RequiereTresParaComenzar() ? 3 : 1))
     {
       bloqueoComenzarBatalla = false;
       SetBotonComenzarInteractable(true);
@@ -3309,10 +3234,17 @@ public void EfectosDeBatallaEnCampaña(int resultado)
       return;
     }
 
+    if (CampaignManager.Instance != null)
+    {
+      CampaignManager.Instance.TryAutosavePreBatalla();
+    }
+
     if (CampaignManager.Instance != null && CampaignManager.Instance.estadosCaravana != null)
     {
       CampaignManager.Instance.estadosCaravana.IniciarCombateActual();
     }
+    // Solo las batallas con refuerzos confirman una cola. Una cola vacía sigue siendo una elección.
+    scAdministradorEscenas.OrdenRefuerzosAliadosCaravana = null;
     // Autorelleno para Ataque a Caravana: prioriza personajes con m1s vida
     if (UIEmpezarBatallaACaravana != null && UIEmpezarBatallaACaravana.activeInHierarchy)
     {
@@ -3345,6 +3277,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
                 if (p.Camp_Muerto) continue;
                 if (p.fVidaActual <= 1) continue;
                 if (p.EstaIncapacitadoPorHeridas()) continue;
+                if (RefuerzoExcluido(IdRefuerzoPersonaje(p))) continue;
                 if (seleccionados.Contains(p)) continue;
                 candidatos.Add(p);
             }

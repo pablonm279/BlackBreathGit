@@ -71,11 +71,37 @@ public class UIInfoChar : MonoBehaviour
   private Unidad unidadMarcadaPrioritaria;
 
   public Unidad unidadFijadaActual => unidadFijadaInterna;
+  // Panel nuevo (armado por codigo): este componente sigue decidiendo QUE unidad se muestra,
+  // el panel la dibuja pegada al borde de la pantalla. El prefab viejo queda invisible.
+  private InfoCharPanel panelNuevo;
+
   private void Awake()
   {
     InicializarRectTransformPanel();
     InicializarVisualMerito();
+    CrearPanelNuevo();
     gameObject.SetActive(false);
+  }
+
+  private void CrearPanelNuevo()
+  {
+    if (panelNuevo != null)
+    {
+      return;
+    }
+
+    Canvas canvas = GetComponentInParent<Canvas>(true);
+    Transform padre = canvas != null ? canvas.transform : transform.parent;
+    panelNuevo = InfoCharPanel.Crear(this, padre);
+
+    CanvasGroup grupo = GetComponent<CanvasGroup>();
+    if (grupo == null)
+    {
+      grupo = gameObject.AddComponent<CanvasGroup>();
+    }
+    grupo.alpha = 0f;
+    grupo.blocksRaycasts = false;
+    grupo.interactable = false;
   }
 
   public void MostrarHover(Unidad unidad)
@@ -227,6 +253,7 @@ public class UIInfoChar : MonoBehaviour
 
      Retrato.sprite = scUnidadMostrada.uRetrato;
      ActualizarSpriteIndicadorBando(scUnidadMostrada);
+     panelNuevo?.Mostrar(scUnidadMostrada, esEnemigo);
 
      //Estados
      Transform contenedorEstadosTransform = ObtenerContenedorEstadosTransform(scUnidadMostrada);
@@ -440,6 +467,7 @@ public class UIInfoChar : MonoBehaviour
         ActualizarVisibilidadInfoEnemigos(false);
         ResetearVisualMerito();
         unidadUltimoMerito = null;
+        panelNuevo?.Ocultar();
         gameObject.SetActive(false);
     }
 
@@ -955,6 +983,14 @@ public class UIInfoChar : MonoBehaviour
    {
       desc = TRADU.i.Traducir("<i>El Espectro del Bosque es un alma en pena atrapada entre las cenizas de un bosque calcinado, su ira alimentada por la destrucción que no pudo evitar. Errante y vengativo, ataca a quienes osan cruzar su tierra calcinada.</i>\n\n<color=#199F10>-Inmune a ataques físicos.\n-Puede maldecir con Perdición.</color>\n<color=#EE0000>-Pierde parte de su inmunidad física momentáneamente al atacar.</color>");
    }
+   if(nombre == "Suspiro de Escarcha")
+   {
+      desc = TRADU.i.Traducir("<i>El último aliento de quien murió de frío en el Paso, atrapado en el viento. Casi no tiene cuerpo, pero su roce quema como hielo.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Al deshacerse siembra el suelo de Picos de Escarcha.</color>\n<color=#EE0000>-Frágil. Vulnerable al fuego.</color>");
+   }
+   if(nombre == "Grito de Escarcha")
+   {
+      desc = TRADU.i.Traducir("<i>Se dice que el viento lleva hasta ella a cada Suspiro que muere en el Paso. Quien la oye gritar siente el frío en los huesos antes de verla, y quien la ve ya no siente nada. Cuando se detiene, la nieve a su alrededor se levanta en agujas, como si el Paso entero la reconociera.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Congela y deja trampas de hielo.\n-Devora Picos de Escarcha para curarse y golpear más fuerte.</color>\n<color=#EE0000>-Vulnerable al fuego.</color>");
+   }
    if(nombre == "Fuego Fatuo")
    {
       desc = TRADU.i.Traducir("<i>Un eco etéreo de las llamas que lo consumieron, danzando entre las cenizas como un recordatorio del desastre. Aunque parece inofensivo, guía a los incautos hacia la perdición, vengando la memoria del bosque caído.</i>\n\n<color=#199F10>-Resistente a ataques físicos.\n-Puede encarnarse en sus enemigos.</color>\n<color=#EE0000>-Tiene poca vida.</color>");
@@ -1137,5 +1173,6 @@ public class UIInfoChar : MonoBehaviour
 
     mostrardesc = !mostrardesc;
     ActualizarVisibilidadInfoEnemigos(mostrardesc);
+    panelNuevo?.Refrescar();
   }
 }

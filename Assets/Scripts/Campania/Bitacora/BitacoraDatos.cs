@@ -50,10 +50,10 @@ public class ObituarioRegistroSaveData
     public List<string> consolados = new List<string>();        // nombres de quienes encontraron consuelo en el homenaje
 
     // Ultimas palabras y muerte por heridas (ver UltimasPalabras y SistemaHeridasCampania).
-    public string ultimasPalabrasPropias;                       // escritas por el jugador
-    public int ultimasPalabrasVariante;                         // 1..3 = sorteada de su clase; 0 = sin ultimas palabras (partidas viejas)
+    public int ultimasPalabrasVariante;                         // 1..N = sorteada de las frases de su clase; 0 = sin ultimas palabras (partidas viejas)
     public bool muerteDiferida;                                 // murio despues de la batalla, por sus heridas
     public bool muerteEnCamilla;
+    public string epitafio;                                     // escrito por el jugador en el aviso de muerte (AvisoMuerteUI)
 }
 
 // Reglas del Bestiario en un solo lugar para poder ajustarlas sin tocar la UI.
@@ -138,6 +138,8 @@ public static class BitacoraArchivo
         bestiario.Clear();
         obituario.Clear();
         vistosEnBatalla.Clear();
+        AvisoMuerteUI.Limpiar(); // pantallas de muerte pendientes de otra partida
+        ObituarioHomenajes.HomenajeInterrumpido = false; // por si se recargo en plena emboscada
         Version++;
     }
 

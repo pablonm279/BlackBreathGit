@@ -810,11 +810,11 @@ public abstract class Habilidad : MonoBehaviour
     string proximaMejora = null,
     string costoSuperior = null)
   {
-    const string columna = "33%";
+    const string columna = "36%";
     const string colorEtiqueta = "#c2b08f";
     const string colorFlavor = "#8fcaf0";
     const string colorNotaPie = "#eba73c";
-    const string separador = "<color=#5a6661><size=85%>--------------------------------</size></color>\n";
+    const string separador = "<space=0.7em><color=#5a6661><size=85%>--------------------------------</size></color>\n";
     string costo = costoSuperior ?? CostoSuperiorDescripcion();
     string bloqueCosto = string.IsNullOrEmpty(costo) ? string.Empty : $"<pos=74%><color=#c8c8c8>{costo}</color>";
     if (EsDebilidad)
@@ -831,7 +831,7 @@ public abstract class Habilidad : MonoBehaviour
     string tituloVisible = mostrarIconoMelee ? $"{titulo} <sprite name=\"melee\">" : titulo;
     string hueco = "<size=40%>\n</size>";
 
-    string descripcion = $"<size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n" +
+    string descripcion = $"<space=0.7em><size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n" +
                          hueco +
                          separador +
                          hueco + "<line-height=100%>";
@@ -857,7 +857,7 @@ public abstract class Habilidad : MonoBehaviour
         valorCompacto = valorCompacto == fila.Valor ? valor : SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, valorCompacto));
         string sangria = string.Empty;
         for (int nivel = 0; nivel < fila.Nivel; nivel++) { sangria += "<space=1.15em>"; }
-        string prefijoFila = $"<indent={columna}><pos=0>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>";
+        string prefijoFila = $"<indent={columna}><pos=3%>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>";
         filasDetalladas += $"{prefijoFila}{valor}</color></indent>\n";
         filasCompactas += $"{prefijoFila}{valorCompacto}</color></indent>\n";
       }
@@ -868,7 +868,7 @@ public abstract class Habilidad : MonoBehaviour
 
     if (!string.IsNullOrEmpty(notaPie))
     {
-      descripcion += hueco + $"<size=88%><color={colorNotaPie}>{notaPie}</color></size>\n";
+      descripcion += hueco + $"<space=0.7em><size=88%><color={colorNotaPie}>{notaPie}</color></size>\n";
     }
 
     if (EsDebilidad && !string.IsNullOrEmpty(flavor))
@@ -881,7 +881,7 @@ public abstract class Habilidad : MonoBehaviour
     if (!string.IsNullOrEmpty(flavor))
     {
       string huecoCorto = "<size=15%>\n</size>";
-      descripcion += huecoCorto + separador + huecoCorto + $"<color={colorFlavor}><i>{flavor}</i></color>";
+      descripcion += huecoCorto + separador + huecoCorto + $"<space=0.7em><color={colorFlavor}><i>{flavor}</i></color>";
     }
 
     if (!string.IsNullOrEmpty(proximaMejora))
@@ -890,7 +890,7 @@ public abstract class Habilidad : MonoBehaviour
       string bloque = esIngles && !proximaMejora.StartsWith("Next Level:", System.StringComparison.OrdinalIgnoreCase)
         ? $"Next Level: {proximaMejora}"
         : proximaMejora;
-      descripcion += hueco + $"<color=#dfea02>{bloque}</color>";
+      descripcion += hueco + $"<space=0.7em><color=#dfea02>{bloque}</color>";
     }
 
     descripcionCompactaCache = descripcion.Substring(0, inicioFilas) + filasCompactas + descripcion.Substring(inicioFilas + filasDetalladas.Length);

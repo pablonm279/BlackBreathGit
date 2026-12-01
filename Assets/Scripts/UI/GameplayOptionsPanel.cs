@@ -33,6 +33,7 @@ public class GameplayOptionsPanel : MonoBehaviour
 
   private TMP_Dropdown ddCombate;
   private Toggle tgSoloEnemigos;
+  private Toggle tgTelemetria;
   private TMP_Dropdown ddCaravana;
   private TextMeshProUGUI txtNota;
 
@@ -118,8 +119,10 @@ public class GameplayOptionsPanel : MonoBehaviour
       Colocar((RectTransform)toggleBanter.transform, fila, 24f, 24f);
     }
 
+    tgTelemetria = CrearToggle(opciones.fullscreenToggle, () => T("Enviar datos anónimos de uso", "Send anonymous usage data", "Enviar dados anônimos de uso"), OnTelemetria);
+
     // Nota al pie
-    txtNota = CrearTexto(transform, "txtNota", 10f, TextAlignmentOptions.TopLeft, ColorTenue);
+    txtNota =CrearTexto(transform, "txtNota", 10f, TextAlignmentOptions.TopLeft, ColorTenue);
     txtNota.raycastTarget = false;
     txtNota.textWrappingMode = TextWrappingModes.Normal;
     RectTransform rectNota = txtNota.rectTransform;
@@ -323,6 +326,7 @@ public class GameplayOptionsPanel : MonoBehaviour
       tgSoloEnemigos.SetIsOnWithoutNotify(GameSpeedSettings.CombatOnlyEnemies);
       // Sin velocidad de combate elevada no hay nada que limitar a los turnos enemigos.
       tgSoloEnemigos.interactable = GameSpeedSettings.CombatSpeedIndex > 0;
+      tgTelemetria.SetIsOnWithoutNotify(RuntimeAnalytics.IsTelemetryEnabled);
 
       RefrescarEtiquetas();
 
@@ -378,6 +382,12 @@ public class GameplayOptionsPanel : MonoBehaviour
     {
       batalla.RefrescarEscalaTiempoCombate();
     }
+  }
+
+  private void OnTelemetria(bool valor)
+  {
+    if (refrescando) { return; }
+    RuntimeAnalytics.SetTelemetryEnabled(valor);
   }
 
   private void OnCaravana(int indice)

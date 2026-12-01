@@ -241772,6 +241772,7 @@ MonoBehaviour:
   esEmboscadaEnemiga: 0
   EventoBatallaID: 0
   cantidadAliadosComienzo: 0
+  resultadoBatallaParaHeridas: 1
 --- !u!1 &509354504
 GameObject:
   m_ObjectHideFlags: 0
@@ -462328,6 +462329,8 @@ MonoBehaviour:
   scSequitoClerigos: {fileID: 0}
   scSequitoEsclavos: {fileID: 0}
   sequitoCuranderosMejoraCuracion: 0.1
+  curanderosProduccionModo: 0
+  curanderosProduccionHoras: 0
   estadosCaravana:
     inspiracion: 0
     presteza: 0
@@ -672384,6 +672387,8 @@ MonoBehaviour:
   Clima_chances_EspecialZona1: 0
   Clima_chances_EspecialZona2: 0
   PasoVientoHelado_FuerzaKaleTav: 0
+  PasoVientoHelado_RachaSinRitual: 0
+  PasoVientoHelado_RitualesAparecidos: 0
   bosqueAngustianteEncuentros:
     inspectorLabel: Bosque Angustiante
     chanceEncuentroPropio: 70
@@ -672578,29 +672583,13 @@ MonoBehaviour:
           tier3: []
           tier4: []
           tier5: []
-      - factionId: Kale'Tav
-        displayName: Kale'Tav
+      - factionId: Espectros de Escarcha
+        displayName: Espectros de Escarcha
         tiers:
           tier1:
-          - {fileID: 5662508880646372543, guid: 138bf1eb0f0ac41479816329bf9eccff, type: 3}
-          - {fileID: 5662508880646372543, guid: 12961db0a1ecf414eb9cb1ff2db2f4fa, type: 3}
-          - {fileID: 5662508880646372543, guid: 0616ab0cce145334eb4fd17a36daf491, type: 3}
+          - {fileID: 5662508880646372543, guid: 5a10c0de000000000000000000000006, type: 3}
           tier2:
-          - {fileID: 5662508880646372543, guid: ea2274b5c45db8e4cae52fe867ce0628, type: 3}
-          - {fileID: 5662508880646372543, guid: 2a3ef31b660068f4199e2e6c07ac8b74, type: 3}
-          tier3: []
-          tier4: []
-          tier5: []
-      - factionId: Kale'Tav
-        displayName: Kale'Tav
-        tiers:
-          tier1:
-          - {fileID: 5662508880646372543, guid: 138bf1eb0f0ac41479816329bf9eccff, type: 3}
-          - {fileID: 5662508880646372543, guid: 12961db0a1ecf414eb9cb1ff2db2f4fa, type: 3}
-          - {fileID: 5662508880646372543, guid: 0616ab0cce145334eb4fd17a36daf491, type: 3}
-          tier2:
-          - {fileID: 5662508880646372543, guid: ea2274b5c45db8e4cae52fe867ce0628, type: 3}
-          - {fileID: 5662508880646372543, guid: 2a3ef31b660068f4199e2e6c07ac8b74, type: 3}
+          - {fileID: 5662508880646372543, guid: 5a10c0de000000000000000000000018, type: 3}
           tier3: []
           tier4: []
           tier5: []
@@ -893554,7 +893543,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1.6877, y: 1.6877, z: 1.6877}
   m_ConstrainProportionsScale: 1
-  m_Children: []
+  m_Children:
+  - {fileID: 2181908103752474412}
   m_Father: {fileID: 1088311704}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
@@ -893599,6 +893589,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2106516489}
+  m_CullTransparentMesh: 1
+--- !u!1 &2181908103752474411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2181908103752474412}
+  - component: {fileID: 2181908103752474414}
+  - component: {fileID: 2181908103752474413}
+  m_Layer: 5
+  m_Name: Cresta Lunar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2181908103752474412
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2181908103752474411}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2106516490}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: -12, y: -2.5}
+  m_SizeDelta: {x: 102, y: 19}
+  m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &2181908103752474413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2181908103752474411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 8b565e8603fc4db3a275991fc72da4ed, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &2181908103752474414
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2181908103752474411}
   m_CullTransparentMesh: 1
 --- !u!1 &2106618605
 GameObject:
@@ -896138,7 +896203,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -2.8380127, y: -15.671875}
+  m_AnchoredPosition: {x: -2.8378906, y: -15.671875}
   m_SizeDelta: {x: 224.154, y: 172.417}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2122046958

@@ -230,8 +230,8 @@ public static class EncounterGenerator
          return false;
       }
 
-      // Selección uniforme entre facciones habilitadas
-      var chosenFaction = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+      // Selección uniforme entre facciones habilitadas (Espectros de Escarcha tiene probabilidad propia según el clima)
+      var chosenFaction = ElegirFaccion(candidates, zoneType);
 
       int faseClamped = Mathf.Max(1, fase);
       int maxTierAllowed = Mathf.Clamp(faseClamped + 2, 1, 5);
@@ -297,6 +297,29 @@ public static class EncounterGenerator
 
       encounter = generated.units.Count > 0 ? generated : null;
       return encounter != null;
+   }
+
+   // Uniforme entre las facciones disponibles, salvo Espectros de Escarcha en el Paso: su probabilidad depende
+   // del clima (ver EscarchaUtil.ObtenerChanceFaccion); si no sale, se elige entre las demás.
+   static EnemyFactionConfig ElegirFaccion(List<EnemyFactionConfig> candidates, EncounterZoneType zoneType)
+   {
+      if (zoneType == EncounterZoneType.PasoVientoHelado && candidates.Count > 1 && CampaignManager.Instance != null)
+      {
+         EnemyFactionConfig escarcha = candidates.Find(f => f != null && EscarchaUtil.EsFaccionEscarcha(f.factionId));
+         if (escarcha != null)
+         {
+            float chance = EscarchaUtil.ObtenerChanceFaccion(CampaignManager.Instance.intTipoClima);
+            if (UnityEngine.Random.Range(0f, 100f) < chance)
+            {
+               return escarcha;
+            }
+
+            var otras = candidates.FindAll(f => f != escarcha);
+            return otras[UnityEngine.Random.Range(0, otras.Count)];
+         }
+      }
+
+      return candidates[UnityEngine.Random.Range(0, candidates.Count)];
    }
 
    static void FillUnits(EncounterDefinition definition, EnemyFactionConfig faction, int budget, int initialCap, int maxTierAllowedParam, int minUnitsParam)

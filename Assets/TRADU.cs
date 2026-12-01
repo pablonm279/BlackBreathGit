@@ -1869,6 +1869,15 @@ public class TRADU : MonoBehaviour
             case "-La noche dejo a la Caravana Acobardada para el proximo combate.":
                 r = "-The night left the Caravan Cowed for the next combat.";
                 break;
+            case "-Las pesadillas dejaron a la Caravana Acobardada para el próximo combate.":
+                r = "-The nightmares left the Caravan Cowed for the next combat.";
+                break;
+            case "-El descanso incompleto dejó a la Caravana Aletargada.":
+                r = "-Incomplete rest left the Caravan Sluggish.";
+                break;
+            case "-La dispersión de las fogatas dejó a la Caravana Descuidada por 1 viaje.":
+                r = "-The scattered campfires left the Caravan Neglected for 1 journey.";
+                break;
             case "-El descanso incompleto dejo a la Caravana Aletargada.":
                 r = "-Incomplete rest left the Caravan Sluggish.";
                 break;
@@ -3442,6 +3451,9 @@ public class TRADU : MonoBehaviour
                 break;
             case "<color=#d8a205>• Consumo de Suministros +20%</color>\n":
                 r = "<color=#d8a205>• Supply consumption +20%</color>\n";
+                break;
+            case "<color=#bb280d>• Consumo de Suministros +20%</color>\n":
+                r = "<color=#bb280d>• Supply consumption +20%</color>\n";
                 break;
             case "<color=#bb280d>• Riesgo de Emboscada +10%</color>\n\n":
                 r = "<color=#bb280d>• Ambush risk +10%</color>\n\n";
@@ -5390,6 +5402,54 @@ public class TRADU : MonoBehaviour
                 break;
             case "<i>Antes siervas y cuidadoras del bosque, ahora manifestaciones de venganza y odio en contra de cualquier invasor del Bosque Ardiente.</i>\n\n<color=#199F10>-Puede enredar con raíces ignífugas.\n-Ataque de rango.</color>\n<color=#EE0000>-Relativamente débil.</color>":
                 r = "<i>Once servants and caretakers of the forest, they are now manifestations of vengeance and hatred against any invader of the Burning Forest.</i>\n\n<color=#199F10>-Can entangle with burning roots.\n-Ranged attack.</color>\n<color=#EE0000>-Relatively weak.</color>";
+                break;
+            case "<color=#8fe3ff>Picos de Escarcha</color>\nQuien los dañe cuerpo a cuerpo recibe 1d8 de frío.":
+                r = "<color=#8fe3ff>Frost Spikes</color>\nWhoever damages them in melee takes 1d8 cold damage.";
+                break;
+            case "<color=#8fe3ff>Trampa de Hielo</color>\nQuien entre y falle Reflejos (CD 14) recibe 2d10 de frío.":
+                r = "<color=#8fe3ff>Ice Trap</color>\nWhoever steps in and fails a Reflexes save (DC 14) takes 2d10 cold damage.";
+                break;
+            case "Suspiro de Escarcha":
+                r = "Frost Sigh";
+                break;
+            case "Grito de Escarcha":
+                r = "Frost Cry";
+                break;
+            case "Picos de Escarcha":
+                r = "Frost Spikes";
+                break;
+            case "Roce Gélido":
+                r = "Chilling Touch";
+                break;
+            case "Garra":
+                r = "Claw";
+                break;
+            case "Abrazo del Invierno":
+                r = "Winter's Embrace";
+                break;
+            case "Trampa de Hielo":
+                r = "Ice Trap";
+                break;
+            case "Escarcha Devorada":
+                r = "Devoured Frost";
+                break;
+            case "Último Suspiro":
+                r = "Last Sigh";
+                break;
+            case "Devorar Escarcha":
+                r = "Devour Frost";
+                break;
+            case "Reacción: Al morir deja Picos de Escarcha en su casilla y en las contiguas de su columna.":
+                r = "Reaction: On death it leaves Frost Spikes on its tile and the adjacent tiles in its column.";
+                break;
+            case "+1d6 de daño de frío en sus ataques.":
+                r = "+1d6 cold damage on its attacks.";
+                break;
+            case "<i>El último aliento de quien murió de frío en el Paso, atrapado en el viento. Casi no tiene cuerpo, pero su roce quema como hielo.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Al deshacerse siembra el suelo de Picos de Escarcha.</color>\n<color=#EE0000>-Frágil. Vulnerable al fuego.</color>":
+                r = "<i>The last breath of someone who froze to death in the Pass, trapped in the wind. It has almost no body, but its touch burns like ice.</i>\n\n<color=#199F10>-Ethereal and immune to cold.\n-When it fades it seeds the ground with Frost Spikes.</color>\n<color=#EE0000>-Fragile. Vulnerable to fire.</color>";
+                break;
+            case "<i>Se dice que el viento lleva hasta ella a cada Suspiro que muere en el Paso. Quien la oye gritar siente el frío en los huesos antes de verla, y quien la ve ya no siente nada. Cuando se detiene, la nieve a su alrededor se levanta en agujas, como si el Paso entero la reconociera.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Congela y deja trampas de hielo.\n-Devora Picos de Escarcha para curarse y golpear más fuerte.</color>\n<color=#EE0000>-Vulnerable al fuego.</color>":
+                r = "<i>They say the wind carries every Sigh that dies in the Pass to her. Whoever hears her scream feels the cold in their bones before seeing her, and whoever sees her feels nothing at all. When she stops, the snow around her rises into needles, as if the whole Pass recognized her.</i>\n\n<color=#199F10>-Ethereal and immune to cold.\n-Freezes and leaves ice traps.\n-Devours Frost Spikes to heal and hit harder.</color>\n<color=#EE0000>-Vulnerable to fire.</color>";
                 break;
             case "Espectro del Bosque":
                 r = "Forest Specter";
@@ -9456,6 +9516,15 @@ public class TRADU : MonoBehaviour
             case "-La noche dejo a la Caravana Acobardada para el proximo combate.":
                 r = "-A noite deixou a Caravana Acovardada para o próximo combate.";
                 break;
+            case "-Las pesadillas dejaron a la Caravana Acobardada para el próximo combate.":
+                r = "-Os pesadelos deixaram a Caravana Acovardada para o próximo combate.";
+                break;
+            case "-El descanso incompleto dejó a la Caravana Aletargada.":
+                r = "-O descanso incompleto deixou a Caravana Letárgica.";
+                break;
+            case "-La dispersión de las fogatas dejó a la Caravana Descuidada por 1 viaje.":
+                r = "-A dispersão das fogueiras deixou a Caravana Negligenciada por 1 viagem.";
+                break;
             case "-El descanso incompleto dejo a la Caravana Aletargada.":
                 r = "-O descanso incompleto deixou a Caravana Letárgica.";
                 break;
@@ -11023,6 +11092,9 @@ public class TRADU : MonoBehaviour
                 break;
             case "<color=#d8a205>• Consumo de Suministros +20%</color>\n":
                 r = "<color=#d8a205>• Consumo de Suprimentos +20%</color>\n";
+                break;
+            case "<color=#bb280d>• Consumo de Suministros +20%</color>\n":
+                r = "<color=#bb280d>• Consumo de Suprimentos +20%</color>\n";
                 break;
             case "<color=#bb280d>• Riesgo de Emboscada +10%</color>\n\n":
                 r = "<color=#bb280d>• Risco de Emboscada +10%</color>\n\n";
@@ -12959,6 +13031,54 @@ public class TRADU : MonoBehaviour
                 break;
             case "<i>Antes siervas y cuidadoras del bosque, ahora manifestaciones de venganza y odio en contra de cualquier invasor del Bosque Ardiente.</i>\n\n<color=#199F10>-Puede enredar con raíces ignífugas.\n-Ataque de rango.</color>\n<color=#EE0000>-Relativamente débil.</color>":
                 r = "<i>Antes servas e cuidadoras da floresta, agora são manifestações de vingança e ódio contra qualquer invasor da Floresta Ardente.</i>\n\n<color=#199F10>-Pode enredar com raízes ignífugas.\n-Ataque à distância.</color>\n<color=#EE0000>-Relativamente fraca.</color>";
+                break;
+            case "<color=#8fe3ff>Picos de Escarcha</color>\nQuien los dañe cuerpo a cuerpo recibe 1d8 de frío.":
+                r = "<color=#8fe3ff>Espinhos de Geada</color>\nQuem os ferir corpo a corpo sofre 1d8 de frio.";
+                break;
+            case "<color=#8fe3ff>Trampa de Hielo</color>\nQuien entre y falle Reflejos (CD 14) recibe 2d10 de frío.":
+                r = "<color=#8fe3ff>Armadilha de Gelo</color>\nQuem entrar e falhar em Reflexos (CD 14) sofre 2d10 de frio.";
+                break;
+            case "Suspiro de Escarcha":
+                r = "Suspiro de Geada";
+                break;
+            case "Grito de Escarcha":
+                r = "Grito de Geada";
+                break;
+            case "Picos de Escarcha":
+                r = "Espinhos de Geada";
+                break;
+            case "Roce Gélido":
+                r = "Toque Gélido";
+                break;
+            case "Garra":
+                r = "Garra";
+                break;
+            case "Abrazo del Invierno":
+                r = "Abraço do Inverno";
+                break;
+            case "Trampa de Hielo":
+                r = "Armadilha de Gelo";
+                break;
+            case "Escarcha Devorada":
+                r = "Geada Devorada";
+                break;
+            case "Último Suspiro":
+                r = "Último Suspiro";
+                break;
+            case "Devorar Escarcha":
+                r = "Devorar Geada";
+                break;
+            case "Reacción: Al morir deja Picos de Escarcha en su casilla y en las contiguas de su columna.":
+                r = "Reação: Ao morrer deixa Espinhos de Geada na sua casa e nas contíguas da sua coluna.";
+                break;
+            case "+1d6 de daño de frío en sus ataques.":
+                r = "+1d6 de dano de frio nos seus ataques.";
+                break;
+            case "<i>El último aliento de quien murió de frío en el Paso, atrapado en el viento. Casi no tiene cuerpo, pero su roce quema como hielo.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Al deshacerse siembra el suelo de Picos de Escarcha.</color>\n<color=#EE0000>-Frágil. Vulnerable al fuego.</color>":
+                r = "<i>O último suspiro de quem morreu de frio no Passo, preso no vento. Quase não tem corpo, mas seu toque queima como gelo.</i>\n\n<color=#199F10>-Etéreo e imune ao frio.\n-Ao se desfazer, semeia o chão com Espinhos de Geada.</color>\n<color=#EE0000>-Frágil. Vulnerável ao fogo.</color>";
+                break;
+            case "<i>Se dice que el viento lleva hasta ella a cada Suspiro que muere en el Paso. Quien la oye gritar siente el frío en los huesos antes de verla, y quien la ve ya no siente nada. Cuando se detiene, la nieve a su alrededor se levanta en agujas, como si el Paso entero la reconociera.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Congela y deja trampas de hielo.\n-Devora Picos de Escarcha para curarse y golpear más fuerte.</color>\n<color=#EE0000>-Vulnerable al fuego.</color>":
+                r = "<i>Dizem que o vento leva até ela cada Suspiro que morre no Passo. Quem a ouve gritar sente o frio nos ossos antes de vê-la, e quem a vê já não sente mais nada. Quando ela para, a neve ao redor se ergue em agulhas, como se o Passo inteiro a reconhecesse.</i>\n\n<color=#199F10>-Etéreo e imune ao frio.\n-Congela e deixa armadilhas de gelo.\n-Devora Espinhos de Geada para se curar e bater mais forte.</color>\n<color=#EE0000>-Vulnerável ao fogo.</color>";
                 break;
             case "Espectro del Bosque":
                 r = "Espectro da Floresta";

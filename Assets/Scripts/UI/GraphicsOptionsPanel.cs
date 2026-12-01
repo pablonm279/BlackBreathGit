@@ -38,6 +38,7 @@ public class GraphicsOptionsPanel : MonoBehaviour
   private TMP_Dropdown ddSombras;
   private TMP_Dropdown ddTexturas;
   private TMP_Dropdown ddParticulas;
+  private TMP_Dropdown ddModoPantalla;
   private Toggle tgPostFx;
   private Toggle tgBloom;
   private Toggle tgAO;
@@ -102,7 +103,6 @@ public class GraphicsOptionsPanel : MonoBehaviour
     List<Transform> rescatados = new List<Transform>
     {
       opciones.resolucionDropdown.transform,
-      opciones.fullscreenToggle.transform,
       opciones.graficosDropdown.transform
     };
     if (vsync != null) { rescatados.Add(vsync.transform); }
@@ -120,7 +120,8 @@ public class GraphicsOptionsPanel : MonoBehaviour
     cursorY = areaUtil.yMax;
 
     ReubicarDropdown(opciones.resolucionDropdown, () => T("Resolución", "Resolution", "Resolução"));
-    ReubicarToggle(opciones.fullscreenToggle, () => T("Pantalla completa", "Fullscreen", "Tela cheia"));
+    // El toggle de pantalla completa queda oculto como plantilla/estado; el modo se elige en este desplegable.
+    ddModoPantalla = CrearDropdown(dropdownBase, () => T("Modo de pantalla", "Display mode", "Modo de tela"), OnModoPantalla);
     if (vsync != null)
     {
       ReubicarToggle(vsync, () => T("Sincronización vertical (VSync)", "Vertical sync (VSync)", "Sincronização vertical (VSync)"));
@@ -369,6 +370,12 @@ public class GraphicsOptionsPanel : MonoBehaviour
       LlenarDropdown(ddParticulas, new List<string> { T("Baja", "Low", "Baixa"), T("Media", "Medium", "Média"), T("Alta", "High", "Alta") }, (int)GraphicsQuality.GetParticles());
 
       GraphicsQuality.Settings s = GraphicsQuality.Current;
+      LlenarDropdown(ddModoPantalla, new List<string>
+      {
+        T("Ventana", "Windowed", "Janela"),
+        T("Pantalla completa", "Fullscreen", "Tela cheia"),
+        T("Pantalla completa sin bordes", "Borderless fullscreen", "Tela cheia sem bordas")
+      }, opciones.ModoPantallaIndice);
       tgPostFx.SetIsOnWithoutNotify(s.postProcessing);
       tgBloom.SetIsOnWithoutNotify(s.bloom);
       tgAO.SetIsOnWithoutNotify(s.aoBattle || s.aoCampaign);
@@ -426,6 +433,7 @@ public class GraphicsOptionsPanel : MonoBehaviour
     Refrescar();
   }
 
+  private void OnModoPantalla(int indice) { if (refrescando) { return; } opciones.AplicarModoPantalla(indice); }
   private void OnPostFx(bool valor) { if (refrescando) { return; } GraphicsQuality.PostProcessingEnabled = valor; AplicarTodo(); }
   private void OnAA(int indice) { if (refrescando) { return; } GraphicsQuality.SetAntiAliasing((GraphicsQuality.AntiAliasing)indice); AplicarTodo(); }
   private void OnSombras(int indice) { if (refrescando) { return; } GraphicsQuality.SetShadows((GraphicsQuality.ShadowOption)indice); AplicarTodo(); }

@@ -3304,6 +3304,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     PrepararBitacoraDiaActualSiCorresponde();
 
     TRADU.i.ActualizarIdioma();
+    TipografiaMapaCampania.Aplicar(distanciaAlientotxt);
     logDeCampania?.SetDiaActual(numeroTurno);
     RefrescarRetratosPersonajesCampania();
     StartCoroutine(RefrescarRetratosPersonajesCampaniaDiferido());
@@ -3786,7 +3787,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   private bool HayInteraccionTransitoriaActiva()
   {
     return EstaInteraccionActiva(menuDescanso)
-      || EstaInteraccionActiva(goMenuBatallas)
+      || (!ignorarMenuBatallasAlGuardar && EstaInteraccionActiva(goMenuBatallas))
       || EstaInteraccionActiva(UIEvetos)
       || (scMenuCaravana != null && scMenuCaravana.TieneMenuAbierto)
       || (asentamientoManager != null && asentamientoManager.TieneInteraccionActiva)
@@ -3796,6 +3797,29 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       || EstaInteraccionActiva(goUIVictoriaZona)
       || EstaInteraccionActiva(goMenuPuerto)
       || EstaInteraccionActiva(goDerrota);
+  }
+
+  private bool ignorarMenuBatallasAlGuardar;
+
+  // Autosave al pulsar "Comenzar" en la pantalla previa al combate (el menu de batalla sigue abierto en ese momento).
+  // Se llama ANTES de consumir los efectos de moral del combate. En viaje no se guarda: al cargar se reanudaria el viaje.
+  public bool TryAutosavePreBatalla()
+  {
+    if (MoviendoCaravana && nodoDestinoActual != null)
+    {
+      Debug.Log("[SaveGame] Autosave pre-batalla omitido: la caravana esta en viaje.");
+      return false;
+    }
+
+    ignorarMenuBatallasAlGuardar = true;
+    try
+    {
+      return TryAutosaveCampania("pre-batalla", out _);
+    }
+    finally
+    {
+      ignorarMenuBatallasAlGuardar = false;
+    }
   }
 
   private bool HayInteraccionTransitoriaActivaParaExploradores()
@@ -5078,10 +5102,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.campHeridaGravedad = (int)personaje.GravedadHerida;
     data.campHeridaHoras = personaje.HorasRestantesHerida;
     data.campMoribundoHoras = personaje.HorasLimiteMoribundo;
+    data.campMoribundoHorasInicial = personaje.HorasLimiteMoribundoInicial;
+    data.campCamillaHorasTotales = personaje.HorasCamillaTotales;
     data.campEnCamilla = personaje.EstaEnCamilla;
     data.campCamillaEventoHoras = personaje.CamillaEventoEnHoras;
     data.campCicatrices = personaje.Camp_Cicatrices;
-    data.ultimasPalabras = personaje.UltimasPalabras;
     data.campHeridaCausa = personaje.CausaHerida;
     data.campHeridaFaccionId = personaje.FaccionHerida;
     data.campEnfermoHoras = personaje.ObtenerHorasRestantesEnfermo();
@@ -6023,7 +6048,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       data.campHeridaCausa,
       data.campHeridaFaccionId,
       data.campHerido);
-    personaje.UltimasPalabras = global::UltimasPalabras.Limpiar(data.ultimasPalabras);
+    personaje.RestaurarProgresoMoribundo(data.campMoribundoHorasInicial, data.campCamillaHorasTotales);
     personaje.RestaurarEstadosCampaniaHorarios(
       data.campEnfermoHoras,
       data.campBendecidoHoras,
@@ -10965,7 +10990,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
     else if (intTipoClima == 10) // Tormenta de Nieve
     {
-      velocidad *= 0.65f;
+      velocidad *= 0.80f;
     }
     if (EsHoraNocturna(hora) && !antorchasEncendidas)
     {
@@ -10990,7 +11015,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     return Mathf.Max(0.01f, duracion);
   }
 
-  public string ObtenerTextoDuracionViaje(CaminoConexion conexion)
+  internal string ObtenerDuracionViajeFormateada(CaminoConexion conexion)
   {
     float duracion = CalcularDuracionViajeHoras(conexion);
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
@@ -11004,14 +11029,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         _ => " (estimada)"
       }
       : string.Empty;
-    string texto = idioma switch
-    {
-      TRADU.IdiomaIngles => "Travel Time: " + FormatearDuracionHoras(duracion, true) + marcaEstimacion,
-      TRADU.IdiomaPortugues => "Duração: " + FormatearDuracionHoras(duracion, true) + marcaEstimacion,
-      TRADU.IdiomaChinoSimplificado => "旅行时间：" + FormatearDuracionHoras(duracion, true) + marcaEstimacion,
-      _ => "Duración: " + FormatearDuracionHoras(duracion, true) + marcaEstimacion
-    };
-    return "<size=95%><color=#C8C8C8>" + texto + "</color></size>";
+    return FormatearDuracionHoras(duracion, true) + marcaEstimacion;
   }
 
   private bool IntervaloContieneNoche(float horaInicial, float duracion)
@@ -12856,7 +12874,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     {
       if (Input.GetKeyDown(KeyCode.Escape))
       {
-        UltimasPalabrasUI.CerrarVentana();
+        if (AvisoMuerteUI.Abierto) { AvisoMuerteUI.Cerrar(); }
       }
       return;
     }

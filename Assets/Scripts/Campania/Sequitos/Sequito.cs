@@ -133,6 +133,7 @@ public class Sequito : MonoBehaviour
         if (ID == 2)
         {
             GetComponent<SequitoCuranderos>()?.Actualizar();
+            IndicadorCuranderosUI.Ocultar(); // ya vio el panel: apaga la marca del boton de Sequitos
         }
         SequitoPanelVisual.ReiniciarScroll(contenidoPanel);
     }

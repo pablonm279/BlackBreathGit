@@ -1072,6 +1072,7 @@ public class Unidad : MonoBehaviour
     if (animator != null && !omitirFlashAnimacionRecibirDanio)
     {
       animator.SetTrigger("Trigger_Recibedanio");
+      if (unidadVoladora && estado_Volando) { animatorVueloHastaTiempo = Time.time + retardoBajadaPorDanio; }
 
     }
 
@@ -1237,6 +1238,8 @@ public class Unidad : MonoBehaviour
 
 private bool? indicadorTurnoActivoMostrado;
 private bool? animatorVueloHabilitadoMostrado;
+private float animatorVueloHastaTiempo = -1f;
+private const float retardoBajadaPorDanio = 0.45f;
 
 private void Update()
 {
@@ -1253,7 +1256,7 @@ private void Update()
 
   if (animator != null && unidadVoladora)
   {
-    bool debeAnimarVuelo = estado_Volando && !bloquearAnimacionVuelo;
+    bool debeAnimarVuelo = (estado_Volando || Time.time < animatorVueloHastaTiempo) && !bloquearAnimacionVuelo;
     if (animatorVueloHabilitadoMostrado != debeAnimarVuelo)
     {
       animatorVueloHabilitadoMostrado = debeAnimarVuelo;
@@ -1289,6 +1292,13 @@ private void Update()
     RectTransform rectTransform = uImage.rectTransform;
     Vector2 origen = rectTransform.anchoredPosition;
     float tiempo = 0f;
+
+    // Si baja por recibir daño, primero deja ver la animación de daño.
+    while (Time.time < animatorVueloHastaTiempo && !estado_Volando)
+    {
+      yield return null;
+    }
+    origen = rectTransform.anchoredPosition;
 
     while (tiempo < duracionAnimacionVuelo)
     {

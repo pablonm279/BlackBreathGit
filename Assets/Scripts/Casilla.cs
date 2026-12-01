@@ -1330,6 +1330,35 @@ public class Casilla : MonoBehaviour
     }
   }
 
+  // Descripcion breve de un obstaculo o una trampa que tengan texto de hover (sin unidad encima ni seleccion de objetivo).
+  public void MostrarTooltipTerreno()
+  {
+    if (BattleManager.Instance == null || BattleManager.Instance.SeleccionandoObjetivo)
+    {
+      return;
+    }
+
+    string texto = null;
+    if (Presente != null)
+    {
+      Obstaculo obstaculo = Presente.GetComponent<Obstaculo>();
+      if (obstaculo != null) { texto = obstaculo.ObtenerTextoHover(); }
+    }
+    else
+    {
+      Trampa trampa = GetComponent<Trampa>();
+      if (trampa != null) { texto = trampa.ObtenerTextoHover(); }
+    }
+
+    if (string.IsNullOrEmpty(texto)) { return; }
+    ObtenerTooltipBatallaGeneral()?.ShowTooltipTextSinAnimDirecto(texto);
+  }
+
+  public void OcultarTooltipTerreno()
+  {
+    ObtenerTooltipBatallaGeneral()?.HideTooltipSinAnim();
+  }
+
   public void MostrarTooltipIntercambiar()
   {
     TooltipBatalla tooltipBatalla = ObtenerTooltipBatallaGeneral();
@@ -2308,6 +2337,8 @@ public class Casilla : MonoBehaviour
     {
       MostrarTooltipIntercambiar();
     }
+
+    MostrarTooltipTerreno();
 
     if (BattleManager.Instance != null && BattleManager.Instance.MostrarPreviewHoverMeleeGenericoDesdeCasilla(this))
     {

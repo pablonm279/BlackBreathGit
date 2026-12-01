@@ -482,7 +482,7 @@ public static class GeneradorArmasProcedurales
     }
 
     // Arma procedural aleatoria utilizable por el grupo actual, con rareza segun la fase de campaña.
-    public static Arma GenerarParaGrupo(ItemDatabase db, System.Random rng)
+    public static Arma GenerarParaGrupo(ItemDatabase db, System.Random rng, int rarezaMinima = 0)
     {
         List<ItemDatabaseEntry> bases = ObtenerBases(db);
         List<ItemDatabaseEntry> usables = new List<ItemDatabaseEntry>();
@@ -493,7 +493,7 @@ public static class GeneradorArmasProcedurales
         if (usables.Count == 0) { return null; }
 
         ItemDatabaseEntry baseElegida = usables[rng.Next(usables.Count)];
-        int rareza = TirarRareza(ObtenerFaseActual(), rng);
+        int rareza = Mathf.Max(rarezaMinima, TirarRareza(ObtenerFaseActual(), rng));
         return GenerarArma(db, baseElegida, rareza, rng);
     }
 

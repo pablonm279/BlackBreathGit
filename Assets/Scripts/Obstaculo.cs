@@ -201,7 +201,27 @@ public virtual void RecibirDanio(float danio, int tipoDanio, bool esCritico, Uni
     return false;
   }
 
-   public void ReducirDuracion(int cant)
+   // Texto breve al pasar el mouse por encima (null = sin tooltip). Lo muestra Casilla.OnMouseOver.
+  public virtual string ObtenerTextoHover() { return null; }
+
+  // El collider del obstaculo tapa a la casilla: reenvia el hover para mostrar su descripcion.
+  private void OnMouseOver()
+  {
+    if (CasillaPosicion != null && !string.IsNullOrEmpty(ObtenerTextoHover()))
+    {
+      CasillaPosicion.MostrarTooltipTerreno();
+    }
+  }
+
+  private void OnMouseExit()
+  {
+    if (CasillaPosicion != null && !string.IsNullOrEmpty(ObtenerTextoHover()))
+    {
+      CasillaPosicion.OcultarTooltipTerreno();
+    }
+  }
+
+  public void ReducirDuracion(int cant)
     {
        intDuracionTurnos -= cant;
 

@@ -39,6 +39,9 @@ public abstract class Trampa : MonoBehaviour
     }
     
     public abstract void AplicarEfectosTrampa(Unidad unidad);
+
+    // Texto breve al pasar el mouse por la casilla (null = sin tooltip). Lo muestra Casilla.OnMouseOver.
+    public virtual string ObtenerTextoHover() { return null; }
     
     void Start()
     {

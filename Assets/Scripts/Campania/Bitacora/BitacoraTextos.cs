@@ -48,6 +48,12 @@ public static class BitacoraTextos
     // Pestanas
     public static string PestanaViaje => T("Viaje", "Journey", "Viagem", "旅程");
     public static string PestanaHandbook => T("Manual", "Handbook", "Manual", "手册");
+    public static string PestanaBatalla => T("Batalla", "Battle", "Batalha", "战斗");
+    public static string Ronda => T("Ronda", "Round", "Rodada", "轮次");
+    public static string RegistroBatallaVacio => T("Todavía no pasó nada en esta batalla.", "Nothing has happened in this battle yet.",
+        "Ainda não aconteceu nada nesta batalha.", "这场战斗中还什么都没发生。");
+    public static string ManualSeccionCampania => T("Campaña", "Campaign", "Campanha", "战役");
+    public static string ManualSeccionCombate => T("Combate", "Combat", "Combate", "战斗");
     public static string PestanaBestiario => T("Bestiario", "Bestiary", "Bestiário", "怪物图鉴");
     public static string PestanaObituario => T("Obituario", "Obituary", "Obituário", "悼词");
 

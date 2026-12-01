@@ -2064,7 +2064,16 @@ public sealed class UnidadStatusVfxController : MonoBehaviour
         overlayCongeladoTint.preserveAspect = imagenBase.preserveAspect;
       }
 
-      overlayCongeladoTint.rectTransform.localScale = new Vector3(1.06f, 1.06f, 1f);
+      // Mismo escalado y misma deformacion de malla que la ilustracion, para que el tinte coincida exactamente.
+      overlayCongeladoTint.rectTransform.localScale = Vector3.one;
+      EspejoMallaUnidad espejo = overlayCongeladoTint.GetComponent<EspejoMallaUnidad>();
+      if (espejo == null)
+      {
+        espejo = overlayCongeladoTint.gameObject.AddComponent<EspejoMallaUnidad>();
+      }
+
+      espejo.fuente = imagenBase != null ? imagenBase.GetComponent<UnidadAnimacionIlustrada>() : null;
+      overlayCongeladoTint.SetVerticesDirty();
     }
   }
 

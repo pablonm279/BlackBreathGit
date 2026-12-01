@@ -12,7 +12,7 @@ public sealed class UnidadLowHealthFx : MonoBehaviour
   [SerializeField] private float alphaFlashMin = 0.045f;
   [SerializeField] private float alphaFlashMax = 0.18f;
   [SerializeField] private float velocidadFlash = 4.2f;
-  [SerializeField] private Vector2 escalaSpriteOverlay = new Vector2(0.88f, 1.08f);
+  [SerializeField] private Vector2 escalaSpriteOverlay = new Vector2(1f, 1f);
   [SerializeField] private Vector2 escalaGlow = new Vector2(1.02f, 1.24f);
   [SerializeField] private Color colorFlash = new Color(1f, 0.08f, 0.045f, 1f);
 
@@ -220,6 +220,16 @@ public sealed class UnidadLowHealthFx : MonoBehaviour
     image.fillAmount = unidad.uImage.fillAmount;
     image.fillClockwise = unidad.uImage.fillClockwise;
     image.fillOrigin = unidad.uImage.fillOrigin;
+
+    // Copia la deformacion de malla de la ilustracion para que el overlay coincida con el sprite.
+    EspejoMallaUnidad espejo = image.GetComponent<EspejoMallaUnidad>();
+    if (espejo == null)
+    {
+      espejo = image.gameObject.AddComponent<EspejoMallaUnidad>();
+    }
+
+    espejo.fuente = unidad.uImage.GetComponent<UnidadAnimacionIlustrada>();
+    image.SetVerticesDirty();
   }
 
   private Vector2 ObtenerTamanoUnidad()
