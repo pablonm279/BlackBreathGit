@@ -9,7 +9,8 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
     readonly List<Material> materiales = new List<Material>(7);
     readonly List<Vector3> focos = new List<Vector3>();
     readonly List<ParticleSystem> sistemasAmbiente = new List<ParticleSystem>(3);
-    readonly Dictionary<ParticleSystemRenderer, bool> visibilidadFuego = new Dictionary<ParticleSystemRenderer, bool>();
+    readonly Dictionary<ParticleSystemRenderer, (bool oculto, bool emitia)> visibilidadFuego =
+        new Dictionary<ParticleSystemRenderer, (bool, bool)>();
     Bounds areaFuego;
     AtributosZona zona;
     Material humo, brasa, ceniza, resplandor, humoDenso, luzErrante;
@@ -37,6 +38,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
     float proximaSeleccionLuces;
     const float AlturaLuzFuego = .40f;
     static readonly int DiaId = Shader.PropertyToID("_Dia");
+    static readonly int CompresionSolArbolId = Shader.PropertyToID("_CompresionSolArbol");
     GameObject raizLuces;
     FondoBosqueArdiente fondo;
     SunController solBosque;
@@ -322,8 +324,10 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             {
                 Vector3 foco = focos[j];
                 // Los incendios de nodos activos se conservan para que su estado siga siendo visible.
-                if (emisoresLlama.Exists(emisor => EmisorActivo(emisor)
+                // La distancia va primero: descarta casi todo sin buscar componentes.
+                if (emisoresLlama.Exists(emisor => emisor != null
                     && (emisor.transform.position - foco).sqrMagnitude < 2.85f
+                    && EmisorActivo(emisor)
                     && emisor.GetComponentInParent<Nodo>() != null)) continue;
                 float prioridad = pesosFocos[j] +
                     Mathf.PerlinNoise(foco.x * 3.7f + 42.4f, foco.z * 3.7f + 13.2f);
@@ -468,16 +472,27 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         AdornosBosqueArdiente.ConstruirLechos(mallaLecho, lechoFuego.transform.worldToLocalMatrix, focos, posEspectrales);
     }
 
+    // Los emisores reemplazados no se dibujan ni se simulan: sin emision no cuestan CPU.
     void OcultarEmisor(ParticleSystemRenderer renderer)
     {
-        if (!visibilidadFuego.ContainsKey(renderer)) visibilidadFuego.Add(renderer, renderer.forceRenderingOff);
+        if (!renderer.TryGetComponent(out ParticleSystem sistema)) return;
+        var emision = sistema.emission;
+        if (!visibilidadFuego.ContainsKey(renderer))
+            visibilidadFuego.Add(renderer, (renderer.forceRenderingOff, emision.enabled));
         renderer.forceRenderingOff = true;
+        emision.enabled = false;
+        sistema.Clear(false);
     }
 
     void RestaurarEmisores()
     {
         foreach (var par in visibilidadFuego)
-            if (par.Key != null) par.Key.forceRenderingOff = par.Value;
+        {
+            if (par.Key == null) continue;
+            par.Key.forceRenderingOff = par.Value.oculto;
+            if (par.Key.TryGetComponent(out ParticleSystem sistema))
+            { var emision = sistema.emission; emision.enabled = par.Value.emitia; }
+        }
         visibilidadFuego.Clear();
     }
 
@@ -633,8 +648,9 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
     void SeleccionarLuces()
     {
         if (camaraLuces == null || !camaraLuces.isActiveAndEnabled) camaraLuces = Camera.main;
-        PrepararLuces(lucesIncendio, focos, GraphicsQuality.PickInt(2, 3, 4), false);
-        PrepararLuces(lucesEspectrales, posEspectrales, GraphicsQuality.PickInt(1, 2, 3), true);
+        // En Baja cada luz repinta el suelo: queda una sola calida (los halos siguen en todos los fuegos).
+        PrepararLuces(lucesIncendio, focos, GraphicsQuality.PickInt(1, 3, 4), false);
+        PrepararLuces(lucesEspectrales, posEspectrales, GraphicsQuality.PickInt(0, 2, 3), true);
         proximaSeleccionLuces = reloj + .35f;
     }
 
@@ -714,6 +730,15 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         if (humoDenso != null) humoDenso.SetColor("_Color", Color.Lerp(new Color(.80f, .78f, .78f), Color.white, dia));
         if (ceniza != null) ceniza.SetColor("_Color", Color.Lerp(new Color(.63f, .61f, .60f), Color.white, dia));
         if (fondo != null) fondo.Actualizar(reloj, dia);
+        ActualizarCompresionSolArboles();
+    }
+
+    // La misma compresion que aplica "Sprites carbonizados" por luz, para su version diferida de Baja y Media.
+    void ActualizarCompresionSolArboles()
+    {
+        var sol = solBosque == null ? null : solBosque.sun != null ? solBosque.sun : solBosque.GetComponent<Light>();
+        float pico = sol != null ? (sol.color * sol.intensity).linear.maxColorComponent : 1f;
+        Shader.SetGlobalFloat(CompresionSolArbolId, .91f / (1f + .19f * Mathf.Max(0f, pico - 1f)));
     }
 
     void ActualizarLuces(List<Light> luces, float intensidad, float frecuencia, Color colorBajo, Color colorAlto)

@@ -52,9 +52,13 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
             materialHierba = new Material(shaderHierba) { name = "Matas secas al viento (Runtime)", hideFlags = HideFlags.DontSave };
             materialHierba.SetFloat("_RespuestaViento",2.2f); materialHierba.SetFloat("_Glossiness",0);
             materialHierba.SetFloat("_UsarColorVertices",1f);
-            materialPiedra = new Material(shaderHierba) { name = "Lajas de pizarra del Paso (Runtime)", hideFlags = HideFlags.DontSave };
-            materialPiedra.SetFloat("_RespuestaViento",0f); materialPiedra.SetFloat("_Glossiness",0);
-            materialPiedra.SetFloat("_UsarColorVertices",1f); materialPiedra.SetFloat("_UsarPizarra",1f);
+            // En calidad Baja las lajas quedan sin textura propia (ni la submalla extra que la separa).
+            if (!GraphicsQuality.Current.IsLow)
+            {
+                materialPiedra = new Material(shaderHierba) { name = "Lajas de pizarra del Paso (Runtime)", hideFlags = HideFlags.DontSave };
+                materialPiedra.SetFloat("_RespuestaViento",0f); materialPiedra.SetFloat("_Glossiness",0);
+                materialPiedra.SetFloat("_UsarColorVertices",1f); materialPiedra.SetFloat("_UsarPizarra",1f);
+            }
         }
         raiz = new GameObject("Ventisqueros, hielo y hitos del Paso (Runtime)");
         // Evita heredar la escala no uniforme de la raíz de campaña.

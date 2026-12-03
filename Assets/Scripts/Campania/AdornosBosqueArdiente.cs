@@ -77,7 +77,9 @@ public sealed class AdornosBosqueArdiente : MonoBehaviour
     static Material[] CrearMaterialesArbol(Material referencia)
     {
         var textura = Resources.Load<Texture2D>("BosqueArdienteArbolesCarbonizados");
-        var shader = Resources.Load<Shader>("BosqueArdienteArboles");
+        // Baja y Media usan la version diferida: sin ella cada arbol cercano a una luz se dibuja por separado.
+        var shader = Resources.Load<Shader>(GraphicsQuality.Current.level <= GraphicsQuality.Medium
+            ? "BosqueArdienteArbolesLigero" : "BosqueArdienteArboles");
         if (referencia == null || textura == null || shader == null || !shader.isSupported)
             return System.Array.Empty<Material>();
         var materiales = new Material[RegionesSprites.Length * 2];

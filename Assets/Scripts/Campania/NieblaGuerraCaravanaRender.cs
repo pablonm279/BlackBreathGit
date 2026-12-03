@@ -69,7 +69,8 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
             new Vector4(1f / mascara.width, 1f / mascara.height, 0f, 0f));
         comandos.SetRenderTarget(capaAliento);
         comandos.ClearRenderTarget(false, true, Color.clear);
-        AlientoNegroVolumenRuntime.DibujarCapa(comandos);
+        // En calidad Baja el Aliento no se dibuja por segunda vez: la niebla lo cubre como al resto.
+        if (ConCapaAliento) AlientoNegroVolumenRuntime.DibujarCapa(comandos);
         comandos.SetRenderTarget(mascara);
         comandos.ClearRenderTarget(false, true, Color.clear);
         NodoVisualRework.DibujarSiluetas(comandos, materialMascara);
@@ -97,17 +98,24 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
         // Media resolución: el Aliento es una nube blanda y costosa de dibujar.
         int ancho = Mathf.Max(1, camara.pixelWidth / 2);
         int alto = Mathf.Max(1, camara.pixelHeight / 2);
-        if (mascara == null || mascara.width != ancho || mascara.height != alto)
+        // Sin capa de Aliento queda un píxel vacío para que la mezcla de niebla no cambie.
+        int anchoAliento = ConCapaAliento ? ancho : 1;
+        int altoAliento = ConCapaAliento ? alto : 1;
+        if (mascara == null || mascara.width != ancho || mascara.height != alto
+            || capaAliento == null || capaAliento.width != anchoAliento
+            || capaAliento.height != altoAliento)
         {
             LiberarCapas();
             mascara = CrearCapa("Marcadores sobre la niebla", ancho, alto,
                 RenderTextureFormat.ARGB32);
-            capaAliento = CrearCapa("Aliento sobre la niebla", ancho, alto,
+            capaAliento = CrearCapa("Aliento sobre la niebla", anchoAliento, altoAliento,
                 RenderTextureFormat.ARGBHalf);
         }
 
         return true;
     }
+
+    static bool ConCapaAliento => !GraphicsQuality.Current.IsLow;
 
     static RenderTexture CrearCapa(string nombre, int ancho, int alto,
         RenderTextureFormat formato)

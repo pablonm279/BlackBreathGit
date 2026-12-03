@@ -17,7 +17,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
     MeshRenderer terreno, extension;
     ParticleSystemRenderer humoProvisional;
     static readonly int IdLimiteHumoZ = Shader.PropertyToID("_LimiteHumoZ");
-    bool humoProvisionalVisible;
+    bool humoProvisionalVisible, humoProvisionalEmitia, humoProvisionalSilenciado;
 
     public static FondoBosqueArdiente Preparar(AtributosZona zona, Transform padre)
     {
@@ -50,7 +50,18 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
                     break;
                 }
         }
-        if (humoProvisional != null) humoProvisional.enabled = false;
+        if (humoProvisional != null)
+        {
+            humoProvisional.enabled = false;
+            // Oculto el humo, tampoco hace falta seguir simulandolo (sus luces hijas no cambian).
+            if (humoProvisional.TryGetComponent(out ParticleSystem sistemaHumo))
+            {
+                if (!humoProvisionalSilenciado) humoProvisionalEmitia = sistemaHumo.emission.enabled;
+                humoProvisionalSilenciado = true;
+                var emision = sistemaHumo.emission; emision.enabled = false;
+                sistemaHumo.Clear(false);
+            }
+        }
         terreno = zona.TexturaTerreno;
         extension = zona.TexturaTerrenoExtension;
         var bounds = terreno.bounds;
@@ -74,7 +85,8 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         material.SetFloat("_Deriva", AmbienteBosqueArdiente.Viento.x);
         material.SetFloat("_BaseY", alturaSuelo - .2f);
         // Flipbook "Cloud01" de Unity Technologies (CC0): masas de humo sobre la pared.
-        var nube = Resources.Load<Texture2D>("BosqueArdienteFlipbookNube");
+        // En calidad Baja la pared queda sin las masas: son lo mas caro de su shader.
+        var nube = GraphicsQuality.Current.IsLow ? null : Resources.Load<Texture2D>("BosqueArdienteFlipbookNube");
         if (nube != null)
         {
             material.SetTexture("_Nube", nube);
@@ -302,7 +314,27 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
             entrada.Key.range = entrada.Value.alcance * (activo ? RefuerzoAlcance : 1f);
             entrada.Key.intensity = entrada.Value.intensidad * (activo ? RefuerzoIntensidad : 1f);
         }
+        AplicarResplandorArboles(activo);
         AvisarNiebla(activo);
+    }
+
+    static readonly int IdResplandorBordeArbol = Shader.PropertyToID("_ResplandorBordeArbol");
+    const float FuerzaResplandorArbol = .8f;
+
+    // En Media los arboles van en diferido y las luces del borde no los alcanzan por la espalda:
+    // el shader liviano repone ese tinte rojo como una sola franja a la altura de las luces.
+    // En Baja queda apagado: ahi el tinte tampoco se veia.
+    void AplicarResplandorArboles(bool activo)
+    {
+        Vector3 centro = Vector3.zero; float alcance = 0f; int cantidad = 0;
+        if (activo && GraphicsQuality.Current.level == GraphicsQuality.Medium)
+            foreach (var luz in lucesDelBorde.Keys)
+            {
+                if (luz == null) continue;
+                centro += luz.transform.position; alcance += luz.range; cantidad++;
+            }
+        Shader.SetGlobalVector(IdResplandorBordeArbol, cantidad == 0 ? Vector4.zero
+            : new Vector4(centro.y / cantidad, centro.z / cantidad, alcance / cantidad, FuerzaResplandorArbol));
     }
 
     static void FijarLimiteTerreno(MeshRenderer renderer, float limite)
@@ -317,7 +349,12 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
     void OnDestroy()
     {
         AplicarLimiteFondo(false);
-        if (humoProvisional != null) humoProvisional.enabled = humoProvisionalVisible;
+        if (humoProvisional != null)
+        {
+            humoProvisional.enabled = humoProvisionalVisible;
+            if (humoProvisionalSilenciado && humoProvisional.TryGetComponent(out ParticleSystem sistemaHumo))
+            { var emision = sistemaHumo.emission; emision.enabled = humoProvisionalEmitia; }
+        }
         Limpiar();
     }
     static void Liberar(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }

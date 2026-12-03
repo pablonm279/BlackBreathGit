@@ -171,6 +171,8 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     // Si la hoja no esta, el material conserva su mancha de ruido.
     public static void UsarJirones(ParticleSystem ps, Material material, string recurso)
     {
+        // En calidad Baja tambien: las nubes grandes se dibujan muchas veces sobre cada pixel.
+        if (GraphicsQuality.Current.IsLow) return;
         var hoja = Resources.Load<Texture2D>(recurso);
         if (ps == null || material == null || hoja == null) return;
         material.SetTexture("_Flipbook", hoja); material.SetFloat("_UsarFlipbook", 1f);
