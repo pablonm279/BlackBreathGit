@@ -155,6 +155,7 @@ public sealed partial class AdornosPasoVientoHelado
             if (i % 3 == 0)
                 for (int j = inicio + 6; j < colores.Count; j++) colores[j] = Color.Lerp(colores[j], new Color(.23f, .26f, .16f), .65f);
         }
+        int indicesLajas = indices.Count;
         if (tipo == 0 || tipo == 3)
         {
             // Sauce enano / enebro rastrero: silueta ancha y baja, ramas desiguales.
@@ -198,6 +199,13 @@ public sealed partial class AdornosPasoVientoHelado
             : tipo == 2 ? "Lajas de pizarra con líquenes" : "Sauce enano seco";
         var objeto = CrearObjeto(nombre, centro, radio, vertices, colores, indices);
         objeto.GetComponent<MeshRenderer>().sharedMaterial = materialHierba;
+        if (materialPiedra == null) return;
+        // Las lajas van en su propia submalla para llevar la textura de pizarra sin alcanzar ramas ni follaje.
+        var malla = objeto.GetComponent<MeshFilter>().sharedMesh;
+        malla.subMeshCount = 2;
+        malla.SetTriangles(indices.GetRange(0, indicesLajas), 0);
+        malla.SetTriangles(indices.GetRange(indicesLajas, indices.Count - indicesLajas), 1);
+        objeto.GetComponent<MeshRenderer>().sharedMaterials = new[] { materialPiedra, materialHierba };
     }
 
     void AgregarRama(List<Vector3> vertices, List<Color> colores, List<int> indices, Vector3 a, Vector3 b, float grosor, Color color)

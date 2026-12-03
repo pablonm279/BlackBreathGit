@@ -80,6 +80,7 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         var s = rasante.shape; s.enabled = false;
         var e = rasante.emission; e.enabled = false;
         rasante.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+        ClimasPasoVientoHelado.UsarJirones(rasante, matRasante, "BosqueArdienteFlipbookHumo");
         cristales = CrearSistema("Rafagas - cristales suspendidos",matCristales,160,3.7f,.018f,.045f,683);
         s = cristales.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(24,1.8f,18);
         var v = cristales.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;

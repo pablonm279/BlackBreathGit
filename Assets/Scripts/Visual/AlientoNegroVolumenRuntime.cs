@@ -21,6 +21,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     static readonly int IdDensityGradient = Shader.PropertyToID("_DensityGradient");
     static readonly int IdFootprint = Shader.PropertyToID("_Footprint");
     static readonly int IdStrength = Shader.PropertyToID("_Strength");
+    static readonly int IdNieblaCapa = Shader.PropertyToID("_NieblaCapa");
 
     static Shader shaderVolumetrico;
 
@@ -77,6 +78,67 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     void Awake()
     {
         Inicializar(GetComponent<ParticleSystem>());
+    }
+
+    static readonly System.Collections.Generic.List<AlientoNegroVolumenRuntime> activos =
+        new System.Collections.Generic.List<AlientoNegroVolumenRuntime>();
+
+    void OnEnable()
+    {
+        activos.Add(this);
+    }
+
+    // Dibuja la nube sola en una capa aparte, para que la niebla de guerra quede por debajo.
+    public static void DibujarCapa(UnityEngine.Rendering.CommandBuffer comandos)
+    {
+        comandos.SetGlobalVector(IdNieblaCapa, ObtenerNieblaAtmosferica());
+
+        foreach (AlientoNegroVolumenRuntime aliento in activos)
+        {
+            // De atrás hacia adelante, igual que el orden de sus renderers.
+            DibujarCapa(comandos, aliento.rendererRetaguardia);
+            DibujarCapa(comandos, aliento.rendererNucleo);
+            DibujarCapa(comandos, aliento.rendererCuerpo);
+            DibujarCapa(comandos, aliento.rendererVolumenCentral);
+            DibujarCapa(comandos, aliento.rendererNucleosDensos);
+            DibujarCapa(comandos, aliento.rendererVelo);
+        }
+    }
+
+    // x, y: pendiente y base sobre la distancia; z: 0 lineal, 1 exponencial, 2 cuadrática.
+    static Vector4 ObtenerNieblaAtmosferica()
+    {
+        if (!RenderSettings.fog) return new Vector4(0f, 1f, 0f, 0f);
+        float densidad = RenderSettings.fogDensity;
+        switch (RenderSettings.fogMode)
+        {
+            case FogMode.Linear:
+                float tramo = Mathf.Max(0.01f,
+                    RenderSettings.fogEndDistance - RenderSettings.fogStartDistance);
+                return new Vector4(-1f / tramo, RenderSettings.fogEndDistance / tramo, 0f, 0f);
+            case FogMode.Exponential:
+                return new Vector4(densidad / Mathf.Log(2f), 0f, 1f, 0f);
+            default:
+                return new Vector4(densidad / Mathf.Sqrt(Mathf.Log(2f)), 0f, 2f, 0f);
+        }
+    }
+
+    static void DibujarCapa(
+        UnityEngine.Rendering.CommandBuffer comandos,
+        ParticleSystemRenderer renderer)
+    {
+        if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+            || renderer.forceRenderingOff || !renderer.isVisible)
+        {
+            return;
+        }
+
+        Material material = renderer.sharedMaterial;
+        int pasada = material != null ? material.FindPass("COBERTURANIEBLA") : -1;
+        if (pasada >= 0)
+        {
+            comandos.DrawRenderer(renderer, material, 0, pasada);
+        }
     }
 
     void LateUpdate()
@@ -229,7 +291,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     {
         var main = sistema.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 9f);
-        main.simulationSpeed = 0.448f;
+        main.simulationSpeed = 0.2688f;
         main.startSize = new ParticleSystem.MinMaxCurve(8f, 10f);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
         main.maxParticles = 1000;
@@ -263,7 +325,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     {
         var main = sistema.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 15f);
-        main.simulationSpeed = 0.384f;
+        main.simulationSpeed = 0.2304f;
         main.startSize = new ParticleSystem.MinMaxCurve(18f, 24f);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
         main.maxParticles = 900;
@@ -315,7 +377,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
         main.startLifetime = new ParticleSystem.MinMaxCurve(13f, 20f);
         main.startSize = new ParticleSystem.MinMaxCurve(22f, 30f);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.simulationSpeed = 0.2688f;
+        main.simulationSpeed = 0.16128f;
         main.maxParticles = 450;
 
         var emission = retaguardia.emission;
@@ -747,6 +809,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
     void OnDisable()
     {
+        activos.Remove(this);
         fuerzaContacto = 0f;
         if (materialContactoSuelo != null) materialContactoSuelo.SetFloat("_Strength", 0f);
         foreach (MeshRenderer capa in capasContacto)
@@ -820,6 +883,21 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
         materialRuntime.SetColor("_TintColor", colorEmision);
         materialRuntime.SetTexture("_NoiseTex", texturaRuidoRuntime);
+        // A prueba: nube simulada "Cloud01" (Unity, CC0), compartida con la pared del Bosque Ardiente.
+        // Sin la textura quedan los lóbulos calculados en el shader.
+        Texture2D nube = Resources.Load<Texture2D>("BosqueArdienteFlipbookNube");
+        if (nube != null)
+        {
+            materialRuntime.SetTexture("_Flipbook", nube);
+            materialRuntime.SetFloat("_UsarFlipbook", 1f);
+            rendererParticulas.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position,
+                ParticleSystemVertexStream.Color,
+                ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.StableRandomX
+            });
+        }
         materialRuntime.SetMatrix("_WorldToAliento", transform.worldToLocalMatrix);
         float densidad = perfil switch
         {

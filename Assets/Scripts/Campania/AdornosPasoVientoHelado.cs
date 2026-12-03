@@ -20,6 +20,7 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
     GameObject raiz;
     Material material;
     Material materialHierba;
+    Material materialPiedra;
     System.Random rng;
     Bounds terreno;
     float paso;
@@ -51,6 +52,9 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
             materialHierba = new Material(shaderHierba) { name = "Matas secas al viento (Runtime)", hideFlags = HideFlags.DontSave };
             materialHierba.SetFloat("_RespuestaViento",2.2f); materialHierba.SetFloat("_Glossiness",0);
             materialHierba.SetFloat("_UsarColorVertices",1f);
+            materialPiedra = new Material(shaderHierba) { name = "Lajas de pizarra del Paso (Runtime)", hideFlags = HideFlags.DontSave };
+            materialPiedra.SetFloat("_RespuestaViento",0f); materialPiedra.SetFloat("_Glossiness",0);
+            materialPiedra.SetFloat("_UsarColorVertices",1f); materialPiedra.SetFloat("_UsarPizarra",1f);
         }
         raiz = new GameObject("Ventisqueros, hielo y hitos del Paso (Runtime)");
         // Evita heredar la escala no uniforme de la raíz de campaña.
@@ -219,7 +223,8 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
             float tam = radio*Rango(.12f,.28f);
             AgregarPiedra(vertices,colores,indices,offset,tam,tam*Rango(.22f,.40f),false,false);
         }
-        CrearObjeto("Fragmentos de pizarra barridos por el viento",centro,radio,vertices,colores,indices);
+        var fragmentos = CrearObjeto("Fragmentos de pizarra barridos por el viento",centro,radio,vertices,colores,indices);
+        if (materialPiedra != null) fragmentos.GetComponent<MeshRenderer>().sharedMaterial = materialPiedra;
     }
 
     void CrearMata(Vector3 centro, float radio)
@@ -339,6 +344,7 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
         foreach (var mesh in mallas) Liberar(mesh);
         if (material != null) Liberar(material);
         if (materialHierba != null) Liberar(materialHierba);
+        if (materialPiedra != null) Liberar(materialPiedra);
         adornos.Clear(); mallas.Clear(); lineasRevisadas.Clear();
     }
     static void Liberar(Object recurso) { if (recurso == null) return; if (Application.isPlaying) Destroy(recurso); else DestroyImmediate(recurso); }

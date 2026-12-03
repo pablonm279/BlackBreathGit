@@ -52,7 +52,8 @@ public class CaminoMesh : MonoBehaviour
     private const float ReworkEndpointInsetMin = 0.42f;
     private const float ReworkEndpointInsetVisualWidthScale = 0.52f;
     private const float ReworkEndpointCapFade = 0.12f;
-    private const float PasoWidthFactor = 0.90f;
+    private const float PasoWidthFactor = 1.035f; // 0.90 ensanchado un 15%.
+    private const float BosqueWidthFactor = 1.22f; // Mantiene la huella a escala de la caravana.
     private const float PasoWidthEndScale = 0.65f;
     private const float PasoEdgeVariation = 0.11f;
     private const float PasoCenterWander = 0.024f;
@@ -177,7 +178,7 @@ public class CaminoMesh : MonoBehaviour
 
         // Paso: huella rustica, con bordes irregulares; solo modifica la franja visual.
         bool paso = UsaEstiloCaminosPaso();
-        float anchoRework = ReworkWidthScale * (paso ? PasoWidthFactor : 1f);
+        float anchoRework = ReworkWidthScale * (paso ? (UsaEstiloBosque() ? BosqueWidthFactor : PasoWidthFactor) : 1f);
         float endpointInset = paso
             ? PasoEndpointInset
             : Mathf.Max(
@@ -842,7 +843,8 @@ public class CaminoMesh : MonoBehaviour
                 {
                     name = source.name + " Camino Suelo Rework (Runtime)"
                 };
-                _displayMaterial.CopyPropertiesFromMaterial(source);
+                if (!UsaEstiloBosque())
+                    _displayMaterial.CopyPropertiesFromMaterial(source);
                 ConfigureReworkMaterial(_displayMaterial, source);
             }
         }
@@ -861,6 +863,8 @@ public class CaminoMesh : MonoBehaviour
         _mr.sharedMaterial = _displayMaterial;
     }
 
+    static Texture2D albedoSenderoBosque;
+
     void ConfigureReworkMaterial(Material material, Material source)
     {
         if (material == null)
@@ -871,9 +875,20 @@ public class CaminoMesh : MonoBehaviour
         if (_villageRoadAlbedo == null)
             _villageRoadAlbedo = Resources.Load<Texture2D>(VillageRoadAlbedoResource);
 
-        Texture2D selectedAlbedo = SourceUsesVillageRoadAlbedo(source)
-            ? _villageRoadAlbedo
-            : _reworkAlbedo;
+        bool bosque = UsaEstiloBosque();
+        if (bosque && albedoSenderoBosque == null)
+            albedoSenderoBosque = Resources.Load<Texture2D>("BosqueArdienteAlbedoReal");
+        Texture2D selectedAlbedo = bosque && albedoSenderoBosque != null ? albedoSenderoBosque
+            : SourceUsesVillageRoadAlbedo(source) ? _villageRoadAlbedo : _reworkAlbedo;
+        // A prueba: "Rocky Trail 02" de Poly Haven (CC0). Sin esos archivos queda la textura anterior.
+        var grava = bosque ? Resources.Load<Texture2D>("BosqueArdienteSenderoGrava") : null;
+        var gravaRelieve = bosque ? Resources.Load<Texture2D>("BosqueArdienteSenderoGravaNormal") : null;
+        if (grava != null && gravaRelieve != null)
+        {
+            selectedAlbedo = grava;
+            material.SetTexture("_GravaRelieve", gravaRelieve);
+            material.SetFloat("_UsarGrava", 1f);
+        }
         if (selectedAlbedo != null && material.HasProperty("_MainTex"))
         {
             material.SetTexture("_MainTex", selectedAlbedo);
@@ -886,8 +901,8 @@ public class CaminoMesh : MonoBehaviour
         if (material.HasProperty("_BumpScale"))
             material.SetFloat("_BumpScale", 0f);
 
-        if (material.HasProperty("_CaminoRecorrido"))
-            material.SetFloat("_CaminoRecorrido", _caminoRecorrido ? 1f : 0f);
+        // Copiar las propiedades del material fuente puede quitar los valores propios de este shader.
+        material.SetFloat("_CaminoRecorrido", _caminoRecorrido ? 1f : 0f);
         if (material.HasProperty("_BiomeTint"))
             material.SetColor("_BiomeTint", ObtenerTinteBioma());
         if (material.HasProperty("_EdgeFeather"))
@@ -902,8 +917,8 @@ public class CaminoMesh : MonoBehaviour
         if (UsaEstiloCaminosPaso())
         {
             bool aldea = SourceUsesVillageRoadAlbedo(source);
-            bool bosque = CampaignManager.Instance.scAtributosZona.ID == 1;
             material.SetFloat("_SnowAmount", bosque ? 0f : aldea ? 0.30f : 0.60f);
+            material.SetFloat("_BosqueCeniza", bosque ? 1f : 0f);
             material.SetFloat("_EdgeFeather", 0.38f);
             material.SetFloat("_EdgeBreakup", 0.32f);
             material.SetFloat("_RutStrength", _caminoRecorrido ? 0.25f : 0.12f);
@@ -911,9 +926,27 @@ public class CaminoMesh : MonoBehaviour
             material.SetFloat("_RoadStructure", 0f);
             material.SetFloat("_PasoRusticRoad", 1f);
             material.SetFloat("_SettlementRoad", aldea ? 1f : 0f);
+            // Adoquín "Cobblestone Floor 08" de Poly Haven (CC0) en las rutas a asentamientos descubiertos.
+            var piedra = aldea ? Resources.Load<Texture2D>("CaminoAsentamientoPiedra") : null;
+            var piedraRelieve = aldea ? Resources.Load<Texture2D>("CaminoAsentamientoPiedraNormal") : null;
+            if (piedra != null && piedraRelieve != null)
+            {
+                material.SetTexture("_Piedra", piedra);
+                material.SetTexture("_PiedraRelieve", piedraRelieve);
+                material.SetFloat("_UsarPiedra", 1f);
+            }
+            // "Snow 03" de Poly Haven (CC0): nieve sobre grava en los senderos del Paso.
+            var huella = !bosque && !aldea ? Resources.Load<Texture2D>("PasoVientoHeladoSenderoNieve") : null;
+            var huellaRelieve = huella != null ? Resources.Load<Texture2D>("PasoVientoHeladoSenderoNieveNormal") : null;
+            if (huellaRelieve != null)
+            {
+                material.SetTexture("_SenderoNieve", huella);
+                material.SetTexture("_SenderoNieveRelieve", huellaRelieve);
+            }
+            material.SetFloat("_UsarSenderoNieve", huellaRelieve != null ? 1f : 0f);
             // Desatura el tinte original sin perder las señales de selección/tipo.
             Color tinte = source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white;
-            material.SetColor("_Color", Color.Lerp(Color.white, tinte, 0.32f));
+            material.SetColor("_Color", Color.Lerp(Color.white, tinte, bosque ? .23f : .32f));
             material.SetColor("_BiomeTint", bosque ? new Color(.56f, .47f, .38f, 1f) : new Color(0.64f, 0.71f, 0.78f, 1f));
         }
 
@@ -944,6 +977,12 @@ public class CaminoMesh : MonoBehaviour
         if (zona == 2) return new Color(0.42f, 0.48f, 0.50f, 1f);
         if (zona == 3) return new Color(0.31f, 0.29f, 0.27f, 1f);
         return new Color(0.46f, 0.35f, 0.23f, 1f);
+    }
+
+    static bool UsaEstiloBosque()
+    {
+        return CampaignManager.Instance != null && CampaignManager.Instance.scAtributosZona != null
+            && CampaignManager.Instance.scAtributosZona.ID == 1;
     }
 
     static bool UsaEstiloCaminosPaso()

@@ -9,6 +9,7 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
         _RespuestaViento ("Flexibilidad", Float) = 1
         _UsarColorVertices ("Color de las matas", Float) = 0
         _BrumaDistancia ("Bruma y niebla ambiental", Range(0,1)) = 1
+        _UsarPizarra ("Piedra con la pizarra del acantilado", Float) = 0
     }
     SubShader
     {
@@ -24,6 +25,8 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
         float _RespuestaViento;
         float _UsarColorVertices;
         half _BrumaDistancia;
+        sampler2D _PasoPizarra;
+        half _UsarPizarra;
         float4 _PasoVientoGlobal;
         float _PasoBrumaInicio, _PasoBrumaFin;
         struct Input { float2 uv_MainTex; float4 color:COLOR; float3 worldPos; };
@@ -39,12 +42,27 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
             mundo.xz+=_PasoVientoGlobal.xy*altura*peso*(racha*.035+detalle)*_RespuestaViento;
             v.vertex=mul(unity_WorldToObject,float4(mundo,1));
         }
+        // Solo el interior de la lamina (arriba tiene nieve), reflejado para que no se vean cortes.
+        half3 Pizarra(float2 uv)
+        {
+            uv=1-abs(frac(uv*float2(.30,.90)*.5)*2-1);
+            return tex2D(_PasoPizarra,float2(.025,.10)+uv*float2(.95,.68)).rgb;
+        }
         void surf(Input i, inout SurfaceOutputStandard o)
         {
             fixed4 color=tex2D(_MainTex,i.uv_MainTex)*_Color*lerp(fixed4(1,1,1,1),i.color,_UsarColorVertices);
             // Recupera el dibujo en los negros de las láminas sin agregar emisión ni perder la noche.
             float tono=dot(color.rgb,float3(.299,.587,.114));
             o.Albedo=lerp(color.rgb,fixed3(.18,.22,.26),.24*(1-saturate(tono*2)));
+            if(_UsarPizarra>.5)
+            {
+                float3 n=cross(ddy(i.worldPos),ddx(i.worldPos));
+                n*=rsqrt(max(1e-9,dot(n,n)));
+                float3 pesos=pow(abs(n),4); pesos/=max(.001,pesos.x+pesos.y+pesos.z);
+                half3 foto=Pizarra(i.worldPos.zy)*pesos.x+Pizarra(i.worldPos.xz)*pesos.y+Pizarra(i.worldPos.xy)*pesos.z;
+                half veta=clamp(dot(foto,half3(.24,.68,.08))/.075,.42,2.2);
+                o.Albedo=lerp(o.Albedo*lerp(1,veta,.85),foto*1.5,.30);
+            }
             float distancia=smoothstep(_PasoBrumaInicio-8,max(_PasoBrumaInicio+1,_PasoBrumaFin),i.worldPos.z);
             o.Albedo=lerp(o.Albedo,fixed3(.40,.48,.55),distancia*.40*_BrumaDistancia);
             o.Alpha=color.a;

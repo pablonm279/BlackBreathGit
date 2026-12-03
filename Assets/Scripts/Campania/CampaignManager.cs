@@ -2293,7 +2293,13 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (zonasHabilitadas.Count == 0)
     {
+#if UNITY_EDITOR
+      // Play directo en la escena del mapa (sin pasar por el menu): arrancar en el Paso del Viento Helado.
+      // Para otra zona, tildar su debugPermitirZona* en el CampaignManager. El tutorial sigue yendo al Bosque.
+      return DebeUsarConfiguracionTutorial() ? 0 : IdsZonaCampania.PasoVientoHelado;
+#else
       return 0;
+#endif
     }
 
     return zonasHabilitadas[UnityEngine.Random.Range(0, zonasHabilitadas.Count)];

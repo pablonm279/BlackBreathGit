@@ -147,6 +147,18 @@ public class MapDecorator : MonoBehaviour
     struct Segmento { public Vector3 a, b; public float halfWidth; }
     readonly List<Segmento> segmentos = new List<Segmento>();
     readonly List<Transform> nodos = new List<Transform>();
+    Material[] spritesArbolQuemado;
+    readonly List<GameObject> arbolesBosque = new List<GameObject>();
+    readonly Dictionary<Nodo, (Vector3 centro, float radio)> clarosBosque = new Dictionary<Nodo, (Vector3, float)>();
+    float proximaRevisionClarosBosque;
+
+    void OnDestroy()
+    {
+        if (spritesArbolQuemado == null) return;
+        foreach (var material in spritesArbolQuemado)
+            if (Application.isPlaying) Destroy(material); else DestroyImmediate(material);
+    }
+
     readonly List<GameObject> decoracionesRemoviblesSobreCaminos = new List<GameObject>();
     readonly Dictionary<CellKey, List<GameObject>> decoracionesRemoviblesPorCelda = new Dictionary<CellKey, List<GameObject>>();
     readonly Dictionary<LineRenderer, int> versionLimpiezaDecoracionPorCamino = new Dictionary<LineRenderer, int>();
@@ -606,6 +618,44 @@ public class MapDecorator : MonoBehaviour
         preferirPrimerPuntoCentrico = usarCentro;
     }
 
+    void LateUpdate()
+    {
+        if (arbolesBosque.Count == 0 || Time.unscaledTime < proximaRevisionClarosBosque) return;
+        proximaRevisionClarosBosque = Time.unscaledTime + .15f;
+
+        var campania = CampaignManager.Instance;
+        var mapa = campania != null ? campania.scMapaManager : null;
+        if (mapa == null || mapa.scContenedordeNodos == null || campania.scAtributosZona == null
+            || campania.scAtributosZona.ID != 1 || campania.scAtributosZona.transform != transform) return;
+
+        ActualizarClarosBosque(mapa.scContenedordeNodos.listTodosNodos, mapa.ObtenerPasoMapa());
+    }
+
+    void ActualizarClarosBosque(IEnumerable<Nodo> nodos, float pasoMapa)
+    {
+        float radio = Mathf.Clamp(pasoMapa * .21f, .9f, 1.4f);
+        foreach (var nodo in nodos)
+        {
+            if (nodo == null || !nodo.isActiveAndEnabled || !nodo.revelado
+                || !nodo.EstaVisiblePorVision() || !clarosBosque.TryAdd(nodo, (nodo.transform.position, radio))) continue;
+
+            for (int i = arbolesBosque.Count - 1; i >= 0; i--)
+            {
+                var arbol = arbolesBosque[i];
+                if (arbol != null && !DentroDeClaroBosque(arbol.transform.position, nodo.transform.position, radio)) continue;
+                if (arbol != null) arbol.SetActive(false);
+                arbolesBosque.RemoveAt(i);
+            }
+        }
+    }
+
+    static bool DentroDeClaroBosque(Vector3 arbol, Vector3 centro, float radio)
+    {
+        float x = arbol.x - centro.x;
+        float z = arbol.z - centro.z;
+        return x * x + z * z < radio * radio;
+    }
+
     // ===================== API =====================
     public void Limpiar()
     {
@@ -622,6 +672,9 @@ public class MapDecorator : MonoBehaviour
             }
         }
 
+        arbolesBosque.Clear();
+        clarosBosque.Clear();
+        proximaRevisionClarosBosque = 0f;
         decoracionesRemoviblesSobreCaminos.Clear();
         decoracionesRemoviblesPorCelda.Clear();
         versionLimpiezaDecoracionPorCamino.Clear();
@@ -1751,7 +1804,7 @@ public class MapDecorator : MonoBehaviour
             case 3:
                 return alturaRelieveNedukazal;
             default:
-                return alturaRelieveBosque;
+                return zonaId == 1 ? alturaRelieveBosque * .65f : alturaRelieveBosque;
         }
     }
 
@@ -2047,7 +2100,7 @@ public class MapDecorator : MonoBehaviour
 
         float progresoSubida = Mathf.Clamp01(distanciaExterior / elevacionSurBosqueProfundidad);
         progresoSubida = progresoSubida * progresoSubida * (3f - 2f * progresoSubida);
-        return Mathf.Max(0f, alturaElevacionTerrenoSurBosque) * progresoSubida * mascaraLateral;
+        return Mathf.Max(0f, alturaElevacionTerrenoSurBosque) * .65f * progresoSubida * mascaraLateral;
     }
 
     float SuavizarSubidaCercaPrecipicioTerrenoSur(Vector3 worldPos, float relieve)
@@ -2333,7 +2386,25 @@ public class MapDecorator : MonoBehaviour
             }
         }
 
+        var zonaDecoracion = GetComponent<AtributosZona>();
+        float escalaArbol = zonaDecoracion != null && zonaDecoracion.ID == 1
+            ? AdornosBosqueArdiente.EscalaArbol(prefab.name, pos) : 1f;
+        if (escalaArbol <= 0f) return;
         var go = Instantiate(prefab, pos, Quaternion.identity, transform);
+        bool esBosqueArdiente = zonaDecoracion != null && zonaDecoracion.ID == 1;
+        bool esArbolBosque = esBosqueArdiente
+            && prefab.name.StartsWith("BosqueArdiente - Arbol", System.StringComparison.Ordinal);
+        if (esArbolBosque)
+        {
+            bool enHorizonte = zonaDecoracion.TexturaTerreno != null
+                && pos.z >= zonaDecoracion.TexturaTerreno.bounds.max.z - 4.5f;
+            AdornosBosqueArdiente.AjustarAlturaArbol(go, escalaArbol, ref spritesArbolQuemado,
+                enHorizonte ? this : null);
+        }
+        else if (esBosqueArdiente && prefab.name.StartsWith("BosqueArdiente - Piedra", System.StringComparison.Ordinal))
+        {
+            AdornosBosqueArdiente.OrientarPiedra(go, pos);
+        }
         if (ConvertirSombrasBlobCanvas(go) && desactivarSombrasDinamicasDecoracion)
         {
             DesactivarSombrasDinamicasRedundantes(go);
@@ -2343,7 +2414,6 @@ public class MapDecorator : MonoBehaviour
             VisualPolishRuntime.ApplyGeneratedCampaignVfxQualityScale(go);
         }
         if (rotarYRandom) go.transform.rotation = Quaternion.Euler(0f,UnityEngine.Random.Range(0f, 360f), 0f);
-        var zonaDecoracion = GetComponent<AtributosZona>();
         if (zonaDecoracion != null && zonaDecoracion.ID == 2 && zonaDecoracion.pasovientoheladoContenedorGameObjects != null)
         {
             zonaDecoracion.pasovientoheladoContenedorGameObjects.GetComponent<AmbientePasoVientoHelado>()?.ArmonizarDecoracion(go);
@@ -2360,6 +2430,17 @@ public class MapDecorator : MonoBehaviour
             }
             decoracionesCelda.Add(go);
             versionDecoracionesRemovibles++;
+        }
+        if (esArbolBosque)
+        {
+            // Las tandas que terminan más tarde también respetan los claros abiertos.
+            foreach (var claro in clarosBosque.Values)
+            {
+                if (!DentroDeClaroBosque(pos, claro.centro, claro.radio)) continue;
+                go.SetActive(false);
+                break;
+            }
+            if (go.activeSelf) arbolesBosque.Add(go);
         }
         // Escala del prefab NO se toca (asegurate que este GameObject padre está en 1,1,1).
     }

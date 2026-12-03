@@ -31,6 +31,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravana"
             #pragma target 3.0
 
             #include "UnityCG.cginc"
+            #include "NieblaGuerraEmision.cginc"
 
             struct appdata
             {
@@ -184,7 +185,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravana"
                     * mascaraFranja
                     * ondulacion);
                 float3 colorNiebla = _FogColor.rgb * lerp(0.82, 1.12, nube);
-                return fixed4(lerp(escena.rgb, colorNiebla, alpha), escena.a);
+                return fixed4(AplicarNiebla(escena.rgb, colorNiebla, alpha, uv), escena.a);
             }
             ENDCG
         }

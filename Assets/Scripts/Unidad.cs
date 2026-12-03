@@ -344,8 +344,12 @@ public class Unidad : MonoBehaviour
   public int Defensa_AtaquesRepetidosRonda; //Cada vez que ataquen a un mismo objetivo en el mismo turno, su defensa baja -1, (máximo -3).
   public int Defensa_BonusPASinUsar; //Si se terminó el turno con PA sin usar, se suman a la defensa hasta el próximo turno (Máximo 2).
   //Atributo - Ataque
-  [SerializeField] private float at_Ataque; 
-  public float mod_Ataque; 
+  [SerializeField] private float at_Ataque;
+  public float mod_Ataque;
+  // Ataque con el que nace la unidad: las habilidades IA ya traen su bono propio,
+  // asi que en sus tiradas solo cuenta lo que mod_Ataque haya cambiado desde aca.
+  [System.NonSerialized] private float ataqueInicial;
+  public float ObtenerModificadorAtaqueIA() => mod_Ataque - ataqueInicial;
 
   public float mod_DanioPorcentaje; 
 
@@ -532,6 +536,7 @@ public class Unidad : MonoBehaviour
   public Transform puntoEntrante;
   private void Awake()
   {
+    ataqueInicial = mod_Ataque;
     scBattleManager = BattleManager.Instance;
     InicializarReferenciaVidaPorFuerzaActual();
     InicializarReferenciaDefensaPorAgilidadActual();
@@ -1479,6 +1484,7 @@ float critRangoDado, float critDañoBonus, float Ataque, float TSReflejos, float
   bonusDefensaPorAgilidadAplicado = 0f;
   at_Ataque = Ataque;
   mod_Ataque = Ataque;
+  ataqueInicial = Ataque;
 
   at_TSFortaleza = TSFortaleza;
   mod_TSFortaleza = TSFortaleza;

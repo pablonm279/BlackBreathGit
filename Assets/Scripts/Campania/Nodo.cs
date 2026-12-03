@@ -88,12 +88,14 @@ public class Nodo : MonoBehaviour
   const float MultiplicadorAnchoContinuacionVision = 0.507f;
   const string NombreLineaContinuacionVision = "LineaVisionCorta";
   const string NombreLineaRecortadaVision = "LineaVisionRecortada";
-  const float PulsoNodoMovibleVelocidad = 1.6f;
-  const float PulsoNodoMovibleEscalaMax = 1.08f;
-  const float PulsoNodoMovibleEscalaMaxHover = 1.12f;
-  const float PulsoNodoMovibleGlowColorBlend = 0.16f;
-  const float OscurecimientoNodoInaccesible = 0.30f;
+  const float PulsoNodoMovibleVelocidad = 2.2f;
+  const float PulsoNodoMovibleEscalaMax = 1.16f;
+  const float PulsoNodoMovibleEscalaMaxHover = 1.22f;
+  const float PulsoNodoMovibleGlowColorBlend = 0.4f;
+  const float OscurecimientoNodoInaccesible = 0.19f;
   const float BrilloNodoAccesible = 0.90f;
+  const float DuracionSalidaVisualCaravana = 0.7f;
+  const float DescensoVisualCaravana = 0.55f;
   const float DuracionFadeVisionNodo = 0.18f;
   const float DuracionFadeVisionCamino = 0.14f;
   const float RetrasoPasoXFadeVision = 0.028f;
@@ -200,6 +202,9 @@ public class Nodo : MonoBehaviour
   readonly Dictionary<Transform, List<FadeCaminoMeshState>> estadosFadeVisionMeshesLineas = new Dictionary<Transform, List<FadeCaminoMeshState>>();
   List<FadeRendererState> estadosFadeVisionNodo;
   List<FadeTransformState> estadosFadeVisionTransformNodo;
+  List<FadeTransformState> graficosSalidaCaravana;
+  float tiempoSalidaCaravana;
+  bool caravanaSaliendoDelNodo;
   MaterialPropertyBlock bloqueFadeVision;
   MaterialPropertyBlock bloquePulsoMovimiento;
   MaterialPropertyBlock bloqueNodoInaccesible;
@@ -226,6 +231,7 @@ public class Nodo : MonoBehaviour
   {
     public Transform transform;
     public Vector3 escalaOriginal;
+    public Vector3 posicionLocalOriginal;
   }
 
   class FadeCaminoMeshState
@@ -391,6 +397,7 @@ public class Nodo : MonoBehaviour
   void Update()
   {
     ActualizarPulsoMovimientoNodo();
+    ActualizarSalidaVisualCaravana();
   }
 
   public void LlegoCaravana()
@@ -401,6 +408,8 @@ public class Nodo : MonoBehaviour
       conexionLlegada.recorridoPorCaravana = true;
     }
     scMapaManager.nodoActual = this;
+    caravanaSaliendoDelNodo = false;
+    RestablecerTransformsSalidaCaravana();
     if (numVisualActual == CodigoMarcadorSalidaSubterranea && tipoNodo > 0)
       AplicarVisualGuardado(tipoNodo, false);
     if (scMapaManager != null)
@@ -1489,6 +1498,8 @@ public class Nodo : MonoBehaviour
   // Resetea este nodo para reutilizarlo en una nueva zona
   public void ResetearParaNuevaZona()
   {
+    caravanaSaliendoDelNodo = false;
+    RestablecerTransformsSalidaCaravana();
     AplicarEstadoVisualInaccesible(false);
     tipoNodo = 0;
     tipoNodoOriginalRitual = 0;
@@ -1547,6 +1558,8 @@ public class Nodo : MonoBehaviour
       return;
     }
 
+    caravanaSaliendoDelNodo = false;
+    RestablecerTransformsSalidaCaravana();
     gameObject.SetActive(true);
     tipoNodo = data.tipoNodo;
     tipoNodoOriginalRitual = data.tipoNodoOriginalRitual;
@@ -1975,7 +1988,12 @@ public class Nodo : MonoBehaviour
     visiblePorVision = visible;
     RestaurarPreviewHoverCaminosPosibles();
 
-    if (!visible)
+    if (graficosSalidaCaravana != null)
+    {
+      return;
+    }
+
+    if (!visible || DebeOcultarGraficosPorSalidaCaravana())
     {
       CancelarFadeVisionNodo();
       DesactivarPulsoMovimientoNodo();
@@ -3169,7 +3187,8 @@ public class Nodo : MonoBehaviour
       girarCaravana.CambiarSpriteSegunRuta(nodoOrigen, this);
     }
 
-    StartCoroutine(MoverConvoyEnLinea(linea, conexion.EsAtajoSubterraneo));
+    StartCoroutine(MoverConvoyEnLinea(linea, conexion.EsAtajoSubterraneo,
+      salidaVisualYaAnimada: progresoNormalizado > 0f));
     return true;
   }
 
@@ -3418,7 +3437,9 @@ if (esLaLider)
     }
 
     CaminoConexion conexion = ObtenerConexionSegunTransformLinea(linea);
-    bool preservarMaterial = MaterialCaminoConfiguradoEnZona(conexion, linea);
+    bool esSenderoBosque = CampaignManager.Instance != null && CampaignManager.Instance.scAtributosZona != null
+      && CampaignManager.Instance.scAtributosZona.ID == 1 && (conexion == null || !conexion.EsAtajoSubterraneo);
+    bool preservarMaterial = !esSenderoBosque && MaterialCaminoConfiguradoEnZona(conexion, linea);
     Material materialVisual = ObtenerMaterialCaminoConVision(linea, mat);
     bool recorrido = conexion != null && conexion.recorridoPorCaravana;
 
@@ -4924,9 +4945,97 @@ if (esLaLider)
     }
   }
 
+  void IniciarSalidaVisualCaravana(bool ocultarDeInmediato)
+  {
+    RestablecerTransformsSalidaCaravana();
+    CancelarFadeVisionNodo();
+    DesactivarPulsoMovimientoNodo();
+    if (cursorSobreNodo) TooltipNodos.Instance?.HideTooltip();
+    caravanaSaliendoDelNodo = true;
+
+    if (ocultarDeInmediato)
+    {
+      DesactivarTodosGraficosNodo();
+      return;
+    }
+
+    tiempoSalidaCaravana = 0f;
+    graficosSalidaCaravana = CapturarTransformsGraficosNodoActivos();
+  }
+
+  void ActualizarSalidaVisualCaravana()
+  {
+    if (graficosSalidaCaravana == null)
+    {
+      return;
+    }
+
+    tiempoSalidaCaravana += Time.deltaTime;
+    float progreso = Mathf.SmoothStep(0f, 1f, tiempoSalidaCaravana / DuracionSalidaVisualCaravana);
+    Vector3 descenso = transform.InverseTransformVector(Vector3.down * DescensoVisualCaravana);
+    foreach (FadeTransformState estado in graficosSalidaCaravana)
+    {
+      if (estado.transform == null) continue;
+      estado.transform.localScale = estado.escalaOriginal * (1f - progreso);
+      estado.transform.localPosition = estado.posicionLocalOriginal + descenso * progreso;
+    }
+
+    if (tiempoSalidaCaravana >= DuracionSalidaVisualCaravana)
+    {
+      DesactivarTodosGraficosNodo();
+      RestablecerTransformsSalidaCaravana();
+    }
+  }
+
+  void RestablecerTransformsSalidaCaravana()
+  {
+    if (graficosSalidaCaravana == null)
+    {
+      return;
+    }
+
+    foreach (FadeTransformState estado in graficosSalidaCaravana)
+    {
+      if (estado.transform == null) continue;
+      estado.transform.localScale = estado.escalaOriginal;
+      estado.transform.localPosition = estado.posicionLocalOriginal;
+    }
+
+    graficosSalidaCaravana = null;
+  }
+
+  bool DebeOcultarGraficosPorSalidaCaravana()
+  {
+    CampaignManager campania = CampaignManager.Instance;
+    MapaManager mapa = scMapaManager != null ? scMapaManager : campania?.scMapaManager;
+    Nodo nodoActual = mapa != null ? mapa.nodoActual : null;
+    if (nodoActual == null || graficosSalidaCaravana != null)
+    {
+      return false;
+    }
+
+    if (this == nodoActual)
+    {
+      return caravanaSaliendoDelNodo && campania != null && campania.MoviendoCaravana;
+    }
+
+    // Las conexiones recorridas también se restauran al cargar la partida.
+    foreach (CaminoConexion conexion in conexionesSalientes)
+    {
+      if (conexion != null && conexion.recorridoPorCaravana) return true;
+    }
+
+    return false;
+  }
+
   void RefrescarVisualSegunRevelado()
   {
-    if (!visiblePorVision)
+    if (graficosSalidaCaravana != null)
+    {
+      return;
+    }
+
+    if (!visiblePorVision || DebeOcultarGraficosPorSalidaCaravana())
     {
       DesactivarTodosGraficosNodo();
       SincronizarLineaDecorativaNodoFinal();
@@ -5181,7 +5290,8 @@ if (esLaLider)
       transforms.Add(new FadeTransformState
       {
         transform = child,
-        escalaOriginal = child.localScale
+        escalaOriginal = child.localScale,
+        posicionLocalOriginal = child.localPosition
       });
     }
 
@@ -5478,7 +5588,7 @@ if (esLaLider)
     if (indice < 0 || indice >= transform.childCount) return false;
     Transform visual = transform.GetChild(indice);
     if (codigo == 15) OcultarCirculoRitualHeredado(visual);
-    visual.gameObject.SetActive(true);
+    visual.gameObject.SetActive(!DebeOcultarGraficosPorSalidaCaravana());
     return true;
   }
 
@@ -5587,7 +5697,8 @@ if (esLaLider)
 
   public void ActivarVfxDescubrimiento()
   {
-    if (!gameObject.activeInHierarchy || tipoNodo == 16 || transform.childCount <= 13)
+    if (!gameObject.activeInHierarchy || tipoNodo == 16 || transform.childCount <= 13
+      || DebeOcultarGraficosPorSalidaCaravana())
     {
       return;
     }
@@ -5614,7 +5725,7 @@ if (esLaLider)
       numVisualActual = 15;
     }
 
-    if (!visiblePorVision)
+    if (!visiblePorVision || DebeOcultarGraficosPorSalidaCaravana())
     {
       DesactivarTodosGraficosNodo();
       SincronizarLineaDecorativaNodoFinal();
@@ -5678,6 +5789,7 @@ if (esLaLider)
       return;
     }
 
+    RestablecerTransformsSalidaCaravana();
     CancelarTodosLosFadesVision();
     RestaurarPreviewHoverCaminosPosibles();
     DesactivarPulsoMovimientoNodo();
@@ -5695,7 +5807,7 @@ if (esLaLider)
 
   public void ProcesarMouseEnterDesdeRaycast()
   {
-    if (!visiblePorVision) return;
+    if (!visiblePorVision || DebeOcultarGraficosPorSalidaCaravana()) return;
     if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
     cursorSobreNodo = true;
     if (!EsDescubiertoRemoto())
@@ -5905,7 +6017,7 @@ if (esLaLider)
     // En tutorial nunca deberáan quedar incendios/rituales activos
     LimpiarEstadosPersistentesNoValidos();
 
-    if (!visiblePorVision || !revelado)
+    if (!visiblePorVision || !revelado || DebeOcultarGraficosPorSalidaCaravana())
     {
       if (transform.childCount > 14)
         transform.GetChild(14).gameObject.SetActive(false);
@@ -5966,7 +6078,7 @@ if (esLaLider)
       return;
     }
 
-    visualBase.gameObject.SetActive(true);
+    visualBase.gameObject.SetActive(!DebeOcultarGraficosPorSalidaCaravana());
 
     if (visualBase.childCount == 0)
     {
@@ -6334,7 +6446,7 @@ void SetWalkingFollowersIntro(bool walking)
     SetWalkingConvoyIfPresent(scMapaManager.goCaravanafollower6, walking);
 }
 
-private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = false, bool ejecutarLlegadaCaravana = true, System.Action alFinalizar = null, float velocidadOverride = -1f, Transform rotacionLiderOverride = null)
+private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = false, bool ejecutarLlegadaCaravana = true, System.Action alFinalizar = null, float velocidadOverride = -1f, Transform rotacionLiderOverride = null, bool salidaVisualYaAnimada = false)
 {
     AsegurarMapaManagerRuntime();
     bool nodoEraMisteriosoAlIniciarViaje = esMisterioso;
@@ -6435,6 +6547,11 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
       if (!ejecutarLlegadaCaravana) alFinalizar?.Invoke();
       yield break;
     }
+    if (ejecutarLlegadaCaravana && vieneDeNodo != null && vieneDeNodo != this)
+    {
+      vieneDeNodo.IniciarSalidaVisualCaravana(salidaVisualYaAnimada);
+    }
+
     float duracionDesvanecidoSonido = Mathf.Lerp(0.08f, 0.2f, Mathf.InverseLerp(2.5f, 9f, totalLen));
 
     // Gap desde el Inspector (no lo pises con un local)

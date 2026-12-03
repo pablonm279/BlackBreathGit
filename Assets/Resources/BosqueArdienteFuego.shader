@@ -2,15 +2,18 @@ Shader "Campania/Bosque Ardiente/Fuego"
 {
     Properties
     {
-        _Color ("Opacidad", Color) = (1,1,1,1)
         _Reloj ("Tiempo", Float) = 0
-        _Intensidad ("Incandescencia", Range(.1,3)) = .9
+        _RitmoLlama ("Ritmo de la llama", Float) = 0.28672
+        _Espectral ("Llama espectral", Range(0,1)) = 0
+        _Flipbook ("Flipbook de llama (16x4)", 2D) = "black" {}
+        _UsarFlipbook ("Usar flipbook", Range(0,1)) = 0
     }
     SubShader
     {
         Tags { "Queue"="Transparent+2" "RenderType"="Transparent" "IgnoreProjector"="True" }
         Blend One OneMinusSrcAlpha
-        ZWrite Off Cull Off
+        ZWrite Off
+        Cull Off
         Pass
         {
             CGPROGRAM
@@ -18,46 +21,79 @@ Shader "Campania/Bosque Ardiente/Fuego"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
-            UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
-            float4 _Color;
-            float _Reloj, _Intensidad;
+            float _Reloj, _Espectral, _RitmoLlama, _UsarFlipbook;
+            sampler2D _Flipbook;
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; float fase : TEXCOORD1; float4 pantalla : TEXCOORD2; };
-            float hash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
-            float ruido(float2 p)
-            {
-                float2 a=floor(p),f=frac(p); f=f*f*(3-2*f);
-                return lerp(lerp(hash(a),hash(a+float2(1,0)),f.x),lerp(hash(a+float2(0,1)),hash(a+1),f.x),f.y);
-            }
+            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
+
             v2f vert(appdata v)
             {
-                v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv; o.color=v.color;
-                o.pantalla=ComputeScreenPos(o.pos); COMPUTE_EYEDEPTH(o.pantalla.z);
-                float3 mundo=mul(unity_ObjectToWorld,v.vertex).xyz;
-                o.fase=dot(mundo.xz,float2(.31,.47)); return o;
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.uv = v.uv;
+                o.color = v.color;
+                return o;
             }
+
+            // Hoja de 16x4 cuadros; el primero está arriba a la izquierda.
+            half4 Cuadro(float indice, float2 uv)
+            {
+                float n = fmod(indice, 64);
+                float fila = floor(n / 16);
+                float columna = n - fila * 16;
+                return tex2D(_Flipbook, float2((columna + uv.x) / 16, 1 - (fila + 1 - uv.y) / 4));
+            }
+
+            half4 LlamaFlipbook(v2f i)
+            {
+                float y = saturate(i.uv.y);
+                float x = frac(i.color.r * 37.3) > .5 ? 1 - i.uv.x : i.uv.x;
+                float n = _Reloj * 19 + frac(i.color.r * 13.7) * 64;
+                float2 uv = float2(clamp(x, .015, .985), clamp(y, .01, .99));
+                half4 muestra = lerp(Cuadro(floor(n), uv), Cuadro(floor(n) + 1, uv), frac(n));
+                // La imagen solo aporta forma y temperatura: el color sigue la rampa de la zona, sin blanco.
+                half calor = saturate(dot(muestra.rgb, half3(.3, .55, .15)) * 1.15);
+                half3 tono = lerp(half3(.72,.018,.003), half3(1.83,.23,.022), smoothstep(.07,.52,calor));
+                tono = lerp(tono, half3(2.05,.58,.12), smoothstep(.62,1,calor));
+                half a = saturate(muestra.a * smoothstep(0,.17,y) * (1 - smoothstep(.86,1,y)) * i.color.a * .94);
+                half3 energia = half3(1.24,.18,.019) * calor * a * .30;
+                return half4(tono * a + energia, a * .83);
+            }
+
             half4 frag(v2f i) : SV_Target
             {
-                float y=saturate(i.uv.y), x=i.uv.x*2-1;
-                float t=_Reloj*1.05+i.fase;
-                float2 flujo=float2(x*2.7,y*3.1-t*1.4);
-                float giro=ruido(flujo*.73+19.1)-.5;
-                flujo.x+=giro*y*1.8;
-                float n=ruido(flujo)*.55+ruido(flujo*2.03+7.3)*.30+ruido(flujo*4.07+13.1)*.15;
-                float desvio=sin(y*5.7-t*1.6)*y*.16;
-                // Densidad turbulenta: las puntas aparecen y se rompen, sin una silueta de cono fija.
-                float campo=(1-y)*.73+n*.72-pow(abs(x-desvio),1.25)*.85;
-                float borde=max(fwidth(campo)*1.15,.035);
-                float cuerpo=smoothstep(.39-borde,.61+borde,campo);
-                float base=smoothstep(0,.23,y);
-                float techo=1-smoothstep(.83,1,y);
-                float raw=SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture,UNITY_PROJ_COORD(i.pantalla));
-                float contacto=raw>.000001 ? saturate((LinearEyeDepth(raw)-i.pantalla.z)*5) : 1;
-                float alfa=cuerpo*base*techo*i.color.a*saturate(_Color.a)*contacto;
-                float temperatura=saturate((campo-.43)*3.7);
-                half3 color=lerp(half3(.90,.38,.09),half3(2.10,1.40,.48),temperatura*temperatura);
-                float halo=exp(-(x*x*8+pow((y-.16)*7,2)))*.06*i.color.a*contacto;
-                return half4(color*_Intensidad*alfa+half3(.28,.19,.08)*halo,saturate(alfa+halo));
+                if (_UsarFlipbook > .5 && _Espectral < .5) return LlamaFlipbook(i);
+                half edad = i.color.g;
+                float fase = i.color.r * 28.1;
+                float y = saturate(i.uv.y);
+                float x = i.uv.x * 2 - 1;
+                float t = _Reloj * lerp(3.7, 2.0, _Espectral) * _RitmoLlama + fase;
+                float curvatura = y * (.15 + sin(t + y * 5.0) * .071 + sin(-t * 1.7 + y * 9.5) * .026);
+                float ancho = lerp(.87, .22, y) * lerp(1, .66, edad);
+                // El frente cálido se desgarra en puntas de altura desigual.
+                float calido = 1 - _Espectral;
+                float lengua = sin(t*.72 + y*7.2) * .047 + sin(t*1.23 - y*13.0) * .025;
+                curvatura += calido * y * y * lengua;
+                ancho *= 1 + calido * y * .072 * sin(t*.53 + y*8.2);
+                float distancia = abs(x - curvatura) / ancho;
+                float perfil = smoothstep(1.12, .23, distancia)
+                    * smoothstep(0, .16, y) * (1 - smoothstep(.60,1,y));
+                perfil *= lerp(1, .79 + .21 * saturate(.65 + lengua * 3), calido * smoothstep(.37,.80,y));
+                float nucleo = smoothstep(.73,.06,distancia) * (1 - smoothstep(.24,.78,y));
+                half a = saturate((perfil * .64 + nucleo * .20) * i.color.a);
+                half calor = saturate((1-edad) * .59 + nucleo * .46 - y * .22);
+                half rojo = (1 - smoothstep(.12,.61,y)) * (.42 + .58*(1-nucleo));
+                half3 brasa = lerp(half3(.94,.018,.003), half3(1.83,.23,.022), calor);
+                brasa = lerp(brasa, half3(1.35,.058,.007), rojo * .53);
+                brasa = lerp(brasa, half3(2.22,.74,.21), smoothstep(.67,1,calor) * nucleo);
+                half3 espectro = lerp(half3(.010,.18,.29), half3(.19,1.21,1.64), calor);
+                espectro = lerp(espectro, half3(.53,1.35,1.66), nucleo * .34);
+                half3 tono = lerp(brasa, espectro, _Espectral);
+                // Halo dentro de la lengua, con un núcleo que se suma a la luz de las partículas vecinas.
+                half halo = (1 - smoothstep(.23,1.37,distancia)) * smoothstep(.04,.19,y)
+                    * (1 - smoothstep(.40,.86,y)) * i.color.a;
+                half energia = calido * (halo*.23 + nucleo*a*.34);
+                return half4(tono * a + half3(1.24,.18,.019) * energia, a * lerp(1,.83,calido));
             }
             ENDCG
         }

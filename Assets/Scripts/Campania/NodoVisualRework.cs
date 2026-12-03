@@ -124,9 +124,37 @@ public sealed class NodoVisualRework : MonoBehaviour
     ConstruirSiHaceFalta();
   }
 
+  static readonly List<NodoVisualRework> activos = new List<NodoVisualRework>();
+
   void OnEnable()
   {
+    activos.Add(this);
     ConstruirSiHaceFalta();
+  }
+
+  void OnDisable()
+  {
+    activos.Remove(this);
+  }
+
+  // Placa, pedestal y aros de cada marcador visible: la niebla de guerra no los cubre.
+  public static void DibujarSiluetas(CommandBuffer comandos, Material material)
+  {
+    foreach (NodoVisualRework visual in activos)
+    {
+      if (!visual.construido || visual.raizMarcador == null
+        || !visual.raizMarcador.gameObject.activeInHierarchy) continue;
+      DibujarSilueta(comandos, material, visual.rendererPedestal);
+      DibujarSilueta(comandos, material, visual.rendererAroTipo);
+      DibujarSilueta(comandos, material, visual.rendererAroEstado);
+      DibujarSilueta(comandos, material, visual.placaNodo);
+    }
+  }
+
+  static void DibujarSilueta(CommandBuffer comandos, Material material, Renderer renderer)
+  {
+    if (renderer != null && renderer.enabled && !renderer.forceRenderingOff)
+      comandos.DrawRenderer(renderer, material, 0, 0);
   }
 
   void LateUpdate()
@@ -540,12 +568,12 @@ public sealed class NodoVisualRework : MonoBehaviour
     if (mostrarEstado)
     {
       float escalaEstado = hover
-        ? 1.12f
+        ? 1.15f
         : disponible
-          ? Mathf.Lerp(1f, 1.07f, pulso)
+          ? Mathf.Lerp(1f, 1.12f, pulso)
           : 1f;
       aroEstado.localScale = Vector3.one * escalaEstado;
-      aroEstado.Rotate(0f, Time.unscaledDeltaTime * (hover ? 72f : 28f), 0f, Space.Self);
+      aroEstado.Rotate(0f, Time.unscaledDeltaTime * (hover ? 130f : 65f), 0f, Space.Self);
     }
 
     Color colorEstado = actual
@@ -555,7 +583,7 @@ public sealed class NodoVisualRework : MonoBehaviour
         : colorTipo;
 
     float brilloTipo = (inaccesible ? 0.0068f : hover ? 0.918f : actual ? 0.55f : disponible ? Mathf.Lerp(0.46f, 0.58f, pulso) : 0.221f) * enfasisVisual;
-    float brilloEstado = hover ? 1.088f : actual ? 0.65f : disponible ? Mathf.Lerp(0.55f, 0.70f, pulso) : 0.425f;
+    float brilloEstado = hover ? 1.088f : actual ? 0.65f : disponible ? Mathf.Lerp(0.95f, 1.30f, pulso) : 0.425f;
 
     Color colorPedestal = inaccesible
       ? new Color(0.009f, 0.010f, 0.012f, 1f)
@@ -586,14 +614,14 @@ public sealed class NodoVisualRework : MonoBehaviour
       {
         hazVertical.SetPosition(0, new Vector3(0f, 0.117f, 0f));
         hazVertical.SetPosition(1, new Vector3(0f, 1.08f, 0f));
-        hazVertical.startWidth = 0.117f;
+        hazVertical.startWidth = 0.17f;
         hazVertical.endWidth = 0.0108f;
       }
 
       float alphaInicio = hover
-        ? 0.17f
+        ? 0.26f
         : disponible
-          ? Mathf.Lerp(0.058f, 0.075f, pulso)
+          ? Mathf.Lerp(0.14f, 0.20f, pulso)
           : urgente
             ? 0.068f
             : 0f;
@@ -1029,7 +1057,7 @@ public sealed class NodoVisualRework : MonoBehaviour
 
     if (mallaAroSegmentado == null)
     {
-      mallaAroSegmentado = CrearMallaAro(1.109f, 1.179f, true);
+      mallaAroSegmentado = CrearMallaAro(1.32f, 1.49f, true);
       mallaAroSegmentado.name = "AroNodoCampaniaSegmentado";
       mallaAroSegmentado.hideFlags = HideFlags.HideAndDontSave;
     }
@@ -1195,7 +1223,7 @@ public sealed class NodoVisualRework : MonoBehaviour
     {
       float anguloA = (i / (float)SegmentosAro) * Mathf.PI * 2f;
       float anguloB = ((i + 1) / (float)SegmentosAro) * Mathf.PI * 2f;
-      bool mostrarSegmento = !segmentado || i % 8 < 5;
+      bool mostrarSegmento = !segmentado || i % 8 < 4;
       float interior = mostrarSegmento ? radioInterior : radioExterior;
 
       int vi = i * 4;

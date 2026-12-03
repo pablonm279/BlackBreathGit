@@ -5647,7 +5647,7 @@ MonoBehaviour:
   tags:
   - Animal
   at_iniciativa: 7
-  mod_iniciativa: 0
+  mod_iniciativa: 7
   iniciativa_actual: 0
   esEtereo: 0
   at_maxHP: 40

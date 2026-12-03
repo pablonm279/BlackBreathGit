@@ -17,6 +17,8 @@ Shader "GDD/Aliento Negro Volumetrico"
         _RimStrength ("Borde frio", Range(0, 1)) = 0.12
         _DarkCore ("Nucleo oscuro", Range(0, 1)) = 0.2
         _NecroPulse ("Pulso necrotico", Range(0, 1)) = 0.08
+        _Flipbook ("Nube volumetrica 8x8", 2D) = "black" {}
+        _UsarFlipbook ("Usar nube volumetrica", Range(0, 1)) = 0
     }
 
     SubShader
@@ -35,14 +37,7 @@ Shader "GDD/Aliento Negro Volumetrico"
         Lighting Off
         ZWrite Off
 
-        Pass
-        {
-            CGPROGRAM
-            #pragma target 3.0
-            #pragma vertex vert
-            #pragma fragment frag
-            #pragma multi_compile_fog
-
+        CGINCLUDE
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
@@ -63,14 +58,20 @@ Shader "GDD/Aliento Negro Volumetrico"
             float _NecroPulse;
             float4x4 _WorldToAliento;
             float4 _DensityGradient;
+            float4 _NieblaCapa;
             float4 _CaminoVisionPantalla;
             float _CaminoVisionActiva;
+            sampler2D _Flipbook;
+            float _UsarFlipbook;
+            UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+            float4 _MascaraNieblaTexel;
 
             struct appdata
             {
                 float4 vertex : POSITION;
                 fixed4 color : COLOR;
-                float2 uv : TEXCOORD0;
+                // z: azar estable de la partícula (solo con la nube volumétrica).
+                float4 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -83,6 +84,7 @@ Shader "GDD/Aliento Negro Volumetrico"
                 UNITY_FOG_COORDS(2)
                 float2 shapeUv : TEXCOORD3;
                 float4 screenPos : TEXCOORD4;
+                float azar : TEXCOORD5;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -94,8 +96,9 @@ Shader "GDD/Aliento Negro Volumetrico"
 
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.color = v.color;
-                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
-                o.shapeUv = v.uv;
+                o.uv = TRANSFORM_TEX(v.uv.xy, _MainTex);
+                o.shapeUv = v.uv.xy;
+                o.azar = v.uv.z;
                 o.screenPos = ComputeScreenPos(o.vertex);
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
 
@@ -128,21 +131,20 @@ Shader "GDD/Aliento Negro Volumetrico"
                 return saturate(((xy + yz + zx) / 3.0 - 0.5) * 2.2 + 0.5);
             }
 
-            fixed4 frag(v2f i) : SV_Target
+            // Hoja de 8x8 cuadros; el primero está arriba a la izquierda.
+            half4 CuadroNube(float indice, float2 uv)
+            {
+                float n = fmod(indice, 64.0);
+                float fila = floor(n / 8.0);
+                float columna = n - fila * 8.0;
+                return tex2Dlod(_Flipbook, float4((columna + uv.x) / 8.0,
+                    1.0 - (fila + 1.0 - uv.y) / 8.0, 0, 0));
+            }
+
+            // soloCapa: la nube sola y premultiplicada, para la niebla de guerra.
+            fixed4 Sombrear(v2f i, bool soloCapa)
             {
                 float2 p = i.shapeUv * 2.0 - 1.0;
-                float3 surface = Lobe(p, float2(-0.12, -0.04), 0.73);
-                surface = MergeLobes(surface, Lobe(p, float2(0.36, 0.18), 0.49));
-                surface = MergeLobes(surface, Lobe(p, float2(-0.39, 0.31), 0.47));
-                surface = MergeLobes(surface, Lobe(p, float2(0.09, -0.43), 0.48));
-                // Salida temprana: fuera de los lobulos el espesor es 0 y el alpha final
-                // tambien (1 - exp2(0) = 0), asi que el resultado visual es identico pero
-                // se evitan ~7 lecturas de ruido y todo el sombreado en las esquinas del billboard.
-                if (surface.z <= 0.0 || i.color.a <= 0.003)
-                {
-                    discard;
-                }
-                float domeHeight = sqrt(max(0.0, surface.z));
 
                 // Base real del billboard: la luz sigue apuntando desde el mismo
                 // lugar aunque cada partícula gire o cambie la cámara.
@@ -159,11 +161,69 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float radiusWorld = (length(right) + length(up)) * 0.25;
                 right = normalize(right);
                 up = normalize(up);
+
+                if (i.color.a <= 0.003)
+                {
+                    discard;
+                }
+
+                float3 surface;
+                float domeHeight;
+                float paintedLight = 0.0;
+                float cloudShape = 0.0;
+                float3 axisX = right;
+                float3 axisY = up;
+                if (_UsarFlipbook > 0.5)
+                {
+                    // Nube simulada ("Cloud01" de Unity Technologies, CC0). Se muestrea en ejes
+                    // de pantalla para que su luz pintada venga siempre de arriba.
+                    axisX = UNITY_MATRIX_V[0].xyz;
+                    axisY = UNITY_MATRIX_V[1].xyz;
+                    float3 offset = right * p.x + up * p.y;
+                    float2 q = float2(dot(offset, axisX), dot(offset, axisY));
+                    float2 cell = 0.5 + float2(i.azar > 0.5 ? -q.x : q.x, q.y) * 0.5;
+                    if (any(cell < 0.005) || any(cell > 0.995))
+                    {
+                        discard;
+                    }
+                    float frameIndex = i.azar * 127.0 + _Time.y * 0.54;
+                    half4 sampleCloud = lerp(CuadroNube(floor(frameIndex), cell),
+                        CuadroNube(floor(frameIndex) + 1.0, cell), frac(frameIndex));
+                    if (sampleCloud.a <= 0.01)
+                    {
+                        discard;
+                    }
+                    half3 painted = sampleCloud.rgb;
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    painted = LinearToGammaSpace(painted);
+                    #endif
+                    paintedLight = saturate((dot(painted, half3(0.33, 0.34, 0.33)) - 0.22) * 2.3);
+                    cloudShape = sampleCloud.a;
+                    domeHeight = cloudShape * sqrt(saturate(1.0 - dot(p, p) * 0.72))
+                        * lerp(0.70, 1.08, paintedLight);
+                    surface = float3(q * 0.9, domeHeight * domeHeight);
+                }
+                else
+                {
+                    surface = Lobe(p, float2(-0.12, -0.04), 0.73);
+                    surface = MergeLobes(surface, Lobe(p, float2(0.36, 0.18), 0.49));
+                    surface = MergeLobes(surface, Lobe(p, float2(-0.39, 0.31), 0.47));
+                    surface = MergeLobes(surface, Lobe(p, float2(0.09, -0.43), 0.48));
+                    // Salida temprana: fuera de los lobulos el espesor es 0 y el alpha final
+                    // tambien (1 - exp2(0) = 0), asi que el resultado visual es identico pero
+                    // se evitan ~7 lecturas de ruido y todo el sombreado en las esquinas del billboard.
+                    if (surface.z <= 0.0)
+                    {
+                        discard;
+                    }
+                    domeHeight = sqrt(max(0.0, surface.z));
+                }
+
                 float3 volumePosition = i.worldPos + facing * domeHeight * radiusWorld;
-                float3 volumeNormal = normalize(right * surface.x + up * surface.y
+                float3 volumeNormal = normalize(axisX * surface.x + axisY * surface.y
                     + facing * max(0.12, domeHeight));
                 float3 lightDirection = normalize(float3(-0.48, 0.78, -0.4));
-                float visualTime = _Time.y * 0.64;
+                float visualTime = _Time.y * 0.384;
                 float flow = visualTime * _NoiseSpeed;
                 float3 noisePosition = mul(_WorldToAliento, float4(volumePosition, 1)).xyz
                     * (_NoiseScale * 0.075) + float3(flow, -flow * 0.73, flow * 0.4);
@@ -178,10 +238,13 @@ Shader "GDD/Aliento Negro Volumetrico"
                     _NoiseCutoff - noiseSoftness,
                     _NoiseCutoff + noiseSoftness,
                     noiseA);
-                float breakup = lerp(1.0, brokenVolume, _NoiseStrength);
+                // La nube simulada ya trae su forma: el ruido la rompe menos.
+                float breakup = lerp(1.0, brokenVolume,
+                    _NoiseStrength * (_UsarFlipbook > 0.5 ? 0.55 : 1.0));
 
-                float edge = smoothstep(-0.025, 0.12,
-                    surface.z + (noiseB - 0.5) * _Distortion);
+                float edge = _UsarFlipbook > 0.5
+                    ? smoothstep(0.02, 0.46, cloudShape + (noiseB - 0.5) * _Distortion * 2.0)
+                    : smoothstep(-0.025, 0.12, surface.z + (noiseB - 0.5) * _Distortion);
                 // El ruido nunca debe revelar el rectángulo del billboard.
                 float2 border = min(i.shapeUv, 1.0 - i.shapeUv);
                 edge *= smoothstep(0.0, 0.16, min(border.x, border.y));
@@ -190,7 +253,8 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float depth = smoothstep(0.0, 1.0,
                     (localX - _DensityGradient.x) / max(0.01, _DensityGradient.y));
                 float densityRamp = lerp(0.50, 1.25, depth);
-                float2 screenUv = i.screenPos.xy / max(0.0001, i.screenPos.w);
+                float2 screenUv = soloCapa ? i.vertex.xy * _MascaraNieblaTexel.xy
+                    : i.screenPos.xy / max(0.0001, i.screenPos.w);
                 float visionDistance = length((screenUv - _CaminoVisionPantalla.xy)
                     / max(_CaminoVisionPantalla.zw, float2(0.0001, 0.0001)));
                 // Conserva una presencia tenue dentro del área jugable, con
@@ -200,6 +264,10 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float alpha = (1.0 - exp2(-_Density * densityRamp * thickness * 6.0))
                     * i.color.a * edge * readability;
                 float diffuse = saturate(dot(volumeNormal, lightDirection));
+                if (_UsarFlipbook > 0.5)
+                {
+                    diffuse = lerp(diffuse, paintedLight, 0.78);
+                }
 
                 float shadowNoise = VolumeNoise(noisePosition
                     + mul((float3x3)_WorldToAliento, lightDirection * radiusWorld * 0.35)
@@ -256,8 +324,57 @@ Shader "GDD/Aliento Negro Volumetrico"
                     * (necroVein * 0.65 + filaments * 0.85) * _NecroPulse;
                 fixed4 result = fixed4(color, alpha);
                 UNITY_APPLY_FOG_COLOR(i.fogCoord, result, fixed4(0, 0, 0, 0));
+                if (soloCapa)
+                {
+                    // Un CommandBuffer no recibe la niebla atmosferica de Unity:
+                    // la aplica NieblaGuerraCaravanaRender con estos valores.
+                    float distancia = LinearEyeDepth(i.vertex.z);
+                    float velo = distancia * _NieblaCapa.x + _NieblaCapa.y;
+                    result.rgb *= saturate(_NieblaCapa.z > 1.5 ? exp2(-velo * velo)
+                        : _NieblaCapa.z > 0.5 ? exp2(-velo) : velo);
+                    // Nada de lo que queda detras de un arbol o del relieve.
+                    float escena = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(
+                        _CameraDepthTexture, screenUv));
+                    result.a *= step(distancia, escena);
+                    result.rgb *= result.a;
+                }
                 return result;
             }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+                return Sombrear(i, false);
+            }
+
+            fixed4 fragCapa(v2f i) : SV_Target
+            {
+                return Sombrear(i, true);
+            }
+        ENDCG
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fog
+            ENDCG
+        }
+
+        // Solo la dibuja NieblaGuerraCaravanaRender sobre su mascara; la camara la ignora.
+        Pass
+        {
+            Name "COBERTURANIEBLA"
+            Tags { "LightMode" = "CoberturaNiebla" }
+            Blend One OneMinusSrcAlpha
+            ColorMask RGBA
+            ZTest Always
+
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment fragCapa
             ENDCG
         }
     }

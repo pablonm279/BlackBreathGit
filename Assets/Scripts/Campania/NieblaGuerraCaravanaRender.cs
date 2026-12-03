@@ -1,18 +1,35 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Paso de cámara que aplica la máscara mundial de niebla después de renderizar
 /// el mapa. La UI Overlay se dibuja luego y no queda contaminada.
+/// Los marcadores de nodos y el Aliento Negro se dibujan antes en capas aparte
+/// para que la niebla no los cubra.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
 public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
 {
+    const CameraEvent EventoMascara = CameraEvent.AfterForwardAlpha;
+
     static readonly int IdMatrizVistaProyeccionInversa =
         Shader.PropertyToID("_InverseViewProjection");
+    static readonly int IdMascaraSobreNiebla =
+        Shader.PropertyToID("_MascaraSobreNiebla");
+    static readonly int IdAlientoSobreNiebla =
+        Shader.PropertyToID("_AlientoSobreNiebla");
+    static readonly int IdCapasSobreNiebla =
+        Shader.PropertyToID("_CapasSobreNiebla");
+    static readonly int IdMascaraNieblaTexel =
+        Shader.PropertyToID("_MascaraNieblaTexel");
 
     NieblaGuerraCaravana controlador;
     Material material;
+    Material materialMascara;
+    RenderTexture mascara;
+    RenderTexture capaAliento;
+    CommandBuffer comandos;
     Camera camara;
 
     public void Configurar(NieblaGuerraCaravana nuevoControlador, Material nuevoMaterial)
@@ -30,10 +47,81 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
         }
     }
 
+    bool PuedeAplicarNiebla()
+    {
+        return controlador != null && material != null
+            && controlador.PuedeRenderizarNiebla && camara != null;
+    }
+
+    void OnPreRender()
+    {
+        if (comandos != null)
+        {
+            comandos.Clear();
+        }
+
+        if (!enabled || !PuedeAplicarNiebla() || !PrepararMascara())
+        {
+            return;
+        }
+
+        comandos.SetGlobalVector(IdMascaraNieblaTexel,
+            new Vector4(1f / mascara.width, 1f / mascara.height, 0f, 0f));
+        comandos.SetRenderTarget(capaAliento);
+        comandos.ClearRenderTarget(false, true, Color.clear);
+        AlientoNegroVolumenRuntime.DibujarCapa(comandos);
+        comandos.SetRenderTarget(mascara);
+        comandos.ClearRenderTarget(false, true, Color.clear);
+        NodoVisualRework.DibujarSiluetas(comandos, materialMascara);
+    }
+
+    bool PrepararMascara()
+    {
+        if (materialMascara == null)
+        {
+            Shader shader = Resources.Load<Shader>("NieblaGuerraMascara");
+            if (shader == null)
+            {
+                return false;
+            }
+
+            materialMascara = new Material(shader) { hideFlags = HideFlags.DontSave };
+        }
+
+        if (comandos == null)
+        {
+            comandos = new CommandBuffer { name = "Mascara sobre la niebla de guerra" };
+            camara.AddCommandBuffer(EventoMascara, comandos);
+        }
+
+        // Media resolución: el Aliento es una nube blanda y costosa de dibujar.
+        int ancho = Mathf.Max(1, camara.pixelWidth / 2);
+        int alto = Mathf.Max(1, camara.pixelHeight / 2);
+        if (mascara == null || mascara.width != ancho || mascara.height != alto)
+        {
+            LiberarCapas();
+            mascara = CrearCapa("Marcadores sobre la niebla", ancho, alto,
+                RenderTextureFormat.ARGB32);
+            capaAliento = CrearCapa("Aliento sobre la niebla", ancho, alto,
+                RenderTextureFormat.ARGBHalf);
+        }
+
+        return true;
+    }
+
+    static RenderTexture CrearCapa(string nombre, int ancho, int alto,
+        RenderTextureFormat formato)
+    {
+        return new RenderTexture(ancho, alto, 0, formato, RenderTextureReadWrite.Linear)
+        {
+            name = nombre,
+            hideFlags = HideFlags.DontSave
+        };
+    }
+
     void OnRenderImage(RenderTexture origen, RenderTexture destino)
     {
-        if (controlador == null || material == null
-            || !controlador.PuedeRenderizarNiebla || camara == null)
+        if (!PuedeAplicarNiebla())
         {
             Graphics.Blit(origen, destino);
             return;
@@ -44,6 +132,50 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
             true);
         Matrix4x4 vistaProyeccion = proyeccionGpu * camara.worldToCameraMatrix;
         material.SetMatrix(IdMatrizVistaProyeccionInversa, vistaProyeccion.inverse);
+        material.SetTexture(IdMascaraSobreNiebla, mascara);
+        material.SetTexture(IdAlientoSobreNiebla, capaAliento);
+        material.SetFloat(IdCapasSobreNiebla, mascara != null ? 1f : 0f);
         Graphics.Blit(origen, destino, material, 0);
+    }
+
+    void OnDisable()
+    {
+        comandos?.Clear();
+    }
+
+    void OnDestroy()
+    {
+        if (comandos != null)
+        {
+            if (camara != null)
+            {
+                camara.RemoveCommandBuffer(EventoMascara, comandos);
+            }
+
+            comandos.Release();
+        }
+
+        if (materialMascara != null)
+        {
+            Destroy(materialMascara);
+        }
+
+        LiberarCapas();
+    }
+
+    void LiberarCapas()
+    {
+        LiberarCapa(ref mascara);
+        LiberarCapa(ref capaAliento);
+    }
+
+    static void LiberarCapa(ref RenderTexture capa)
+    {
+        if (capa != null)
+        {
+            capa.Release();
+            Destroy(capa);
+            capa = null;
+        }
     }
 }

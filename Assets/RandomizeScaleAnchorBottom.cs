@@ -15,6 +15,8 @@ public class RandomizeScaleAnchorBottom : MonoBehaviour
     Vector3 initialScale;
     float initialBottomY;
     bool done;
+    MeshRenderer siluetaAjustada;
+    MapDecorator sueloSilueta;
 
     void Awake()
     {
@@ -23,7 +25,18 @@ public class RandomizeScaleAnchorBottom : MonoBehaviour
         initialBottomY = GetBottomY();
     }
 
-    void Start() => Apply();
+    void Start()
+    {
+        Apply();
+        if (siluetaAjustada != null)
+            AdornosBosqueArdiente.AjustarApoyoFinal(siluetaAjustada, sueloSilueta);
+    }
+
+    internal void AjustarSiluetaBosqueAlIniciar(MeshRenderer silueta, MapDecorator suelo)
+    {
+        siluetaAjustada = silueta;
+        sueloSilueta = suelo;
+    }
 
 #if UNITY_EDITOR
     // útil si duplicas en editor

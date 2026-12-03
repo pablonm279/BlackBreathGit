@@ -33,7 +33,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
         float4 _ApoyoAldea;
         float4 _PasoCornisaFrontal;
         sampler2D _PasoCordillera;
-        sampler2D _PasoNieve, _PasoPizarra;
+        sampler2D _PasoNieve, _PasoPizarra, _PasoGranoNieve;
+        float _PasoUsarGrano;
         float _PasoBrumaInicio, _PasoBrumaFin, _PasoScrollCielo, _PasoLuzCielo;
         fixed4 _PasoTinteCielo;
 
@@ -148,6 +149,15 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             float dy = tex2D(_PasoNieve,nieveUV+float2(0,.002)).r-altura;
             o.Normal = normalize(float3(-float2(dx,dy)*2.8,1));
             o.Normal=normalize(o.Normal+float3(float2(ruido(cara*2.2)-.5,ruido(cara*3.7+13)-.5)*frontal*.08,0));
+            if (_PasoUsarGrano > .5)
+            {
+                // Grano fino del relieve de "Snow 02" (Poly Haven, CC0); las dunas pintadas quedan como estaban.
+                half3 grano = UnpackNormal(tex2D(_PasoGranoNieve, p * .23));
+                float llano = (1-roca) * (1-tundra*.5) * smoothstep(.55,.85,abs(normalMundo.y));
+                o.Normal = normalize(o.Normal + float3(grano.xy * .45 * llano, 0));
+                // Parte del relieve va pintado en el color para que tambien se lea con luz pareja.
+                o.Albedo *= 1 + clamp(dot(grano.xy, half2(-.55,.84)), -.6, .6) * .17 * llano;
+            }
             o.Metallic = _Metallic;
             o.Smoothness = _Glossiness;
             float bruma = smoothstep(_PasoBrumaInicio, max(_PasoBrumaInicio+.01,_PasoBrumaFin),i.worldPos.z) * BrumaFueraAldea(i.worldPos);

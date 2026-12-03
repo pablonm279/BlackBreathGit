@@ -290,7 +290,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fea0a8d86e3be584181ba579c396a7f2, type: 2}
+  - {fileID: 2100000, guid: 7e833da7570e2aa40ab9cd7af16cb4ab, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -326,7 +326,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e7e1b5bb8b41bb4c93df116ce95047f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  minFactor: 0.845
-  maxFactor: 1.355
+  minFactor: 0.805
+  maxFactor: 1.203
   anchorWorldUp: 1
   randomizeY: 0

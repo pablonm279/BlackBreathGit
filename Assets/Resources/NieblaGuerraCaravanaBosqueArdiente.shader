@@ -30,6 +30,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaBosqueArdiente"
             #pragma target 3.0
 
             #include "UnityCG.cginc"
+            #include "NieblaGuerraEmision.cginc"
 
             struct appdata
             {
@@ -55,6 +56,8 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaBosqueArdiente"
             float _Opacity;
             float4 _EdgeWave;
             float4x4 _InverseViewProjection;
+            // Pared de humo del fondo: mas alla de ella solo se ve humo, la niebla no debe dibujar el terreno de atras.
+            float _NieblaFondoActivo, _NieblaFondoZ;
 
             v2f vert(appdata entrada)
             {
@@ -91,12 +94,16 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaBosqueArdiente"
                 float4 posicionClip = float4(uv * 2.0 - 1.0, profundidad, 1.0);
                 float4 posicionMundo = mul(_InverseViewProjection, posicionClip);
                 float2 mundoXZ = posicionMundo.xz / posicionMundo.w;
+                if (_NieblaFondoActivo > 0.5 && mundoXZ.y > _NieblaFondoZ)
+                {
+                    return escena;
+                }
 
                 float2 radiosPantalla = max(_VisionScreen.zw, float2(0.001, 0.001));
                 float suavizado = clamp(_VisionFeather, 0.001, 0.45);
                 float distancia = length((uv - _VisionScreen.xy) / radiosPantalla);
                 float visibleAhora = 1.0 - smoothstep(
-                    1.0 - suavizado,
+                    1.0 - min(suavizado*1.75, .52),
                     1.0 + suavizado,
                     distancia);
 
@@ -121,7 +128,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaBosqueArdiente"
 
                 float alpha = saturate(
                     _FogColor.a * _Opacity * cantidadNiebla);
-                return fixed4(lerp(escena.rgb, _FogColor.rgb, alpha), escena.a);
+                return fixed4(AplicarNiebla(escena.rgb, _FogColor.rgb, alpha, uv), escena.a);
             }
             ENDCG
         }

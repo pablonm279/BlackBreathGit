@@ -655,7 +655,8 @@ public abstract class IAHabilidad : MonoBehaviour
       tiradaBase = iTiradaAtaque;
     }
     else { iTiradaAtaque = tiradaAtaque; }
-    float iResultadoAtaque = iTiradaAtaque + atributoAtaca + modificadorHabilidadaAtaque;
+    float modAtaque = scEstaUnidad != null ? scEstaUnidad.ObtenerModificadorAtaqueIA() : 0f;
+    float iResultadoAtaque = iTiradaAtaque + atributoAtaca + modificadorHabilidadaAtaque + modAtaque;
 
     string objetivoNombre = unidadAtacada != null ? unidadAtacada.uNombre : TRADU.i.Traducir("objetivo");
     CampaignManager campaignTraits = CampaignManager.Instance;
@@ -683,7 +684,7 @@ public abstract class IAHabilidad : MonoBehaviour
           iTiradaAtaque,
           atributoAtaca,
           modificadorHabilidadaAtaque,
-          0f,
+          modAtaque,
           defensaObjetivo,
           textoResultado,
           CombatLogFormatter.CombatOutcome.Pifia,
@@ -713,7 +714,7 @@ public abstract class IAHabilidad : MonoBehaviour
           iTiradaAtaque,
           atributoAtaca,
           modificadorHabilidadaAtaque,
-          0f,
+          modAtaque,
           defensaObjetivo,
           textoResultado,
           CombatLogFormatter.CombatOutcome.Critico,
@@ -757,7 +758,7 @@ public abstract class IAHabilidad : MonoBehaviour
         iTiradaAtaque,
         atributoAtaca,
         modificadorHabilidadaAtaque,
-        0f,
+        modAtaque,
         defensaObjetivo,
         textoResultado,
         outcome,

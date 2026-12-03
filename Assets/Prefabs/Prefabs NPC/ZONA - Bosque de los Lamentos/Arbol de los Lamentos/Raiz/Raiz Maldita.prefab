@@ -5623,7 +5623,7 @@ MonoBehaviour:
   tags:
   - Planta
   at_iniciativa: 5
-  mod_iniciativa: 0
+  mod_iniciativa: 5
   iniciativa_actual: 0
   esEtereo: 0
   at_maxHP: 24

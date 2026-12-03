@@ -190,6 +190,8 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         materialLago = new Material(shader) { name = "Hielo y bruma del valle (Runtime)", hideFlags = HideFlags.DontSave };
         materialLago.SetFloat("_Inicio", renderer.bounds.min.z);
         materialLago.SetFloat("_Fin", renderer.bounds.max.z);
+        var hielo = Resources.Load<Texture2D>("PasoVientoHeladoHielo");
+        if (hielo != null) { materialLago.SetTexture("_Hielo", hielo); materialLago.SetFloat("_UsarHielo", 1f); }
         renderer.sharedMaterial = materialLago;
         materiales.Add(materialLago);
     }
@@ -207,6 +209,9 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         Shader.SetGlobalTexture("_PasoCordillera", cordillera != null ? cordillera : texturaHorizonte);
         Shader.SetGlobalTexture("_PasoNieve", Resources.Load<Texture2D>("PasoVientoHeladoNieve"));
         Shader.SetGlobalTexture("_PasoPizarra", Resources.Load<Texture2D>("PasoVientoHeladoPizarra"));
+        var grano = Resources.Load<Texture2D>("PasoVientoHeladoGranoNieveNormal");
+        Shader.SetGlobalTexture("_PasoGranoNieve", grano);
+        Shader.SetGlobalFloat("_PasoUsarGrano", grano != null ? 1f : 0f);
         Shader.SetGlobalFloat("_PasoBrumaInicio", zona.TexturaTerreno.bounds.max.z + 1f);
         Shader.SetGlobalFloat("_PasoBrumaFin", zona.TexturaTerrenoExtension != null ? zona.TexturaTerrenoExtension.bounds.max.z - 1f : zona.TexturaTerreno.bounds.max.z + 18f);
         materiales.Add(materialHorizonte);

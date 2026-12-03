@@ -30,6 +30,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaPasoVientoHelado"
             #pragma target 3.0
 
             #include "UnityCG.cginc"
+            #include "NieblaGuerraEmision.cginc"
 
             struct appdata
             {
@@ -129,7 +130,7 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaPasoVientoHelado"
                 alpha *= lerp(1.0,.92,dia);
                 // Solo la extension mas alla del terreno jugable se funde con el fondo.
                 alpha *= 1-smoothstep(_PasoBrumaInicio,max(_PasoBrumaInicio+.01,_PasoBrumaFin),mundoXZ.y);
-                return fixed4(lerp(escena.rgb, bruma, alpha), escena.a);
+                return fixed4(AplicarNiebla(escena.rgb, bruma, alpha, uv), escena.a);
             }
             ENDCG
         }

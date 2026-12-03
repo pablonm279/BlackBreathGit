@@ -1008,31 +1008,31 @@ public class AtributosZona : MonoBehaviour
       // Async sin congelar: replicamos las llamadas Generar pero con yield
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_ArbolQuemado1,
-         cantidad: 2850,
+         cantidad: 3590,
          sector: 0,  //EN QUE SECTOR SE GENERA - 0 es en todos MENOS sectorno: x.
          sectorno: 3,//por ejemplo no se generarian en el sector TerrenoSur(3)
          distCaminoOverride: 0.11f,
-         distNodoOverride: 0.13f,
-         rOverride: 0.515f,
+         distNodoOverride: .83f,
+         rOverride: 0.48f,
          kOverride: 20);
          
        yield return scMapDecorator.GenerarAsyncCR(
         BosqueAngustiante_ArbolQuemado1,
-        cantidad: 890,
+        cantidad: 1360,
         sector: 0,
         sectorno: 3,
         distCaminoOverride: 0.16f,
-        distNodoOverride: 0.13f,
-        rOverride: 1.25f,
+        distNodoOverride: .66f,
+        rOverride: 0.90f,
         kOverride: 20);
         
       yield return scMapDecorator.GenerarAsyncCR(
-      BosqueAngustiante_ArbolSano1,
-      cantidad: 1300,
+      BosqueAngustiante_ArbolQuemado1,
+      cantidad: 1460,
       sector: 3,
       distCaminoOverride: 0.16f,
-      distNodoOverride: 0.14f,
-      rOverride: 0.43f,
+      distNodoOverride: .76f,
+      rOverride: 0.48f,
       kOverride: 20);
    
       yield return scMapDecorator.GenerarAsyncCR(
@@ -1046,21 +1046,30 @@ public class AtributosZona : MonoBehaviour
 
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_ArbolQuemado2,
-         cantidad: 305,
+         cantidad: 750,
          sector: 0,
          distCaminoOverride: 0.14f,
-         distNodoOverride: 0.145f,
+         distNodoOverride: .70f,
          rOverride: 0.56f,
          kOverride: 20);
          
        yield return scMapDecorator.GenerarAsyncCR(
         BosqueAngustiante_ArbolQuemado3,
-        cantidad: 110,
+        cantidad: 45,
         sector: 0,
-        distCaminoOverride: 0.18f,
-        distNodoOverride: 0.18f,
-        rOverride:5.8f,
+        distCaminoOverride: 0.25f,
+        distNodoOverride: .96f,
+        rOverride: 7.4f,
         kOverride: 20);
+
+      yield return scMapDecorator.GenerarAsyncCR(
+         BosqueAngustiante_ArbolSano1,
+         cantidad: 38,
+         sector: 3,
+         distCaminoOverride: 0.26f,
+         distNodoOverride: 0.36f,
+         rOverride: 2.1f,
+         kOverride: 20);
         
        yield return scMapDecorator.GenerarAsyncCR(
         BosqueAngustiante_Raices,
@@ -1082,28 +1091,28 @@ public class AtributosZona : MonoBehaviour
 
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_Piedra1,
-         cantidad: 70,
+         cantidad: 105,
          sector: 0,
          distCaminoOverride: 0.6f,
          distNodoOverride: 0.8f,
-         rOverride: 7.0f,
+         rOverride: 5.8f,
          kOverride: 20);
 
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_Piedra2,
-         cantidad: 8,
+         cantidad: 12,
          sector: 0,
          distCaminoOverride: 2.0f,
          distNodoOverride: 2.2f,
-         rOverride: 12.0f,
+         rOverride: 10.0f,
          kOverride: 20);
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_Llama,
-         cantidad: 18,
+         cantidad: 27,
          sector: 2,
          distCaminoOverride: 0.71f,
           distNodoOverride: 0.74f,
-          rOverride: 5.1f,
+          rOverride: 3.4f,
           kOverride: 20);
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_LlamaEspectral,
@@ -1116,6 +1125,8 @@ public class AtributosZona : MonoBehaviour
 
       AmbienteBosqueArdiente.Preparar(this, usarTexturaProceduralBosqueAngustiante);
       yield return AdornosBosqueArdiente.Generar(this);
+      yield return null; // Deja que los arboles terminen de acomodarse antes de copiarlos.
+      FondoBosqueArdiente.ProlongarBosque(this);
 
       if (admin != null)
       {

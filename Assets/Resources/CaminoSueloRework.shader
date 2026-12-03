@@ -19,6 +19,15 @@ Shader "GDD/Campania/CaminoSueloRework"
         _RoadStructure ("Road structure (berms, ruts, hard edge)", Range(0, 1)) = 0
         _PasoRusticRoad ("Huella rustica del Paso", Float) = 0
         _SettlementRoad ("Piedra de asentamiento", Float) = 0
+        _BosqueCeniza ("Sendero de ceniza clara del Bosque Ardiente", Float) = 0
+        _GravaRelieve ("Relieve de la grava del Bosque Ardiente", 2D) = "bump" {}
+        _UsarGrava ("Sendero con foto de grava", Float) = 0
+        _Piedra ("Adoquín de asentamiento", 2D) = "gray" {}
+        _PiedraRelieve ("Relieve del adoquín", 2D) = "bump" {}
+        _UsarPiedra ("Asentamiento con foto de adoquín", Float) = 0
+        _SenderoNieve ("Nieve sobre grava del Paso", 2D) = "gray" {}
+        _SenderoNieveRelieve ("Relieve de la nieve sobre grava", 2D) = "bump" {}
+        _UsarSenderoNieve ("Sendero del Paso con foto", Float) = 0
 
         [HideInInspector] _CaminoRecorrido ("Camino recorrido", Float) = 0
         [HideInInspector] _Mode ("Mode", Float) = 2
@@ -40,13 +49,19 @@ Shader "GDD/Campania/CaminoSueloRework"
         ZWrite Off
 
         CGPROGRAM
-        #pragma surface surf Standard alpha:fade keepalpha noshadow noforwardadd
+        #pragma surface surf Standard alpha:fade keepalpha noshadow noforwardadd finalcolor:AcabadoCamino
         #pragma target 3.0
 
         sampler2D _MainTex;
         sampler2D _BumpMap;
         sampler2D _EmissionMap;
         sampler2D _PasoNieve;
+        sampler2D _GravaRelieve;
+        half _UsarGrava;
+        sampler2D _Piedra, _PiedraRelieve;
+        half _UsarPiedra;
+        sampler2D _SenderoNieve, _SenderoNieveRelieve;
+        half _UsarSenderoNieve;
         fixed4 _Color;
         fixed4 _EmissionColor;
         fixed4 _BiomeTint;
@@ -60,7 +75,7 @@ Shader "GDD/Campania/CaminoSueloRework"
         half _CaminoRecorrido;
         half _SnowAmount;
         half _RoadStructure;
-        half _PasoRusticRoad, _SettlementRoad;
+        half _PasoRusticRoad, _SettlementRoad, _BosqueCeniza;
 
         // Valores globales actualizados por NieblaGuerraCaravana.
         float4 _CaminoVisionPantalla;
@@ -180,23 +195,101 @@ Shader "GDD/Campania/CaminoSueloRework"
                 colorBase*=lerp(.93,1.02,grano);
                 float nieveCentro=smoothstep(.38,.74,irregular)*(.10+hombros*.20);
                 colorBase=lerp(colorBase,nievePisada,nieveCentro);
-                if(_SettlementRoad>.5)
+                if(_BosqueCeniza>.5)
+                {
+                    // Tierra compactada y ceniza en los bordes. Todas las variantes usan el mismo grano de mundo.
+                    half3 granoTierra = tex2D(_MainTex, entrada.worldPos.xz * .42).rgb;
+                    half veta = dot(granoTierra, half3(.24,.68,.08));
+                    half estrato = smoothstep(.19,.68,irregular*.47 + ruidoMacro*.24 + saturate(veta*2.8)*.29);
+                    half3 arcilla = lerp(half3(.22,.150,.098), half3(.40,.286,.194), estrato);
+                    half3 ceniza = half3(.28,.229,.173);
+                    half bordeCeniza = hombros * lerp(.25,.72,grano);
+                    colorBase = lerp(arcilla, ceniza, bordeCeniza);
+                    if (_UsarGrava > .5)
+                    {
+                        // Foto de grava compactada: aporta piedritas, parte de su color y un relieve pintado
+                        // (el camino casi no recibe luz de la escena, así que la normal se sombrea acá).
+                        float4 uvGrava = float4(entrada.worldPos.xz * .27, 0, -.6);
+                        half3 foto = tex2Dbias(_MainTex, uvGrava).rgb;
+                        half luzFoto = dot(foto, half3(.24,.68,.08));
+                        half3 fotoApagada = lerp(foto, luzFoto.xxx, .42) * 1.85;
+                        half piedras = clamp(1.0 + (luzFoto / .135 - 1.0) * 1.2, .45, 2.1);
+                        colorBase = lerp(colorBase, fotoApagada, .55) * lerp(1.0, piedras, .6) * .84;
+                        half3 relieve = UnpackNormal(tex2Dbias(_GravaRelieve, uvGrava));
+                        colorBase *= clamp(1.0 + dot(relieve.xy, half2(-.55,.84)) * .85, .55, 1.5);
+                    }
+                    else colorBase *= lerp(.66,1.26,smoothstep(.012,.18,veta));
+                    colorBase *= lerp(.90,1.10,grano);
+
+                    // Las rodadas y la franja de tierra entre ellas rompen la lectura de una cinta lisa.
+                    half marcasRueda = rodadas * lerp(.61,1.0,irregular) * _RutStrength * desgasteRecorrido;
+                    colorBase *= (1.0 - marcasRueda) * lerp(1.0,1.08,cresta * grano);
+                    colorBase *= .37;
+                }
+                else if(_UsarSenderoNieve>.5 && _SettlementRoad<.5)
+                {
+                    // Foto de nieve pisada sobre grava: la huella descubre el barro y los hombros quedan blancos.
+                    float4 uvSendero=float4(entrada.worldPos.xz*.30,0,-.5);
+                    half3 foto=tex2Dbias(_SenderoNieve,uvSendero).rgb;
+                    half luz=dot(foto,half3(.24,.68,.08));
+                    half cubierta=smoothstep(.10,.46,luz+hombros*.24-rodadas*.23-centro*.07+(irregular-.5)*.16);
+                    half3 barro=lerp(half3(.128,.108,.095),half3(.268,.234,.204),saturate(luz*4.2))*lerp(.88,1.12,ruidoMacro);
+                    half3 blanca=nievePisada*lerp(.90,1.14,saturate((luz-.2)*2.0));
+                    colorBase=lerp(barro,blanca,cubierta);
+                    half3 relieve=UnpackNormal(tex2Dbias(_SenderoNieveRelieve,uvSendero));
+                    colorBase*=clamp(1.0+dot(relieve.xy,half2(-.55,.84))*.65,.62,1.38);
+                    colorBase*=1.0-rodadas*_RutStrength*desgasteRecorrido*.55;
+                }
+                float junta=0;
+                bool adoquin=_SettlementRoad>.5 && _UsarPiedra>.5;
+                if(adoquin)
+                {
+                    // Foto de adoquín alineada con la ruta, con piedras grandes para que se lean desde el mapa.
+                    float4 uvPiedra=float4(entrada.uv_MainTex.x*.72,(coordenadaAncho-.5)*.59+.5,0,-.5);
+                    half3 foto=tex2Dbias(_Piedra,uvPiedra).rgb;
+                    half luz=dot(foto,half3(.24,.68,.08));
+                    junta=1-smoothstep(.07,.19,luz);
+                    half3 relieve=UnpackNormal(tex2Dbias(_PiedraRelieve,uvPiedra));
+                    half sombra=clamp(1.0+dot(relieve.xy,half2(-.45,.72))*.8,.55,1.45);
+                    if(_BosqueCeniza>.5)
+                    {
+                        // Piedra tiznada, con ceniza acumulada en los hombros.
+                        half3 piedra=lerp(foto,luz.xxx,.35)*half3(1.04,.93,.82)*sombra*lerp(1.0,.48,junta);
+                        half ceniza=saturate(hombros*.30+smoothstep(.56,.80,irregular)*.28);
+                        colorBase=lerp(piedra*.50,half3(.105,.084,.064)*lerp(.85,1.15,grano),ceniza);
+                    }
+                    else
+                    {
+                        // Piedra fría con nieve metida en las juntas y en los bordes.
+                        half3 piedra=lerp(foto,luz*half3(.92,1.0,1.10),.55)*sombra*lerp(1.0,.55,junta);
+                        half escarcha=saturate(hombros*.45+junta*smoothstep(.42,.72,irregular)*.75
+                            +smoothstep(.58,.80,irregular)*.18);
+                        colorBase=lerp(piedra*1.12,nievePisada,escarcha*.85);
+                    }
+                }
+                else if(_SettlementRoad>.5 && _BosqueCeniza<.5)
                 {
                     float escarcha=saturate(hombros*.28+smoothstep(.48,.75,irregular)*.16);
                     colorBase=PiedraIrregular(float2(entrada.uv_MainTex.x*4.2,coordenadaAncho*5.1),nievePisada,escarcha);
                 }
                 colorBase*=_Color.rgb;
-                float bordeOrganico=distBorde+(irregular-.5)*.30;
-                formaRustica=(1-smoothstep(.57,.98,bordeOrganico))*mascaraBorde;
+                float bordeOrganico=distBorde+(irregular-.5)*(adoquin ? .18 : .30);
+                if (_BosqueCeniza > .5 && !adoquin) bordeOrganico += (ruidoBorde-.5)*.23;
+                // En el adoquín el borde se corta siguiendo las juntas, no como tierra desflecada.
+                if (adoquin) bordeOrganico += junta*.14;
+                formaRustica=(1-smoothstep(adoquin ? .72 : _BosqueCeniza>.5 ? .65 : .57,.98,bordeOrganico))*mascaraBorde;
                 if(_SettlementRoad<.5) formaRustica*=lerp(.86,1,saturate(rodadas*.75+centro*.45))*lerp(.94,1,grano);
+                if (_BosqueCeniza > .5 && !adoquin) formaRustica *= lerp(.62,.94,saturate(centro + rodadas*.23)) * lerp(.85,1,grano);
             }
 
             float2 uvPantalla = entrada.screenPos.xy / max(entrada.screenPos.w, 0.0001);
             float2 radios = max(_CaminoVisionPantalla.zw, float2(0.0001, 0.0001));
             float distanciaVision = length((uvPantalla - _CaminoVisionPantalla.xy) / radios);
             float suavizadoVision = clamp(_CaminoVisionSuavizado, 0.001, 0.45);
+            // En el bosque la niebla de cámara ya oscurece el interior del borde.
+            float inicioFadeVision = _BosqueCeniza > .5 ? 1.0 : 1.0 - suavizadoVision;
             float dentroVision = 1.0 - smoothstep(
-                1.0 - suavizadoVision,
+                inicioFadeVision,
                 1.0 + suavizadoVision,
                 distanciaVision);
 
@@ -216,10 +309,17 @@ Shader "GDD/Campania/CaminoSueloRework"
             salida.Emission = tex2D(_EmissionMap, entrada.uv_EmissionMap).rgb
                 * _EmissionColor.rgb
                 * lerp(0.72, 1.0, mascaraBorde);
+            if (_BosqueCeniza > .5) salida.Emission = colorBase * .035;
             // En modo estructurado la forma la define el perfil (no el alpha desflecado de la textura).
             float alfaForma = lerp(textura.a * mascaraBorde, cuerpoCalzada * 0.94, estructura);
             if(_PasoRusticRoad>.5) alfaForma=formaRustica;
             salida.Alpha = alfaForma * _Color.a * visible * entrada.color.a;
+        }
+        void AcabadoCamino(Input entrada, SurfaceOutputStandard superficie, inout fixed4 color)
+        {
+            // Conserva el grano del albedo cuando el terreno está en sombra.
+            if (_BosqueCeniza > .5)
+                color.rgb = max(color.rgb * .66, superficie.Albedo * .92);
         }
         ENDCG
     }

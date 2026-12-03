@@ -43,7 +43,7 @@ public class MapaManager : MonoBehaviour
     const float OffsetNodoSobreRelieve = 0.08f;
     const float OffsetConvoySobreRelieve = 0.03f;
     const float EscalaDestinoNoAdyacente = 0.85f;
-    const float EscalaNodoInaccesible = 0.8f;
+    const float EscalaNodoInaccesible = 0.65f;
     [SerializeField] float rangoAleatorioNodoXZ = 0.18f;
 
     public ContenedorDeNodos scContenedordeNodos;

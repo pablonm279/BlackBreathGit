@@ -549,7 +549,7 @@ MonoBehaviour:
   - Humanoide
   - Fey
   at_iniciativa: 1
-  mod_iniciativa: 0
+  mod_iniciativa: 1
   iniciativa_actual: 0
   esEtereo: 0
   at_maxHP: 44

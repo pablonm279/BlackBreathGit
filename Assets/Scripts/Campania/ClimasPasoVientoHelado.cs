@@ -124,6 +124,9 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         tamBruma.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0,.8f,1,1.25f));
         var tamImpactos = impactos.sizeOverLifetime; tamImpactos.enabled = true;
         tamImpactos.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0,.25f,1,1.2f));
+        // Humo y nube de Unity Technologies (CC0), tenidos de nieve: dan forma de jirones a las cortinas.
+        UsarJirones(cortinas, matCortinas, "BosqueArdienteFlipbookHumo");
+        UsarJirones(bruma, matBruma, "BosqueArdienteFlipbookNube");
         preparado = true;
         CapturarYDesactivarHeredados();
         mezcla = Perfil(ObtenerClima(), out cobertura);
@@ -163,6 +166,17 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
         renderer.maxParticleSize = material == matBruma ? .38f : .06f;
         go.SetActive(true); return ps;
+    }
+
+    // Si la hoja no esta, el material conserva su mancha de ruido.
+    public static void UsarJirones(ParticleSystem ps, Material material, string recurso)
+    {
+        var hoja = Resources.Load<Texture2D>(recurso);
+        if (ps == null || material == null || hoja == null) return;
+        material.SetTexture("_Flipbook", hoja); material.SetFloat("_UsarFlipbook", 1f);
+        ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(new List<ParticleSystemVertexStream> {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.StableRandomX });
     }
 
     Texture2D CrearRuido()
