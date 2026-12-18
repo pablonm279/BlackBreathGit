@@ -1,0 +1,20 @@
+ui|Guia|Seguir por conta própria|Encerrar guia
+inicio|Escolha um destino conectado e clique para viajar.|Passe o cursor pelas estradas para comparar os tempos de viagem.|Conheço esta mata. O fogo mudou os caminhos.
+tiempo|Compare o tempo de viagem com o tempo restante.|A barra superior mostra quando o Sopro Negro vai alcançar você. Ele também avança durante o descanso.|
+ruta|Escolha o próximo destino.|Se a caravana estiver cansada, acampe. Se faltar comida, procure onde repor as provisões.|
+explorar|É possível explorar antes de viajar.|Clique com o botão direito em um local desconhecido para enviar exploradores. Confira o tempo e o risco.|
+encuentro|Abra a preparação da batalha.|O botão no canto inferior direito muda conforme o local.|
+reserva|Escolha quem vai lutar.|Selecione os retratos da reserva. Confira a saúde dos personagens e o limite do grupo.|
+formacion|Confira o grupo e comece quando quiser.|Você pode mudar a seleção antes de confirmar. Confira também os efeitos do clima.|
+accion|Confira seus pontos de ação e escolha uma habilidade na barra inferior.|Cada esfera azul vale um ponto de ação. Confira o custo e o alcance. Você também pode se mover para uma casa livre.|Quando a linha se rompe, fica difícil reunir todo mundo.
+blanco|Escolha um inimigo ao alcance.|As marcas mostram o alcance da habilidade. Confira a chance de acerto antes de confirmar.|
+apoyo|Escolha quem ajudar.|Confira quais aliados estão ao alcance da habilidade.|
+zona|Veja quais casas a habilidade alcança.|Se não houver alvo válido, cancele a seleção. Tente outra habilidade ou mude de posição.|
+saldo|Use os pontos restantes ou encerre o turno.|Mover-se também custa pontos de ação. Confira o alcance da próxima habilidade antes de se mover.|
+turno|Encerre o turno para que o próximo possa agir.|Os retratos no alto mostram a ordem. Cada personagem tem seus próprios pontos de ação.|
+posicion|Antes de se mover, veja quantos pontos precisa para agir.|Se o alvo estiver longe, procure uma casa livre mais próxima. Reserve pontos para agir depois.|
+carga|Confira a carga em Caravana.|Compare o peso com a capacidade das carroças. Melhore as carroças ou diminua o peso.|
+campamento|A fadiga aumentou. Você pode acampar.|Compare a duração do descanso com o tempo até a chegada do Sopro Negro.|Os últimos estão ficando para trás.
+tareas|Compare as tarefas antes de descansar.|Cada tarefa tem um benefício e uma duração. Escolha uma e confirme o descanso.|
+experiencia|Há um ponto disponível. Abra a ficha.|Compare os atributos na aba de subir de nível. O ponto só é gasto ao confirmar.|
+cierre|A campanha continua. Escolha seu caminho.||Já reconheço suas pegadas nas cinzas.

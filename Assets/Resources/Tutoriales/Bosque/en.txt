@@ -1,0 +1,20 @@
+ui|Guide|Continue on my own|End guide
+inicio|Choose a connected destination and click to travel.|Hover over each road to compare travel times.|I know these woods. The fire changed the roads.
+tiempo|Compare travel time with the time you have left.|The top bar shows when the Black Breath will catch up. It advances while you rest, too.|
+ruta|Choose your next destination.|Camp if the caravan is tired. If supplies run low, look for a place to restock.|
+explorar|You can scout before you travel.|Right-click an unknown location to send scouts. Check the time and risk first.|
+encuentro|Open battle preparations.|The button in the lower right changes with your location.|
+reserva|Choose who will fight.|Select portraits from the reserves. Check each character’s health and the party limit.|
+formacion|Check your party and start when ready.|You can change your selection before confirming. Check the weather effects, too.|
+accion|Check your action points and choose an ability on the bottom bar.|Each blue orb is one action point. Check cost and reach before choosing. You can also move to an empty tile.|Once the line breaks, it’s hard to gather everyone again.
+blanco|Pick an enemy within reach.|The marked tiles show where the ability reaches. Check your chance to hit before confirming.|
+apoyo|Choose whom to help.|Check which allies are within reach of the ability.|
+zona|Check which tiles the ability covers.|If there is no valid target, cancel the selection. Try another ability or change position.|
+saldo|Use your remaining points or end the turn.|Movement costs action points too. Check where you can use your next ability before moving.|
+turno|End the turn to let the next unit act.|Portraits at the top show turn order. Each character has their own action points.|
+posicion|Before moving, check how many points you need to act.|If the target is out of reach, move to a closer empty tile. Save points to act after moving.|
+carga|Check the load in Caravan.|Compare weight with cart capacity. Upgrade your carts or lighten the load.|
+campamento|Fatigue is rising. You can camp.|Compare the length of your rest with the time left before the Black Breath arrives.|Those at the back are falling behind.
+tareas|Compare tasks before resting.|Each task has a benefit and a duration. Choose one and confirm your rest.|
+experiencia|A point is available. Open the character sheet.|Compare attributes under Level up. The point is spent when you confirm.|
+cierre|Your campaign continues. Choose your own path.||I can pick out your tracks in the ashes now.

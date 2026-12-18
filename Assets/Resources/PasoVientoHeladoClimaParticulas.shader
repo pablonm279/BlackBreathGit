@@ -49,7 +49,7 @@ Shader "GDD/Campania/PasoVientoHeladoClimaParticulas"
                 float r=length(q);
                 float alpha=1-smoothstep(.08,1,r);
                 if (_Modo>.5 && _Modo<1.5)
-                    alpha=(1-smoothstep(.04,.38,abs(q.x)))*(1-smoothstep(.35,1,abs(q.y)));
+                    alpha=(1-smoothstep(.03,.29,abs(q.x)))*(1-smoothstep(.35,1,abs(q.y)))*(.78-.36*q.y);
                 else if (_Modo>1.5 && _Modo<2.5)
                     alpha=(1-smoothstep(.07,.23,abs(r-.55)))*(1-smoothstep(.8,1,r));
                 else if (_Modo>2.5 && _Modo<3.5)
@@ -78,6 +78,9 @@ Shader "GDD/Campania/PasoVientoHeladoClimaParticulas"
                     #endif
                     brillo=lerp(.80,1.22,saturate(dot(pintado,half3(.33,.34,.33))*1.35));
                     alpha=saturate(muestra.a*1.5)*(1-smoothstep(.62,1,r));
+                    // La nieve en suspensión se rompe en hebras al atravesar una ráfaga.
+                    half hebra=.5+.5*sin(i.world.y*9+i.world.z*2+i.world.x*.64+_Time.y*1.3);
+                    alpha*=lerp(.76,1.14,hebra);
                 }
                 float escena=LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture,UNITY_PROJ_COORD(i.pantalla)));
                 float contacto=saturate((escena-i.pantalla.z)/max(.01,_SuavidadProfundidad));

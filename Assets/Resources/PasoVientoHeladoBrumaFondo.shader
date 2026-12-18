@@ -11,6 +11,7 @@ Shader "GDD/Campania/PasoVientoHeladoBrumaFondo"
             #pragma fragment frag
             #include "UnityCG.cginc"
             float _PasoLuzCielo;
+            float4 _PasoClimaVisual;
             fixed4 _PasoTinteCielo;
             struct appdata {float4 vertex:POSITION;float2 uv:TEXCOORD0;};
             struct v2f {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;};
@@ -21,7 +22,9 @@ Shader "GDD/Campania/PasoVientoHeladoBrumaFondo"
             {
                 float borde=sin(saturate(i.uv.x)*3.14159)*sin(saturate(i.uv.y)*3.14159);
                 float n=ruido(float2(i.world.x*.055-_Time.y*.015,i.world.y*.15+i.world.z*.03));
-                float alpha=pow(saturate(borde),1.8)*smoothstep(.18,.78,n)*.32;
+                float giron=ruido(float2(i.world.x*.095+_Time.y*.06,i.world.y*.44+i.world.z*.16));
+                float alpha=pow(saturate(borde),1.6)*smoothstep(.18,.78,n*.6+giron*.4)
+                    *(.36+.24*_PasoClimaVisual.y+.14*_PasoClimaVisual.z);
                 return fixed4(fixed3(.50,.59,.68)*_PasoTinteCielo.rgb*_PasoLuzCielo,alpha);
             }
             ENDCG

@@ -29,14 +29,14 @@ RectTransform:
   m_GameObject: {fileID: 139654369311003814}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0.026}
-  m_LocalScale: {x: 0.27986053, y: 0.41793483, z: 1}
+  m_LocalScale: {x: 0.208, y: 0.31, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8984383048118143195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.192, y: 1.584}
+  m_AnchoredPosition: {x: -0.192, y: 1.34}
   m_SizeDelta: {x: 20.983, y: 13.612}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2099304336017372429
@@ -60,7 +60,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.8490566, g: 0.8490566, b: 0.8490566, a: 0.8156863}
+  m_Color: {r: 0.96, g: 0.57, b: 0.82, a: 0.68}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -105,7 +105,7 @@ MonoBehaviour:
   playOnEnable: 1
   playOnClick: 0
   startDelay: 0
-  duration: 2.5
+  duration: 0.76
   curve:
     serializedVersion: 2
     m_Curve:
@@ -134,7 +134,7 @@ MonoBehaviour:
   loopCount: 0
   baseEffect: 2
   forceFilledForWipe: 1
-  extraPulseGlow: 1
+  extraPulseGlow: 0
   glowColor: {r: 0.735849, g: 0.735849, b: 0.735849, a: 1}
   glowIntensity: 0.588
   glowScaleMax: 1.193
@@ -152,7 +152,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   useScaledTime: 0
-  sizeOverTime: 1
+  sizeOverTime: 0
   sizeXCurve:
     serializedVersion: 2
     m_Curve:
@@ -525,4 +525,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a31d3ac91f917984b871f7571057cb78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delayautodestruir: 2.5
+  delayautodestruir: 0.79

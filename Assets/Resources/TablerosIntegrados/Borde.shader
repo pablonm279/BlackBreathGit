@@ -6,10 +6,8 @@ Shader "TablerosIntegrados/Borde"
     _BaseColor ("Compatibilidad con hover", Color) = (1,1,1,1)
     _EmissionColor ("Pulso del estado actual", Color) = (0,0,0,1)
     _UsarColorVertice ("Color por vertice en barras", Float) = 0
-    _DibujarCasilla ("Marco desgastado", Float) = 0
-    _Grosor ("Grosor del marco", Float) = .006
-    _Desgaste ("Desgaste del contorno", Float) = .55
-    _Relleno ("Sombra interior", Float) = .045
+    _DibujarCasilla ("Dibujar casilla", Float) = 0
+    _TipoCasilla ("Estado de la casilla", Float) = 0
   }
   SubShader
   {
@@ -24,52 +22,75 @@ Shader "TablerosIntegrados/Borde"
       #pragma fragment frag
       #include "UnityCG.cginc"
       struct appdata { float4 vertex : POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
-      struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; float2 semilla : TEXCOORD1; };
+      struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
       fixed4 _Color;
       half4 _EmissionColor;
-      float _UsarColorVertice, _DibujarCasilla, _Grosor, _Desgaste, _Relleno;
+      float _UsarColorVertice, _DibujarCasilla, _TipoCasilla;
       v2f vert(appdata v)
       {
         v2f o; o.pos = UnityObjectToClipPos(v.vertex);
         o.color = lerp(fixed4(1,1,1,1),v.color,_UsarColorVertice);
         o.uv = v.uv;
-        o.semilla = frac(float2(unity_ObjectToWorld._m03,unity_ObjectToWorld._m23)*.37)*29;
         return o;
       }
-      float hash21(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
-      float ruido(float2 p)
+      // Distancia en pixeles a dos pinceladas que se afinan hacia los extremos.
+      float esquina(float2 p, float2 largo, float ancho)
       {
-        float2 a = floor(p), f = frac(p); f = f*f*(3-2*f);
-        return lerp(lerp(hash21(a),hash21(a+float2(1,0)),f.x),lerp(hash21(a+float2(0,1)),hash21(a+1),f.x),f.y);
+        float2 t = saturate(p / largo);
+        float2 grosor = ancho * (1-t) * (1-t*.32);
+        float2 brazos = max(abs(p.yx)-grosor, p-largo);
+        return max(min(brazos.x,brazos.y), -min(p.x,p.y)-ancho*.6);
       }
+
       fixed4 frag(v2f i) : SV_Target
       {
         fixed4 color = fixed4(saturate(_Color.rgb+_EmissionColor.rgb*.16),_Color.a)*i.color;
+        // Barras, marcas del tutorial y material transparente de la base.
         if (_DibujarCasilla < .5) return color;
-        float2 q = abs(i.uv-.5)-.452;
-        float d = length(max(q,0))+min(max(q.x,q.y),0)-.012;
-        float aa = max(fwidth(d),.0005);
-        float n = .5, grano = .8;
-        if (abs(d) < .035)
+
+        float2 tam = 1 / max(fwidth(i.uv), .0001);
+        float2 p = (.46 - abs(i.uv-.5)) * tam;
+        float escala = clamp(tam.x/135, .78, 1.5);
+        bool turno = _TipoCasilla == 4;
+        bool reposo = _TipoCasilla == 0 || _TipoCasilla == 5;
+        float d;
+        float luz = 0;
+        float3 tonoLuz = color.rgb;
+        if (turno)
         {
-          n = ruido(i.uv*67+i.semilla);
-          grano = ruido(i.uv*173+i.semilla*1.7);
+          // Filete cerrado, esquinas recortadas y rombo en el borde delantero.
+          float marco = min(min(p.x,p.y), (p.x+p.y-4*escala)*.7071);
+          float rombo = abs(i.uv.x-.5)*tam.x*.58 + abs(i.uv.y-.04)*tam.y;
+          d = min(abs(marco)-escala, rombo-min(3.4*escala,.04*tam.y));
+          float2 delta = (i.uv-.5)*float2(3.5,3.9);
+          tonoLuz *= float3(1,.55,.24);
+          luz = .59*exp2(-dot(delta,delta)*1.7) + .20*exp2(-abs(marco)*.5);
         }
-        float linea = 1-smoothstep(_Grosor-aa,_Grosor+aa,abs(d+(n-.5)*.004));
-        float erosion = lerp(1,lerp(.30,1,smoothstep(.15,.82,grano)),_Desgaste);
-        // Remates biselados: una pequena cuna con muesca diagonal en cada esquina.
-        float2 esquina = .5-abs(i.uv-.5);
-        float triangulo = min(min(esquina.x-.030,esquina.y-.030),(.105-esquina.x-esquina.y)*.7071);
-        float remate = smoothstep(-aa,aa,triangulo);
-        float bisel = 1-smoothstep(.001,.004,abs(min(esquina.x,esquina.y)-.032));
-        float muesca = 1-smoothstep(.001,.0035,abs(esquina.x+esquina.y-.091));
-        remate *= (.78+.22*bisel)*(1-.62*muesca)*lerp(.86,1,grano);
-        float tinta = max(linea*erosion,remate)*color.a;
-        float interior = (1-smoothstep(-aa,aa,d))*_Relleno;
-        float contacto = exp(-pow((d-.006)/.012,2))*.09;
-        float fondo = saturate(interior+contacto)*(1-tinta);
-        float alpha = tinta+fondo;
-        return fixed4(color.rgb*tinta/max(alpha,.0001),alpha);
+        else
+        {
+          float2 largo = tam * (reposo ? .19 : .32);
+          d = esquina(p,largo,(reposo ? 1.42 : 2.15)*escala);
+          if (_TipoCasilla == 2)
+          {
+            // Doble trazo legible incluso durante el pulso blanco del puntero.
+            float separacion = 4.6*escala;
+            d = min(d, esquina(p-separacion,largo*.67,1.55*escala));
+          }
+          if (!reposo) luz = .24*exp2(-max(0,d)*.58);
+        }
+
+        // Contraste local sobre nieve y tierra sin oscurecer el centro de las casillas.
+        float tinta = 1-smoothstep(-.68,.68,d);
+        float sombra = (1-smoothstep(.12,1.65,d)) * (reposo ? .72 : .60);
+        // El perfil gris de la casilla ocupada separa la tinta negra del suelo de cueva.
+        float3 perfil = _TipoCasilla == 5 ? float3(.14,.13,.12) : float3(.011,.009,.012);
+        float margen = min(p.x+.04*tam.x,p.y+.04*tam.y);
+        luz *= smoothstep(0,3*escala,margen);
+        float3 rgb = lerp(tonoLuz*luz,perfil,sombra);
+        float alfa = lerp(luz,1,sombra);
+        rgb = lerp(rgb,color.rgb,tinta);
+        alfa = lerp(alfa,1,tinta);
+        return fixed4(rgb/max(alfa,.0001),alfa*color.a);
       }
       ENDCG
     }

@@ -4,6 +4,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
     // donde la malla principal esta casi a la misma altura siempre gana, sin lineas de interseccion entre ambas mallas.
     Properties
     {
+        [HideInInspector] _PasoContacto ("Contacto", 2D) = "black" {}
+        [HideInInspector] _PasoAreaContacto ("Area", Vector) = (0,0,0,0)
         _Color ("Color", Color) = (1,1,1,1)
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
@@ -23,6 +25,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
         #pragma target 3.0
         #include "PasoVientoHeladoCielo.cginc"
 
+        sampler2D _PasoContacto;
+        float4 _PasoAreaContacto;
         sampler2D _MainTex;
         sampler2D _BumpMap;
         fixed4 _Color;
@@ -33,6 +37,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
         float4 _ApoyoAldea;
         float4 _PasoCornisaFrontal;
         sampler2D _PasoCordillera;
+        float4 _PasoPrecipitacion, _PasoVientoGlobal;
+        sampler2D _PasoTundra, _PasoPlaca;
         sampler2D _PasoNieve, _PasoPizarra, _PasoGranoNieve;
         float _PasoUsarGrano;
         float _PasoBrumaInicio, _PasoBrumaFin, _PasoScrollCielo, _PasoLuzCielo;
@@ -94,12 +100,11 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             float2 p = superficie.xz;
             float macro = ruido(p * .13) * .65 + ruido(p * .31 + 17) * .35;
             float fino = ruido(float2(p.x * .8 + p.y * .25,p.y * 2.4));
-            fixed3 original = tex2D(_MainTex, i.uv_MainTex).rgb;
+
             float2 nieveUV = p*.065;
             float3 normalMundo = WorldNormalVector(i,float3(0,0,1));
-            float3 normalGeometrica = cross(ddx(superficie),ddy(superficie));
-            normalGeometrica *= rsqrt(max(.000001,dot(normalGeometrica,normalGeometrica)));
-            float3 pesos = pow(abs(normalGeometrica),4);
+            // La normal interpolada evita cambios por triángulo y por distancia de cámara.
+            float3 pesos = pow(abs(normalMundo),4);
             pesos /= max(.001,pesos.x+pesos.y+pesos.z);
             fixed3 nieve = tex2D(_PasoNieve,superficie.zy*.065).rgb * pesos.x
                 + tex2D(_PasoNieve,nieveUV).rgb * pesos.y
@@ -125,9 +130,66 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             float tundra=smoothstep(.52,.76,manchas)*smoothstep(.58,.94,abs(normalMundo.y));
             fixed3 tierra=lerp(fixed3(.27,.30,.32),fixed3(.34,.36,.36),ruido(q*.85));
             tierra*=.96+ruido(q*5.7)*.08;
-            albedo=lerp(albedo,tierra,tundra*.48);
-            float frontal=smoothstep(-.6,.8,(superficie.z-_PasoCornisaFrontal.x)*_PasoCornisaFrontal.y)
-                *abs(_PasoCornisaFrontal.y)*(1-smoothstep(.45,.9,abs(normalMundo.y)));
+            // Suelo barrido y lenguas de nieve orientadas por el viento dominante.
+            float2 surco=float2(p.x*.23,p.y*1.62+p.x*.28)+deformacion*2.8;
+            half cresta=ruido(surco);
+            half roto=saturate(.5+(nieve.r-.48)*2.5+(fino-.5)*.36);
+            half llanoPaso=smoothstep(.70,.96,abs(normalMundo.y));
+            half costra=smoothstep(.55,.74,manchas*.75+cresta*.12+roto*.13)*llanoPaso;
+            half nieveNueva=_PasoPrecipitacion.y*.18+_PasoPrecipitacion.w*.17;
+            half3 ocre=lerp(pizarra*.69,half3(.225,.141,.081),smoothstep(.18,.91,roto)*.7);
+            albedo=lerp(albedo,tierra,tundra*.57);
+            albedo=lerp(albedo,ocre,costra*(.89-nieveNueva));
+            albedo*=1+(cresta-.5)*.21*llanoPaso;
+            // Alternar dos recortes deformados. La segunda muestra cubre las uniones de la primera.
+            float2 uvRoca=p*float2(.061,.055)+deformacion*.098;
+            float2 borde=abs(frac(uvRoca)-.5);
+            half cruce=smoothstep(.34,.495,max(borde.x,borde.y));
+            half3 pintura=tex2D(_PasoTundra,uvRoca).rgb;
+            float2 uvIsla=float2(uvRoca.x*.63+uvRoca.y*.25,uvRoca.y*.72-uvRoca.x*.25)+.42;
+            float2 corteIsla=abs(frac(uvIsla)-.5);
+            half dentro=1-smoothstep(.38,.495,max(corteIsla.x,corteIsla.y));
+            half3 isla=tex2D(_PasoTundra,uvIsla).rgb;
+            half cambio=smoothstep(.37,.69,macro*.67+cresta*.33);
+            pintura=lerp(pintura,lerp(nieve,isla,dentro),max(cruce,cambio*dentro));
+            half mineral=1-smoothstep(.07,.41,dot(pintura,half3(.24,.69,.07)));
+            half abrigo=smoothstep(.31,.76,manchas*.57+macro*.43);
+            half exposicion=lerp(.60,.97,abrigo)*(1-.55*nieveNueva);
+            pintura*=lerp(half3(1.14,1.08,1.01),half3(.90,.80,.74),mineral);
+            half ladera=1-smoothstep(.67,.97,abs(normalMundo.y));
+            half erosion=smoothstep(.27,.62,variacionRoca*.6+mineral*.4);
+            albedo=lerp(albedo,pintura,exposicion*(1-roca*.88));
+            albedo=lerp(albedo,pizarra*half3(.69,.71,.76),ladera*erosion*.73);
+            // Afloramientos de hielo sólo en las hondonadas suaves, sin cambiar el relieve.
+            half charco=smoothstep(.74,.83,(1-manchas)*.69+macro*.21+roto*.10)
+                *smoothstep(.91,.995,abs(normalMundo.y))*(1-nieveNueva);
+            half3 placa=half3(.12,.12,.12);
+            if (_PasoUsarGrano>.5) placa=tex2D(_PasoPlaca,p*.123).rgb;
+            half vetaHielo=saturate(dot(placa,half3(.3,.6,.1))*2.1);
+            half3 azul=lerp(half3(.028,.075,.112),half3(.42,.63,.74),vetaHielo);
+            albedo=lerp(albedo,azul,charco*.94);
+            albedo*=1-_PasoPrecipitacion.x*half3(.28,.21,.13);
+            // Claros de sol entre nubes, de escala mayor que los adornos.
+            half nube=ruido(p*float2(.074,.096)+float2(_Time.y*.022,17));
+            half sol=smoothstep(.29,.72,nube)*saturate(1-_PasoClimaVisual.x)*saturate(_PasoLuzCielo*1.6);
+            // Bancos bajos de niebla en movimiento, antes de la máscara de visión.
+            half banco=smoothstep(.36,.79,nube*.75+macro*.25)*_PasoPrecipitacion.z;
+            albedo=lerp(albedo,half3(.51,.58,.67),banco*.36);
+            albedo*=lerp(half3(.79,.85,.94),half3(1.20,1.12,1.02),sol);
+            // Ráfagas a ras del suelo, sin una capa de partículas sobre los nodos.
+            float2 deriva=surco*.61-_PasoVientoGlobal.xy*_PasoVientoGlobal.w*.53;
+            half barrido=smoothstep(.57,.88,ruido(deriva)+.16*(cresta-.5))*llanoPaso;
+            albedo=lerp(albedo,nieve*1.18,barrido*(.045+.19*_PasoPrecipitacion.y+.38*_PasoPrecipitacion.w));
+            // Nieve mordida por el viento: ruptura ancha y después escarcha en pequeñas hendiduras.
+            // Las huellas quedan más adentro; no se modifica la malla ni su material de camino.
+            float distanciaCornisa=(superficie.z-_PasoCornisaFrontal.x)*_PasoCornisaFrontal.y;
+            float desvanece=1-smoothstep(1.1,4.3,abs(distanciaCornisa));
+            float talud=1-smoothstep(.46,.89,abs(normalMundo.y));
+            float transicion=smoothstep(-1.30,.48,distanciaCornisa+(variacionRoca-.5)*1.58+(macro-.5)*1.31);
+            float frontal=transicion*abs(_PasoCornisaFrontal.y)*talud;
+            half cubierta=smoothstep(.36,.82,abs(normalMundo.y)+(manchas-.5)*.51+(variacionRoca-.5)*.37);
+            half mezclaBorde=abs(_PasoCornisaFrontal.y)*desvanece*transicion*(.84-cubierta*.67);
+            albedo=lerp(albedo,lerp(pizarra*half3(.68,.75,.85),nieve*half3(.82,.88,.94),cubierta),mezclaBorde);
             float2 cara=superficie.xy;
             float2 desvio=float2(ruido(cara*.19+17),ruido(cara*.23-31))-.5;
             float regiones=ruido(cara*float2(.11,.18)+desvio*1.9)*.70
@@ -142,6 +204,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             albedo*=1-corte*frontal*(.18+detalleRegional*.15);
             albedo*=1+(ruido(cara*3.1+desvio)-.5)*frontal*(.06+detalleRegional*.07);
             albedo*=1+(ruido(cara*1.3+desvio*2)-.5)*frontal*detalleRegional*.14;
+            half apoyo=tex2D(_PasoContacto,(p-_PasoAreaContacto.xy)*_PasoAreaContacto.zw).r;
+            albedo*=1-apoyo*half3(.65,.58,.49);
             o.Albedo = albedo * _Color.rgb;
             // Relieve fino contenido: evita las bandas azules del normal anterior.
             float altura = tex2D(_PasoNieve,nieveUV).r;
@@ -159,21 +223,22 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
                 o.Albedo *= 1 + clamp(dot(grano.xy, half2(-.55,.84)), -.6, .6) * .17 * llano;
             }
             o.Metallic = _Metallic;
-            o.Smoothness = _Glossiness;
+            o.Smoothness = lerp(_Glossiness,.39,charco)+.09*_PasoPrecipitacion.x;
             float bruma = smoothstep(_PasoBrumaInicio, max(_PasoBrumaInicio+.01,_PasoBrumaFin),i.worldPos.z) * BrumaFueraAldea(i.worldPos);
             float3 vista = mul(UNITY_MATRIX_V,float4(i.worldPos,1)).xyz;
             float2 pantalla = .5 + .5 * vista.xy * float2(abs(UNITY_MATRIX_P._m00),abs(UNITY_MATRIX_P._m11)) / max(.001,-vista.z);
             fixed3 cielo = PasoCieloVelado(_PasoCordillera,PasoUVCielo(pantalla,_PasoScrollCielo),_PasoLuzCielo,_PasoTinteCielo.rgb);
             o.Albedo *= 1-bruma;
             o.Emission = cielo * bruma;
+            o.Emission+=half3(.08,.115,.15)*banco*(1-bruma)*_PasoLuzCielo;
             // Reflejo difuso de la aurora sobre nieve: bandas amplias, lentas y sin bordes duros.
             float faseAurora=dot(p,float2(.10,.18))+sin(p.x*.07+_Time.y*.035)*1.7+_Time.y*.07;
             float bandaAurora=smoothstep(.22,.90,.5+.5*sin(faseAurora));
             float tonoAurora=.5+.5*sin(p.x*.065-p.y*.09+_Time.y*.045);
             float3 reflejoAurora=lerp(float3(.10,.65,.36),float3(.08,.43,.72),tonoAurora);
-            float luzAurora=lerp(.035,.026,smoothstep(.25,.85,_PasoLuzCielo));
+            float luzAurora=lerp(.046,.022,smoothstep(.25,.85,_PasoLuzCielo));
             o.Emission+=reflejoAurora*bandaAurora*luzAurora*saturate(_PasoClimaVisual.w)
-                *(1-roca)*(1-tundra*.6)*(1-bruma);
+                *(1-roca)*(1-tundra*.6)*(1-bruma)*(1+charco*3.4);
             o.Alpha = 1;
         }
         void AplicarNiebla(Input i, SurfaceOutputStandard o, inout fixed4 color)

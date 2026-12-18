@@ -142,8 +142,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\xA1Cuidado! Enemigos cerca."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 3a5277fdbfb3ede4085c3336554184ba, type: 2}
-  m_sharedMaterial: {fileID: 1369702316804459117, guid: 3a5277fdbfb3ede4085c3336554184ba, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: a8b62241bcabf4d4d9f11412b8f3e563, type: 2}
+  m_sharedMaterial: {fileID: 8315353745222260431, guid: a8b62241bcabf4d4d9f11412b8f3e563, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

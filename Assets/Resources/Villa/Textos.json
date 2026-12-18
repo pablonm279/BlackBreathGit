@@ -1,0 +1,1820 @@
+{
+  "town": [
+    "Asentamiento",
+    "Settlement",
+    "Assentamento",
+    "定居点"
+  ],
+  "market": [
+    "Puesto comercial",
+    "Trading post",
+    "Posto comercial",
+    "贸易站"
+  ],
+  "bar": [
+    "Taberna",
+    "Tavern",
+    "Taverna",
+    "酒馆"
+  ],
+  "square": [
+    "Plaza principal",
+    "Town square",
+    "Praça principal",
+    "中心广场"
+  ],
+  "inn": [
+    "Posada",
+    "Inn",
+    "Hospedaria",
+    "旅店"
+  ],
+  "gold": [
+    "de oro",
+    "gold",
+    "de ouro",
+    "金币"
+  ],
+  "actions": [
+    "Acciones",
+    "Actions",
+    "Ações",
+    "行动"
+  ],
+  "close": [
+    "Cerrar",
+    "Close",
+    "Fechar",
+    "关闭"
+  ],
+  "here": [
+    "En el asentamiento",
+    "In the settlement",
+    "No assentamento",
+    "身在定居点"
+  ],
+  "open": [
+    "Volver al asentamiento",
+    "Return to settlement",
+    "Voltar ao assentamento",
+    "返回定居点"
+  ],
+  "day": [
+    "Día",
+    "Day",
+    "Dia",
+    "天"
+  ],
+  "leave": [
+    "Marcharse",
+    "Leave",
+    "Partir",
+    "离开"
+  ],
+  "lose": [
+    "Las acciones que quedan se perderán.",
+    "Any remaining actions will be lost.",
+    "As ações restantes serão perdidas.",
+    "剩余的行动机会将会失去。"
+  ],
+  "stay": [
+    "Quedarse",
+    "Stay",
+    "Ficar",
+    "留下"
+  ],
+  "ready": [
+    "La caravana está lista para partir.",
+    "The caravan is ready to leave.",
+    "A caravana está pronta para partir.",
+    "车队已准备好出发。"
+  ],
+  "any": [
+    "Podés volver a visitar cualquier lugar.",
+    "You can revisit any location.",
+    "Você pode voltar a qualquer local.",
+    "你可以再次前往任意地点。"
+  ],
+  "cancel": [
+    "Cancelar",
+    "Cancel",
+    "Cancelar",
+    "取消"
+  ],
+  "continue": [
+    "Continuar",
+    "Continue",
+    "Continuar",
+    "继续"
+  ],
+  "roll": [
+    "Tirada porcentual",
+    "Percentile roll",
+    "Rolagem percentual",
+    "百分骰"
+  ],
+  "chance": [
+    "Probabilidad de éxito",
+    "Success chance",
+    "Chance de sucesso",
+    "成功率"
+  ],
+  "clock1": [
+    "Camino al puesto",
+    "On the way to the trading post",
+    "A caminho do posto",
+    "前往贸易站"
+  ],
+  "clock2": [
+    "Encuentro en la taberna",
+    "Meeting at the tavern",
+    "Encontro na taverna",
+    "酒馆相聚"
+  ],
+  "clock3": [
+    "Discurso en la plaza",
+    "Speech in the square",
+    "Discurso na praça",
+    "广场演说"
+  ],
+  "clock4": [
+    "Descanso en la posada",
+    "Resting at the inn",
+    "Descanso na hospedaria",
+    "在旅店休息"
+  ],
+  "marketLead": [
+    "Comprá y vendé recursos o pasá por la herrería para renovar tu equipo.",
+    "Buy and sell resources or visit the smithy to upgrade your equipment.",
+    "Compre e venda recursos ou vá à ferraria para renovar seu equipamento.",
+    "买卖资源，或前往铁匠铺更新装备。"
+  ],
+  "goods": [
+    "Suministros, materiales y bueyes",
+    "Supplies, materials and oxen",
+    "Suprimentos, materiais e bois",
+    "补给、材料与役牛"
+  ],
+  "gear": [
+    "Compra y mejora de equipo",
+    "Buy and upgrade gear",
+    "Compra e melhoria de equipamentos",
+    "购买并升级装备"
+  ],
+  "switch": [
+    "Podés alternar entre ambos servicios durante la visita.",
+    "Switch between both services during your visit.",
+    "Você pode alternar entre os dois serviços durante a visita.",
+    "访问期间可随时切换这两项服务。"
+  ],
+  "innLead": [
+    "Todos descansan y recuperan un 4 % de su vida máxima por hora, más 5 puntos al despertar.",
+    "Everyone rests and recovers 4% of maximum health per hour, plus 5 points on waking.",
+    "Todos descansam e recuperam 4% da vida máxima por hora, mais 5 pontos ao acordar.",
+    "全员休息，每小时恢复最大生命值的4%，醒来时额外恢复5点。"
+  ],
+  "heal": [
+    "Curación total por personaje · 32 % de vida máxima + 5",
+    "Healing per character · 32% of max health + 5",
+    "Cura por personagem · 32% da vida máxima + 5",
+    "每人共恢复最大生命值的32% + 5点"
+  ],
+  "fatigue": [
+    "La fatiga baja a cero. Ganás 5 de esperanza.",
+    "Fatigue drops to zero. Gain 5 hope.",
+    "A fadiga cai a zero. Você ganha 5 de esperança.",
+    "疲劳清零，获得5点希望。"
+  ],
+  "random": [
+    "Recibís un estado beneficioso al azar para la caravana.",
+    "The caravan gains a random beneficial status.",
+    "A caravana recebe um efeito benéfico aleatório.",
+    "车队随机获得一种有益状态。"
+  ],
+  "pause": [
+    "Las actividades se pausan mientras descansan.",
+    "Activities pause while everyone rests.",
+    "As atividades são suspensas durante o descanso.",
+    "休息期间暂停所有活动。"
+  ],
+  "rested": [
+    "Descanso completo",
+    "Fully rested",
+    "Descanso concluído",
+    "休息完毕"
+  ],
+  "slept": [
+    "Tras ocho horas en la posada, el grupo está descansado.",
+    "After eight hours at the inn, the party feels rested.",
+    "Após oito horas na hospedaria, o grupo está descansado.",
+    "在旅店休息八小时后，大家恢复了精神。"
+  ],
+  "healed": [
+    "El grupo recuperó {0} puntos de vida en total.",
+    "The party recovered {0} health in total.",
+    "O grupo recuperou {0} pontos de vida ao todo.",
+    "队伍共恢复了{0}点生命值。"
+  ],
+  "healthy": [
+    "Todo el grupo tiene la vida al máximo.",
+    "Everyone is at full health.",
+    "Todos estão com a vida cheia.",
+    "全员生命值已满。"
+  ],
+  "reset": [
+    "Fatiga en cero · +5 de esperanza",
+    "Fatigue cleared · +5 hope",
+    "Fadiga zerada · +5 de esperança",
+    "疲劳清零 · 希望 +5"
+  ],
+  "blessing": [
+    "Estado beneficioso",
+    "Beneficial status",
+    "Efeito benéfico",
+    "增益状态"
+  ],
+  "state0": [
+    "Inspiración",
+    "Inspiration",
+    "Inspiração",
+    "鼓舞"
+  ],
+  "state1": [
+    "Presteza",
+    "Readiness",
+    "Presteza",
+    "迅捷"
+  ],
+  "state2": [
+    "Compromiso",
+    "Commitment",
+    "Compromisso",
+    "齐心协力"
+  ],
+  "state3": [
+    "Vigilante",
+    "Vigilant",
+    "Vigilante",
+    "警觉"
+  ],
+  "resume": [
+    "Las actividades se reanudan.",
+    "Activities resume.",
+    "As atividades são retomadas.",
+    "活动恢复。"
+  ],
+  "confirm": [
+    "Al confirmar",
+    "On confirmation",
+    "Ao confirmar",
+    "确认后"
+  ],
+  "cost": [
+    "Costo",
+    "Cost",
+    "Custo",
+    "费用"
+  ],
+  "duration": [
+    "Duración",
+    "Duration",
+    "Duração",
+    "耗时"
+  ],
+  "noCost": [
+    "Sin costo",
+    "Free",
+    "Sem custo",
+    "免费"
+  ],
+  "noGold": [
+    "No necesitás oro",
+    "No gold required",
+    "Não requer ouro",
+    "无需金币"
+  ],
+  "enough": [
+    "Oro suficiente",
+    "Enough gold",
+    "Ouro suficiente",
+    "金币充足"
+  ],
+  "missing": [
+    "Te faltan {0} de oro",
+    "You need {0} more gold",
+    "Faltam {0} de ouro",
+    "还差{0}金币"
+  ],
+  "none": [
+    "Sin acciones",
+    "No actions left",
+    "Sem ações",
+    "行动次数已用完"
+  ],
+  "poor": [
+    "Oro insuficiente",
+    "Not enough gold",
+    "Ouro insuficiente",
+    "金币不足"
+  ],
+  "rest": [
+    "Descansar",
+    "Rest",
+    "Descansar",
+    "休息"
+  ],
+  "trade": [
+    "Comerciar",
+    "Trade",
+    "Negociar",
+    "交易"
+  ],
+  "unknownTrait": [
+    "Rasgo desconocido",
+    "Unknown trait",
+    "Traço desconhecido",
+    "未知特质"
+  ],
+  "discover": [
+    "Pasá una ronda en la taberna o descansá en la posada para conocer mejor a los habitantes.",
+    "Buy a round at the tavern or rest at the inn to get to know the locals.",
+    "Pague uma rodada na taverna ou descanse na hospedaria para conhecer os moradores.",
+    "在酒馆请一轮酒或在旅店休息，深入了解当地居民。"
+  ],
+  "innReveal": [
+    "El posadero os cuenta qué preocupa a sus vecinos.",
+    "The innkeeper shares the villagers’ concerns.",
+    "O estalajadeiro conta o que preocupa os vizinhos.",
+    "店主道出了乡亲们的忧虑。"
+  ],
+  "barReveal": [
+    "Entre tragos y conversaciones, los lugareños os confían sus temores.",
+    "Over drinks, the locals confide their fears.",
+    "Entre tragos e conversas, os moradores revelam seus temores.",
+    "推杯换盏间，村民们吐露了心事。"
+  ],
+  "crowdReveal": [
+    "La multitud revela otra preocupación.",
+    "The crowd voices another concern.",
+    "A multidão revela outra preocupação.",
+    "人群又道出了一桩心事。"
+  ],
+  "class1": [
+    "Caballero",
+    "Knight",
+    "Cavaleiro",
+    "骑士"
+  ],
+  "class2": [
+    "Explorador",
+    "Explorer",
+    "Explorador",
+    "探险家"
+  ],
+  "class3": [
+    "Purificadora",
+    "Purifier",
+    "Purificadora",
+    "净化者"
+  ],
+  "class4": [
+    "Acechador",
+    "Stalker",
+    "Espreitador",
+    "潜行者"
+  ],
+  "class5": [
+    "Canalizador",
+    "Channeler",
+    "Canalizador",
+    "引导者"
+  ],
+  "class6": [
+    "Duelista",
+    "Duelist",
+    "Duelista",
+    "决斗者"
+  ],
+  "class7": [
+    "Alabardero",
+    "Halberdier",
+    "Alabardeiro",
+    "戟兵"
+  ],
+  "round": [
+    "Ronda",
+    "Round",
+    "Rodada",
+    "酒轮"
+  ],
+  "new": [
+    "Nueva acción",
+    "New action",
+    "Nova ação",
+    "新行动"
+  ],
+  "included": [
+    "Incluida",
+    "Included",
+    "Incluída",
+    "已包含"
+  ],
+  "intro0": [
+    "Entre el ruido de las jarras, dos desconocidos se acercan a la mesa.",
+    "Amid the clatter of mugs, two strangers approach your table.",
+    "Entre o tilintar das canecas, dois desconhecidos se aproximam da mesa.",
+    "酒杯碰撞声中，两名陌生人来到桌前。"
+  ],
+  "intro1": [
+    "Otra ronda revela habilidades, niveles y atributos.",
+    "Another round reveals skills, their levels and attributes.",
+    "Outra rodada revela habilidades, níveis e atributos.",
+    "再来一轮即可查看技能、等级与属性。"
+  ],
+  "intro2": [
+    "Cada ronda permite una nueva charla con un viajero.",
+    "Each round lets you talk to one traveler again.",
+    "Cada rodada permite uma nova conversa com um viajante.",
+    "每轮可与一名旅人交谈一次。"
+  ],
+  "invite": [
+    "Invitar una ronda",
+    "Buy a round",
+    "Pagar uma rodada",
+    "请一轮酒"
+  ],
+  "morale12": [
+    "+12 h de Alta Moral por ronda, salvo la Purificadora.",
+    "+12 h of High Morale per round, except for the Purifier.",
+    "+12 h de Moral Alta por rodada, exceto para a Purificadora.",
+    "每轮获得12小时高昂士气，净化者除外。"
+  ],
+  "fort": [
+    "TS Fortaleza",
+    "Fortitude save",
+    "TR Fortitude",
+    "强韧豁免"
+  ],
+  "hang": [
+    "Resaca",
+    "Hangover",
+    "Ressaca",
+    "宿醉"
+  ],
+  "risk": [
+    "Cada bebedor tira 1d20 + Fortaleza. La dificultad sube 2 por ronda. Fallar aplica −2 Iniciativa, −1 Defensa y −3 TS Mental por 24 h. La Purificadora no bebe.",
+    "Each drinker rolls 1d20 + Fortitude. Difficulty rises by 2 each round. Failure gives −2 Initiative, −1 Defense and −3 Mental Save for 24 h. The Purifier abstains.",
+    "Quem bebe rola 1d20 + Fortitude. A dificuldade aumenta 2 por rodada. Falhar impõe −2 Iniciativa, −1 Defesa e −3 TR Mental por 24 h. A Purificadora não bebe.",
+    "每名饮酒者掷1d20加上强韧，每轮难度提高2点。失败后24小时内先攻−2、防御−1、精神豁免−3。净化者不饮酒。"
+  ],
+  "upgrade": [
+    "Encargar tiendas",
+    "Order tents",
+    "Encomendar tendas",
+    "委托升级帐篷"
+  ],
+  "mat": [
+    "mat.",
+    "mat.",
+    "mat.",
+    "材料"
+  ],
+  "noRoom": [
+    "Sin tiendas libres",
+    "No free tents",
+    "Sem tendas livres",
+    "没有空帐篷"
+  ],
+  "tent": [
+    "Tenés {1} materiales. Pagás {0} al encargar. La plaza se habilita al terminar el próximo descanso.",
+    "You have {1} materials. Pay {0} now. The new slot opens at the end of your next rest.",
+    "Você tem {1} materiais. Pague {0} ao encomendar. A vaga abre ao fim do próximo descanso.",
+    "现有 {1} 份材料。委托时立即支付 {0} 份，下次休整结束时增加空位。"
+  ],
+  "needMat": [
+    "Faltan materiales",
+    "Not enough materials",
+    "Faltam materiais",
+    "材料不足"
+  ],
+  "freeTent": [
+    "Tiendas encargadas",
+    "Tents ordered",
+    "Tendas encomendadas",
+    "已委托升级帐篷"
+  ],
+  "tentDue": [
+    "Tiendas pagadas. Podés cancelar en Caravana antes de descansar y recuperar los materiales.",
+    "Tents paid for. Cancel in Caravan before resting for a full refund.",
+    "Tendas pagas. Cancele em Caravana antes de descansar para recuperar os materiais.",
+    "帐篷已付款。休整前可在车队中取消委托并取回全部材料。"
+  ],
+  "one": [
+    "tienda libre",
+    "free tent",
+    "tenda livre",
+    "顶空帐篷"
+  ],
+  "rooms": [
+    "tiendas libres",
+    "free tents",
+    "tendas livres",
+    "顶空帐篷"
+  ],
+  "full": [
+    "Grupo completo",
+    "Everyone joined",
+    "Grupo completo",
+    "两人均已加入"
+  ],
+  "two": [
+    "Cada acción permite dos rondas.",
+    "Each action covers two rounds.",
+    "Cada ação permite duas rodadas.",
+    "每次行动可请两轮酒。"
+  ],
+  "limits": [
+    "Una charla por ronda. Un soborno y una apelación por viajero.",
+    "One talk per round. One bribe and one appeal per traveler.",
+    "Uma conversa por rodada. Um suborno e um apelo por viajante.",
+    "每轮交谈一次。每位旅人仅可贿赂和劝说各一次。"
+  ],
+  "unknown": [
+    "Desconocido",
+    "Stranger",
+    "Desconhecido",
+    "陌生人"
+  ],
+  "traveller": [
+    "Un viajero junto al fuego",
+    "A traveler by the fire",
+    "Um viajante junto ao fogo",
+    "炉火旁的旅人"
+  ],
+  "learn": [
+    "Invitá una ronda para conocer su nombre, clase y nivel.",
+    "Buy a round to learn their name, class and level.",
+    "Pague uma rodada para saber o nome, a classe e o nível.",
+    "请一轮酒，了解姓名、职业和等级。"
+  ],
+  "next": [
+    "Otra ronda revelará sus atributos y habilidades.",
+    "Another round will reveal their attributes and skills.",
+    "Outra rodada revelará os atributos e as habilidades.",
+    "再请一轮即可查看属性与技能。"
+  ],
+  "newClass": [
+    "Clase nueva",
+    "New class",
+    "Classe nova",
+    "新职业"
+  ],
+  "level": [
+    "Nivel",
+    "Level",
+    "Nível",
+    "等级"
+  ],
+  "lv": [
+    "Nv.",
+    "Lv.",
+    "Nv.",
+    "等级"
+  ],
+  "stat0": [
+    "Vida",
+    "Health",
+    "Vida",
+    "生命"
+  ],
+  "stat1": [
+    "Fuerza",
+    "Strength",
+    "Força",
+    "力量"
+  ],
+  "stat2": [
+    "Agilidad",
+    "Agility",
+    "Agilidade",
+    "敏捷"
+  ],
+  "stat3": [
+    "Poder",
+    "Power",
+    "Poder",
+    "威力"
+  ],
+  "stat4": [
+    "Iniciativa",
+    "Initiative",
+    "Iniciativa",
+    "先攻"
+  ],
+  "stat5": [
+    "Defensa",
+    "Defense",
+    "Defesa",
+    "防御"
+  ],
+  "skills": [
+    "Habilidades",
+    "Skills",
+    "Habilidades",
+    "技能"
+  ],
+  "score": [
+    "Aceptación",
+    "Acceptance",
+    "Aceitação",
+    "认同度"
+  ],
+  "notMet": [
+    "Sin bonificación",
+    "No bonus",
+    "Sem bônus",
+    "无加成"
+  ],
+  "joined": [
+    "Se unió a la caravana",
+    "Joined the caravan",
+    "Entrou na caravana",
+    "已加入车队"
+  ],
+  "used": [
+    "Charla usada",
+    "Already talked",
+    "Já conversou",
+    "已交谈"
+  ],
+  "chat": [
+    "Charlar +20",
+    "Talk +20",
+    "Conversar +20",
+    "交谈 +20"
+  ],
+  "chatOk": [
+    "Escucha tu relato. +20 de aceptación.",
+    "Listens to your story. +20 acceptance.",
+    "Ouve seu relato. +20 de aceitação.",
+    "听完你的故事。认同度 +20。"
+  ],
+  "bribe": [
+    "Sobornar",
+    "Bribe",
+    "Subornar",
+    "贿赂"
+  ],
+  "bribeOk": [
+    "Acepta el oro.",
+    "Accepts the gold.",
+    "Aceita o ouro.",
+    "收下金币。"
+  ],
+  "paid": [
+    "Ya sobornado",
+    "Already bribed",
+    "Já subornado",
+    "已贿赂"
+  ],
+  "refuse": [
+    "La Purificadora te dirige una mirada de desaprobación. Hay voluntades que el oro jamás podrá comprar.",
+    "The Purifier gives you a disapproving look. Some wills are beyond the reach of gold.",
+    "A Purificadora lança um olhar de reprovação. Há vontades que o ouro jamais poderá comprar.",
+    "净化者不悦地看了你一眼。有些人的意志，黄金永远买不到。"
+  ],
+  "tried": [
+    "Ya apelaste a su conciencia",
+    "Already appealed",
+    "Apelo já feito",
+    "已劝说"
+  ],
+  "appeal": [
+    "Apelar a su conciencia",
+    "Appeal to their conscience",
+    "Apelar à consciência",
+    "唤起良知"
+  ],
+  "plea": [
+    "«Si nadie los ayuda, ¿qué será de quienes no pueden defenderse?»",
+    "“If no one helps them, what will become of those who cannot defend themselves?”",
+    "“Se ninguém os ajudar, o que será daqueles que não podem se defender?”",
+    "“若无人相助，那些无力自保的人该怎么办？”"
+  ],
+  "ask": [
+    "Apelar",
+    "Appeal",
+    "Apelar",
+    "劝说"
+  ],
+  "recruit": [
+    "Reclutar",
+    "Recruit",
+    "Recrutar",
+    "招募"
+  ],
+  "win": [
+    "Éxito",
+    "Success",
+    "Sucesso",
+    "成功"
+  ],
+  "fail": [
+    "Fracaso",
+    "Failure",
+    "Fracasso",
+    "失败"
+  ],
+  "trait0": [
+    "Atemorizados",
+    "Fearful",
+    "Amedrontados",
+    "恐惧"
+  ],
+  "trait1": [
+    "Escépticos",
+    "Skeptical",
+    "Céticos",
+    "怀疑"
+  ],
+  "trait2": [
+    "Devotos",
+    "Devout",
+    "Devotos",
+    "虔诚"
+  ],
+  "trait3": [
+    "Hambrientos",
+    "Hungry",
+    "Famintos",
+    "饥饿"
+  ],
+  "trait4": [
+    "Desprotegidos",
+    "Defenseless",
+    "Desprotegidos",
+    "无助"
+  ],
+  "trait5": [
+    "Arraigados",
+    "Deeply rooted",
+    "Enraizados",
+    "恋乡"
+  ],
+  "trait6": [
+    "Desesperanzados",
+    "Despondent",
+    "Desesperançosos",
+    "绝望"
+  ],
+  "trait7": [
+    "Orgullosos",
+    "Proud",
+    "Orgulhosos",
+    "骄傲"
+  ],
+  "desc0": [
+    "Temen los peligros del camino.",
+    "They fear the dangers of the road.",
+    "Temem os perigos da estrada.",
+    "他们畏惧旅途中的危险。"
+  ],
+  "desc1": [
+    "Dudan de la amenaza del Aliento Negro.",
+    "They doubt the threat of the Black Breath.",
+    "Duvidam da ameaça do Sopro Negro.",
+    "他们不相信黑息的威胁。"
+  ],
+  "desc2": [
+    "Confían en la Luz Purificadora.",
+    "They trust in the Purifying Light.",
+    "Confiam na Luz Purificadora.",
+    "他们信奉净化之光。"
+  ],
+  "desc3": [
+    "Temen que falte comida durante el viaje.",
+    "They fear running out of food on the road.",
+    "Temem que falte comida na viagem.",
+    "他们担心途中粮食不足。"
+  ],
+  "desc4": [
+    "Han sufrido ataques y buscan protección.",
+    "They have been attacked and seek protection.",
+    "Sofreram ataques e buscam proteção.",
+    "他们曾遭袭击，正在寻求保护。"
+  ],
+  "desc5": [
+    "Les cuesta dejar atrás su hogar.",
+    "They struggle to leave their homes behind.",
+    "Têm dificuldade em abandonar o lar.",
+    "他们难舍故土。"
+  ],
+  "desc6": [
+    "Han perdido la voluntad de seguir adelante.",
+    "They have lost the will to carry on.",
+    "Perderam a vontade de seguir em frente.",
+    "他们已经失去前行的意志。"
+  ],
+  "desc7": [
+    "Confían en poder defender sus propias tierras.",
+    "They believe they can defend their own land.",
+    "Acreditam poder defender suas próprias terras.",
+    "他们相信自己能守住家园。"
+  ],
+  "noSpeaker": [
+    "No hay oradores disponibles.",
+    "No speakers available.",
+    "Não há oradores disponíveis.",
+    "无人可演说。"
+  ],
+  "choose": [
+    "Elegí al orador",
+    "Choose a speaker",
+    "Escolha o orador",
+    "选择演说者"
+  ],
+  "speech": [
+    "Discurso",
+    "Speech",
+    "Discurso",
+    "演说"
+  ],
+  "speaker": [
+    "Confirmar a {0}",
+    "Confirm {0}",
+    "Confirmar {0}",
+    "确认选择{0}"
+  ],
+  "story": [
+    "El Aliento Negro se acerca. Convencé a los vecinos de dejar sus hogares y sumarse a la caravana.",
+    "The Black Breath draws near. Convince the villagers to leave their homes and join the caravan.",
+    "O Sopro Negro se aproxima. Convença os moradores a deixar seus lares e se juntar à caravana.",
+    "黑息将至。说服村民离开家园，加入车队。"
+  ],
+  "affinity": [
+    "Afinidades",
+    "Affinities",
+    "Afinidades",
+    "契合特质"
+  ],
+  "base": [
+    "Base",
+    "Base",
+    "Base",
+    "基础"
+  ],
+  "speakerLv": [
+    "Nivel del orador",
+    "Speaker level",
+    "Nível do orador",
+    "演说者等级"
+  ],
+  "morale": [
+    "Moral",
+    "Morale",
+    "Moral",
+    "士气"
+  ],
+  "match": [
+    "Afinidad",
+    "Affinity",
+    "Afinidade",
+    "契合"
+  ],
+  "known": [
+    "Afinidad conocida",
+    "Known affinity",
+    "Afinidade conhecida",
+    "已知契合"
+  ],
+  "previous": [
+    "Discursos anteriores",
+    "Previous speeches",
+    "Discursos anteriores",
+    "此前演说"
+  ],
+  "before": [
+    "Antes de responder",
+    "Before replying",
+    "Antes de responder",
+    "回应前"
+  ],
+  "estimate": [
+    "Estimación",
+    "Estimate",
+    "Estimativa",
+    "预计"
+  ],
+  "listen": [
+    "Escuchar a la multitud",
+    "Hear the crowd",
+    "Ouvir a multidão",
+    "倾听众人"
+  ],
+  "matchTip": [
+    "Cada coincidencia suma 15 puntos a la probabilidad de éxito.",
+    "Each match adds 15 percentage points to the chance of success.",
+    "Cada combinação soma 15 pontos percentuais à chance de sucesso.",
+    "每个契合的特质使成功率提高15个百分点。"
+  ],
+  "estimateTip": [
+    "El segundo rasgo sigue oculto. Puede aportar otros 15 puntos.",
+    "The second trait is still hidden. It could add another 15 points.",
+    "O segundo traço continua oculto. Pode somar mais 15 pontos.",
+    "第二个特质仍未揭晓，可能再增加15个百分点。"
+  ],
+  "crowd": [
+    "La multitud responde",
+    "The crowd responds",
+    "A multidão responde",
+    "人群回应"
+  ],
+  "pick": [
+    "Elegí una respuesta para completar el discurso.",
+    "Choose a reply to finish the speech.",
+    "Escolha uma resposta para concluir o discurso.",
+    "选择回应，完成演说。"
+  ],
+  "req0": [
+    "4 combatientes",
+    "4 fighters",
+    "4 combatentes",
+    "4名战士"
+  ],
+  "req1": [
+    "Séquito de Cronistas",
+    "Chroniclers’ retinue",
+    "Séquito de Cronistas",
+    "编年史家随从"
+  ],
+  "req2": [
+    "Purificadora o Clérigos",
+    "Purifier or Clerics",
+    "Purificadora ou Clérigos",
+    "净化者或教士"
+  ],
+  "req3": [
+    "Gastar 30 suministros",
+    "Spend 30 supplies",
+    "Gastar 30 suprimentos",
+    "花费30补给"
+  ],
+  "req4": [
+    "25 de milicia",
+    "25 militia",
+    "25 milicianos",
+    "25名民兵"
+  ],
+  "req5": [
+    "Gastar 15 materiales",
+    "Spend 15 materials",
+    "Gastar 15 materiais",
+    "花费15材料"
+  ],
+  "req6": [
+    "Más de 60 de esperanza",
+    "Over 60 hope",
+    "Mais de 60 de esperança",
+    "希望高于60"
+  ],
+  "req7": [
+    "2 victorias en la región",
+    "2 victories in the region",
+    "2 vitórias na região",
+    "本区域获胜2次"
+  ],
+  "req8": [
+    "+1 % cada 10 civiles · máx. 15 %",
+    "+1% per 10 civilians · max 15%",
+    "+1% a cada 10 civis · máx. 15%",
+    "每10名平民 +1% · 上限15%"
+  ],
+  "req9": [
+    "Gastar 10 materiales",
+    "Spend 10 materials",
+    "Gastar 10 materiais",
+    "花费10材料"
+  ],
+  "free": [
+    "Sin requisito",
+    "No requirement",
+    "Sem requisito",
+    "无要求"
+  ],
+  "empty": [
+    "Sin recursos",
+    "No resources",
+    "Sem recursos",
+    "没有资源"
+  ],
+  "fallback": [
+    "Nos organizaremos con lo que tengamos a mano.",
+    "We’ll make do with what we have at hand.",
+    "Vamos nos organizar com o que tivermos à mão.",
+    "我们会用手头现有的东西组织防卫。"
+  ],
+  "dice": [
+    "Tirada",
+    "Roll",
+    "Rolagem",
+    "掷骰"
+  ],
+  "target": [
+    "Objetivo",
+    "Target",
+    "Alvo",
+    "目标"
+  ],
+  "tier0": [
+    "Éxito excepcional",
+    "Exceptional success",
+    "Sucesso excepcional",
+    "大成功"
+  ],
+  "tier1": [
+    "Éxito",
+    "Success",
+    "Sucesso",
+    "成功"
+  ],
+  "tier2": [
+    "Fracaso",
+    "Failure",
+    "Fracasso",
+    "失败"
+  ],
+  "tier3": [
+    "Fracaso crítico",
+    "Critical failure",
+    "Falha crítica",
+    "大失败"
+  ],
+  "out0": [
+    "Antes de que termine el discurso, familias enteras cargan sus pertenencias. La plaza se vacía al paso de los carros.",
+    "Before the speech ends, whole families load their belongings. The square empties as the carts roll past.",
+    "Antes do fim do discurso, famílias inteiras carregam seus pertences. A praça se esvazia à passagem das carroças.",
+    "演说尚未结束，家家户户已开始装运行李。随着马车驶过，广场渐渐空了。"
+  ],
+  "out1": [
+    "Una mujer se abre paso entre la multitud con sus dos hijos de la mano. Poco a poco, otros comienzan a seguirla.",
+    "A woman leads her two children by the hand through the crowd. Little by little, others follow.",
+    "Uma mulher atravessa a multidão de mãos dadas com os dois filhos. Aos poucos, outros a seguem.",
+    "一位母亲牵着两个孩子穿过人群。渐渐地，其他人也跟了上来。"
+  ],
+  "out2": [
+    "La mayoría regresa a sus hogares. Un puñado de vecinos espera a que se despeje la plaza para acercarse a los carros.",
+    "Most return home. A handful wait for the square to clear before approaching the carts.",
+    "A maioria volta para casa. Alguns moradores esperam a praça se esvaziar para se aproximar das carroças.",
+    "大多数人回家去了。只有寥寥数人等广场空下来才走向马车。"
+  ],
+  "out3": [
+    "Los postigos se cierran uno tras otro. Apenas quedan voces en la plaza.",
+    "Shutters close one after another. The square falls almost silent.",
+    "As janelas se fecham uma a uma. Mal se ouvem vozes na praça.",
+    "窗板一扇接一扇地合上。广场上几乎听不到人声。"
+  ],
+  "now": [
+    "Ahora viajan {0} civiles en la caravana.",
+    "The caravan now carries {0} civilians.",
+    "Agora viajam {0} civis na caravana.",
+    "车队现有{0}名平民。"
+  ],
+  "civiles": [
+    "Civiles",
+    "Civilians",
+    "Civis",
+    "平民"
+  ],
+  "suministros": [
+    "Suministros",
+    "Supplies",
+    "Suprimentos",
+    "补给"
+  ],
+  "materiales": [
+    "Materiales",
+    "Materials",
+    "Materiais",
+    "材料"
+  ],
+  "done": [
+    "Discurso concluido",
+    "Speech concluded",
+    "Discurso concluído",
+    "演说结束"
+  ],
+  "penalty": [
+    "El próximo discurso tendrá una penalización de {0} %.",
+    "The next speech will incur a {0}% penalty.",
+    "O próximo discurso terá uma penalidade de {0}%.",
+    "下次演说成功率降低{0}%。"
+  ],
+  "select": [
+    "Elegir orador",
+    "Choose speaker",
+    "Escolher orador",
+    "选择演说者"
+  ],
+  "q00": [
+    "Una mujer estrecha a su hijo contra el pecho.|¡He oído lo que les sucede a quienes viajan por esos caminos! ¿Cómo pretendéis que arriesgue la vida de mis pequeños?",
+    "A woman clutches her son to her chest.|I’ve heard what happens to travelers on those roads! How can you ask me to risk my little ones’ lives?",
+    "Uma mulher aperta o filho contra o peito.|Ouvi o que acontece com quem viaja por essas estradas! Como podem pedir que eu arrisque a vida dos meus pequenos?",
+    "一名女子将孩子紧紧搂在胸前。|我听说过那些路上发生的事！你们怎么能让我拿孩子的性命冒险？"
+  ],
+  "q01": [
+    "Un anciano se abre paso entre la multitud.|Mi hermano partió con una caravana como la vuestra. Encontramos su carro tres días después. De él jamás volvimos a saber nada.",
+    "An old man pushes through the crowd.|My brother left with a caravan like yours. We found his cart three days later. We never heard from him again.",
+    "Um velho abre caminho na multidão.|Meu irmão partiu com uma caravana como a sua. Achamos a carroça três dias depois. Dele nunca mais tivemos notícias.",
+    "一位老人挤过人群。|我弟弟跟着一支像你们这样的车队走了。三天后我们找到了他的车，却再没听到他的消息。"
+  ],
+  "q02": [
+    "Un joven levanta la voz, aunque apenas consigue disimular el temblor de sus manos.|Dicen que hay cosas entre los árboles que ni siquiera los soldados se atreven a enfrentar…",
+    "A youth raises his voice, barely hiding his trembling hands.|They say there are things in the woods even soldiers dare not face…",
+    "Um jovem ergue a voz, mal disfarçando o tremor das mãos.|Dizem que há coisas entre as árvores que nem os soldados ousam enfrentar…",
+    "年轻人提高嗓门，却掩不住双手的颤抖。|听说林子里有连士兵都不敢面对的东西……"
+  ],
+  "answer00": [
+    "Nuestros guerreros os protegerán. Ninguno de vosotros tendrá que empuñar un arma.",
+    "Our warriors will protect you. None of you will have to take up arms.",
+    "Nossos guerreiros vão protegê-los. Nenhum de vocês terá de pegar em armas.",
+    "我们的战士会保护大家。谁都不必拿起武器。"
+  ],
+  "answer01": [
+    "También nosotros tenemos miedo. Pero juntos podemos enfrentarlo.",
+    "We’re afraid too. Together we can face that fear.",
+    "Também temos medo. Mas juntos podemos enfrentá-lo.",
+    "我们也害怕。但只要在一起，就能面对恐惧。"
+  ],
+  "q10": [
+    "Un comerciante cruza los brazos y sonríe con desdén.|¿Una oscuridad que devora pueblos enteros? He escuchado cosas ridículas, pero como esta, ninguna.",
+    "A merchant folds his arms and sneers.|A darkness that devours entire towns? I’ve heard ridiculous things, but this takes the crown.",
+    "Um comerciante cruza os braços e sorri com desdém.|Uma escuridão que devora povoados inteiros? Já ouvi coisas ridículas, mas nada como essa.",
+    "一名商人抱起双臂，轻蔑一笑。|能吞掉整座村镇的黑暗？我听过不少荒唐事，可从没听过这么荒唐的。"
+  ],
+  "q11": [
+    "Desde el fondo de la plaza, alguien interrumpe vuestro discurso.|¡Mi abuelo ya hablaba del fin del mundo cuando yo era pequeño! Y aquí seguimos.",
+    "Someone interrupts from the back of the square.|My grandfather was talking about the end of the world when I was a boy! And here we are.",
+    "Alguém interrompe do fundo da praça.|Meu avô já falava do fim do mundo quando eu era pequeno! E ainda estamos aqui.",
+    "广场后方有人打断了演说。|我小时候，爷爷就在念叨世界末日！咱们这不还好好的吗？"
+  ],
+  "q12": [
+    "Un hombre vestido con ropas de escribano se adelanta.|Pedís que abandonemos nuestros hogares basándoos únicamente en vuestra palabra. ¿Qué pruebas tenéis?",
+    "A man dressed as a scribe steps forward.|You ask us to leave our homes on your word alone. What proof have you?",
+    "Um homem vestido de escriba se adianta.|Querem que deixemos nossos lares apenas com base na sua palavra. Que provas têm?",
+    "一名身着文书长袍的男子上前。|只凭你们几句话，就要我们背井离乡。证据呢？"
+  ],
+  "answer10": [
+    "Nuestros cronistas han documentado todo cuanto hemos presenciado. Podéis leerlo vosotros mismos.",
+    "Our chroniclers have recorded all we witnessed. Read it for yourselves.",
+    "Nossos cronistas registraram tudo o que testemunhamos. Leiam com seus próprios olhos.",
+    "我们的编年史家记下了亲眼见到的一切。请各位亲自过目。"
+  ],
+  "answer11": [
+    "Escuchad a quienes ya lo han perdido todo. Ellos os contarán lo que han visto.",
+    "Listen to those who have already lost everything. They’ll tell you what they saw.",
+    "Ouçam quem já perdeu tudo. Eles contarão o que viram.",
+    "听听那些已经失去一切的人吧。他们会说出亲眼所见。"
+  ],
+  "q20": [
+    "Una anciana aprieta entre sus manos un pequeño símbolo sagrado.|La Luz Purificadora jamás nos ha abandonado. ¿Por qué habríamos de abandonar nosotros sus templos?",
+    "An elderly woman holds a small sacred symbol tightly.|The Purifying Light has never abandoned us. Why should we abandon its temples?",
+    "Uma idosa aperta um pequeno símbolo sagrado.|A Luz Purificadora jamais nos abandonou. Por que abandonaríamos seus templos?",
+    "老妇人攥紧手中的小圣徽。|净化之光从未抛弃过我们。我们又怎能抛弃它的圣殿？"
+  ],
+  "q21": [
+    "Un sacerdote desciende los escalones del templo y se dirige a vosotros.|Si nuestra hora ha llegado, ¿quiénes somos nosotros para contrariar la voluntad de la Luz Purificadora?",
+    "A priest comes down the temple steps.|If our hour has come, who are we to defy the will of the Purifying Light?",
+    "Um sacerdote desce os degraus do templo.|Se nossa hora chegou, quem somos nós para contrariar a vontade da Luz Purificadora?",
+    "一名祭司走下圣殿台阶。|若大限已至，我们怎敢违背净化之光的旨意？"
+  ],
+  "q22": [
+    "Una mujer señala las campanas que se alzan sobre los tejados.|Mientras esas campanas sigan sonando, la Luz Purificadora nos protegerá. Así nos lo prometieron.",
+    "A woman points to the bells above the rooftops.|As long as those bells ring, the Purifying Light will protect us. So we were promised.",
+    "Uma mulher aponta para os sinos sobre os telhados.|Enquanto esses sinos tocarem, a Luz Purificadora nos protegerá. Foi o que nos prometeram.",
+    "一名女子指向屋顶上方的钟。|只要钟声还在响，净化之光就会庇护我们。他们是这么许诺的。"
+  ],
+  "answer20": [
+    "Dejad que quienes conocen la Luz Purificadora os hablen.",
+    "Let those who know the Purifying Light speak to you.",
+    "Deixem que aqueles que conhecem a Luz Purificadora lhes falem.",
+    "请听听那些了解净化之光的人怎么说。"
+  ],
+  "answer21": [
+    "¿Y si nuestra llegada fuese la respuesta a vuestras plegarias?",
+    "What if our arrival is the answer to your prayers?",
+    "E se nossa chegada for a resposta às suas preces?",
+    "倘若我们的到来正是对你们祈祷的回应呢？"
+  ],
+  "q30": [
+    "Un hombre de rostro demacrado levanta la voz.|¡Apenas tenemos qué llevarnos a la boca! ¿Cómo pretendéis alimentar a todas nuestras familias durante el viaje?",
+    "A gaunt man raises his voice.|We barely have enough to eat! How will you feed all our families on the road?",
+    "Um homem de rosto magro levanta a voz.|Mal temos o que comer! Como vão alimentar todas as nossas famílias na estrada?",
+    "一名面容憔悴的男子高声问道。|我们已经快吃不上饭了！路上这么多户人家，你们拿什么养活？"
+  ],
+  "q31": [
+    "Una madre sostiene un pequeño saco de grano entre sus manos.|Esto es todo lo que nos queda hasta la próxima cosecha. No sobreviviremos mucho tiempo en los caminos.",
+    "A mother holds a small sack of grain.|This is all we have until the next harvest. We won’t last long on the road.",
+    "Uma mãe segura um pequeno saco de grãos.|É tudo o que temos até a próxima colheita. Não duraremos muito na estrada.",
+    "一位母亲捧着一小袋谷物。|到下次收成前，我们就剩这么点粮了。上了路，撑不了几天。"
+  ],
+  "q32": [
+    "Un muchacho contempla con avidez los carros de provisiones.|¿Habrá comida para todos? ¿O tendremos que disputarnos las sobras de vuestros soldados?",
+    "A boy eyes the supply carts hungrily.|Will there be food for everyone? Or will we fight over your soldiers’ scraps?",
+    "Um rapaz olha com avidez as carroças de provisões.|Vai ter comida para todos? Ou vamos disputar as sobras dos soldados?",
+    "少年眼巴巴地望着粮车。|人人都能吃上饭吗？还是要抢你们士兵吃剩的东西？"
+  ],
+  "answer30": [
+    "Que nadie pase hambre esta noche. ¡Abrid los carros de provisiones!",
+    "No one goes hungry tonight. Open the supply carts!",
+    "Ninguém passará fome esta noite. Abram as carroças de provisões!",
+    "今晚谁也不必挨饿。把粮车打开！"
+  ],
+  "answer31": [
+    "Compartiremos cuanto tengamos, incluso si debemos reducir nuestras propias raciones.",
+    "We’ll share what we have, even if we must cut our own rations.",
+    "Dividiremos o que temos, mesmo que seja preciso reduzir nossas rações.",
+    "哪怕我们自己少吃些，也会把食物分给大家。"
+  ],
+  "q40": [
+    "Un hombre con el brazo vendado se adelanta.|Los bandidos se llevaron nuestro ganado hace apenas una semana. ¿Qué les impedirá hacer lo mismo con vuestra caravana?",
+    "A man with a bandaged arm steps forward.|Bandits took our cattle just a week ago. What’s to stop them doing the same to your caravan?",
+    "Um homem com o braço enfaixado se adianta.|Bandidos levaram nosso gado há uma semana. O que os impede de fazer o mesmo com a caravana?",
+    "一名手臂缠着绷带的男子走上前。|就在上周，强盗抢走了我们的牲口。谁能保证他们不会再抢你们的车队？"
+  ],
+  "q41": [
+    "Una mujer señala las empalizadas deterioradas del asentamiento.|Detrás de estos muros todavía podemos resistir. En campo abierto seremos presa fácil.",
+    "A woman points at the crumbling palisade.|Behind these walls we can still hold out. In the open we’ll be easy prey.",
+    "Uma mulher aponta para a paliçada em ruínas.|Atrás destas muralhas ainda podemos resistir. Em campo aberto seremos presas fáceis.",
+    "一名女子指着破败的木栅。|躲在墙后我们还能撑住。到了野外，只能任人宰割。"
+  ],
+  "q42": [
+    "El capitán de la guardia observa detenidamente a vuestros hombres.|He visto caravanas mejor armadas que la vuestra terminar reducidas a cenizas.",
+    "The guard captain studies your company.|I’ve seen caravans better armed than yours reduced to ashes.",
+    "O capitão da guarda observa seu grupo.|Já vi caravanas mais bem armadas que a sua serem reduzidas a cinzas.",
+    "卫队长打量着你们的人马。|比你们装备精良的车队，我也见过化为灰烬的。"
+  ],
+  "answer40": [
+    "Mostradles cómo se organiza nuestra milicia. Cada carro y cada familia tienen quien los defienda.",
+    "Show them how our militia is organized. Every cart and every family has someone to defend them.",
+    "Mostrem como nossa milícia se organiza. Cada carroça e cada família têm quem as defenda.",
+    "让他们看看民兵如何分工。每一辆车、每一户人家都有人守护。"
+  ],
+  "answer41": [
+    "Entregaremos armas y herramientas a quienes estén dispuestos a defender a los suyos.",
+    "We’ll give weapons and tools to those willing to defend their loved ones.",
+    "Daremos armas e ferramentas a quem quiser defender os seus.",
+    "愿意守护亲人的人，我们会发给他们武器和工具。"
+  ],
+  "q50": [
+    "Un anciano contempla las casas que rodean la plaza.|Mi padre construyó nuestro hogar con sus propias manos. Mi esposa descansa en estas tierras. ¿Qué me queda si lo abandono todo?",
+    "An old man gazes at the houses around the square.|My father built our home with his own hands. My wife lies buried here. What’s left to me if I leave it all?",
+    "Um velho contempla as casas da praça.|Meu pai construiu nossa casa com as próprias mãos. Minha esposa descansa nestas terras. O que me resta se deixar tudo?",
+    "一位老人望着广场周围的房屋。|家是我父亲亲手盖的。妻子长眠于这片土地。若抛下一切，我还剩什么？"
+  ],
+  "q51": [
+    "Una joven agricultora sostiene un puñado de tierra.|Mi familia ha trabajado estos campos durante generaciones. Ni siquiera sabría quién soy lejos de aquí.",
+    "A young farmer holds a handful of earth.|My family has worked these fields for generations. Away from here I wouldn’t even know who I was.",
+    "Uma jovem agricultora segura um punhado de terra.|Minha família cultiva estes campos há gerações. Longe daqui nem saberia quem sou.",
+    "年轻的农妇捧着一把泥土。|我家几代人都在这里耕种。离了这片地，我连自己是谁都不知道了。"
+  ],
+  "q52": [
+    "Un carpintero mira hacia su taller antes de hablar.|Toda una vida de esfuerzo está detrás de esas puertas. ¿Esperáis que me marche con lo puesto?",
+    "A carpenter looks back at his workshop.|My life’s work lies behind those doors. You expect me to leave with just the clothes on my back?",
+    "Um carpinteiro olha para a oficina.|Atrás daquelas portas está o trabalho de uma vida. Querem que eu parta só com a roupa do corpo?",
+    "木匠回头望着作坊。|门后是我一辈子的心血。你们要我就穿着这身衣服走？"
+  ],
+  "answer50": [
+    "Construiremos espacio en nuestros carros para que podáis llevaros aquello que más apreciáis.",
+    "We’ll make room on our carts for what you cherish most.",
+    "Abriremos espaço nas carroças para o que vocês têm de mais precioso.",
+    "我们会在车上腾出地方，让你们带走最珍惜的东西。"
+  ],
+  "answer51": [
+    "Un hogar puede reconstruirse. Las vidas de vuestros seres queridos, no.",
+    "You can rebuild a home. You can’t bring back those you love.",
+    "Um lar pode ser reconstruído. A vida de quem vocês amam, não.",
+    "家园可以重建，亲人的性命却无法挽回。"
+  ],
+  "q60": [
+    "Una mujer permanece sentada junto a la fuente, con la mirada perdida.|¿Para qué seguir huyendo? Si esa oscuridad es cuanto decís, tarde o temprano nos alcanzará.",
+    "A woman sits by the fountain, staring into space.|Why keep running? If the darkness is all you say, it’ll catch us sooner or later.",
+    "Uma mulher está sentada junto à fonte, com o olhar perdido.|Para que continuar fugindo? Se a escuridão é tudo isso que dizem, cedo ou tarde nos alcançará.",
+    "一名女子坐在喷泉旁，目光空洞。|何必再逃？那黑暗若真如你们说的那样，早晚都会追上来。"
+  ],
+  "q61": [
+    "Un hombre deja escapar una amarga carcajada.|Primero fueron las cosechas. Después, la enfermedad. Ahora esto. Quizás sea hora de dejar de resistirse.",
+    "A man laughs bitterly.|First the crops failed. Then came sickness. Now this. Perhaps it’s time to give up.",
+    "Um homem solta uma risada amarga.|Primeiro as colheitas. Depois a doença. Agora isso. Talvez seja hora de desistir.",
+    "一名男子苦笑出声。|先是庄稼歉收，再是瘟疫，现在又来这个。也许该认命了。"
+  ],
+  "q62": [
+    "Un muchacho pregunta en voz baja.|¿De verdad creéis que todavía existe algún lugar donde podamos estar a salvo?",
+    "A boy asks quietly.|Do you really believe there’s still somewhere we can be safe?",
+    "Um rapaz pergunta baixinho.|Vocês acreditam mesmo que ainda existe um lugar seguro?",
+    "一个男孩轻声问道。|你们真的相信，世上还有安全的地方吗？"
+  ],
+  "answer60": [
+    "Mirad a nuestra gente. Han perdido tanto como vosotros y todavía encuentran motivos para sonreír.",
+    "Look at our people. They’ve lost as much as you and still find reasons to smile.",
+    "Olhem para nossa gente. Perderam tanto quanto vocês e ainda encontram motivos para sorrir.",
+    "看看我们的同伴。他们失去的和你们一样多，却依然能找到微笑的理由。"
+  ],
+  "answer61": [
+    "No puedo prometeros un mañana. Solo puedo ofreceros la oportunidad de alcanzarlo.",
+    "I can’t promise you tomorrow. I can only offer you a chance to see it.",
+    "Não posso prometer o amanhã. Só posso dar a vocês uma chance de alcançá-lo.",
+    "我无法许诺你们一定有明天。我能给的，是见到明天的机会。"
+  ],
+  "q70": [
+    "Un veterano golpea el suelo con la punta de su bastón.|¡Estas murallas han resistido tres asedios! ¡No seremos nosotros quienes las abandonemos sin presentar batalla!",
+    "A veteran strikes the ground with his cane.|These walls have withstood three sieges! We won’t be the ones to abandon them without a fight!",
+    "Um veterano bate a bengala no chão.|Estas muralhas resistiram a três cercos! Não seremos nós a abandoná-las sem lutar!",
+    "老兵用手杖重重敲地。|这城墙挺过了三次围城！我们绝不会不战而逃！"
+  ],
+  "q71": [
+    "El jefe de la milicia os observa con evidente desprecio.|Quizás estéis acostumbrados a huir. Nosotros sabemos defender lo que nos pertenece.",
+    "The militia leader looks at you with contempt.|Perhaps you’re used to running away. We know how to defend what’s ours.",
+    "O chefe da milícia olha com desprezo.|Talvez estejam acostumados a fugir. Nós sabemos defender o que é nosso.",
+    "民兵首领轻蔑地看着你们。|也许你们逃惯了。我们可知道怎么守住自己的东西。"
+  ],
+  "q72": [
+    "Un joven con una vieja espada al cinto se adelanta entre los suyos.|¿Qué pensarían nuestros antepasados si nos vieran abandonar estas tierras como cobardes?",
+    "A young man with an old sword at his hip steps forward.|What would our ancestors think if they saw us leave these lands like cowards?",
+    "Um jovem com uma velha espada à cintura se adianta.|O que pensariam nossos antepassados se nos vissem abandonar estas terras como covardes?",
+    "一名腰佩旧剑的青年站了出来。|若祖先看到我们像懦夫一样抛弃故土，他们会怎么想？"
+  ],
+  "answer70": [
+    "Hemos ganado nuestras propias batallas. Creednos cuando os decimos que este enemigo no puede ser derrotado por la espada.",
+    "We have won battles of our own. Believe us when we say no sword can defeat this enemy.",
+    "Também vencemos batalhas. Acreditem quando dizemos que nenhuma espada pode vencer este inimigo.",
+    "我们也曾赢得战斗。请相信我们，刀剑无法击败这个敌人。"
+  ],
+  "answer71": [
+    "Entonces venid con nosotros. Necesitamos hombres y mujeres con vuestro valor para proteger a quienes no pueden hacerlo.",
+    "Then come with us. We need people with your courage to protect those who cannot defend themselves.",
+    "Então venham conosco. Precisamos de gente com sua coragem para proteger quem não pode se defender.",
+    "那就与我们同行吧。我们需要各位这样的勇士来保护无力自保的人。"
+  ],
+  "aff00": [
+    "Honor de combate",
+    "Honor in battle",
+    "Honra em combate",
+    "战斗荣耀"
+  ],
+  "aff01": [
+    "Ninguna derrota en la región",
+    "No defeats in this region",
+    "Nenhuma derrota na região",
+    "本区域未尝败绩"
+  ],
+  "aff02": [
+    "El Caballero ha escuchado los relatos de vuestras victorias. Luchar junto a quienes todavía no han conocido la derrota en estas tierras sería un honor.",
+    "The Knight has heard tales of your victories. Fighting alongside those still undefeated in these lands would be an honor.",
+    "O Cavaleiro ouviu histórias de suas vitórias. Seria uma honra lutar ao lado de quem ainda não conheceu a derrota nestas terras.",
+    "骑士听说了你们的胜绩。能与在这片土地上未尝一败的人并肩作战，是他的荣幸。"
+  ],
+  "aff10": [
+    "Despensas llenas",
+    "Well-stocked larders",
+    "Despensas cheias",
+    "粮仓充盈"
+  ],
+  "aff11": [
+    "Provisiones para al menos tres días",
+    "At least three days of supplies",
+    "Provisões para pelo menos três dias",
+    "至少有三天的补给"
+  ],
+  "aff12": [
+    "Tras años recorriendo caminos inhóspitos, el Explorador sabe reconocer una expedición bien preparada. Las abundantes reservas de la caravana le inspiran confianza.",
+    "After years on unforgiving roads, the Explorer knows a well-prepared expedition when he sees one. The caravan’s ample supplies inspire confidence.",
+    "Após anos em estradas inóspitas, o Explorador reconhece uma expedição bem preparada. As reservas abundantes da caravana lhe inspiram confiança.",
+    "多年跋涉让探险家一眼就能看出一支队伍是否准备充分。车队充足的储备让他倍感安心。"
+  ],
+  "aff20": [
+    "Almas que proteger",
+    "Souls to protect",
+    "Almas a proteger",
+    "待庇护的生灵"
+  ],
+  "aff21": [
+    "Más de 100 civiles",
+    "Over 100 civilians",
+    "Mais de 100 civis",
+    "平民超过100人"
+  ],
+  "aff22": [
+    "La Purificadora ha reparado en la cantidad de familias que buscan refugio entre los carros. Tantas almas indefensas necesitan a alguien que las proteja de la oscuridad.",
+    "The Purifier has noticed how many families shelter among the carts. So many defenseless souls need someone to shield them from the darkness.",
+    "A Purificadora notou quantas famílias buscam abrigo entre as carroças. Tantas almas indefesas precisam de proteção contra a escuridão.",
+    "净化者注意到许多家庭在车队中寻求庇护。这么多无助的生灵，需要有人守护他们免受黑暗侵袭。"
+  ],
+  "aff30": [
+    "Arcas llenas",
+    "Full coffers",
+    "Cofres cheios",
+    "金库充盈"
+  ],
+  "aff31": [
+    "Más de 200 de oro",
+    "Over 200 gold",
+    "Mais de 200 de ouro",
+    "金币超过200"
+  ],
+  "aff32": [
+    "Al Acechador no se le ha escapado el tintineo de las monedas que transporta la caravana. Donde hay oro, siempre hay oportunidades.",
+    "The clink of coins in your caravan hasn’t escaped the Stalker. Where there’s gold, there’s opportunity.",
+    "O tilintar das moedas da caravana não escapou ao Espreitador. Onde há ouro, há oportunidades.",
+    "潜行者早就听见了车队里金币碰撞的声音。哪里有黄金，哪里就有机会。"
+  ],
+  "aff40": [
+    "Los secretos del Aliento",
+    "Secrets of the Breath",
+    "Os segredos do Sopro",
+    "黑息的秘密"
+  ],
+  "aff41": [
+    "El Aliento a menos de 24 h",
+    "Black Breath less than 24 h away",
+    "Sopro Negro a menos de 24 h",
+    "黑息距离不足24小时"
+  ],
+  "aff42": [
+    "Mientras los demás se estremecen ante la proximidad del Aliento Negro, el Canalizador contempla una oportunidad única para desentrañar sus secretos.",
+    "While others tremble at the approach of the Black Breath, the Channeler sees a rare chance to unravel its secrets.",
+    "Enquanto os outros tremem com a proximidade do Sopro Negro, o Canalizador vê uma oportunidade única de desvendar seus segredos.",
+    "旁人都因黑息逼近而颤抖，引导者却看到了揭开其秘密的难得机会。"
+  ],
+  "aff50": [
+    "Caravana alegre",
+    "Cheerful caravan",
+    "Caravana alegre",
+    "欢快的车队"
+  ],
+  "aff51": [
+    "Más de 70 de esperanza",
+    "Over 70 hope",
+    "Mais de 70 de esperança",
+    "希望高于70"
+  ],
+  "aff52": [
+    "Las risas y los buenos ánimos de los viajeros han cautivado a la Duelista. Hace tiempo que no encuentra gente capaz de sonreír ante el fin del mundo.",
+    "The travelers’ laughter and high spirits have charmed the Duelist. It’s been a long time since she met people who could smile at the end of the world.",
+    "As risadas e o bom humor dos viajantes encantaram a Duelista. Faz tempo que ela não encontra quem consiga sorrir diante do fim do mundo.",
+    "旅人们的笑声和好心情打动了决斗者。她很久没遇到能在末日面前依然微笑的人了。"
+  ],
+  "aff60": [
+    "Caravana impoluta",
+    "Untainted caravan",
+    "Caravana imaculada",
+    "无瑕车队"
+  ],
+  "aff61": [
+    "El Aliento a más de 24 h",
+    "Black Breath more than 24 h away",
+    "Sopro Negro a mais de 24 h",
+    "黑息距离超过24小时"
+  ],
+  "aff62": [
+    "El Alabardero observa con satisfacción que la caravana aún no ha sido mancillada por el Aliento Negro. Después de todo, un hombre de su alcurnia debe cuidar las compañías que frecuenta.",
+    "The Halberdier is pleased the Black Breath has yet to sully the caravan. A man of his station must be careful about the company he keeps.",
+    "O Alabardeiro nota com satisfação que o Sopro Negro ainda não maculou a caravana. Um homem de sua posição deve escolher bem suas companhias.",
+    "戟兵欣慰地发现车队尚未被黑息玷污。毕竟，像他这样身份的人总得谨慎挑选同伴。"
+  ],
+  "reply00": [
+    "No dejaré a esa gente sin defensa.",
+    "I won’t leave those people defenseless.",
+    "Não deixarei essa gente indefesa.",
+    "我不会丢下这些无力自保的人。"
+  ],
+  "reply01": [
+    "Mi deber me retiene aquí.",
+    "My duty keeps me here.",
+    "Meu dever me prende aqui.",
+    "职责所在，我得留下。"
+  ],
+  "reply10": [
+    "Conozco un sendero seguro. Os lo mostraré.",
+    "I know a safe path. I’ll show you.",
+    "Conheço uma trilha segura. Vou mostrar a vocês.",
+    "我知道一条安全的小路。我来带路。"
+  ],
+  "reply11": [
+    "No conocéis el camino que queréis tomar.",
+    "You don’t know the road you mean to take.",
+    "Vocês não conhecem a estrada que querem seguir.",
+    "你们根本不了解自己要走的路。"
+  ],
+  "reply20": [
+    "La Luz Purificadora me pide que escuche.",
+    "The Purifying Light bids me listen.",
+    "A Luz Purificadora me pede que escute.",
+    "净化之光要我倾听。"
+  ],
+  "reply21": [
+    "No invoquéis mi fe para doblegarme.",
+    "Don’t invoke my faith to bend my will.",
+    "Não usem minha fé para me dobrar.",
+    "别想用我的信仰逼我屈服。"
+  ],
+  "reply30": [
+    "Tal vez aún me quede algo de conciencia.",
+    "Perhaps I still have a shred of conscience.",
+    "Talvez ainda me reste um pouco de consciência.",
+    "或许我还剩一点良心。"
+  ],
+  "reply31": [
+    "La culpa no llena mi bolsa.",
+    "Guilt won’t fill my purse.",
+    "A culpa não enche minha bolsa.",
+    "愧疚填不满钱袋。"
+  ],
+  "reply40": [
+    "Tal vez mis estudios puedan salvarlos.",
+    "Perhaps my studies can save them.",
+    "Talvez meus estudos possam salvá-los.",
+    "也许我的研究能救他们。"
+  ],
+  "reply41": [
+    "No puedo abandonar mi investigación por una súplica.",
+    "I can’t abandon my research over a plea.",
+    "Não posso abandonar minha pesquisa por uma súplica.",
+    "我不能因为一声恳求就放下研究。"
+  ],
+  "reply50": [
+    "Me habéis tocado el corazón.",
+    "You’ve touched my heart.",
+    "Vocês tocaram meu coração.",
+    "你们打动了我。"
+  ],
+  "reply51": [
+    "Guardad el dramatismo para el escenario.",
+    "Save the drama for the stage.",
+    "Guardem o drama para o palco.",
+    "留着这出戏上台演吧。"
+  ],
+  "reply60": [
+    "Una empresa así merece mi presencia.",
+    "Such an undertaking deserves my presence.",
+    "Tal empreitada merece minha presença.",
+    "如此壮举，值得我亲自参与。"
+  ],
+  "reply61": [
+    "No necesito lecciones de nobleza.",
+    "I need no lessons in nobility.",
+    "Não preciso de lições de nobreza.",
+    "我不需要你们教我何为高贵。"
+  ],
+  "speech0_0": [
+    "Una promesa de protección",
+    "A promise of protection",
+    "Uma promessa de proteção",
+    "守护的誓言"
+  ],
+  "speech0_1": [
+    "He visto las marcas de hacha en vuestra puerta y a un niño que se sobresalta cada vez que el viento la golpea. Esta noche, si nos acompañáis, podrá dormir entre los carros. Yo haré la primera guardia.",
+    "I saw the axe marks on your gate, and a boy who flinches every time the wind rattles it. Tonight, if you come with us, he can sleep among the wagons. I’ll take the first watch.",
+    "Vi as marcas de machado no portão e um menino que se assusta toda vez que o vento o faz bater. Esta noite, se vierem conosco, ele poderá dormir entre as carroças. Eu farei a primeira vigília.",
+    "我看见了大门上的斧痕，也看见一个孩子，每逢风把门吹得砰砰响，他就吓得一哆嗦。今晚若是跟我们走，他可以睡在车队中间。头一班岗，我来站。"
+  ],
+  "speech0_2": [
+    "Conozco ese temor. También yo he pasado noches enteras con el oído pegado a la madera. Pero el Aliento Negro atraviesa hasta la piedra. Os doy mi palabra de caballero. Seré el último en cruzar estas puertas y el primero en defenderos.",
+    "I know that fear. I too have spent whole nights with my ear pressed to the wood. But the Black Breath seeps through stone itself. I give you my word as a knight. I’ll be the last to pass through these gates and the first to defend you.",
+    "Conheço esse medo. Também passei noites inteiras com o ouvido colado à madeira. Mas o Sopro Negro atravessa até a pedra. Dou minha palavra de cavaleiro. Serei o último a cruzar estes portões e o primeiro a defender vocês.",
+    "我知道那是什么滋味。我也曾整夜把耳朵贴在门板上。可黑息连石头都能穿透。我以骑士的名誉起誓，我会是最后一个走出这道门的人，也是第一个挺身保护你们的人。"
+  ],
+  "speech1_0": [
+    "El último carro",
+    "The last wagon",
+    "A última carroça",
+    "最后一辆车"
+  ],
+  "speech1_1": [
+    "Cada vez que hablo de partir, alguien me pregunta qué haremos con los que apenas pueden andar. Hoy me lo ha preguntado un hombre que, por la manera de apoyarse en su bastón, hablaba de sí mismo.",
+    "Every time I speak of leaving, someone asks what we’ll do about those who can barely walk. Today it was a man who, judging by the way he leaned on his cane, was asking for himself.",
+    "Toda vez que falo em partir, alguém me pergunta o que faremos com quem mal consegue andar. Hoje foi um homem que, pelo jeito como se apoiava na bengala, perguntava por si mesmo.",
+    "每次我提起动身，总有人问，那些连路都走不动的人怎么办？今天问这话的是位老人。看他拄着拐杖的模样，我知道他问的是自己。"
+  ],
+  "speech1_2": [
+    "Le he dado mi caballo. Y ahora os pido que, si sabéis de alguien que siga en casa por miedo a quedarse atrás, me digáis su nombre. Iré a buscarlo. Cuando el Aliento Negro llegue a estas puertas, hasta el más lento de nosotros le llevará ventaja.",
+    "I gave him my horse. Now, if you know anyone still at home for fear of falling behind, tell me their name. I’ll fetch them. By the time the Black Breath reaches these gates, even the slowest among us will have a head start.",
+    "Dei a ele meu cavalo. Agora peço que me digam o nome de quem ainda estiver em casa por medo de ficar para trás. Vou buscar cada um. Quando o Sopro Negro chegar a estes portões, até o mais lento de nós já estará bem à frente.",
+    "我把马给了他。现在，请你们告诉我，还有谁怕掉队，独自留在家里？把名字告诉我，我去接。等黑息来到这道门前，我们当中走得最慢的人也已经把它甩在身后了。"
+  ],
+  "speech2_0": [
+    "Un camino hacia la salvación",
+    "A path to safety",
+    "Um caminho para a salvação",
+    "一条生路"
+  ],
+  "speech2_1": [
+    "Conozco el sendero que bordea el río. Hay truchas en los remansos y, bajo los alisos, las huellas de un carro se pierden antes de que nadie pueda seguirlas.",
+    "I know the trail along the river. There are trout in the pools, and beneath the alders a wagon’s tracks vanish before anyone can follow them.",
+    "Conheço a trilha que acompanha o rio. Há trutas nos remansos e, sob os amieiros, as marcas das rodas de uma carroça desaparecem antes que alguém consiga segui-las.",
+    "我知道一条沿河的小径。水流平缓处有鳟鱼，到了桤木林下，车辙很快就会消失，谁也追不上来。"
+  ],
+  "speech2_2": [
+    "Esta mañana recorrí el primer trecho. Los hombres que os quitaron el ganado siguen vigilando el puente. Cuando oscurezca, os llevaré por el vado. Si partimos antes de que llegue el Aliento Negro, mañana al alba podremos tender las redes juntos.",
+    "I scouted the first stretch this morning. The men who took your cattle are still watching the bridge. At dusk I’ll guide you across the ford. If we leave before the Black Breath arrives, we can cast our nets together at dawn.",
+    "Percorri o primeiro trecho hoje cedo. Os homens que levaram seu gado ainda vigiam a ponte. Ao escurecer, vou guiá-los pelo trecho raso do rio. Se partirmos antes que o Sopro Negro chegue, amanhã ao amanhecer poderemos lançar as redes juntos.",
+    "今早我去探过前面那段路。抢走你们牲口的人还守在桥上。等天一黑，我就带你们从浅滩过河。赶在黑息到来之前出发，明天拂晓，我们就能一起撒网了。"
+  ],
+  "speech3_0": [
+    "La senda de los molinos",
+    "The mill trail",
+    "A trilha dos moinhos",
+    "磨坊小径"
+  ],
+  "speech3_1": [
+    "Vuestra molinera me ha dicho que no queda un puñado de harina en el pueblo. También me ha contado por dónde bajaban el grano antes de que los salteadores se adueñaran del camino.",
+    "Your miller told me there isn’t a handful of flour left in town. She also told me how they used to bring the grain down before the brigands took over the road.",
+    "A moleira me disse que não resta um punhado de farinha no povoado. Também me contou por onde traziam o grão antes que os salteadores tomassem a estrada.",
+    "磨坊的女主人告诉我，村里连一把面粉都找不出来了。她还告诉我，在强盗霸占大路之前，他们是从哪儿把粮食运下山的。"
+  ],
+  "speech3_2": [
+    "He seguido sus indicaciones. La senda aún existe y al otro lado del monte están segando la cebada. Llevad sacos vacíos y calzado seco. Si salimos ahora, el Aliento Negro nos encontrará lejos y los ladrones podrán seguir cobrándoles peaje a los cuervos.",
+    "I followed her directions. The trail is still there, and beyond the hill they’re harvesting barley. Bring empty sacks and dry boots. If we leave now, we’ll be long gone when the Black Breath arrives, and the thieves can collect their toll from the crows.",
+    "Segui suas indicações. A trilha ainda existe e do outro lado do monte estão colhendo cevada. Tragam sacos vazios e botas secas. Se sairmos agora, estaremos longe quando o Sopro Negro chegar, e os ladrões poderão cobrar pedágio dos corvos.",
+    "我照她指的方向去看过。小径还在，山那头的人正在收大麦。带上空口袋，换双干鞋。现在就走，等黑息来了，我们早已走远。让那帮强盗找乌鸦收过路费去吧。"
+  ],
+  "speech4_0": [
+    "La voluntad divina",
+    "Divine will",
+    "A vontade divina",
+    "神圣的旨意"
+  ],
+  "speech4_1": [
+    "Anoche vi una sola vela encendida en vuestro templo. Una mujer acercó a la llama la mecha de su lámpara y luego otra hizo lo mismo. Al cabo de un rato, toda la calle tenía luz.",
+    "Last night I saw a single candle burning in your temple. A woman held her lamp’s wick to the flame, then another did the same. Before long the whole street was alight.",
+    "Ontem à noite vi uma única vela acesa no templo. Uma mulher aproximou da chama o pavio da lamparina. Depois, outra fez o mesmo. Em pouco tempo, a rua inteira estava iluminada.",
+    "昨晚，我看见你们的圣殿里只点着一支蜡烛。一位妇人把灯芯凑近烛火，另一位也跟着照做。没过多久，整条街都亮了。"
+  ],
+  "speech4_2": [
+    "Quizá alguno de vosotros haya dejado de pedir que llegue el alba. A ese le pido que venga a mi lado. La Luz Purificadora cruza con nosotros el umbral de este templo. Cuando el Aliento Negro cubra la plaza, todavía podremos encender una lámpara para quien venga detrás.",
+    "Perhaps some of you have given up praying for dawn. I ask you to walk beside me. The Purifying Light crosses the threshold of this temple with us. When the Black Breath covers the square, we’ll still be able to light a lamp for those who follow.",
+    "Talvez alguém aqui já tenha desistido de pedir que o dia amanheça. A essa pessoa, peço que caminhe ao meu lado. A Luz Purificadora cruza conosco o limiar deste templo. Quando o Sopro Negro cobrir a praça, ainda poderemos acender uma lamparina para quem vier atrás.",
+    "也许有人已经不再祈求天明。我想请你走在我身边。净化之光会和我们一道跨过圣殿的门槛。等黑息笼罩广场时，我们仍能为后来的人点一盏灯。"
+  ],
+  "speech5_0": [
+    "La última oración",
+    "The last prayer",
+    "A última oração",
+    "最后的祷词"
+  ],
+  "speech5_1": [
+    "Esta mañana, al terminar el oficio, nadie ha pronunciado la última oración. Entiendo por qué. Cuesta dar gracias por el día de mañana cuando uno ha empezado a despedirse de los suyos.",
+    "At the end of this morning’s service, no one said the last prayer. I understand. It’s hard to give thanks for tomorrow when you’ve begun saying goodbye to those you love.",
+    "Hoje cedo, ao fim da cerimônia, ninguém recitou a última oração. Entendo o motivo. É difícil agradecer pelo dia de amanhã quando já começamos a nos despedir de quem amamos.",
+    "今早礼拜结束时，没有人念最后的祷词。我明白其中的缘故。人都已经开始向亲人道别了，又怎么开口为明天感恩呢？"
+  ],
+  "speech5_2": [
+    "En mi orden, cuando a una hermana le falta la voz, las demás terminamos la oración por ella. Hoy me toca a mí. Al alba, cuando el Aliento Negro haya cubierto este valle, daré gracias a la Luz Purificadora por cada uno de vosotros. Quisiera poder hacerlo en vuestra compañía.",
+    "In my order, when a sister’s voice fails her, the rest of us finish the prayer for her. Today it’s my turn. At dawn, when the Black Breath has covered this valley, I’ll thank the Purifying Light for every one of you. I’d like to do it in your company.",
+    "Na minha ordem, quando falta a voz a uma irmã, as outras terminam a oração por ela. Hoje é a minha vez. Ao amanhecer, quando o Sopro Negro já tiver coberto este vale, agradecerei à Luz Purificadora por cada um de vocês. Queria poder fazer isso em sua companhia.",
+    "在我们修会里，若有哪位姐妹哽咽得说不出话，其余的人就替她把祷词念完。今天轮到我了。拂晓时分，当黑息笼罩这座山谷，我会为你们每一个人感谢净化之光。我盼着到那时，你们都在我身旁。"
+  ],
+  "speech6_0": [
+    "La cruda realidad",
+    "The hard truth",
+    "A dura realidade",
+    "残酷的真相"
+  ],
+  "speech6_1": [
+    "En la última villa también se rieron cuando les hablé del Aliento Negro. Su capitán apostó una moneda a que aquellas puertas resistirían. Tenía razón. Esta mañana las encontré intactas.",
+    "They laughed in the last town too when I told them about the Black Breath. Their captain bet me a coin the gates would hold. He was right. I found them intact this morning.",
+    "Na última vila também riram quando falei do Sopro Negro. O capitão apostou uma moeda que os portões resistiriam. Ele tinha razão. Hoje cedo os encontrei intactos.",
+    "在上一个镇子，我说起黑息时，他们也笑了。卫队长拿一枚硬币跟我打赌，说那两扇大门一定撑得住。他说对了。今早我去看，门还好好的。"
+  ],
+  "speech6_2": [
+    "La moneda seguía en el alféizar. Del capitán y de sus hombres no hallé rastro. Podéis ir a comprobarlo si queréis. O podéis venir con nosotros y enseñar a los nuestros a cruzar estas sierras. Dicen que nadie conoce sus pasos mejor que vosotros.",
+    "The coin was still on the windowsill. Not a trace of the captain or his men. Go see for yourselves if you like. Or come with us and show our people how to cross these mountains. They say nobody knows the passes better than you.",
+    "A moeda continuava no parapeito da janela. Do capitão e de seus homens, nem sinal. Podem ir conferir, se quiserem. Ou podem vir conosco e ensinar nossa gente a atravessar estas serras. Dizem que ninguém conhece as passagens melhor que vocês.",
+    "硬币还搁在窗台上。队长和他手下的人却连个影子都没留下。想去看的，尽管去。也可以跟我们走，教教我们的人怎么翻过这片山岭。听说没人比你们更熟悉这里的山口。"
+  ],
+  "speech7_0": [
+    "Las siete aldeas",
+    "The seven villages",
+    "As sete aldeias",
+    "七座村庄"
+  ],
+  "speech7_1": [
+    "Me dicen que desde vuestra torre se distingue el humo de siete aldeas. He subido a contar. Os concedo que la vista es magnífica. Ahora decidme, ¿cuántas chimeneas habéis visto humear esta mañana?",
+    "I’m told you can see the smoke of seven villages from your tower. I went up to count. I’ll grant you the view is magnificent. Now tell me, how many chimneys did you see smoking this morning?",
+    "Dizem que lá da torre dá para ver a fumaça de sete aldeias. Subi para contar. Admito que a vista é magnífica. Agora me digam, quantas chaminés vocês viram soltar fumaça hoje cedo?",
+    "听说从你们的塔顶能看见七座村庄的炊烟。我上去数过了。得承认，风景确实不错。现在告诉我，今早你们看见几座烟囱在冒烟？"
+  ],
+  "speech7_2": [
+    "Mandad arriba al que tenga mejor vista. Dejad que cuente él mismo y, cuando baje, preguntadle si quiere ir mañana en cabeza de la caravana. Para cuando el Aliento Negro llegue aquí, nos vendrá bien un vigía capaz de ver tan lejos.",
+    "Send up whoever has the keenest eyes. Let them count for themselves and, when they come down, ask if they’d like to lead the caravan tomorrow. By the time the Black Breath gets here, we could use a lookout who can see that far.",
+    "Mandem subir quem tiver a melhor vista. Deixem que conte por conta própria e, quando descer, perguntem se quer ir à frente da caravana amanhã. Quando o Sopro Negro chegar aqui, vai nos fazer bem ter um vigia que enxergue tão longe.",
+    "派你们当中眼力最好的人上去。让他亲自数一数，等他下来，再问问他明天愿不愿意走在车队最前头。等黑息到了这里，我们正需要一双能看那么远的眼睛。"
+  ],
+  "speech8_0": [
+    "La naturaleza del Aliento",
+    "The nature of the Breath",
+    "A natureza do Sopro",
+    "黑息的本质"
+  ],
+  "speech8_1": [
+    "¿Veis este frasco? Lo sellé ayer en la linde del bosque. Mirad cómo se oscurece la hoja que hay dentro. Aún nos quedan unas horas. Hay tiempo para despertar a los niños sin asustarlos.",
+    "See this vial? I sealed it yesterday at the forest’s edge. Watch the leaf inside turn dark. We still have a few hours. There’s time to wake the children without frightening them.",
+    "Estão vendo este frasco? Eu o lacrei ontem na orla da floresta. Vejam como a folha lá dentro escurece. Ainda temos algumas horas. Dá tempo de acordar as crianças sem assustá-las.",
+    "看见这只小瓶了吗？昨天我在林边把它封了起来。看，里面的叶子正在变黑。我们还有几个钟头，来得及慢慢叫醒孩子，不必吓着他们。"
+  ],
+  "speech8_2": [
+    "He observado el avance del Aliento Negro durante seis noches. La primera corrí hasta caer rendido. A la segunda empecé a medir. Desde entonces sé cuándo debemos partir y dónde podemos detenernos a dormir. Traed una lámpara. Os mostraré las marcas en mi mapa.",
+    "I’ve studied the advance of the Black Breath for six nights. The first night I ran until I collapsed. The second, I began to measure. Since then I’ve known when to leave and where we can stop to sleep. Bring a lamp. I’ll show you the marks on my map.",
+    "Observei o avanço do Sopro Negro por seis noites. Na primeira, corri até cair exausto. Na segunda, comecei a medir. Desde então sei quando devemos partir e onde podemos parar para dormir. Tragam uma lamparina. Vou mostrar as marcas no meu mapa.",
+    "我观察黑息的动向已有六夜。头一夜我跑到力竭倒地。第二夜，我开始测量。从那以后，我就知道何时该走，何处可以停下安睡。拿盏灯来，我给你们看地图上的标记。"
+  ],
+  "speech9_0": [
+    "El tañido de la campana",
+    "The tolling bell",
+    "O toque do sino",
+    "钟声"
+  ],
+  "speech9_1": [
+    "Pedí al campanero que tocara cada vez que la sombra alcanzase uno de los álamos del camino. Al primer tañido media plaza echó a correr. Al segundo, una niña empezó a contar entre campanada y campanada.",
+    "I asked the bell ringer to toll the bell each time the shadow reached another poplar along the road. At the first toll, half the square ran. At the second, a little girl began counting between the strokes.",
+    "Pedi ao sineiro que tocasse o sino sempre que a sombra alcançasse um dos álamos da estrada. Ao primeiro toque, metade da praça saiu correndo. Ao segundo, uma menina começou a contar entre uma badalada e outra.",
+    "我请敲钟人每逢黑影掠过路边的一棵白杨，就敲一下钟。第一声响起，广场上有一半的人拔腿就跑。第二声响起，一个小姑娘开始在两声钟响之间数数。"
+  ],
+  "speech9_2": [
+    "Ha llegado dos veces al mismo número. Probadlo vosotros. Ahora mirad cuántos álamos quedan entre el Aliento Negro y la plaza. Nos da tiempo a cargar los carros, recoger a los enfermos y salir por el camino alto. La pequeña ya ha hecho la cuenta.",
+    "Twice she reached the same number. Try it yourselves. Now look how many poplars stand between the Black Breath and the square. We have time to load the wagons, fetch the sick and take the high road. The little girl has already done the sums.",
+    "Duas vezes ela chegou ao mesmo número. Façam a experiência. Agora vejam quantos álamos restam entre o Sopro Negro e a praça. Dá tempo de carregar as carroças, buscar os doentes e sair pela estrada de cima. A menina já fez as contas.",
+    "她两次数到了同一个数。你们也试试。再看看黑息和广场之间还剩几棵白杨。我们来得及装好车，接上病人，从高处那条路离开。小姑娘已经算过了。"
+  ],
+  "speech10_0": [
+    "Todavía queda esperanza",
+    "There’s still hope",
+    "Ainda há esperança",
+    "希望犹在"
+  ],
+  "speech10_1": [
+    "En mi pueblo había una higuera tan vieja que mi abuela ya la recordaba así de niña. El día que partimos, se guardó un esqueje en la manga. Ayer le salió la primera hoja.",
+    "In my village there was a fig tree so old that my grandmother remembered it looking just the same when she was little. The day we left, she tucked a cutting up her sleeve. Yesterday it put out its first leaf.",
+    "No meu povoado havia uma figueira tão velha que minha avó já se lembrava dela daquele jeito quando era menina. No dia em que partimos, ela guardou um galhinho na manga. Ontem brotou a primeira folha.",
+    "我家乡有棵无花果树，老得连祖母都说，她小时候那棵树就是这副模样。离家那天，她往袖子里藏了一根枝条。昨天，枝条长出了第一片叶子。"
+  ],
+  "speech10_2": [
+    "Cuando el Aliento Negro nos obligó a marcharnos, pensé que jamás volvería a sentarme a su sombra. Ahora mi abuela discute conmigo sobre dónde plantarla. Me gustaría que vinierais. Entre tantos vecinos, seguro que alguno sabe de árboles y puede poner fin a esta disputa.",
+    "When the Black Breath drove us out, I thought I’d never sit in its shade again. Now my grandmother and I are arguing over where to plant it. I’d like you to come along. Surely someone here knows enough about trees to settle the matter.",
+    "Quando o Sopro Negro nos obrigou a partir, achei que nunca mais me sentaria à sombra daquela figueira. Agora minha avó discute comigo sobre onde plantá-la. Queria que viessem conosco. Com tanta gente aqui, alguém deve entender de árvores e poder encerrar essa discussão.",
+    "黑息逼得我们背井离乡时，我以为这辈子再也没机会坐在那片树荫下了。如今祖母却在跟我争论该把它种在哪儿。我盼着你们也来。这么多乡亲，总有人懂得种树，能给我俩评评理。"
+  ],
+  "speech11_0": [
+    "El baile pendiente",
+    "A dance we still owe you",
+    "A dança que ficou para depois",
+    "欠下的一支舞"
+  ],
+  "speech11_1": [
+    "¿Quién de vosotros toca el violín? Me han dicho que aquí, en la fiesta de la cosecha, hasta el alcalde acaba bailando encima de una mesa. Y también que ayer vendisteis el violín para comprar leña.",
+    "Which of you plays the fiddle? I hear that at your harvest festival even the mayor ends up dancing on a table. I also heard you sold the fiddle yesterday to buy firewood.",
+    "Quem aqui toca violino? Ouvi dizer que na festa da colheita até o prefeito acaba dançando em cima de uma mesa. Também soube que ontem venderam o violino para comprar lenha.",
+    "你们当中谁会拉小提琴？听说这里过丰收节，就连镇长最后都要跳到桌上去。我还听说，昨天你们把琴卖了换柴火。"
+  ],
+  "speech11_2": [
+    "Pues bien, lo compró uno de mis compañeros. Lleva toda la noche intentando sacarle una melodía y os aseguro que la situación es grave. Venid con nosotros. Cuando el Aliento Negro quede atrás, celebraremos vuestra fiesta donde nos encuentre la cosecha. De la mesa me encargo yo.",
+    "Well, one of my companions bought it. He’s spent all night trying to coax a tune out of it, and I assure you the situation is dire. Come with us. Once the Black Breath is behind us, we’ll hold your festival wherever harvest finds us. I’ll see to the table.",
+    "Pois quem comprou foi um dos meus companheiros. Ele passou a noite tentando tirar uma melodia daquilo e garanto que a situação é grave. Venham conosco. Quando o Sopro Negro ficar para trás, faremos a festa onde a colheita nos encontrar. Da mesa cuido eu.",
+    "巧了，买琴的正是我的一位同伴。他拉了整整一夜，还想拉出个曲调来。我向你们保证，事态相当严重。跟我们走吧。等我们甩开黑息，收获时节走到哪儿，就在哪儿过你们的节。桌子包在我身上。"
+  ],
+  "speech12_0": [
+    "Una causa digna de gloria",
+    "A cause worthy of glory",
+    "Uma causa digna de glória",
+    "无上的荣光"
+  ],
+  "speech12_1": [
+    "En esa piedra están los nombres de quienes defendieron la plaza hace cien años. Veo que algunos lleváis sus apellidos. Si hoy pudierais preguntarles qué quisieron salvar, ¿a quién señalarían?",
+    "That stone bears the names of those who defended this square a hundred years ago. I see some of you bear their names. If you could ask them today what they fought to save, who would they point to?",
+    "Naquela pedra estão os nomes de quem defendeu a praça há cem anos. Vejo que alguns de vocês têm os mesmos sobrenomes. Se hoje pudessem perguntar a eles o que quiseram salvar, para quem apontariam?",
+    "那块石头上刻着百年前守卫这座广场的人的名字。你们当中，有些人还沿用着他们的姓氏。若是今天能问问他们当年想要守住什么，他们会指向谁呢？"
+  ],
+  "speech12_2": [
+    "Mi padre me enseñó a leer en una piedra como esa. Y bien sabe la Luz cuánto he soñado con ver mi nombre grabado en ella. Hoy os propongo una hazaña digna de figurar a su lado. Saquemos a cada familia de aquí antes de que llegue el Aliento Negro. Que todos puedan contar cómo lo hicimos.",
+    "My father taught me to read on a stone like that. And the Light knows how often I’ve dreamed of seeing my own name carved there. Today I propose a feat worthy of a place beside theirs. Let’s get every family out before the Black Breath arrives. Let them all live to tell the tale.",
+    "Meu pai me ensinou a ler numa pedra assim. E a Luz bem sabe quanto sonhei em ver meu nome gravado nela. Hoje proponho uma façanha digna de figurar ao lado da deles. Vamos tirar daqui todas as famílias antes que o Sopro Negro chegue. Que todos possam contar como conseguimos.",
+    "父亲就是在这样一块石头前教我认字的。圣光在上，我多少次梦想着自己的名字也能刻在上面。今天，我提议做一件配得上与他们并列的壮举。趁黑息未到，把这里的每一户人家都带出去。让所有人都能亲口讲述我们是怎么做到的。"
+  ],
+  "speech13_0": [
+    "El estandarte",
+    "The banner",
+    "O estandarte",
+    "旗帜"
+  ],
+  "speech13_1": [
+    "He tenido el privilegio de desfilar bajo los pendones de tres grandes casas. Ninguno llevaba tantos remiendos como ese que cuelga de vuestro balcón. Cada puntada me dice lo que os ha costado mantenerlo en alto.",
+    "I’ve had the privilege of marching under the banners of three great houses. None bore as many patches as the one on your balcony. Every stitch tells me what it cost you to keep it flying.",
+    "Tive o privilégio de desfilar sob os estandartes de três grandes casas. Nenhum tinha tantos remendos quanto esse pendurado na sacada. Cada ponto me conta o quanto custou mantê-lo no alto.",
+    "我有幸在三个显赫家族的旗帜下列队行进。可没有一面旗，像你们阳台上那面一样打着这么多补丁。每一针都告诉我，为了让它高高飘扬，你们付出了多少。"
+  ],
+  "speech13_2": [
+    "Sería una lástima dejar que el Aliento Negro se lo llevara sin que nadie fuera de este valle llegase a conocerlo. Bajadlo. Os cedo el puesto de honor al frente de la caravana. Y cuando lleguemos al puerto, tendréis la bondad de presentarme a quien bordó ese blasón.",
+    "It would be a shame to let the Black Breath carry it off before anyone beyond this valley had seen it. Bring it down. I yield you the place of honor at the head of the caravan. And when we reach the port, kindly introduce me to whoever embroidered those arms.",
+    "Seria uma pena deixar que o Sopro Negro o levasse antes que alguém fora deste vale o conhecesse. Tragam o estandarte. Cedo a vocês o lugar de honra à frente da caravana. E quando chegarmos ao porto, façam a gentileza de me apresentar a quem bordou esse brasão.",
+    "若是山谷外的人还没见过这面旗，就让黑息把它卷走，那可太可惜了。把它取下来吧。车队最前方的荣耀之位，我让给你们。等到了港口，还请诸位把绣这枚纹章的人引荐给我。"
+  ]
+}

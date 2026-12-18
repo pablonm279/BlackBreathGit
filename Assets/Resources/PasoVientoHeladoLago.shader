@@ -21,6 +21,7 @@ Shader "GDD/Campania/PasoVientoHeladoLago"
             #pragma fragment frag
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            float4 _PasoClimaVisual;
             float _Inicio, _Fin, _Luz, _UsarHielo;
             sampler2D _Hielo;
             fixed4 _Tinte;
@@ -44,15 +45,18 @@ Shader "GDD/Campania/PasoVientoHeladoLago"
                     #ifndef UNITY_COLORSPACE_GAMMA
                     luma=LinearToGammaSpaceExact(luma);
                     #endif
-                    half veta=saturate((luma-.22)*2.1);
-                    hielo=lerp(fixed3(.27,.38,.50),fixed3(.74,.83,.90),veta);
+                    half veta=smoothstep(.26,.68,luma);
+                    hielo=lerp(fixed3(.055,.15,.24),fixed3(.72,.84,.95),veta);
                     // Nieve barrida en lenguas sobre el hielo.
                     half barrida=smoothstep(.56,.80,ruido(i.world.xz*float2(.09,.42)+7.3)*.7+manchas*.3);
-                    hielo=lerp(hielo,fixed3(.62,.70,.78),barrida*.85);
+                    hielo=lerp(hielo,fixed3(.62,.70,.78),saturate(barrida*.85+_PasoClimaVisual.z*.22));
                 }
                 fixed3 bruma=fixed3(.48,.55,.63);
                 fixed3 c=lerp(hielo,bruma,smoothstep(.1,.8,t));
                 fixed4 color=fixed4(c*_Tinte.rgb*_Luz*.72,1);
+                float onda=sin(i.world.x*.48+1.7*sin(i.world.z*.92+_Time.y*.065)+_Time.y*.12);
+                half destello=smoothstep(.34,.98,onda)*(.32+.68*manchas);
+                color.rgb+=half3(.04,.42,.31)*destello*_PasoClimaVisual.w*(1-t)*.42;
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return color;
             }

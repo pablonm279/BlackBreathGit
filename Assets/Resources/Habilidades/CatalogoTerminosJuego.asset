@@ -503,10 +503,10 @@ MonoBehaviour:
     descripcionZh: '决斗者在自己回合击杀敌人后获得的增益：提高攻击和造成的伤害，便于连续击杀。'
   - id: arcane-resistance
     colorHex:
-    descripcionEs: 'Reduce de forma plana el daño Arcano recibido.'
-    descripcionEn: 'Flatly reduces Arcane damage taken.'
-    descripcionPt: 'Reduz de forma direta o dano Arcano recebido.'
-    descripcionZh: '固定降低所受到的奥术伤害。'
+    descripcionEs: 'Reduce el daño Arcano recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.'
+    descripcionEn: 'Reduces Arcane damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.'
+    descripcionPt: 'Reduz o dano Arcano recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.'
+    descripcionZh: '每点使受到的奥术伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。'
   - id: energy-tier
     colorHex:
     descripcionEs: 'Nivel de energía acumulada del Canalizador. Cada nivel otorga
@@ -549,12 +549,15 @@ MonoBehaviour:
   - id: resistances
     colorHex:
     descripcionEs: 'Conjunto de valores (Fuego, Hielo, Rayo, Ácido, Arcano, Necrótico,
-      Divino) que reducen de forma plana el daño de su tipo correspondiente.'
+      Divino) que se muestran en %. Cada punto reduce un 5% el daño de su tipo (máx. 75%);
+      en negativo es debilidad y suma un 5% de daño por punto (como mínimo +1).'
     descripcionEn: 'The set of values (Fire, Cold, Lightning, Acid, Arcane, Necrotic,
-      Divine) that flatly reduce damage of their corresponding type.'
+      Divine), shown as %. Each point reduces damage of its type by 5% (max 75%);
+      when negative it is a weakness and adds 5% damage per point (at least +1).'
     descripcionPt: 'Conjunto de valores (Fogo, Frio, Raio, Ácido, Arcano, Necrótico,
-      Divino) que reduzem de forma direta o dano do tipo correspondente.'
-    descripcionZh: '一组数值（火焰、冰霜、闪电、酸蚀、奥术、死灵、神圣），分别固定降低对应类型的伤害。'
+      Divino), mostrados em %. Cada ponto reduz em 5% o dano do seu tipo (máx. 75%);
+      se negativo, é fraqueza e soma 5% de dano por ponto (no mínimo +1).'
+    descripcionZh: '一组数值（火焰、冰霜、闪电、酸蚀、奥术、死灵、神圣），以百分比显示。每点使对应类型伤害降低 5%（最多 75%）；为负时为弱点，每点伤害 +5%（至少 +1）。'
   - id: arcane-manifestation
     colorHex:
     descripcionEs: 'Habilidad del Canalizador que exige cierto nivel de Energía:

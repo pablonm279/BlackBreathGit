@@ -90,11 +90,7 @@ MonoBehaviour:
       cualquiera que ose cruzarlo.\r\nAun as\xED, ya no podemos volver atr\xE1s.
       Debemos atravesar el bosque con extremo cuidado. Un centenar de vidas dependen
       de ello.\u201D\r\n"
-    en: "\u201CThe forest now burns... and that is not our only problem. Under the
-      growing influence of the Black Breath, those who perished in the flames still
-      linger, consumed by vengeance against anyone who dares cross it.\r\nEven so,
-      we can no longer turn back. We must cross the forest with extreme care. A hundred
-      lives depend on it.\u201D\r\n"
+    en: "The forest burns, and that\u2019s not the worst of it. Under the growing influence of the Black Breath, those who died in the flames still wander seeking vengeance. We must tread carefully. Everyone in this caravan is counting on us."
     pt: "\u201CA floresta agora arde... e esse n\xE3o \xE9 nosso \xFAnico problema.
       Pela influ\xEAncia crescente do Respiro Negro, aqueles que morreram nas chamas
       ainda perduram, consumidos por vingan\xE7a contra quem ousar atravess\xE1-la.\r\nAinda
@@ -171,10 +167,7 @@ MonoBehaviour:
       suelen hacerlo primero. Los Civiles a\xFAn conservan Esperanza. Mientras crean
       que Serria puede alcanzarse, seguir\xE1n avanzando.\nPero si la pierden\u2026
       todo ser\xE1 en vano.\u201D"
-    en: "\u201CAnd remember this, Pathwarden... the dangers of the road are not the
-      only thing that can destroy a caravan. Fear and despair often do it first.
-      The Civilians still hold on to Hope. As long as they believe Serria can be
-      reached, they will keep moving.\nBut if they lose it... all will be in vain.\u201D"
+    en: "Remember, Pathwarden: despair can destroy a caravan as surely as any danger on the road. As long as our people believe we can reach safety, they\u2019ll keep moving. If they lose Hope, our journey ends."
     pt: "\u201CE lembre-se disto, Guarda-trilhas... os perigos do caminho n\xE3o
       s\xE3o a \xFAnica coisa que pode destruir uma caravana. Medo e desespero costumam
       agir primeiro. Os Civis ainda conservam Esperan\xE7a. Enquanto acreditarem
@@ -299,9 +292,7 @@ MonoBehaviour:
       y eso vale m\xE1s de lo que parece en tiempos como estos.\n\nDos supervivientes
       se han ofrecido a unirse a nosotros. Necesitaremos toda espada dispuesta a
       luchar si pretendemos llegar a Serria.\u201D"
-    en: "\u201CGood work. The caravan's men have seen victory... and that is worth
-      more than it seems in times like these.\n\nTwo survivors have offered to join
-      us. We will need every sword willing to fight if we mean to reach Serria.\u201D"
+    en: "Well done. The fighting drew two travelers off the road. When they saw we were defending the caravan, they offered to join us. We\u2019ll stand a better chance of reaching Serria together."
     pt: "\u201CBom trabalho. Os homens da caravana viram a vit\xF3ria... e isso vale
       mais do que parece em tempos assim.\n\nDois sobreviventes se ofereceram para
       se juntar a n\xF3s. Precisaremos de toda espada disposta a lutar se quisermos
@@ -400,10 +391,7 @@ MonoBehaviour:
       uno puede cumplir una tarea durante el viaje: vigilar, entrenar o realizar
       especialidades propias de su oficio.\n\nSeg\xFAn las necesidades del momento,
       seguir\xE1n sus \xF3rdenes y har\xE1n lo indicado.\u201D"
-    en: "\u201CAs the caravan advances, your fighters will not remain idle.\nEach
-      one can perform a task during the journey: keep watch, train, or practice the
-      specialties of their trade.\n\nDepending on the needs of the moment, they will
-      follow your orders and do as instructed.\u201D"
+    en: "Your fighters can work while we travel. Anyone can stand guard or train, but some duties call for skills specific to their trade. Assign each fighter where they\u2019re needed most."
     pt: "\u201CEnquanto a caravana avan\xE7a, seus combatentes n\xE3o ficar\xE3o
       ociosos.\nCada um pode cumprir uma tarefa durante a viagem: vigiar, treinar
       ou realizar especialidades do pr\xF3prio of\xEDcio.\n\nConforme as necessidades
@@ -458,10 +446,7 @@ MonoBehaviour:
       la oportunidad, los necesitaremos en tan largo viaje. \n\nLos suministros encontrados
       nos servir\xE1n para mantener vivos a los civiles, y los materiales para hacer
       las mejoras que necesitemos.\""
-    en: "\"Good. It is always wise to gather resources when we have the chance; we
-      will need them on such a long journey. \n\nThe supplies we found will help
-      keep the civilians alive, and the materials will serve for the upgrades we
-      need.\""
+    en: "Good. Gather what we can while we have the chance. Supplies keep the caravan alive. Materials let us make the upgrades we\u2019ll need for the road ahead."
     pt: "\"Muito bem. \xC9 sempre bom acumular recursos quando surge a chance; vamos
       precisar deles nesta longa viagem. \n\nOs suprimentos encontrados servir\xE3o
       para manter os civis vivos, e os materiais para fazer as melhorias necess\xE1rias.\""
@@ -527,10 +512,7 @@ MonoBehaviour:
       la situaci\xF3n, la regi\xF3n que atravesemos y los muchos imprevistos del
       camino.\n\nPor el momento, creo que a los bueyes les vendr\xEDan bien unas
       alforjas. Con ellas podremos llevar m\xE1s carga sin retrasar la marcha.\u201D"
-    en: "\u201COur caravan can benefit from various upgrades, depending on the situation,
-      the region we cross, and the many surprises on the road.\n\nFor now, I think
-      the oxen could use some saddlebags. With them we can carry more load without
-      slowing the march.\u201D"
+    en: "There are several ways to improve our caravan. For now, I think the oxen could use some saddlebags. That way, we can carry more without slowing down."
     pt: "\u201CNossa caravana pode se beneficiar de v\xE1rias melhorias, conforme
       a situa\xE7\xE3o, a regi\xE3o que cruzarmos e os imprevistos do caminho.\n\nPor
       enquanto, acho que os bois poderiam usar alguns alforjes. Com eles poderemos
@@ -602,31 +584,17 @@ MonoBehaviour:
       de resultados favor\xE1veis.\n\n<color=#FFD54A><b>Clique no pr\xF3ximo n\xF3
       para continuar a viagem.</b></color>"
   - key: tutorial.mov3.narrator
-    es: '"Perfecto.
-
-
-      Ahora que hemos utilizado algunos materiales e incrementado
-      la carga de nuestros bueyes, podemos continuar el viaje sin retrasos."'
-    en: '"Perfect.
-
-
-      Now that we have used some materials and increased our
-      oxen''s load, we can continue the journey without delay."'
-    pt: '"Perfeito.
-
-
-      Agora que usamos alguns materiais e aumentamos a carga
-      dos nossos bois, podemos continuar a viagem sem atrasos."'
+    es: "Ya encargamos las alforjas. Las tendremos al terminar el descanso. Por ahora, los carros van algo más ligeros."
+    en: "The saddlebags are on order and will be ready after we rest. In the meantime, we\u2019ve used enough materials to lighten the wagons. We can travel without slowing down."
+    pt: "Já encomendamos os alforjes. Ficarão prontos após o descanso. Por enquanto, os carros estão mais leves."
   - key: tutorial.exp1.narrator
     es: "\u201CMmm\u2026 el camino correcto aqu\xED es incierto.\nA lo lejos, nuestros
-      exploradores han divisado que el sendero del este parece ocultar una posible
+      exploradores han divisado que la ruta del este conduce directo a una
       emboscada enemiga.\n\nEn cambio, hacia el sureste\u2026 no han logrado determinar
       ad\xF3nde conduce el camino.\u201D"
-    en: "\u201CMmm... the right path here is uncertain.\nIn the distance, our scouts
-      have seen that the eastern trail seems to hide a possible enemy ambush.\n\nTo
-      the southeast, however... they could not determine where the road leads.\u201D"
+    en: "Our scouts spotted an ambush on the road east. We don\u2019t know what lies southeast. Send scouts down that road before we take the caravan through."
     pt: "\u201CMmm... o caminho certo aqui \xE9 incerto.\n\xC0 dist\xE2ncia, nossos
-      exploradores avistaram que a trilha do leste parece ocultar uma poss\xEDvel
+      exploradores avistaram que a trilha do leste leva direto a uma
       emboscada inimiga.\n\nJ\xE1 para o sudeste... n\xE3o conseguiram determinar
       aonde o caminho leva.\u201D"
   - key: tutorial.exp1.title
@@ -675,9 +643,7 @@ MonoBehaviour:
       es enviar un grupo de exploradores al sureste y esperar a su regreso. \nEsto
       nos retrasar\xE1, pero al menos sabremos qu\xE9 nos aguarda all\xED antes de
       tomar una decisi\xF3n. \u201D"
-    en: "\u201CIt is crucial to avoid the enemy ambush.\n\nOur best option is to
-      send a group of scouts southeast and wait for their return. \nThis will delay
-      us, but at least we will know what awaits us there before making a decision.\u201D"
+    en: "It\u2019s crucial we avoid that enemy ambush. Our best bet is to send scouts southeast and wait for their return. It\u2019ll slow us down, but at least we\u2019ll know what\u2019s ahead before we decide."
     pt: "\u201C\xC9 crucial evitar a emboscada inimiga.\n\nNossa melhor op\xE7\xE3o
       \xE9 enviar um grupo de exploradores ao sudeste e esperar seu retorno. \nIsso
       nos atrasar\xE1, mas ao menos saberemos o que nos aguarda l\xE1 antes de tomar
@@ -695,10 +661,7 @@ MonoBehaviour:
       noticias.\n\nAl sureste han descubierto un refugio oculto entre la espesura
       del bosque. Parece un lugar relativamente seguro donde la caravana podr\xE1
       armar un campamento para descansar y reponer fuerzas.\u201D"
-    en: "\u201CThe scout group has returned... and this time, they bring good news.\n\nTo
-      the southeast they found a shelter hidden in the forest's thickness. It seems
-      like a relatively safe place where the caravan can set up camp to rest and
-      recover strength.\u201D"
+    en: "Our scouts have returned with good news. There\u2019s a hidden shelter deep in the forest to the southeast. It looks safe enough for us to make camp and recover our strength."
     pt: "\u201CO grupo de exploradores voltou... e desta vez traz boas not\xEDcias.\n\nAo
       sudeste descobriram um ref\xFAgio oculto na mata fechada. Parece um lugar relativamente
       seguro onde a caravana poder\xE1 montar acampamento para descansar e recuperar
@@ -767,10 +730,7 @@ MonoBehaviour:
       como es debido.\n\nNo siempre tendremos la suerte de encontrar un lugar as\xED
       durante el viaje\u2026 y, m\xE1s de una vez, nos veremos obligados a descansar
       en sitios mucho menos seguros.\u201D"
-    en: "\u201CClearings like this are ideal for camping. Here we will be safer from
-      possible ambushes, and the caravan can recover properly.\n\nWe will not always
-      be lucky enough to find a place like this during the journey... and more than
-      once, we will be forced to rest in far less safe places.\u201D"
+    en: "A clearing like this is ideal for camping. We\u2019re sheltered from ambush and the caravan can recover properly. But we won\u2019t always be this lucky. Sometimes we\u2019ll have to rest in far less safe places."
     pt: "\u201CClareiras como esta s\xE3o ideais para acampar. Aqui estaremos mais
       protegidos de poss\xEDveis emboscadas, e a caravana poder\xE1 recuperar for\xE7as
       como deve.\n\nNem sempre teremos a sorte de encontrar um lugar assim durante
@@ -841,16 +801,7 @@ MonoBehaviour:
     es: "\"El campamento est\xE1 montado. Durante estas horas no avanzaremos: descansaremos
       y tambi\xE9n podremos asignar una tarea a la caravana. Sus resultados llegar\xE1n
       cuando termine el descanso.\""
-    en: '"The camp is set. And today we will not advance. We will focus on resting
-      and recovering our strength.
-
-
-      But it won''t be an idle rest, we can
-      assign a task for the caravan members to perform during the day.
-
-
-      We
-      must make the available time count."'
+    en: "Camp is set. Our fighters can rest, but there\u2019s still work to do. Assign tasks to the civilians so we can make good use of this stop."
     pt: "\"O acampamento est\xE1 montado. Durante estas horas n\xE3o avan\xE7aremos:
       vamos descansar e tamb\xE9m poderemos atribuir uma tarefa \xE0 caravana. Seus
       resultados chegar\xE3o quando o descanso terminar.\""
@@ -925,9 +876,7 @@ MonoBehaviour:
     es: "\u201CAntes de retomar la marcha, conviene hablar de la composici\xF3n de
       la caravana.\nNo s\xF3lo viajan con nosotros civiles y familias: tambi\xE9n
       contamos con grupos homog\xE9neos que colaboran cumpliendo funciones concretas.\u201D"
-    en: "\u201CBefore resuming the march, we should speak about the caravan's composition.\nCivilians
-      and families are not the only ones traveling with us: we also have organized
-      groups that help by fulfilling specific roles.\u201D"
+    en: "Before we move on, we need to talk about who\u2019s with us. It\u2019s not just civilians and families. We also have organized groups who fill specific roles."
     pt: "\u201CAntes de retomar a marcha, conv\xE9m falar da composi\xE7\xE3o da
       caravana.\nN\xE3o viajam conosco apenas civis e fam\xEDlias: tamb\xE9m contamos
       com grupos organizados que colaboram cumprindo fun\xE7\xF5es concretas.\u201D"
@@ -1024,10 +973,7 @@ MonoBehaviour:
       visitarlos de tanto en tanto.\n\nEso s\xED\u2026 no espere nada gratis. La
       situaci\xF3n es cr\xEDtica, pero esta gente tambi\xE9n necesitar\xE1 oro para
       sobrevivir cuando lleguemos a un lugar seguro.\u201D"
-    en: "\u201CThe merchants' carts offer items that could be useful for our fighters.
-      They do not have much variety, but it is worth visiting them from time to time.\n\nThat
-      said... do not expect anything for free. The situation is critical, but these
-      people will also need gold to survive when we reach a safe place.\u201D"
+    en: "The merchant wagons carry useful items for our fighters. Their stock is limited, but worth checking now and then. Don\u2019t expect anything for free, though. They\u2019ll need coin to survive once we find somewhere safe."
     pt: "\u201COs carros dos mercadores oferecem objetos que podem ser \xFAteis para
       nossos combatentes. N\xE3o t\xEAm muita variedade, mas conv\xE9m visit\xE1-los
       de tempos em tempos.\n\nDito isso... n\xE3o espere nada gr\xE1tis. A situa\xE7\xE3o
@@ -1094,9 +1040,7 @@ MonoBehaviour:
     es: "\u201CYa descansamos, reunimos fuerzas y pusimos la caravana en orden.\n\nPero
       el Bosque Ardiente a\xFAn no ha terminado con nosotros.\nM\xE1s adelante, algo
       custodia la salida.\n\nSi queremos cruzar, tendremos que enfrentarlo.\u201D"
-    en: "\u201CWe have rested, gathered strength, and put the caravan in order.\n\nBut
-      the Burning Forest is not done with us yet.\nFarther ahead, something guards
-      the exit.\n\nIf we want to cross, we will have to face it.\u201D"
+    en: "We\u2019ve rested and set the caravan in order, but the Burning Forest isn\u2019t finished with us yet. Something watches the exit. If we want to get through, we\u2019ll have to face it."
     pt: "\u201CJ\xE1 descansamos, reunimos for\xE7as e colocamos a caravana em ordem.\n\nMas
       a Floresta Ardente ainda n\xE3o terminou conosco.\nMais adiante, algo guarda
       a sa\xEDda.\n\nSe quisermos atravessar, teremos que enfrent\xE1-lo.\u201D"

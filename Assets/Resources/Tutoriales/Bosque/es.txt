@@ -1,0 +1,20 @@
+ui|Guía|Seguir por mi cuenta|Terminar la guía
+inicio|Elegí un destino conectado y hacé clic para viajar.|Pasá el cursor por cada camino para comparar el tiempo de viaje.|Conozco este bosque. El fuego cambió los caminos.
+tiempo|Compará la duración del viaje con el tiempo que te queda.|La franja superior muestra cuánto falta para que llegue el Aliento Negro. También avanza al descansar.|
+ruta|Elegí tu próximo destino.|Si la caravana está cansada podés acampar. Si te faltan provisiones, buscá un lugar donde reponerlas.|
+explorar|Podés explorar un destino antes de viajar.|Hacé clic derecho sobre un lugar sin revelar para enviar exploradores. Revisá el tiempo y el riesgo antes de decidir.|
+encuentro|Abrí el combate para preparar el grupo.|El botón de la esquina inferior derecha cambia según el lugar donde estés.|
+reserva|Elegí quién va a luchar.|Pulsá los retratos de la reserva. Revisá la salud de cada persona y el límite del grupo.|
+formacion|Revisá el grupo y empezá cuando quieras.|Podés cambiar la selección antes de confirmar. Mirá también los efectos del clima.|
+accion|Mirá tus puntos de acción y elegí una habilidad en la barra inferior.|Cada esfera azul vale un punto de acción. Mirá el coste y el alcance antes de elegir. También podés moverte a una casilla libre.|Cuando la fila se rompe, cuesta volver a reunirlos.
+blanco|Elegí un rival al alcance.|Las marcas del tablero indican dónde llega la habilidad. Revisá la probabilidad de acierto antes de confirmar.|
+apoyo|Elegí a quién ayudar.|Revisá qué aliados están al alcance de la habilidad.|
+zona|Revisá las casillas que alcanza la habilidad.|Si no hay un objetivo válido, cancelá la selección. Probá otra habilidad o cambiá de posición.|
+saldo|Usá los puntos que quedan o terminá el turno.|Moverte también cuesta puntos de acción. Antes de hacerlo, revisá desde dónde podés usar tu próxima habilidad.|
+turno|Terminá el turno para dar paso al siguiente.|Los retratos de arriba muestran el orden de actuación. Cada personaje tiene sus propios puntos de acción.|
+posicion|Antes de moverte, fijate cuántos puntos necesitás para actuar.|Si no llegás, buscá una casilla libre más cerca del objetivo. Guardá puntos para actuar después de moverte.|
+carga|Revisá la carga en Caravana.|Compará el peso con la capacidad de los carros. Podés ampliar el espacio con mejoras o reducir la carga.|
+campamento|La fatiga subió. Podés acampar.|Revisá la duración del descanso y el tiempo que falta para que llegue el Aliento Negro.|Los de atrás ya no siguen el paso.
+tareas|Compará las tareas antes de descansar.|Cada tarea tiene un beneficio y una duración. Elegí la que más te sirva y confirmá el descanso.|
+experiencia|Hay un punto disponible. Abrí la ficha del personaje.|En Subir de nivel podés comparar los atributos. El punto se gasta al confirmar.|
+cierre|La campaña sigue. Elegí tu propio rumbo.||Ya distingo tus huellas entre las cenizas.

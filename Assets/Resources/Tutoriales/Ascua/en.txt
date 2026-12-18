@@ -1,0 +1,64 @@
+Intro|The caravan|Lead the civilians through the Burning Forest before the Black Breath catches up. Follow the marks on this journey.||I am your Steward, Pathwarden. Glain has changed.
+Intro2|Civilians|This number shows how many civilians are traveling with the caravan. Your mission is to get as many as possible to Serria.
+intro4|Hope|Hope measures the caravan’s morale. Losses and the approaching Black Breath erode it.
+mov1|The first march|The caravan can only travel to places connected by a road.|Select the marked destination.|The drivers await your orders, Pathwarden.
+prebatalla1|Ambush|Bandits block the road. Prepare to defend the caravan.|Open battle preparations.|They’ve spotted us. Get the families to safety.
+prebatalla2|Available fighters|Choose who will fight.|Select {pj} in the highlighted row.
+prebatalla3|Ready to fight|{pj} is in formation.|Start the battle.
+postbatalla1|After the battle|Review the rewards and the condition of your fighters.|Review the report and use the marked button to return to the map.
+postbatalla2|Experience|Leveling up lets you improve attributes and skills.|Select {pj} to open the character sheet.
+MenuPersonaje|Leveling up|You have one attribute point and one skill point. Each improves a different part of your character.|Choose an attribute and a skill. Select Confirm level.
+MenuPersonaje2|Activities|Outside battle, each character can help the caravan with a class activity.|Select Continue to close Characters.
+mov2|Gathering resources|The next stop offers resources. Review the loot when you arrive.|Travel to the marked location.|Our wagons are light. Let’s make the most of this stop.
+Recursos1|Travel supplies|Supplies feed your civilians. Materials pay for caravan upgrades.
+Peso1|Carrying capacity|The caravan is overloaded. Traveling overloaded reduces speed and Hope.|Press Continue
+abrirmejoras|More room|Spend materials to increase your carrying capacity.|Open Caravan.
+Alforjas1|Saddlebags|This upgrade increases the weight your caravan can carry safely.|Select Order to request Saddlebags.
+Alforjas2|Increased capacity|The Saddlebags will be ready at the end of your next rest. Your carrying capacity will increase then.|Select Continue to close caravan upgrades.
+mov3|Road events|Something unexpected awaits at the next stop.|Travel to the marked location.
+Exploracion1|Enemy Territory|There’s an ambush to the east. Let’s take the other road, but send scouts first: we still don’t know what’s there.||I don’t like the silence among those trees.
+Exploracion2|Scouting|You can send scouts to find out what’s along that road. They’ll take three hours, and you don’t know what they’ll report back.|Right-click the marked location to scout.
+mov4|The clearing|The scouts found a clearing. It looks like a good place for our first rest.|Travel to the marked clearing.
+Fatiga2|Camp|The caravan is tired. This is the perfect time to set up camp and rest.|Open Camp.
+Descanso1|Rest|Civilians can work while others rest. Check the benefit of each task.|Pick a civilian task and confirm rest.
+Sequitos1|Retinues|Retinues are groups of specialists who travel with your caravan and offer their services.|Open Retinues.
+Sequitos3Curanderos|Healers|The healer retinue tends to the wounded. If a stretcher is free, they can also stabilize a dying fighter.
+Sequitos4Mercaderes|Merchants|The merchant retinue sells a small selection of equipment for your characters.
+SequitosExit|Back to the road||Select Continue to close Retinues.
+mov5|The Last Stretch|One battle remains. This time, you decide how to fight it.|Travel to the marked destination.|Beyond this pass the road is yours.
+prebatallafinal|The final battle|Choose three characters for the last battle.|Open the battle.
+postbatfinal1|Tutorial complete|Start a campaign to choose your own path. Continue to return to the main menu.||You brought the caravan this far, Pathwarden. It’s been an honor.
+Paso0|The battlefield|Your allies stand on the left and your enemies on the right. Defeat all enemies to clear the road.
+Paso1|Turn order|Initiative determines who acts first. Read the portraits above from left to right to see who goes next.
+Paso2|Action points|Each blue orb is worth 1 AP. Moving and using abilities cost AP.
+Paso3|Hand Crossbow Shot|The Stalker can attack from range. Selecting an ability reveals its reach.|Select Hand Crossbow Shot.
+Paso4|Choosing a target|Highlighted tiles show the range of your shot.|Attack the marked enemy.
+Paso5|Attack result|Check damage and remaining AP. You can keep acting while you have points.
+Paso6|Movement|Move closer to the front to use short-range abilities. Moving costs AP.|Select the marked tile.
+Paso7|Distract|From the front you can disrupt the crossbowman’s attack.|Select Distract.
+DistraerObjetivo|Distract|The highlighted tiles show the ability’s reach.|Select the marked crossbowman.
+Terminar|Ending a turn|The enemy acts next. Watch the turn order change.|Select End Turn.
+TerminarOculto|Ending a turn|You’re hidden. The crossbowman can’t see you.|End your turn.
+Paso9|Short Sword|Your AP have recovered. From the front, reach the nearest occupied enemy column in your row or the two adjacent rows.|Select Short Sword.
+EspadaObjetivo|Melee attack|The crossbowman is in reach.|Attack the marked crossbowman.
+EspadaLejos|Out of reach|The crossbowman is outside the marked tiles. Continue to choose another action and finish the fight on your own.
+Paso10|In command|On each turn, check your AP, ability range and who acts next.
+Paso11|Reinforcements|Watch the reinforcements indicator. More enemies will join the fight.
+Paso12|Fight Together|Each ally has their own turn and Action Points. Combine their abilities and use your front line to protect your ranged fighters.
+campania_personaje_herido|Wounded|A fighter has been wounded. The wound heals over time, but assigning them to a stretcher in the Healers’ Retinue speeds recovery.
+campania_personaje_fatigado_batalla_larga|Long battle|Long battles tire your fighters. Check fatigue before sending them to fight again.
+campania_personaje_corrupto|Corruption|A fighter has been Corrupted. If they fall again against corrupted enemies, they’ll die. A Purifiers’ Shrine can remove Corruption.
+campania_personaje_tiendas|No Free Tents|There’s no room for another fighter. Add tents in Caravan Upgrades before recruiting.
+campania_personaje_peso|Overloaded wagons|Compare load and capacity. Upgrade Saddlebags or reduce the load before leaving.
+campania_personaje_zonaExpuesta|Ambush Node|Taking this route triggers a caravan ambush battle. If you lose, the caravan is destroyed. Prepare carefully or take another route if you can.
+campania_emboscada_normal|Ambushed|The enemy caught the caravan by surprise. Fighters assigned to Guard avoid the ambush penalties.
+campania_personaje_descansando|Rest activity|A character is assigned to Rest. If recovered, choose another activity on their sheet.
+campania_asentamiento|Settlement|The stone road leads to a settlement. Trade, rest in safety or recruit new members there.
+campania_atajo_sup|A shortcut|Scouts found another road. Check its destination and travel time before changing course.
+combate_esforzar|Exertion|Exert to use this ability now. You’ll have lower Defense until your next turn and borrow AP from that turn.
+combate_hostil_sin_objetivos|No targets in reach|Check the ability’s range. Move closer or choose a different attack.
+combate_obstaculo|Nearby obstacle|Use Destroy Obstacle next to a breakable obstacle. Doing so ends your turn.
+combate_escape|Escape Routes|Arrows mark escape tiles in your rear. Move a fighter onto one and use Escape.
+combate_pifia|Fumble|A poor roll cost you 1 AP. Your turn continues if you have points left.
+burning_route_first|Burning Route|Taking this route costs Hope and lives. Compare your options before traveling; you can’t rest at a burning node.
+caravan_status_first|Caravan Status|Banners show active caravan conditions. Inspect a banner to see what it affects and how long it lasts.

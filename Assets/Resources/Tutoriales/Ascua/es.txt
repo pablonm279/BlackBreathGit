@@ -1,0 +1,64 @@
+Intro|La caravana|Guíe a los civiles a través del Bosque Ardiente antes de que los alcance el Aliento Negro. En este viaje, las marcas le mostrarán el camino.||Soy su Contramaestre, Guardasenderos. Glain ya no es el bosque que conocíamos.
+Intro2|Los civiles|Este número indica cuántos civiles viajan con la caravana. Tu misión es llevar a tantos como sea posible a Serria.
+intro4|Esperanza|La Esperanza mide el ánimo de la caravana. Las pérdidas y la cercanía del Aliento Negro la debilitan.
+mov1|La primera marcha|La caravana solo puede viajar a lugares conectados por un camino.|Seleccione el destino marcado.|Los conductores esperan su orden, Guardasenderos.
+prebatalla1|Una emboscada|Unos bandidos cortan el paso. Prepare a quienes van a defender la caravana.|Abra la preparación de la batalla.|Nos han visto. Ponga a las familias a cubierto.
+prebatalla2|Disponibles|Elija quién entrará al campo de batalla.|Seleccione a {pj} en la fila marcada.
+prebatalla3|Listos para luchar|{pj} ya está en la formación.|Inicie la batalla.
+postbatalla1|Después del combate|Revise las recompensas y el estado de quienes lucharon.|Revise el informe y pulse el botón marcado para volver al mapa.
+postbatalla2|Experiencia|Al subir de nivel puede mejorar atributos y habilidades.|Abra la ficha de {pj}.
+MenuPersonaje|Subir de nivel|Tiene un punto de atributo y otro de habilidad. Cada uno mejora una parte distinta del personaje.|Elija un atributo y una habilidad. Pulse Confirmar nivel.
+MenuPersonaje2|Actividades|Fuera del combate, cada personaje puede ayudar a la caravana con una actividad propia de su clase.|Pulse Continuar para cerrar Personajes.
+mov2|Buscar recursos|El próximo destino ofrece recursos. Al llegar, revise el botín y continúe.|Viaje al lugar marcado.|Los carros van ligeros. Aprovechemos la parada.
+Recursos1|Las reservas del viaje|Las provisiones alimentan a los civiles. Los materiales sirven para construir mejoras en la caravana.
+Peso1|Capacidad de carga|La caravana está sobrecargada. Viajar sobrecargado penaliza la velocidad y la Esperanza.|Presiona Continuar
+abrirmejoras|Más espacio|Puede invertir materiales en ampliar la capacidad de carga.|Abra Caravana.
+Alforjas1|Alforjas|Esta mejora aumenta el peso que puede transportar sin sobrecargar los carros.|Pulse Encargar para pedir las Alforjas.
+Alforjas2|Más capacidad|Las Alforjas estarán listas al terminar el próximo descanso. Entonces aumentará el límite de carga.|Pulse Continuar para cerrar las mejoras de la caravana.
+mov3|Sucesos del camino|Algo inesperado aguarda en la próxima parada.|Viaje al destino marcado.
+Exploracion1|Territorio enemigo|Hay una emboscada al este. Mejor tomemos el otro camino, pero enviemos exploradores primero: todavía no sabemos qué hay allí.||No me gusta ese silencio entre los árboles.
+Exploracion2|Explorar antes de viajar|Puedes enviar exploradores para averiguar qué hay en ese camino. Tardarán tres horas y no sabes con qué información volverán.|Clic derecho en el lugar marcado para explorar.
+mov4|El claro|Los exploradores encontraron un claro. Parece un buen lugar para nuestro primer descanso.|Viaje al claro marcado.
+Fatiga2|Acampar|La caravana está cansada. Es el momento perfecto para acampar y descansar.|Abra Acampar.
+Descanso1|El descanso|Los civiles pueden trabajar mientras los demás descansan. Revise el beneficio de cada tarea.|Elija una tarea civil y confirme el descanso.
+Sequitos1|Los séquitos|Los séquitos son grupos de especialistas que viajan con tu caravana y ofrecen sus servicios.|Abra Séquitos.
+Sequitos3Curanderos|Curanderos|El séquito de curanderos atiende a los heridos. Si hay una camilla libre, también puede estabilizar a un combatiente moribundo.
+Sequitos4Mercaderes|Mercaderes|El séquito de mercaderes vende una pequeña selección de equipo para tus personajes.
+SequitosExit|De vuelta al camino||Pulse Continuar para cerrar Séquitos.
+mov5|El último tramo|Queda una batalla. Esta vez, tú decides cómo luchar.|Viaje al destino marcado.|Más allá de ese paso, el camino vuelve a ser suyo.
+prebatallafinal|La última batalla|Forme un grupo de tres personajes para la última batalla.|Abra la batalla.
+postbatfinal1|Fin del tutorial|Ya puede iniciar una campaña y elegir su propia ruta. Al continuar volverá al menú principal.||Ha traído a la caravana hasta aquí, Guardasenderos. Ha sido un honor.
+Paso0|El campo de batalla|Sus aliados ocupan la mitad izquierda y los enemigos la derecha. Derrote a todos los enemigos para abrirse paso.
+Paso1|Orden de turno|La iniciativa decide quién actúa primero. Lea los retratos de arriba de izquierda a derecha para anticipar el próximo turno.
+Paso2|Puntos de acción|Cada esfera azul vale 1 PA. Necesita PA para moverse y usar habilidades.
+Paso3|Disparo de ballesta|El Acechador puede atacar a distancia. Al elegir una habilidad verá qué objetivos están a su alcance.|Seleccione Disparo de ballesta.
+Paso4|Elegir un objetivo|Las casillas iluminadas muestran el alcance del disparo.|Ataque al enemigo señalado.
+Paso5|Resultado del ataque|Revise el daño y los PA restantes. Puede seguir actuando mientras le queden puntos.
+Paso6|Movimiento|Acérquese al frente para usar habilidades de corto alcance. Moverse consume PA.|Seleccione la casilla marcada.
+Paso7|Distraer|Desde el frente puede dificultar el ataque del ballestero.|Seleccione Distraer.
+DistraerObjetivo|Distraer|Las casillas marcadas muestran el alcance de la habilidad.|Seleccione al ballestero señalado.
+Terminar|Fin del turno|El enemigo actuará a continuación. Observe cómo cambia el orden de los retratos.|Pulse Terminar turno.
+TerminarOculto|Fin del turno|Ahora estás escondido. El ballestero no puede verte.|Terminá tu turno.
+Paso9|Espada corta|Ha recuperado PA. Desde el frente puede atacar la primera columna enemiga ocupada en su fila o en las dos contiguas.|Seleccione Espada corta.
+EspadaObjetivo|Ataque cuerpo a cuerpo|El ballestero está a su alcance.|Ataque al ballestero marcado.
+EspadaLejos|Fuera de alcance|El ballestero está fuera de las casillas marcadas. Al continuar podrá elegir otra acción y terminar la batalla por su cuenta.
+Paso10|A su mando|En cada turno, compruebe los PA, el alcance de sus habilidades y quién actuará después.
+Paso11|Refuerzos|Observa el indicador de refuerzos. Se sumarán más enemigos a la batalla.
+Paso12|Combate en grupo|Cada aliado tiene su propio turno y sus propios puntos de acción. Combina sus habilidades y usa la primera línea para proteger a quienes luchan a distancia.
+campania_personaje_herido|Herido|Un combatiente resultó herido. La herida sana con el tiempo; asignarle una camilla del Séquito de Curanderos acelera la recuperación.
+campania_personaje_fatigado_batalla_larga|Combate prolongado|Una batalla larga agota a los participantes. Compruebe su fatiga antes de volver a enviarlos a luchar.
+campania_personaje_corrupto|Corrupción|Un combatiente quedó corrompido. Si vuelve a caer ante enemigos corrompidos, morirá. Un Santuario de Purificadores puede eliminar la Corrupción.
+campania_personaje_tiendas|Sin tiendas libres|No hay espacio para otro combatiente. Añade tiendas en Mejoras de la Caravana antes de reclutar.
+campania_personaje_peso|Carros sobrecargados|Compare el peso y la capacidad. Use materiales para ampliar las Alforjas o reduzca la carga antes de partir.
+campania_personaje_zonaExpuesta|Nodo de emboscada|Esta ruta provoca una emboscada a la caravana. Si pierdes, la caravana será destruida. Prepárate bien o toma otra ruta si puedes.
+campania_emboscada_normal|Emboscada|El enemigo sorprendió a la caravana. Los combatientes asignados a Guardia evitan las penalizaciones de la emboscada.
+campania_personaje_descansando|Actividad de descanso|Un personaje tiene asignada la actividad Descansar. Si ya se recuperó, abra su ficha y elija otra actividad.
+campania_asentamiento|Asentamiento|El camino de piedra conduce a un asentamiento. Allí puede comerciar, descansar a resguardo y buscar nuevos integrantes.
+campania_atajo_sup|Un atajo|Los exploradores descubrieron otro camino. Revise su destino y el tiempo de viaje antes de cambiar de ruta.
+combate_esforzar|Esfuerzo|Esfuérzate para usar esta habilidad ahora. Tu Defensa bajará hasta tu próximo turno y tomarás PA prestados de ese turno.
+combate_hostil_sin_objetivos|Sin objetivos al alcance|Revise las casillas que cubre la habilidad. Puede moverse para acercarse o elegir otro ataque.
+combate_obstaculo|Obstáculo cercano|Junto a un obstáculo destruible puede usar Destruir obstáculo. Abrir el paso de esta forma termina el turno.
+combate_escape|Rutas de escape|Las flechas marcan casillas de escape en tu retaguardia. Mueve allí a un combatiente y usa Escapar.
+combate_pifia|Pifia|Una mala tirada le hizo perder 1 PA. El turno continúa si aún le quedan puntos.
+burning_route_first|Ruta en llamas|Esta ruta cuesta Esperanza y vidas. Compara tus opciones antes de viajar: no puedes descansar en un nodo en llamas.
+caravan_status_first|Estados de la caravana|Los estandartes muestran los estados activos de la caravana. Inspecciónalos para ver su efecto y duración.

@@ -41,13 +41,13 @@ Shader "GDD/Campania/PasoVientoHeladoAuroraParticulas"
                 float x=i.uv.x-.5-curva;
                 float ancho=.31+.05*sin(y*3.3+i.fase+t*.11);
                 float velo=exp2(-x*x/(ancho*ancho)*2.2);
-                float filamento=.78+.22*sin(x*48+sin(y*6+t*.10+i.fase)*1.4);
+                float filamento=.72+.28*sin(x*48+sin(y*6+t*.10+i.fase)*1.4);
                 float extremos=pow(saturate(sin(y*3.141593)),.65);
                 float borde=smoothstep(0,.10,i.uv.x)*(1-smoothstep(.90,1,i.uv.x));
                 float textura=tex2D(_MainTex,float2(saturate(x+.5),y)).a;
                 float escena=LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture,UNITY_PROJ_COORD(i.pantalla)));
                 float contacto=saturate((escena-i.pantalla.z)/1.5);
-                half3 tono=lerp(half3(.88,1,.94),half3(.82,.94,1.12),smoothstep(.25,.95,y));
+                half3 tono=lerp(half3(.77,1.08,.93),half3(1.06,.85,1.24),smoothstep(.25,.95,y));
                 return half4(_Color.rgb*i.color.rgb*tono,saturate(_Color.a*i.color.a*5)*velo*filamento*extremos*borde*textura*contacto);
             }
             ENDCG

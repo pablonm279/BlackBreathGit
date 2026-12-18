@@ -770,9 +770,9 @@ MonoBehaviour:
   mod_iniciativa: 0
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 65
-  mod_maxHP: 65
-  HP_actual: 65
+  at_maxHP: 70
+  mod_maxHP: 70
+  HP_actual: 70
   at_maxAccionP: 0
   esInmobil: 1
   mod_maxAccionP: 1

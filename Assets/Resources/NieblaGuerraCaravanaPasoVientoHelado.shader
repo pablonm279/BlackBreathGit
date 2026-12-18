@@ -129,7 +129,13 @@ Shader "Hidden/GDD/Campania/NieblaGuerraCaravanaPasoVientoHelado"
                 fixed3 bruma = _FogColor.rgb;
                 alpha *= lerp(1.0,.92,dia);
                 // Solo la extension mas alla del terreno jugable se funde con el fondo.
-                alpha *= 1-smoothstep(_PasoBrumaInicio,max(_PasoBrumaInicio+.01,_PasoBrumaFin),mundoXZ.y);
+                float zFondo=mundoXZ.y;
+#if UNITY_UV_STARTS_AT_TOP
+                // La proyección de la cámara a textura invierte Y. Sólo afecta a la unión con la cordillera.
+                float4 fondo=mul(_InverseViewProjection,float4(posicionClip.x,-posicionClip.y,profundidad,1));
+                zFondo=fondo.z/fondo.w;
+#endif
+                alpha *= 1-smoothstep(_PasoBrumaInicio,max(_PasoBrumaInicio+.01,_PasoBrumaFin),zFondo);
                 return fixed4(AplicarNiebla(escena.rgb, bruma, alpha, uv), escena.a);
             }
             ENDCG

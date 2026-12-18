@@ -21,7 +21,8 @@ float NieblaSobreLuz(float3 color)
 }
 
 // Capas que NieblaGuerraCaravanaRender arma antes de este paso.
-sampler2D _MascaraSobreNiebla; // r: silueta de los marcadores de nodos.
+sampler2D _MascaraSobreNiebla; // R marcadores, G cuevas, B hover compartido.
+float4 _MascaraSobreNiebla_TexelSize;
 sampler2D _AlientoSobreNiebla; // Aliento Negro aislado, con alpha premultiplicado.
 float _CapasSobreNiebla;
 
@@ -30,10 +31,26 @@ float _CapasSobreNiebla;
 float3 AplicarNiebla(float3 escena, float3 colorNiebla, float cantidad, float2 uv)
 {
     float4 aliento = tex2D(_AlientoSobreNiebla, uv) * _CapasSobreNiebla;
-    float marcador = saturate(tex2D(_MascaraSobreNiebla, uv).r) * _CapasSobreNiebla;
+    float3 mascara = saturate(tex2D(_MascaraSobreNiebla, uv).rgb) * _CapasSobreNiebla;
+    float marcador = mascara.r;
     float3 debajo = max(escena - aliento.rgb, 0.0);
     cantidad *= NieblaSobreLuz(debajo) * (1.0 - marcador);
-    return lerp(debajo, colorNiebla * (1.0 - saturate(aliento.a)), cantidad) + aliento.rgb;
+    float3 compuesto = lerp(debajo, colorNiebla * (1.0 - saturate(aliento.a)), cantidad) + aliento.rgb;
+    UNITY_BRANCH if (mascara.g > .01)
+    {
+        // Borde interior de la silueta completa, sin marcar cada piedra o abrir el mapa.
+        float2 d = _MascaraSobreNiebla_TexelSize.xy * (.86 + .48*mascara.b);
+        float2 dx = float2(d.x,0), dy = float2(0,d.y);
+        float vecinos = tex2Dlod(_MascaraSobreNiebla,float4(uv+dx,0,0)).g
+                      + tex2Dlod(_MascaraSobreNiebla,float4(uv-dx,0,0)).g
+                      + tex2Dlod(_MascaraSobreNiebla,float4(uv+dy,0,0)).g
+                      + tex2Dlod(_MascaraSobreNiebla,float4(uv-dy,0,0)).g;
+        float borde = saturate((4-vecinos)*.82);
+        float pulso = .87 + .13*sin(_Time.y*2.6);
+        compuesto += float3(1,.54,.17)*mascara.g*(.009 + .024*mascara.b
+            + borde*(.093*pulso + .51*mascara.b));
+    }
+    return compuesto;
 }
 
 #endif

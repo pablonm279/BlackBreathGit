@@ -1506,10 +1506,6 @@
       "value": "稀有度："
     },
     {
-      "key": "Reacción: Al morir condena al enemigo que dió el último golpe.",
-      "value": "反应：死亡时，定罪给予最后一击的敌人。"
-    },
-    {
       "key": "Reacción: Al morir genera restos de Aliento Negro en el campo de batalla.",
       "value": "反应：死亡时，在战场上留下黑息残留。"
     },
@@ -1798,8 +1794,8 @@
       "value": "<i>曾是森林的仆役与守护者，如今化为对燃烧森林一切入侵者的复仇与憎恨的化身。</i>\n\n<color=#199F10>-可用燃烧的根须进行缠绕。\n-远程攻击。</color>\n<color=#EE0000>-相对脆弱。</color>"
     },
     {
-      "key": "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>",
-      "value": "<i>由凯尔塔夫的黑暗魔法赋予行动，这些雕像遍布其领地，作为抵御一切胆敢穿越隘口者的第一道防线。</i>\n\n<color=#199F10>-被摧毁时会定罪攻击者。\n-造成流血。</color>\n<color=#EE0000>-脆弱。</color>"
+      "key": "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida, quien da el golpe final recibe Mala Suerte durante 1 turno.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>",
+      "value": "<i>由凯尔塔夫的黑暗魔法赋予行动，这些雕像遍布其领地，作为抵御一切胆敢穿越隘口者的第一道防线。</i>\n\n<color=#199F10>-造成最后一击的单位获得坏运气，持续 1 回合。\n-造成流血。</color>\n<color=#EE0000>-脆弱。</color>"
     },
     {
       "key": "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>",
@@ -2266,8 +2262,8 @@
       "value": "<color=#ba3fef><b>-6 希望</b></color>"
     },
     {
-      "key": "<color=#ba3fef><b>Obtiene Herida.</b></color>",
-      "value": "<color=#ba3fef><b>获得负伤。</b></color>"
+      "key": "<color=#ba3fef><b>Sufre una Herida.</b></color>",
+      "value": "<color=#ba3fef><b>负伤。</b></color>"
     },
     {
       "key": "<color=#bb280d>• Esperanza −10</color>\n\n",
@@ -3450,8 +3446,8 @@
       "value": "<color=#ba3fef>你将失去15点希望。</color>\n\n"
     },
     {
-      "key": "El campamento logra dormir mejor de lo esperado.\n\n",
-      "value": "营地睡得比预想的要好。\n\n"
+      "key": "Esta noche el calor alcanza para todos.\n\n",
+      "value": "今晚，大家都能暖暖和和地睡上一觉。\n\n"
     },
     {
       "key": " ha Explorado con Éxito el camino adelante.</color>",
@@ -3602,8 +3598,8 @@
       "value": "<color=#a0e812><b>+6-12 平民，+4 希望</b></color>"
     },
     {
-      "key": "<color=#ba3fef><b>Obtiene Enfermo por 3 días.</b></color>",
-      "value": "<color=#ba3fef><b>获得患病，持续3天。</b></color>"
+      "key": "<color=#ba3fef><b>Estado Enfermo durante 3 días.</b></color>",
+      "value": "<color=#ba3fef><b>患病，持续3天。</b></color>"
     },
     {
       "key": "</color></b> para agradecerle por lo que viene haciendo.\n\n",
@@ -3646,8 +3642,8 @@
       "value": "<color=#ba3fef><b>获得低落士气，持续3天。</b></color>"
     },
     {
-      "key": "La charla termina dándole una idea útil para lo que venga.\n\n",
-      "value": "这次交谈最终给了他一个对将来有用的主意。\n\n"
+      "key": "Alguien pregunta qué harían distinto si volvieran a caer en una emboscada.\n\n",
+      "value": "有人问，要是再遇上埋伏，大家会换个什么办法应对。\n\n"
     },
     {
       "key": " <color=#b7972c>Suministros</color>, por un total de peso de ",
@@ -3922,8 +3918,8 @@
       "value": "<color=#a0e812>-若你选择不停歇继续前进，+3 希望。</color>\n\n"
     },
     {
-      "key": "Por un momento, avanzar deja de sentirse como exponerse a cada sombra.\n\n",
-      "value": "有那么一刻，前行不再像是把自己暴露给每一道阴影。\n\n"
+      "key": "Los carros avanzan a cubierto por primera vez en horas.\n\n",
+      "value": "走了几个小时，车队总算有了掩护。\n\n"
     },
     {
       "key": "Un alboroto junto a los carros de los Héroes revela a <b><color=#d1006f>",
@@ -3934,8 +3930,8 @@
       "value": "-艺人随行队伍大摆宴席，挥霍了补给："
     },
     {
-      "key": "Nadie salió herido, pero el descanso se sintió más pesado de lo normal.\n\n",
-      "value": "没有人受伤，但这次休整比平时更让人疲惫。\n\n"
+      "key": "Nadie salió herido. Los gritos duraron buena parte de la noche.\n\n",
+      "value": "没人受伤，吵嚷声却持续了大半夜。\n\n"
     },
     {
       "key": "-Los Cronistas han registrado la derrota, -50 Valor Crónica. -3 Esperanza.",
@@ -3974,8 +3970,8 @@
       "value": "<color=#ba3fef>-若你选择丢弃它们，将失去18点补给。</color>\n\n"
     },
     {
-      "key": "Por una noche, dormir no se siente como resistir una agresión constante.\n\n",
-      "value": "有那么一晚，睡觉不再像是在硬扛一场不停歇的侵袭。\n\n"
+      "key": "Esta noche las lonas apenas se mueven.\n\n",
+      "value": "今晚，帐篷的篷布几乎纹丝不动。\n\n"
     },
     {
       "key": "-Los Cronistas han registrado la victoria, +50 Valor Crónica, +5 Esperanza.",
@@ -3998,8 +3994,8 @@
       "value": "<color=#ba3fef>-若你选择更换它们，将失去12点材料。</color>\n\n"
     },
     {
-      "key": "El ejemplo no cambia la guerra, pero sí la forma en que retoma la marcha.\n\n",
-      "value": "这份表率改变不了战争，却改变了他重新上路的方式。\n\n"
+      "key": "Al verlos resistir, retoma la marcha con paso firme.\n\n",
+      "value": "看到居民们还在坚守，这名英雄又迈开了坚定的步伐。\n\n"
     },
     {
       "key": " <color=#982a1b>1-10 Civiles abandonarán la Caravana cada descanso.</color>\n",
@@ -4166,16 +4162,16 @@
       "value": "即便无人靠近，它的存在本身就足以让车队不安。\n\n"
     },
     {
-      "key": "Después de leerla, el descanso ya no consigue apartarle esa imagen de la cabeza.\n\n",
-      "value": "读完之后，休息也无法再把那幅景象从他脑海里驱走。\n\n"
+      "key": "Al cerrar los ojos, sigue viendo los nombres tachados.\n\n",
+      "value": "闭上眼，那些被划掉的名字还浮现在眼前。\n\n"
     },
     {
-      "key": "No es cómodo, pero sí lo bastante estable como para dormir mejor de lo esperado.\n\n",
-      "value": "算不上舒适，但足够稳固，让人睡得比预想的要好。\n\n"
+      "key": "Desde el camino no se ve la luz del fuego. Esta noche pueden dormir tranquilos.\n\n",
+      "value": "从路上看不见火光。今晚大家可以睡个安稳觉了。\n\n"
     },
     {
-      "key": "No es un gran banquete, pero alcanza para reforzar las reservas antes de partir.\n\n",
-      "value": "算不上盛宴，但足以在出发前补充储备。\n\n"
+      "key": "Juntan suficientes para reponer parte de las reservas.\n\n",
+      "value": "他们采了不少，足够补充一部分口粮。\n\n"
     },
     {
       "key": "Uno de los Héroes puede intentar frenar el rumor con calma antes de que empeore.\n\n",
@@ -4202,20 +4198,20 @@
       "value": "风向骤变，把前方的寒雾扫开了好长一段。\n\n"
     },
     {
-      "key": "La imagen queda grabada con fuerza y le devuelve algo de ánimo para lo que viene.\n\n",
-      "value": "那幅景象深深烙印在他心里，也为将来的路带回了一些干劲。\n\n"
+      "key": "Cuando se apagan los últimos colores, vuelve a los carros con mejor ánimo.\n\n",
+      "value": "最后一抹光彩消退时，这名英雄心情轻快地回到了车队。\n\n"
     },
     {
-      "key": "No cambia el camino, pero sí la forma en que piensa enfrentarlo al día siguiente.\n\n",
-      "value": "这改变不了道路，却改变了他打算在第二天面对它的方式。\n\n"
+      "key": "Hasta entonces, creía que nadie se había dado cuenta.\n\n",
+      "value": "这名英雄原以为没人留意过这些事。\n\n"
     },
     {
       "key": "-Al viajar por el atajo subterráneo, la moral de la caravana disminuye. -5 Esperanza",
       "value": "-走地下捷径时，车队的士气下降。-5 希望"
     },
     {
-      "key": "</color></b> puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n",
-      "value": "</color></b> 可以试着在有人跌落陡坡之前引导众人渡过。\n\n"
+      "key": "</color></b> puede intentar guiar a la Caravana por el borde de la brecha.\n\n",
+      "value": "</color></b> 可以尝试带领车队沿塌陷处的边缘通过。\n\n"
     },
     {
       "key": "<color=#a0e812>-Si decides mantener la ruta sin arriesgarte, +4 Esperanza.</color>\n\n",
@@ -4306,8 +4302,8 @@
       "value": "<color=#FF6666>在定居点内无法进行普通休整。</color>"
     },
     {
-      "key": "Logran contenerlo antes de que pase a mayores, pero se consumen recursos en el apuro.\n\n",
-      "value": "他们在事态失控之前把它控制住了，但慌乱之中耗掉了一些资源。\n\n"
+      "key": "Apagan el fuego a tiempo, aunque pierden parte de los Suministros.\n\n",
+      "value": "火很快就被扑灭了，部分补给却已烧毁。\n\n"
     },
     {
       "key": "-Tener un Día Libre en plena Ola de Calor cayó bien entre los Civiles. +5 Esperanza",
@@ -4342,12 +4338,12 @@
       "value": "<color=#FF3D00>-大火吞没了车队路线附近的一个节点。</color>"
     },
     {
-      "key": "No soluciona nada, pero por unas horas la Caravana vuelve a sentirse un poco más unida.\n\n",
-      "value": "这解决不了任何问题，但有那么几个小时，车队又觉得彼此更齐心了一些。\n\n"
+      "key": "Hacía días que no se sentaban todos juntos.\n\n",
+      "value": "大家已经好几天没这样围坐在一起了。\n\n"
     },
     {
-      "key": "Uno de los Héroes puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n",
-      "value": "一名英雄可以试着在有人跌落陡坡之前引导众人渡过。\n\n"
+      "key": "Uno de los Héroes puede intentar guiar a la Caravana por el borde de la brecha.\n\n",
+      "value": "一名英雄可以尝试带领车队沿塌陷处的边缘通过。\n\n"
     },
     {
       "key": "<color=#7ED6F7>-Durante el Descanso, se ha Explorado con Éxito el camino adelante.</color>",
@@ -4394,8 +4390,8 @@
       "value": "<color=#ba3fef>-若你选择让开、让出通路，将增加5小时的延误。</color>\n\n"
     },
     {
-      "key": "A la mañana siguiente, la Caravana parte con una idea mucho más clara del terreno inmediato.\n\n",
-      "value": "第二天早上，车队出发时对眼前的地形已经清楚多了。\n\n"
+      "key": "Desde allí se ve por dónde salir de las ruinas.\n\n",
+      "value": "从这里能看清走出废墟的路。\n\n"
     },
     {
       "key": "Antes de dormir, un grupo de civiles se ofrece a ayudar con tareas atrásadas del campamento.\n\n",
@@ -4406,12 +4402,12 @@
       "value": "没人看见凯尔塔夫人，但那声响已足以让几乎所有人再难安睡。\n\n"
     },
     {
-      "key": "La imagen corre rápido entre los Civiles: por una vez, algo del Paso parece menos invencible.\n\n",
-      "value": "那幅景象在平民间飞快传开：这一次，隘口的某样东西似乎没那么不可战胜了。\n\n"
+      "key": "Los Civiles se pasan la noticia en voz baja. Alguien se atrevió a derribarla.\n\n",
+      "value": "平民们低声传着消息。竟然有人敢把它推倒。\n\n"
     },
     {
-      "key": "Leerla durante el descanso le devuelve perspectiva sobre por qué todavía vale la pena seguir.\n\n",
-      "value": "在休整时读它，让他重新想清楚为什么这条路仍然值得走下去。\n\n"
+      "key": "Al leerla, piensa en quienes aún esperan noticias de la Caravana.\n\n",
+      "value": "读着信，这名英雄想起了那些还在等候车队消息的人。\n\n"
     },
     {
       "key": "No es mucho, pero alcanza para decidir entre guardarlo para el camino o repartirlo enseguida.\n\n",
@@ -4458,8 +4454,8 @@
       "value": "<color=#9e2a1c>驮牛</color>用于承载车队的货物。\n每头提供 "
     },
     {
-      "key": "Nadie llega a descansar del todo bien cuando Nedukazal vuelve a tragarse la poca luz disponible.\n\n",
-      "value": "当内杜卡赞再次吞没仅存的一点光亮时，没有人能真正睡得安稳。\n\n"
+      "key": "A oscuras, pocos se atreven a cerrar los ojos.\n\n",
+      "value": "黑暗中，没几个人敢合眼。\n\n"
     },
     {
       "key": "<color=#a0e812>-Si decides reforzar el camino, el gesto levantará el ánimo. +5 Esperanza.</color>\n\n",
@@ -4494,8 +4490,8 @@
       "value": "<color=#ba3fef>-若你选择保持冷静，流言仍会造成打击。-9 希望。</color>\n\n"
     },
     {
-      "key": "En algún punto de Nedukazal suenan campanas de alarma, aunque nadie alcanza a ver de dónde vienen.\n\n",
-      "value": "内杜卡赞的某处响起警钟，却没人看得出声音从哪里传来。\n\n"
+      "key": "En algún lugar de Nedukazal repican las campanas de alarma. Desde el camino no se ve ninguna torre.\n\n",
+      "value": "警钟声从内杜卡赞某处传来，路上却望不见一座钟楼。\n\n"
     },
     {
       "key": "Entre varias rocas altas, la Caravana encuentra un reparo natural que corta el viento por un rato.\n\n",
@@ -4506,8 +4502,8 @@
       "value": "屠杀：内杜卡赞正遭到攻击。-10 希望。伏击 +10%。扎奇尔得到强化。"
     },
     {
-      "key": "No es segura a largo plazo, pero alcanza para que la Caravana recupere el aliento antes de seguir.\n\n",
-      "value": "长远来看并不安全，但足够让车队在继续前行之前喘口气。\n\n"
+      "key": "La Caravana se detiene a descansar antes de volver a campo abierto.\n\n",
+      "value": "车队在这里稍作休息，随后还要回到开阔地带。\n\n"
     },
     {
       "key": "Tras una puerta atrancada, la Caravana encuentra un refugio improvisado que no resistió el ataque.\n\n",
@@ -4550,8 +4546,8 @@
       "value": "<color=#a0e812><b>车队在下一场战斗中获得鼓舞。全体 +2 勇气。</b></color>"
     },
     {
-      "key": "El suelo todavía guarda un calor tenue bajo la ceniza y por una vez el descanso no se siente hostil.\n\n",
-      "value": "灰烬之下的地面仍留着一丝微弱的暖意，这一次，休整没那么让人难受。\n\n"
+      "key": "Bajo la ceniza, la tierra aún está tibia.\n\n",
+      "value": "灰烬下的泥土还留着余温。\n\n"
     },
     {
       "key": "Puedes cerrar filas y avanzar con más cuidado o apurar el paso antes de que bajen sobre la Caravana.\n\n",
@@ -4594,8 +4590,8 @@
       "value": "车队携带的<color=#d8a205>金币</color>，用于购买物资和雇佣服务。"
     },
     {
-      "key": "Ese silencio extraño no inspira confianza, pero sí regala unas horas de paz que la Caravana necesitaba.\n\n",
-      "value": "那种诡异的寂静并不让人安心，却也带来了车队急需的几个小时的平静。\n\n"
+      "key": "Al principio, todos escuchan con atención. Pasan las horas y el campamento se aquieta.\n\n",
+      "value": "起初，大家都竖起耳朵听着。几个小时过去，营地渐渐安静下来。\n\n"
     },
     {
       "key": "Uno de los Héroes pasó buena parte del descanso repasando errores y aciertos del camino junto al fuego.\n\n",
@@ -4638,8 +4634,8 @@
       "value": "<color=#ba3fef>-若你下令头也不回地前进，车队将在1段旅程内疏于防备。</color>\n\n"
     },
     {
-      "key": "La noche cae y, contra toda costumbre del lugar, no se oyen tambores, cuervos ni cánticos a la distancia.\n\n",
-      "value": "夜幕降临，一反此地的常态，远处听不到鼓声、乌鸦，也没有吟唱。\n\n"
+      "key": "Cae la noche. Por primera vez en días no se oyen tambores, cuervos ni cánticos a lo lejos.\n\n",
+      "value": "夜幕降临。连日来头一回，远处听不到鼓声、鸦鸣和吟唱。\n\n"
     },
     {
       "key": "Uno de los Héroes pasó buena parte de la noche en vela, atento a cada ruido del viento entre las piedras.\n\n",
@@ -4658,8 +4654,8 @@
       "value": "-车队抵达了一处净化者圣所。角色恢复了15%。+10 希望。"
     },
     {
-      "key": "<color=#a0e812><b>\nDescansar en este lugar tendrá beneficios adicionales: +20% curación recibida.</b></color>",
-      "value": "<color=#a0e812><b>\n在此地休整将有额外收益：受到的治疗 +20%。</b></color>"
+      "key": "<color=#a0e812><b>\nAl descansar aquí, recibes un 20% más de curación.</b></color>",
+      "value": "<color=#a0e812><b>\n在此地休整时，受到的治疗效果提高20%。</b></color>"
     },
     {
       "key": "<color=#a0e812><b>La Caravana obtiene Vigilante por 1 viaje. +10% Exploración y -10% emboscadas.</b></color>",
@@ -4682,8 +4678,8 @@
       "value": "你抵达了一处自然资源丰富的地方，平民们已经开始尽量采集能拿到的东西。"
     },
     {
-      "key": "Un tramo del camino se ha hundido y dejó un paso quebrado entre carros volcados, zanjas y piedras sueltas.\n\n",
-      "value": "一段路面塌陷，在翻倒的货车、沟壑和松动的石块之间留下一条破碎的通道。\n\n"
+      "key": "La calzada se hundió. Entre los carros volcados y las zanjas apenas queda espacio para pasar.\n\n",
+      "value": "路面塌陷了。翻倒的车辆和沟坑之间只剩下一条窄道。\n\n"
     },
     {
       "key": "Uno de los Héroes contempla en silencio la aurora helada que se abre sobre las cumbres antes de la marcha.\n\n",
@@ -4738,8 +4734,8 @@
       "value": "<color=#ba3fef>-若你选择丢弃材料，将牺牲20点材料以保住这批货物。</color>\n\n"
     },
     {
-      "key": "La Caravana logra montar el campamento al abrigo de un paredón de roca que corta las peores ráfagas del Paso.\n\n",
-      "value": "车队得以在一堵岩壁的遮蔽下扎营，它挡住了隘口最猛烈的几阵狂风。\n\n"
+      "key": "La Caravana acampa al pie de un paredón de roca que frena las ráfagas más fuertes del Paso.\n\n",
+      "value": "车队在岩壁下扎营，避开了山口最猛烈的狂风。\n\n"
     },
     {
       "key": "Puedes seguirlo para intentar encontrar un paso mejor o estudiarlo con calma para orientarte antes de partir.\n\n",
@@ -4770,12 +4766,12 @@
       "value": "在残破的篱笆、墙壁和木桩上出现了匆忙画下的粉笔记号：箭头、叉号和警告。\n\n"
     },
     {
-      "key": "Una discusión menor cerca de la fogata fue subiendo de tono y terminó dejando al campamento entero de mal humor.\n\n",
-      "value": "篝火旁一场小小的争执越吵越凶，最后弄得整个营地都情绪很差。\n\n"
+      "key": "Una discusión junto al fuego despertó a medio campamento.\n\n",
+      "value": "篝火旁的争吵声吵醒了半个营地。\n\n"
     },
     {
-      "key": "La tensión sube y los demás caravaneros miran con incomodidad. Ambos reclaman tener la razón y esperan tu juicio.\n\n",
-      "value": "气氛越发紧张，其他车队成员局促地看着。两人都坚称自己有理，等着你来评判。\n\n"
+      "key": "Los demás se apartan. Cada uno insiste en que tiene razón y los dos esperan tu veredicto.\n\n",
+      "value": "旁人纷纷退开。两人都坚称自己有理，等你来评判。\n\n"
     },
     {
       "key": "Un foco de incendio vuelve a encenderse detrás de la Caravana y el viento empuja las llamas hacia ella.\n\n",
@@ -4806,8 +4802,8 @@
       "value": "一串新鲜的山羊蹄印通向一道狭窄的岩架，那条路似乎能省去一部分攀爬。\n\n"
     },
     {
-      "key": "<color=#ba3fef>-Debes apoyar a uno de los dos. El otro obtendrá Baja Moral por 5 días. Apoyas a:</color>\n\n",
-      "value": "<color=#ba3fef>-你必须出面支持其中一方。另一方将获得低落士气，持续5天。你支持：</color>"
+      "key": "<color=#ba3fef>-Apoya a uno de los dos. El otro sufrirá Baja Moral durante 5 días.</color>\n\n",
+      "value": "<color=#ba3fef>-选择支持哪一方。另一名英雄陷入低落士气状态，持续5天。</color>\n\n"
     },
     {
       "key": "<color=#ffdda5>---<b>Haz click para abandonar <color=#b34f09>2 Materiales</color> y alivianar la Carga.</b>---</color>\n\n",
@@ -4834,8 +4830,8 @@
       "value": "在焦黑的树根和空心的树干之间，一些平民找到了仍可食用、耐热的菌菇。\n\n"
     },
     {
-      "key": "La Caravana arma un descanso precario bajo el techo vencido de un galpón saqueado. Cada crujido hace mirar hacia arriba.\n\n",
-      "value": "车队在一座被洗劫过的棚屋塌陷的屋顶下勉强安顿休整。每一声吱嘎都让人抬头张望。\n\n"
+      "key": "La Caravana acampa en un galpón saqueado. Cada vez que cruje el techo hundido, todos alzan la vista.\n\n",
+      "value": "车队在一座遭过洗劫的棚屋里扎营。下陷的屋顶一响，所有人都抬头张望。\n\n"
     },
     {
       "key": "Los Civiles se cubren el rostro como pueden, los bueyes se inquietan y por varios instantes avanzar se vuelve peligroso.\n\n",
@@ -4882,8 +4878,8 @@
       "value": "你来到一处美丽的天然空地，它似乎丝毫没有被腐蚀和瘟疫玷污。\n"
     },
     {
-      "key": "El hollín, la humedad y el viento apagaron varias luces del campamento una y otra vez hasta volver la oscuridad insoportable.\n\n",
-      "value": "煤灰、潮气和风一次次吹灭营地里的灯火，直到黑暗变得难以忍受。\n\n"
+      "key": "El hollín obstruye las lámparas. Cada vez que alguien consigue encender una mecha húmeda, el viento la apaga.\n\n",
+      "value": "油灯积满了烟灰。好不容易点着潮湿的灯芯，风一吹，火又灭了。\n\n"
     },
     {
       "key": "Obtendrá el estado Enfermo por 4-7 días. Cada nivel del Séquito de Curanderos reducirá el tiempo de recuperación en 1 día.\n\n\n\n\n",
@@ -4894,20 +4890,20 @@
       "value": "有那么一晚，营地保持着平静。没有惊扰，没有争执，连空气都仿佛轻了一些。\n\n"
     },
     {
-      "key": "<color=#a0e812><b>\n\nDescansar en este lugar tendrá beneficios adicionales: +20% efectividad a tareas de Recolección.</b></color>",
-      "value": "<color=#a0e812><b>\n\n在此地休整将有额外收益：采集类任务效率 +20%。</b></color>"
+      "key": "<color=#a0e812><b>\n\nAl descansar aquí, las tareas de Recolección son un 20% más eficaces.</b></color>",
+      "value": "<color=#a0e812><b>\n\n在此地休整时，采集类任务的效率提高20%。</b></color>"
     },
     {
       "key": "<color=#ba3fef>-Si decides apurar el paso, varios Civiles quedarán rezagados en el desorden. -3 Civiles, -4 Esperanza.</color>\n\n",
       "value": "<color=#ba3fef>-若你选择加快脚步，好几名平民会在混乱中掉队。-3 平民，-4 希望。</color>\n\n"
     },
     {
-      "key": "La visión recorre rápidamente la Caravana. Por un instante, el Bosque Ardiente deja de parecer un lugar completamente perdido.\n\n",
-      "value": "那幅景象飞快地在车队中传开。有那么一瞬，燃烧森林不再像是一处彻底无望的地方。\n\n"
+      "key": "La noticia pasa de carro en carro. Aún crece algo en el Bosque Ardiente.\n\n",
+      "value": "消息很快传遍车队。燃烧之森里还有草木在生长。\n\n"
     },
     {
-      "key": "Los Civiles entienden enseguida que no están cruzando un desierto vacío, sino un territorio que alguien defiende con fanatismo.\n\n",
-      "value": "平民们立刻明白，他们穿越的不是一片空旷的荒野，而是一块有人以狂热守护的领地。\n\n"
+      "key": "Los Civiles reconocen la advertencia. Los Kale'Tav defienden estas tierras.\n\n",
+      "value": "平民们看懂了这道警告。凯尔塔夫人在守卫这片土地。\n\n"
     },
     {
       "key": "Puedes despertar a más gente para reforzar la vigilancia o dejar que el resto siga durmiendo y recuperar el tiempo al amanecer.\n\n",
@@ -4954,8 +4950,8 @@
       "value": "<color=#ba3fef>-若你下令收拢队形继续前进，车队将在下一场战斗中陷入怯战。全体 -2 勇气。</color>\n\n"
     },
     {
-      "key": "Uno de los guías perdió los mapas de la región. La Caravana deberá detenerse a buscarlos antes de internarse a ciegas en el camino.\n\n",
-      "value": "一名向导弄丢了这一带的地图。车队必须停下来找回它们，才能不至于盲目地上路。\n\n"
+      "key": "Un guía perdió los mapas de la región. La Caravana se detiene a buscarlos.\n\n",
+      "value": "一名向导弄丢了这一带的地图，车队只好停下来寻找。\n\n"
     },
     {
       "key": "</color></b> encuentra en una pared una larga lista de nombres escritos a las apuradas, tachados a medida que Nedukazal iba cayendo.\n\n",
@@ -4970,8 +4966,8 @@
       "value": "这水可能已被黑息污染。你可以拒绝让平民取水，或者任由他们自己决定。\n\n"
     },
     {
-      "key": "El grito de un guardia te lleva hasta el carro de las arcas. Un cofre fue forzado durante la noche y parte del botín ha desaparecido.\n\n",
-      "value": "一名守卫的喊声把你引到放钱箱的货车旁。一只箱子在夜里被撬开，一部分财物不见了。\n\n"
+      "key": "Un guardia da la alarma. Alguien forzó un cofre del carro de las arcas durante la noche. Falta parte del Oro.\n\n",
+      "value": "一名守卫发出警报。夜里有人撬开了运钱车上的箱子，偷走了一部分金币。\n\n"
     },
     {
       "key": "Los Civiles miran alrededor con inquietud. Puedes forzar a la Caravana a apurar el paso o frenar un momento hasta recuperar la calma.\n\n",
@@ -4986,8 +4982,8 @@
       "value": "你来到一处小定居点。你注意到这里的平民一盘散沙，需要有人领导才能在黑息中活下去。"
     },
     {
-      "key": "Una vieja barricada de muebles, carros y vigas todavía sigue en pie y ofrece un breve reparo contra ataques y miradas desde las ruinas.\n\n",
-      "value": "一道由家具、货车和横梁堆成的旧路障仍然立着，能暂时挡一挡来自废墟的攻击和窥视。\n\n"
+      "key": "Una vieja barricada de muebles, carros y vigas oculta a la Caravana de posibles vigías entre las ruinas.\n\n",
+      "value": "家具、车辆和横梁堆成的旧路障挡住了废墟那头的视线。\n\n"
     },
     {
       "key": "Uno de los Héroes encuentra una carta que nunca llegó a salir de Nedukazal, escrita para alguien que esperaba noticias fuera del reino.\n\n",
@@ -5002,8 +4998,8 @@
       "value": "路边一些新近的记号表明，有人或有什么东西在跟着队列。这消息在后队的货车间飞快传开。\n\n"
     },
     {
-      "key": "Cuenta que perdió a su grupo en el camino y pide un lugar en la Caravana. No promete milagros, pero sí pelear mientras le queden fuerzas.\n\n",
-      "value": "他说自己在路上和同伴走散了，请求在车队里给他一个位置。他不许诺奇迹，但只要还有力气就会战斗。\n\n"
+      "key": "Perdió a su grupo en el camino. Pide un lugar en la Caravana y ofrece luchar a tu lado.\n\n",
+      "value": "来人在路上和同伴走散了，希望能加入车队，愿意与你并肩作战。\n\n"
     },
     {
       "key": "El campamento queda demasiado disperso. Las fogatas no se cubren entre sí, los llamados tardan en llegar y nadie sabe quién sigue atento.\n\n",
@@ -5022,8 +5018,8 @@
       "value": "拔营时，好几名平民发现基本的工具不见了。也许是落在黑暗里没带走。\n\n"
     },
     {
-      "key": "Desde un alto todavía firme, parte de la guardia consigue observar caminos, corrales y techos que desde abajo resultaban imposibles de leer.\n\n",
-      "value": "从一处仍然稳固的高地，一部分守卫得以观察那些在下方根本看不清的道路、畜栏和屋顶。\n\n"
+      "key": "Desde lo alto, los guardias distinguen caminos, corrales y tejados que no se veían desde abajo.\n\n",
+      "value": "守卫们登上高处，看清了在下面看不到的道路、牲口圈和屋顶。\n\n"
     },
     {
       "key": "Sombras veloces se recortan por momentos sobre tejados, tapias y galpones derruidos, y desaparecen antes de que nadie pueda apuntarlas bien.\n\n",
@@ -5042,8 +5038,8 @@
       "value": "<color=#ebdeef>巫妖死去时，释放出最后一口死亡与腐烂的临终喘息，向四周数百公里扩散开来。</color>"
     },
     {
-      "key": "Entre los troncos calcinados y la tierra ennegrecida, algunos Civiles descubren un pequeño brote verde abriéndose paso entre las brasas frías.\n\n",
-      "value": "在焦黑的树干和被熏黑的土地之间，一些平民发现一株小小的绿芽正从冷却的余烬里钻出来。\n\n"
+      "key": "Entre los troncos calcinados, unos Civiles descubren un brote verde que asoma bajo la ceniza.\n\n",
+      "value": "几名平民在焦黑的树干间发现了一株钻出灰烬的绿芽。\n\n"
     },
     {
       "key": "A los costados del camino aparecen varias efigies Kale'Tav clavadas en la nieve, adornadas con huesos, plumas y telas endurecidas por el hielo.\n\n",
@@ -5078,8 +5074,8 @@
       "value": "临睡前，一名英雄提议复习一遍信号、站位和应急反应。这或许能让大家为下一场冲突做好更充分的准备。\n\n"
     },
     {
-      "key": "Entre muros caídos, carretas rotas y lonas viejas, la Caravana consigue armar un fogón protegido del viento y de las miradas del terreno abierto.\n\n",
-      "value": "在坍塌的墙、破损的马车和旧帆布之间，车队搭起一处火塘，既避风，也不易被开阔地那边看见。\n\n"
+      "key": "Entre los muros derruidos, la Caravana usa lonas viejas y carretas rotas para resguardar el fogón del viento.\n\n",
+      "value": "车队在残墙之间用旧篷布和破车挡风，生起了火。\n\n"
     },
     {
       "key": "La <color=#a0e812>Esperanza</color> determina el optimismo de la Caravana en general sobre la posibilidad de cumplir la misión y llegar al puerto.\n\n",
@@ -5098,8 +5094,8 @@
       "value": "一道岩石与冰构成的山脊提供了俯瞰隘口的绝佳视野。在那里，一双警觉的眼睛能在危险到来之前看清地形。\n\n"
     },
     {
-      "key": "Varios Civiles desaparecieron durante la marcha sin dejar rastro. Tras una búsqueda breve y estéril, solo queda consolar a sus familias y continuar.\n\n",
-      "value": "好几名平民在行进途中不留痕迹地失踪了。一番简短而徒劳的搜寻之后，只能安慰他们的家人，然后继续赶路。\n\n"
+      "key": "Varios Civiles desaparecieron durante la marcha. La búsqueda no dio resultado. Sus familias tendrán que seguir sin ellos.\n\n",
+      "value": "几名平民在行进途中失踪了。搜寻无果，他们的家人只得继续赶路。\n\n"
     },
     {
       "key": "Los <color=#b34f09>Materiales</color> son elementos básicos de construcción utilizados para mantenimiento y expansión de la caravana.\nCada uno pesa 3.\n",
@@ -5170,16 +5166,16 @@
       "value": "他说自己跟着车队的踪迹走了好几天，如果你让他歇一阵，他可以在继续赶路之前开一个小摊。\n\n"
     },
     {
-      "key": "El suelo es incómodo, el viento no afloja y los carros crujen toda la noche. Nadie descansa de verdad; la Caravana se levanta como si apenas hubiera dormido.\n\n",
-      "value": "地面硌人，风一直不停，货车整夜咯吱作响。没有人真正休息到；车队起身时像是几乎没睡。\n\n"
+      "key": "El viento no afloja y los carros crujen toda la noche. En el suelo duro, pocos consiguen dormir.\n\n",
+      "value": "风一夜没停，车辆吱呀作响。地面又硬，没几个人睡得着。\n\n"
     },
     {
       "key": "Durante la noche, gritos ahogados despiertan a medio campamento. Al amanecer nadie logra explicar lo que soñó, pero el miedo sigue flotando entre las tiendas.\n\n",
       "value": "夜里，压抑的喊叫惊醒了半个营地。天亮时没人能说清自己梦到了什么，但恐惧仍在帐篷之间弥漫。\n\n"
     },
     {
-      "key": "El sonido viaja entre ruinas, corrales vacíos y casas abandonadas, y deja a la Caravana con la sensación de haber llegado demasiado tarde para ayudar a alguien.\n\n",
-      "value": "那声音在废墟、空畜栏和废弃的房屋之间回荡，让车队生出一种来得太晚、没能救下谁的感觉。\n\n"
+      "key": "El eco rebota entre casas y corrales vacíos. ¿Queda alguien que pueda oírlas?\n\n",
+      "value": "钟声在空屋和空荡荡的牲口圈之间回荡。还有谁能听见警报？\n\n"
     },
     {
       "key": "Mantenimiento Armaduras: El Herrero realizará un mantenimiento general de las armaduras de los personajes. Aumenta su Defensa en 1 y su Armadura en 2 durante 72 h.",
@@ -5222,8 +5218,8 @@
       "value": "被动效果：\n\n-消耗的补给是普通平民的一半。 \n\n-接纳他们时，希望增加30。 \n\n-失去他们时，希望减少40。"
     },
     {
-      "key": "La Caravana se detiene en un claro donde pasta una manada de bueyes. Los animales parecen sanos y bien alimentados, pero están asustados por la presencia de la Caravana.\n",
-      "value": "车队在一处空地停下，那里有一群驮牛在吃草。这些牲口看上去健康、喂得很好，却被车队的出现吓到了。\n"
+      "key": "En un claro pasta una manada de bueyes sanos y bien alimentados. Al ver los carros, los animales se asustan.\n",
+      "value": "一群膘肥体壮的牛正在林间空地上吃草。车队一靠近，牛群就受了惊。\n"
     },
     {
       "key": "La corriente parece mansa desde lejos, pero apenas los primeros carros tocan el vado queda claro que el fondo es resbaladizo y el agua tira con más fuerza de la esperada.\n\n",
@@ -5234,8 +5230,8 @@
       "value": "\n\n这股被称为黑息的瘟疫与腐坏之潮，正缓缓吞没那些未能逃脱的生灵，带给它们死亡，或者更糟。 </color>\n\n\n\n"
     },
     {
-      "key": "Al atravesar un viejo puesto de paso derruido, la Caravana encuentra un tramo cubierto entre columnas caídas y muros aún firmes, bastante más seguro que el terreno abierto.\n\n",
-      "value": "穿过一座破败的旧驿站时，车队在坍塌的石柱和仍然稳固的墙壁之间找到一段有遮蔽的地方，比开阔地安全得多。\n\n"
+      "key": "La Caravana atraviesa un viejo puesto en ruinas. Entre las columnas caídas aún quedan muros en pie.\n\n",
+      "value": "车队穿过一处废弃的哨所。倒塌的石柱间还立着几堵墙。\n\n"
     },
     {
       "key": "Al costado del camino, varias siluetas se mueven entre la maleza justo fuera del alcance de la vista. Nadie logra confirmar si hay una amenaza real o solo trucos de la mente.\n\n",
@@ -5246,8 +5242,8 @@
       "value": "有人在火边讲起一个老故事。另一个声音纠正了一处细节，又一个声音补上一段回忆，很快，半个车队都带着疲惫的微笑在听。\n\n"
     },
     {
-      "key": "La Caravana encuentra un Río de buen caudal y agua que parece limpia. Varios Civiles, entusiasmados, se dirigen hacia él para refrescarse.\n\n",
-      "value": "车队发现一条水量充沛、水质看起来还不错的河。好几名平民兴致勃勃地朝它走去，想去玩水、凉快一下。\n\n"
+      "key": "La Caravana llega a un río caudaloso. El agua parece limpia y varios Civiles corren a refrescarse.\n\n",
+      "value": "车队来到一条水量充沛的河边。河水看着清澈，几名平民跑到岸边，想凉快一下。\n\n"
     },
     {
       "key": "Sin que nadie lo ordene demasiado, el campamento se arma con lo justo y queda listo para levantarse en minutos. Hay una sensación compartida de que hoy convendrá moverse rápido.\n\n",
@@ -10387,7 +10383,7 @@
     },
     {
       "key": "tutorial.exp1.narrator",
-      "value": "“唔……这里的正确路线并不明朗。\n远处，我们的探路者望见东边的小径似乎藏着一场可能的敌方伏击。\n\n而往东南……他们还没能弄清那条路通向何处。”"
+      "value": "“唔……这里的正确路线并不明朗。\n远处，我们的探路者望见东边的小径直通敌方的伏击地点。\n\n而往东南……他们还没能弄清那条路通向何处。”"
     },
     {
       "key": "tutorial.exp2.body",
@@ -10858,6 +10854,14 @@
       "value": "车队成功穿越了燃烧之森。\n\n但通往塞里亚港的旅途才刚刚开始。\n前方还有新的地区、敌人和抉择，等待着考验这支车队。\n\n--------------------------------------------\n\n<Size=105%>本游戏仍在开发中，需要玩家的反馈来不断改进。\n\n请别忘了留下你的意见：</Size>\n\n\n\n\n\n\n\n"
     },
     {
+      "key": "Alabardero",
+      "value": "戟兵"
+    },
+    {
+      "key": "El alabardero domina el terreno que tiene delante. El alcance de su arma le permite atacar incluso a los enemigos que se refugian detrás de la primera línea.\n\nCuando mantiene su posición, resiste bien los ataques cuerpo a cuerpo y puede debilitar la armadura enemiga hasta romperla.\n\nSus habilidades de equipo pueden inspirar a sus aliados en plena lucha, aunque a veces también se las arregla para sacarles de quicio.\n\nAl cambiar de posición, le cuesta más sostener la línea. Necesita volver a plantar los pies y colocar la alabarda en guardia.",
+      "value": "戟兵牢牢掌控着面前的战场。凭借长戟的攻击距离，他连躲在敌方前排身后的对手也能击中。\n\n守住阵地时，他能抵挡近战攻击，并逐步削弱敌人的护甲，直至将其击破。\n\n他的支援技能能在激战中鼓舞战友，不过有时也会惹得他们心烦。\n\n换位后，他就没那么容易守住防线了。他得重新站稳脚跟，架好长戟。"
+    },
+    {
       "key": "Purificadoras",
       "value": "净化者"
     },
@@ -11130,8 +11134,16 @@
       "value": "车队的脚步已将其带到了曾被称为<b>格兰之森</b>的边缘地带。\n\n遗憾的是，令车队成员意外的是，<b>黑息</b>即将到来的消息传开后所引发的恐慌，导致数群绝望的人在森林中意外引发了一场规模空前的大火。\n大火几乎蔓延了整个区域，绝大多数森林中的动物与守护之灵都在烈焰中丧生。\n\n如今这里已是一片死亡与灰烬之地，\n死者的怨灵因黑息的存在而变得更加强大，\n森林中的生灵也纷纷奋起复仇，\n        向任何胆敢穿越此地的入侵者复仇。\n\n\n"
     },
     {
+      "key": "La caravana llega a los límites de lo que fue el <b>Bosque de Glain</b>.\n\nCuando corrió la noticia de que se acercaba el <b>Aliento Negro</b>, varios grupos huyeron a través del bosque. En la confusión, prendieron fuego a los árboles sin querer. Las llamas arrasaron casi toda la región. Murieron la mayoría de los animales y de los guardianes del bosque.\n\nEntre las cenizas aún rondan los espíritus de los muertos. El Aliento les ha dado nuevas fuerzas. Las criaturas del bosque buscan venganza contra cualquiera que se interne entre los árboles.",
+      "value": "车队来到一片焦土的边缘。这里曾是<b>格莱恩森林</b>。\n\n听说<b>黑息</b>即将袭来，几群人仓皇逃进林中，慌乱间不慎引发了大火。烈焰席卷了几乎整片森林，大多数动物和森林守护者都葬身火海。\n\n亡魂仍在灰烬间游荡，黑息让它们变得更加强大。林中的生灵一心复仇，凡是踏入森林的人都会遭到袭击。"
+    },
+    {
       "key": "\nEl camino de la caravana se estrecha cada vez más a medida que asciende por la escarpada pendiente, hasta finalmente alcanzar el antiguo y temido <b>Paso del Vientohelado</b>.\n\nAllí, el aire es denso y cortante; un viento glacial sopla sin descanso entre las grietas de las rocas, produciendo un silbido que parece mezclarse con los lamentos de aquellos que intentaron cruzarlo y fallaron.\n\nSin embargo, el frío no es el único enemigo. Cerca de los riscos y las cavernas que bordean el sendero acecha la <b>Tribu Kale'Tav</b>, una agrupación de salvajes de fe profana, plenamente conscientes del peligro que se aproxima.\n\nReacios a abandonar su tierra, han decidido intensificar\nsus sacrificios para llevar a caboun ritual que, según\ncreen ingenuamente, los protegerá del <b>Aliento Negro</b>.\n",
       "value": "\n车队的道路在攀上险峻的山坡时变得越来越狭窄，最终抵达了古老而令人畏惧的<b>冻风隘口</b>。\n\n那里空气浓重刺骨；冰冷的寒风不停地在岩石缝隙间呼啸，发出的哨音仿佛与那些试图穿越却失败之人的哀嚎交织在一起。\n\n然而，严寒并非唯一的威胁。在小径两旁的悬崖与洞穴附近，潜伏着<b>凯尔塔夫部族</b>，一群信奉邪恶信仰的野蛮人，他们十分清楚危险正在逼近。\n\n他们不愿舍弃自己的土地，于是决定加紧\n献祭，举行一场他们天真地以为\n能保护自己免受<b>黑息</b>侵害的仪式。\n\n"
+    },
+    {
+      "key": "El sendero se estrecha a medida que la caravana sube hacia el antiguo <b>Paso del Vientohelado</b>.\n\nEl viento silba día y noche entre las grietas de la roca. A veces, en ese silbido se oyen los lamentos de quienes nunca llegaron al otro lado.\n\nDesde los riscos y las cuevas, la <b>Tribu Kale’Tav</b> acecha a los viajeros. Los Kale’Tav saben que se acerca el <b>Aliento Negro</b> y se niegan a abandonar sus tierras. Cada vez ofrecen más sacrificios. Confían en que su ritual los protegerá.",
+      "value": "车队沿陡坡攀向古老的<b>冻风隘口</b>，脚下的小路越来越窄。\n\n寒风日夜穿过岩缝，尖啸声中仿佛夹杂着阵阵哀号。那是没能走出隘口的人留下的声音。\n\n<b>凯尔塔夫部族</b>潜伏在悬崖和山洞里，伺机袭击过路的旅人。他们明知<b>黑息</b>将至，仍不肯离开故土。他们把希望寄托在仪式上，献祭也越来越频繁。"
     },
     {
       "key": "En la Ciudad Puerto de Serria, se organizan <b>Misiones de Salvamento</b> para asistir a las caravanas en situación crítica. Estas misiones, aunque escasas y arriesgadas, son realizadas por grupos de élite especializados, entrenados para evadir los peligros de los caminos.\n\n\n\n",
@@ -11688,6 +11700,26 @@
     {
       "key": "•<b>Condenado:</b> cada <b>X</b> es un turno de cuenta regresiva. Al llegar a 0, recibe daño verdadero igual al 10% de su Vida máxima por cada turno que estuvo Condenado. Si pasa 10 turnos seguidos Condenado, muere.\n\n•<b>Sangrado:</b> al empezar su turno pierde 2 de Vida máxima por <b>X</b> y baja 1 <b>X</b>. Cada <b>X</b> le quita 2 a cualquier curación, y curarse también elimina acumulaciones.\n\n•<b>Veneno:</b> al empezar su turno recibe 1 de daño por <b>X</b> y tira Fortaleza contra 7 + <b>X</b>. Si la pasa, se cura del todo; si falla, suma 1 <b>X</b>.\n\nHay otros Estados más simples; los explica la interfaz de combate al pasar el mouse.",
       "value": "•<b>定罪：</b>每层<b>X</b>代表一回合倒计时。归零时，受到真实伤害，数值为最大生命的10%乘以被定罪的回合数。若连续10回合处于定罪状态，便会死亡。\n\n•<b>流血：</b>回合开始时，每层<b>X</b>失去2点最大生命，然后减少1层。每层<b>X</b>会使任何治疗量减少2，受到治疗也会移除层数。\n\n•<b>中毒：</b>回合开始时，每层<b>X</b>受到1点伤害，并进行一次坚韧豁免，对抗7 + <b>X</b>。成功则完全痊愈；失败则增加1层。\n\n还有一些更简单的状态，将鼠标悬停在战斗界面上即可查看说明。"
+    },
+    {
+      "key": "Vendas de campaña",
+      "value": "野战绷带"
+    },
+    {
+      "key": "Café de marcha",
+      "value": "行军咖啡"
+    },
+    {
+      "key": "Detiene el sangrado",
+      "value": "止血"
+    },
+    {
+      "key": "Cura 4 de Vida y detiene el sangrado.",
+      "value": "恢复4点生命并止血。"
+    },
+    {
+      "key": "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.",
+      "value": "2轮内行动点上限+1，精神豁免+1。不可叠加。"
     }
   ]
 }

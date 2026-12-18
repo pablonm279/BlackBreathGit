@@ -9,6 +9,8 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
         _RespuestaViento ("Flexibilidad", Float) = 1
         _UsarColorVertices ("Color de las matas", Float) = 0
         _BrumaDistancia ("Bruma y niebla ambiental", Range(0,1)) = 1
+        _EscarchaPaso ("0 normal, 1 ramas, 2 pasto", Float) = 0
+        _LaminaPaso ("Vestigios", Float) = 0
         _UsarPizarra ("Piedra con la pizarra del acantilado", Float) = 0
     }
     SubShader
@@ -26,20 +28,23 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
         float _UsarColorVertices;
         half _BrumaDistancia;
         sampler2D _PasoPizarra;
-        half _UsarPizarra;
+        half _UsarPizarra, _LaminaPaso, _EscarchaPaso;
         float4 _PasoVientoGlobal;
-        float _PasoBrumaInicio, _PasoBrumaFin;
+        float _PasoBrumaInicio, _PasoBrumaFin, _PasoLuzDiurna;
         struct Input { float2 uv_MainTex; float4 color:COLOR; float3 worldPos; };
         void vert(inout appdata_full v)
         {
             float3 mundo=mul(unity_ObjectToWorld,v.vertex).xyz;
             float altura=length(mul((float3x3)unity_ObjectToWorld,float3(0,1,0)));
             float peso=saturate(v.texcoord.y); peso*=peso;
+            if (_LaminaPaso>.5) peso=v.color.a;
             // Misma fase y pulso que VientoPasoVientoHelado.FuerzaEn, con propagacion espacial.
             float fase=_PasoVientoGlobal.w*.42-dot(mundo.xz,_PasoVientoGlobal.xy)*.09;
             float racha=_PasoVientoGlobal.z*(.20+.80*pow(.5+.5*sin(fase),3));
             float detalle=sin(_PasoVientoGlobal.w*1.8+mundo.x*.43+mundo.z*.21)*_PasoVientoGlobal.z*.006;
             mundo.xz+=_PasoVientoGlobal.xy*altura*peso*(racha*.035+detalle)*_RespuestaViento;
+            if (_LaminaPaso>.5)
+                mundo.y+=peso*altura*.029*_PasoVientoGlobal.z*sin(fase*5+mundo.x*4);
             v.vertex=mul(unity_WorldToObject,float4(mundo,1));
         }
         // Solo el interior de la lamina (arriba tiene nieve), reflejado para que no se vean cortes.
@@ -54,6 +59,30 @@ Shader "GDD/Campania/PasoVientoHeladoVegetacion"
             // Recupera el dibujo en los negros de las láminas sin agregar emisión ni perder la noche.
             float tono=dot(color.rgb,float3(.299,.587,.114));
             o.Albedo=lerp(color.rgb,fixed3(.18,.22,.26),.24*(1-saturate(tono*2)));
+            if(_LaminaPaso>.5)
+            {
+                half rojo=saturate((color.r-color.g*1.36)*6);
+                half3 pigmento=color.rgb*lerp(half3(1.32,1.27,1.22),half3(1.91,1.07,.97),rojo);
+                o.Albedo=lerp(o.Albedo,pigmento,.94);
+                // Luz difundida por la nieve, sin emisivos que atraviesen la niebla de guerra.
+                o.Emission=min(.057,pigmento*.12)*_PasoLuzDiurna;
+            }
+            if(_EscarchaPaso>.5)
+            {
+                half nieve=smoothstep(.22,.69,tono);
+                half matiz=.5+.5*sin(i.worldPos.x*1.77+i.worldPos.z*2.28);
+                if(_EscarchaPaso>1.5)
+                {
+                    half3 pasto=lerp(half3(.25,.093,.028),half3(.56,.32,.092),matiz);
+                    o.Albedo=lerp(color.rgb,pasto,.56);
+                }
+                else
+                {
+                    half3 corteza=color.rgb*half3(1.16,.91,.79)+half3(.022,.019,.018);
+                    o.Albedo=lerp(corteza,color.rgb*half3(.90,.98,1.06),nieve);
+                    o.Emission=half3(.06,.08,.10)*nieve*_PasoLuzDiurna;
+                }
+            }
             if(_UsarPizarra>.5)
             {
                 float3 n=cross(ddy(i.worldPos),ddx(i.worldPos));
