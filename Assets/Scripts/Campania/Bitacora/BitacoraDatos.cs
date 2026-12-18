@@ -28,6 +28,8 @@ public class BestiarioRegistroSaveData
 public class ObituarioRegistroSaveData
 {
     public string personajeId;
+    public string origenPersonal;
+    public List<string> diarioPersonal;
     public string nombre;
     public int idClase;
     public int idRetrato;
@@ -260,6 +262,8 @@ public static class BitacoraArchivo
         var nuevo = new ObituarioRegistroSaveData
         {
             personajeId = id,
+            origenPersonal = DiarioPersonal.Origen(personaje),
+            diarioPersonal = DiarioPersonal.Guardar(personaje),
             nombre = personaje.sNombre,
             idClase = personaje.IDClase,
             idRetrato = personaje.idRetrato,

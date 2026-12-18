@@ -53,6 +53,8 @@ public class ReaccionMuerteLoboEspectral : Reaccion
               buff.cantAtaque += 1;
               buff.cantDefensa -= 1;
               buff.AplicarBuff(unidad);
+                if (unidad != scEstaUnidad && unidad.HP_actual > 0)
+                    SecuenciaNPC.De(unidad)?.Lanzar("Duelo");
               // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
               Buff buffComponent = ComponentCopier.CopyComponent(buff, unidad.gameObject);
 

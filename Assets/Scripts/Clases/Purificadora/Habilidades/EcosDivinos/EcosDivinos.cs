@@ -39,6 +39,7 @@ public class EcosDivinos : Trampa
         if (NIVEL > 2) { rand += 2; }
         if (NIVEL == 4) { rand += 5; }
 
+        LiturgiaFx.SalmoAliado(objetivo, 0);
         objetivo.RecibirCuracion(rand, true);
         objetivo.SumarValentia(1);
 
@@ -51,6 +52,7 @@ public class EcosDivinos : Trampa
         if (NIVEL > 2) { rand += 2; }
         if (NIVEL == 5) { rand += 5; }
 
+        LiturgiaFx.Juicio(objetivo);
         objetivo.RecibirDanio(rand, 11, false, unidadCreadora, 0, true);
 
       }
@@ -61,23 +63,6 @@ public class EcosDivinos : Trampa
 
   void ActivarVFXModeloTrampa()
   {
-    prefabModelo = scBattleManager.contenedorPrefabs.TrampaEcoDivino;
-    GOvfx = Instantiate(prefabModelo, transform.position, transform.rotation) as GameObject;
-    // Ajusta la posición en el eje Y
-    Vector3 newPosition = GOvfx.transform.position;
-    newPosition.y += 0.015f;
-    GOvfx.transform.position = newPosition;
-
-     Canvas canvas = GOvfx.GetComponentInChildren<Canvas>();
-    if (canvas != null)
-    {
-      canvas.overrideSorting = true;
-      float posY = gameObject.GetComponent<Casilla>().posY;
-      canvas.sortingOrder = 60 - Mathf.RoundToInt(10 * posY) + 2;
-    }
+    GOvfx = LiturgiaFx.Suelo(GetComponent<Casilla>(), true);
   }
-
 }
-
-
-

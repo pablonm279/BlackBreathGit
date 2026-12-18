@@ -84,7 +84,7 @@ public class Cortevertical : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           "Vertical Cut",
-          "Delivers a heavy downward strike against one target.",
+          "Strikes one target with a downward slash.",
           new[]
           {
             LineaDescripcion("Target", ObjetivoMeleeUnitarioIngles),
@@ -101,7 +101,7 @@ public class Cortevertical : Habilidad
         string defensaZh = TerminoDescripcion(TerminoDescripcionId.Defensa, "防御", "IconoDefensa");
         string danoCortanteZh = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "斩击伤害", "dano_cortante");
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("纵斩", "对一名目标发起沉重的下劈攻击。", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("纵斩", "自上而下劈砍一个目标。", new[]
         {
           LineaDescripcion("目标", "1 名近战范围内的敌人"),
           LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{danoCortanteZh}。"),
@@ -116,7 +116,7 @@ public class Cortevertical : Habilidad
         string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
         string danoCortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante");
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Desfere um golpe descendente pesado contra um alvo.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Atinge um alvo com um corte de cima para baixo.", new[]
         {
           LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"),
           LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {danoCortante}."),
@@ -130,7 +130,7 @@ public class Cortevertical : Habilidad
         string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
         string danoCortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante");
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Asesta un potente golpe descendente contra un objetivo.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte Vertical", "Golpea a un objetivo con un tajo descendente.", new[]
         {
           LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"),
           LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {danoCortante}."),
@@ -200,15 +200,12 @@ public class Cortevertical : Habilidad
     
     
 
-    protected override Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
-    {
-        return base.EsperarPreImpactoAsync(objetivos, casillaOrigenTrampas);
-    }
-
-    protected override Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
-    {
-        return base.EsperarPostImpactoAsync(objetivos, casillaOrigenTrampas);
-    }
+    // El reloj del gesto y la espera del impacto usan el mismo factor.
+    private int TiempoVertical(int ms) =>
+        SecuenciaCaballero.Motor(scEstaUnidad)?.UsaSecuenciaCaballero == true
+            ? Mathf.RoundToInt(ms / SecuenciaCaballero.VelocidadVertical) : ms;
+    protected override int DelayPreImpactoMeleeMs => TiempoVertical(base.DelayPreImpactoMeleeMs);
+    protected override int DelayPostImpactoMeleeMs => TiempoVertical(base.DelayPostImpactoMeleeMs);
 
     public override void AplicarEfectosHabilidad(object obj, int tirada, Casilla nada)
     {
@@ -238,6 +235,7 @@ public class Cortevertical : Habilidad
         
        }
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaqueTotal, criticoRango, objetivo, 1); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Golpe", resultadoTirada);
 
 
       if (resultadoTirada == -1)
@@ -256,7 +254,7 @@ public class Cortevertical : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -270,7 +268,7 @@ public class Cortevertical : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -280,7 +278,7 @@ public class Cortevertical : Habilidad
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -295,7 +293,7 @@ public class Cortevertical : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -304,15 +302,6 @@ public class Cortevertical : Habilidad
 
   void VFXAplicar(GameObject objetivo)
   {
-    VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteVertical");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-
-    // Se conserva este prefab exclusivamente para reproducir el sonido del corte.
-    // Al desactivar su Canvas tambien se evita que aparezca un frame sobre la pantalla.
-    VFXSoloSonido.OcultarVisuales(vfx);
-
     CorteVerticalImpactoVFX.Crear(objetivo);
 
   }

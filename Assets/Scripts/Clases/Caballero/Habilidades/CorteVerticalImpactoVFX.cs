@@ -91,17 +91,18 @@ public sealed class CorteVerticalImpactoVFX : MonoBehaviour
 
   private void Update()
   {
-    tiempo += Time.unscaledDeltaTime;
+    if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva) return;
+    tiempo += Time.deltaTime;
     float progreso = Mathf.Clamp01(tiempo / Duracion);
     float entrada = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(progreso / 0.16f));
-    float salida = 1f - Mathf.SmoothStep(0.42f, 1f, progreso);
+    float salida = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.42f, 1f, progreso));
     grupoCanvas.alpha = Mathf.Min(1f, entrada * 1.2f) * salida;
 
     float ancho = tamanoBase.x;
     float alto = tamanoBase.y;
     float recorrido = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(progreso / 0.58f));
     float posicionY = Mathf.Lerp(alto * 0.27f, -alto * 0.22f, recorrido);
-    float golpe = 1f - Mathf.SmoothStep(0.38f, 0.76f, progreso);
+    float golpe = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.38f, .76f, progreso));
 
     ConfigurarCapa(estela, new Vector2(-ancho * 0.035f, posicionY + alto * 0.14f), new Vector2(ancho * 0.14f, alto * 0.74f), new Color(0.12f, 0.55f, 0.8f, 0.28f * golpe), -8f);
     ConfigurarCapa(hoja, new Vector2(0f, posicionY), new Vector2(ancho * 0.075f, alto * 0.63f), new Color(0.46f, 0.88f, 1f, 0.88f * golpe), -8f);

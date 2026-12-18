@@ -6,20 +6,23 @@ using UnityEngine.UI;
 public class DagaRufianVuelo : MonoBehaviour
 {
     private const float DuracionVuelo = 0.48f;
-    private const float LargoVisual = 0.82f;
+    private const float LargoVisual = 0.26f;
 
     private Vector3 inicio;
     private Vector3 destino;
     private Transform visual;
+    private SecuenciaNPC secuencia;
     private TaskCompletionSource<bool> completado;
 
-    public void Configurar(Vector3 posicionInicio, Vector3 posicionDestino)
+    internal void Configurar(Vector3 posicionInicio, Vector3 posicionDestino, SecuenciaNPC secuenciaAtaque)
     {
+        secuencia = secuenciaAtaque;
         inicio = posicionInicio;
         destino = posicionDestino;
         transform.position = inicio;
         completado = new TaskCompletionSource<bool>();
         CrearVisual();
+        if (secuencia != null && visual != null) visual.gameObject.SetActive(false);
         StartCoroutine(Volar());
     }
 
@@ -54,6 +57,9 @@ public class DagaRufianVuelo : MonoBehaviour
         RectTransform rect = imagenObjeto.GetComponent<RectTransform>();
         float aspecto = sprite.rect.height > 0f ? sprite.rect.width / sprite.rect.height : 2f;
         rect.sizeDelta = new Vector2(LargoVisual, LargoVisual / Mathf.Max(0.1f, aspecto));
+        // La empuñadura (no el centro del recorte) sale de la mano.
+        if (secuencia != null)
+            rect.anchoredPosition = new Vector2(-LargoVisual * .29f, rect.sizeDelta.y * .19f);
         visual = canvasObjeto.transform;
         OrientarVisual();
         RenderOrderHelper.ForzarProyectilAlFrente(gameObject);
@@ -62,11 +68,26 @@ public class DagaRufianVuelo : MonoBehaviour
     private IEnumerator Volar()
     {
         float tiempo = 0f;
+        float salida = 0f;
+        bool lanzada = secuencia == null;
         while (tiempo < DuracionVuelo)
         {
+            if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva) { yield return null; continue; }
             tiempo += Time.deltaTime;
-            float t = Mathf.Clamp01(tiempo / DuracionVuelo);
-            transform.position = Vector3.Lerp(inicio, destino, Mathf.SmoothStep(0f, 1f, t));
+            if (!lanzada)
+            {
+                if (!secuencia.DagaLiberada) { yield return null; continue; }
+                lanzada = true;
+                salida = tiempo;
+                inicio = secuencia.PuntoSueltaDaga();
+                transform.position = inicio;
+                if (visual != null) visual.gameObject.SetActive(true);
+            }
+            float t = Mathf.Clamp01((tiempo - salida) / Mathf.Max(.001f, DuracionVuelo - salida));
+            Vector3 previo = transform.position;
+            transform.position = Vector3.Lerp(inicio, destino, secuencia == null ? Mathf.SmoothStep(0f, 1f, t) : t);
+            if (secuencia != null && t < .97f && (previo - transform.position).sqrMagnitude > .0001f)
+                VfxKit.Linea(previo, transform.position, new Color(.83f,.76f,.66f),.006f,.048f,.32f,.008f);
             OrientarVisual();
             yield return null;
         }

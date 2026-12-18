@@ -25,6 +25,7 @@ public class TrampaHieloEscarcha : Trampa
             return;
         }
 
+        AudioCombateVariado.Sonar("AudioNPC/Acciones/IARoceGelido", .54f, .22f);
         EscarchaVfx.TrampaActiva(unidad);
 
         if (unidad.TiradaSalvacion(2, CdReflejos))

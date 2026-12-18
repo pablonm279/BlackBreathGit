@@ -4,6 +4,7 @@ public static class TutorialEventNames
   public const string CampaignNodeSelected = "campaign.node_selected";
   public const string CampaignNodeArrived = "campaign.node_arrived";
   public const string CampaignResourceNodeContinued = "campaign.resource_node_continued";
+  public const string CampaignTutorialAshesContinued = "campaign.tutorial_ashes_continued";
   public const string CampaignMissingPeopleEventContinued = "campaign.missing_people_event_continued";
   public const string CampaignRestNodeContinued = "campaign.rest_node_continued";
   public const string CampaignRestRandomEventContinued = "campaign.rest_random_event_continued";

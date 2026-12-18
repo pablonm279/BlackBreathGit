@@ -56,32 +56,16 @@ public class IAMartilloLigero : IAHabilidad
 
    public async override Task ActivarHabilidad()
    {
-    
+
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-            PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Ligero", () => VfxKit.AnilloSuelo(scEstaUnidad.transform.position,new Color(.91f,.68f,.34f),.48f,.08f,.42f,.35f));
       await BattleManager.DelayCombateAsync(600);
      
    }
    
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeMartilloPesadoZona");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
    
 
   public override void EjecutarEfectosHabilidad(object obj)
@@ -114,13 +98,12 @@ public class IAMartilloLigero : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio + 2, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
 
 
       }
@@ -128,12 +111,11 @@ public class IAMartilloLigero : IAHabilidad
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
         objetivo.RecibirDanio(danio + 2, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
 
        
 
@@ -143,14 +125,13 @@ public class IAMartilloLigero : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
 
 
         objetivo.RecibirDanio(danio + 4, tipoDanio, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
 
       
 
@@ -163,7 +144,7 @@ public class IAMartilloLigero : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }

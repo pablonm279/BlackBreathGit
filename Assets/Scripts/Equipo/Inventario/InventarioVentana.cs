@@ -15,19 +15,19 @@ public class InventarioVentana : MonoBehaviour
     private const float Margen = 30f;
     private const float AltoFila = 62f;
     private const float SeparacionFila = 4f;
-    private const float AnchoBarra = 8f;
-    private const float YPestanias = 107f;
-    private const float YHerramientas = 153f;
-    private const float YLista = 195f;
-    private const float AltoPie = 115f;
+    private const float AnchoBarra = 6f;
+    private const float YPestanias = 73f;
+    private const float YHerramientas = 116f;
+    private const float YLista = 156f;
+    private const float AltoPie = 82f;
 
     internal static readonly Color ColorBronce = new Color(0.79f, 0.66f, 0.42f, 1f);
     internal static readonly Color ColorBronceApagado = new Color(0.49f, 0.40f, 0.25f, 1f);
     internal static readonly Color ColorTexto = new Color(0.88f, 0.86f, 0.82f, 1f);
     internal static readonly Color ColorApagado = new Color(0.56f, 0.58f, 0.61f, 1f);
     internal static readonly Color ColorFondoControl = new Color(0.075f, 0.07f, 0.066f, 0.96f);
-    internal static readonly Color ColorFondoFila = new Color(0.085f, 0.08f, 0.075f, 0.95f);
-    internal static readonly Color ColorFondoFilaSobre = new Color(0.17f, 0.15f, 0.11f, 0.98f);
+    internal static readonly Color ColorFondoFila = new Color(0.15f, 0.098f, 0.062f, 0.85f);
+    internal static readonly Color ColorFondoFilaSobre = new Color(0.31f, 0.20f, 0.11f, 0.95f);
     internal static readonly Color ColorRechazo = new Color(0.94f, 0.48f, 0.48f, 1f);
 
     private sealed class Entrada
@@ -42,6 +42,13 @@ public class InventarioVentana : MonoBehaviour
 
     private Equipo equipo;
     private bool construida;
+    private LibroFicha libro;
+    private RectTransform alforjas, pagina, zonaDetalle;
+    private TMP_InputField consultaLibro;
+    private Item elegido;
+    private Image marca;
+    private ScrollRect listaLibro;
+    private readonly List<Transform> ventanaNormal = new List<Transform>();
 
     private RectTransform viewport;
     private RectTransform contenido;
@@ -63,7 +70,6 @@ public class InventarioVentana : MonoBehaviour
 
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
-    private TMP_SpriteAsset iconos;
 
     private static int pestaniaActual = 5;
     private static int modoOrden;
@@ -82,10 +88,38 @@ public class InventarioVentana : MonoBehaviour
     {
         if (!construida) { Construir(); }
 
+        var ficha = GetComponentInParent<LibroFicha>(true);
+        bool integrada = ficha && ficha.Acomodar((RectTransform)transform);
+        if (integrada && !libro)
+        {
+            ventanaNormal.Clear();
+            foreach (Transform hijo in transform)
+                if (hijo.gameObject.activeSelf && hijo != alforjas) ventanaNormal.Add(hijo);
+            foreach (var hijo in ventanaNormal) hijo.gameObject.SetActive(false);
+            if (!alforjas)
+            {
+                alforjas=LibroUI.Caja(transform,"Alforjas",0,0,738,707);
+                pagina=LibroUI.Caja(alforjas,"Contenido de la bolsa",0,0,738,707);
+                consultaLibro=CrearBusqueda(alforjas,0,118,222,38);
+                consultaLibro.fontAsset=TipografiaInterfaz.Detalle;
+                consultaLibro.pointSize=19;
+            }
+            alforjas.gameObject.SetActive(true);
+            consultaLibro.SetTextWithoutNotify(textoBusqueda);
+        }
+        else if (!integrada && libro)
+        {
+            alforjas.gameObject.SetActive(false);
+            foreach (var hijo in ventanaNormal) if(hijo) hijo.gameObject.SetActive(true);
+            ((RectTransform)transform).sizeDelta=new Vector2(Ancho,Alto);
+            busqueda.SetTextWithoutNotify(textoBusqueda);
+        }
+        libro=integrada?ficha:null;
         int nueva = tipo >= 1 && tipo <= 5 ? tipo : 5;
         // Al refrescar por haber equipado algo la lista conserva su posicion; solo vuelve arriba al abrir o al cambiar de pestana.
         bool volverArriba = !gameObject.activeSelf || nueva != pestaniaActual;
         pestaniaActual = nueva;
+        if (libro) { libro.ElegirEspacio(nueva); elegido=null; }
         if (!gameObject.activeSelf) { gameObject.SetActive(true); }
         transform.SetAsLastSibling();
         if (scroll != null && volverArriba) { scroll.verticalNormalizedPosition = 1f; }
@@ -96,6 +130,8 @@ public class InventarioVentana : MonoBehaviour
     // La ventana se abre pegada al borde derecho del panel de personajes (no encima), centrada con el.
     private void PosicionarAlLadoDelPanel()
     {
+        var ficha = GetComponentInParent<LibroFicha>();
+        if (ficha && ficha.Acomodar((RectTransform)transform)) return;
         Transform padre = equipo != null ? equipo.transform.parent : null;
         RectTransform panel = padre != null ? padre.Find("ImageFondo") as RectTransform : null;
         if (panel == null && padre != null) { panel = padre as RectTransform; }
@@ -144,10 +180,10 @@ public class InventarioVentana : MonoBehaviour
 
     private static int Idioma() { return CatalogoModificadoresArma.IdiomaActual(); }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int i = Idioma();
-        return i == 1 ? en : i == 2 ? pt : es;
+        return i == 1 ? TextosEquipoZh.Z(en, zh) : i == 2 ? pt : es;
     }
 
     private void Construir()
@@ -157,8 +193,6 @@ public class InventarioVentana : MonoBehaviour
         fuenteTitulo = equipo != null && equipo.FuenteTitulo != null ? equipo.FuenteTitulo : TMP_Settings.defaultFontAsset;
         TooltipItems tt = TooltipItems.Instance;
         fuenteTexto = tt != null && tt.tooltipText != null ? tt.tooltipText.font : TMP_Settings.defaultFontAsset;
-        iconos = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
-        TextoIconosCombate.NormalizarSpriteAsset(iconos);
 
         // El contenedor viejo (grilla, titulo, boton de salir) queda apagado y esta ventana ocupa su lugar.
         RectTransform raiz = (RectTransform)transform;
@@ -174,26 +208,21 @@ public class InventarioVentana : MonoBehaviour
         canvasPropio.sortingOrder = 10;
         if (GetComponent<GraphicRaycaster>() == null) { gameObject.AddComponent<GraphicRaycaster>(); }
 
-        Sprite arteMarco = Resources.Load<Sprite>("panelmenu");
-        RectTransform relleno = Rect("Relleno", raiz, 0f, 0f, Ancho, Alto);
-        Estirar(relleno);
-        Image rellenoImg = relleno.gameObject.AddComponent<Image>();
-        rellenoImg.color = arteMarco != null ? Color.clear : new Color(0.02f, 0.02f, 0.025f, 1f);
-        rellenoImg.raycastTarget = true;
+        Sprite arteMarco = LibroUI.Arte("Archivo");
         RectTransform marco = Rect("Marco", raiz, 0f, 0f, Ancho, Alto);
         Estirar(marco);
-        // El sprite incluye espacio transparente a ambos lados del marco.
-        marco.offsetMin = new Vector2(-64f, 0f);
-        marco.offsetMax = new Vector2(64f, 0f);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
         marcoImg.sprite = arteMarco;
-        marcoImg.enabled = arteMarco != null;
-        marcoImg.color = Color.white;
-        marcoImg.raycastTarget = false;
+        marcoImg.type = arteMarco != null ? Image.Type.Sliced : Image.Type.Simple;
+        marcoImg.pixelsPerUnitMultiplier = 2f;
+        marcoImg.color = arteMarco != null ? Color.white : new Color(0.02f, 0.02f, 0.025f, 1f);
+        marcoImg.raycastTarget = true;
+        LibroUI.Papel(raiz,"Firma",190,12,220,12);
+        LibroUI.Papel(raiz,"Firma",190,Alto-22,220,12);
 
-        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 27f, ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 65f, Ancho - Margen * 2f, 33f);
-        txtResumen = Texto("Resumen", raiz, string.Empty, 15f, ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTexto, Margen, Alto - 101f, Ancho - Margen * 2f, 22f);
-        InventarioBoton cerrar = Boton("Cerrar", raiz, "×", Ancho - 84f, 66f, 30f, 28f, 21f, () => equipo.CerrarInventario());
+        Texto("Titulo", raiz, T3("INVENTARIO", "INVENTORY", "INVENTÁRIO"), 27f, ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 26f, Ancho - Margen * 2f, 33f);
+        txtResumen = Texto("Resumen", raiz, string.Empty, 15f, ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTexto, Margen, Alto - 64f, Ancho - Margen * 2f, 22f);
+        InventarioBoton cerrar = Boton("Cerrar", raiz, "×", Ancho - Margen - 30f, 28f, 30f, 28f, 21f, () => equipo.CerrarInventario());
         cerrar.ModoTexto();
 
         // Pestanas
@@ -208,7 +237,7 @@ public class InventarioVentana : MonoBehaviour
             int tipo = tiposPestania[i];
             InventarioBoton b = InventarioBoton.Crear("Pestania" + tipo, raiz, nombres[i], Margen + anchoPestania * i, YPestanias, anchoPestania - 4f, 34f, 13.5f, fuenteTitulo, () => CambiarPestania(tipo));
             b.Datos = nombres[i];
-            b.ModoPestania(ColorBronce);
+            b.ModoTexto();
             b.AutoAjustar(10f); // "ACCESSORIES" / "CONSUMABLES" son largos en ingles
             pestanias.Add(b);
         }
@@ -259,7 +288,7 @@ public class InventarioVentana : MonoBehaviour
         asaRect.SetParent(sbRect, false);
         asaRect.anchorMin = Vector2.zero; asaRect.anchorMax = Vector2.one; asaRect.offsetMin = Vector2.zero; asaRect.offsetMax = Vector2.zero;
         Image asaImg = asa.GetComponent<Image>();
-        asaImg.color = ColorBronceApagado;
+        asaImg.color = new Color(ColorBronceApagado.r, ColorBronceApagado.g, ColorBronceApagado.b, 0.7f);
         Scrollbar barra = sbGo.GetComponent<Scrollbar>();
         barra.handleRect = asaRect;
         barra.targetGraphic = asaImg;
@@ -273,16 +302,20 @@ public class InventarioVentana : MonoBehaviour
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 40f;
         scroll.verticalScrollbar = barra;
-        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
         txtVacio = Texto("Vacio", viewport, string.Empty, 17f, ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, 0f, 60f, anchoFila, 40f);
 
         // Pie
+        RectTransform separadorPie = Rect("SeparadorPie", raiz, Margen, Alto - AltoPie, Ancho - Margen * 2f, 1f);
+        Image lineaPie = separadorPie.gameObject.AddComponent<Image>();
+        lineaPie.color = new Color(ColorBronceApagado.r, ColorBronceApagado.g, ColorBronceApagado.b, 0.5f);
+        lineaPie.raycastTarget = false;
         Texto("Ayuda", raiz,
             T3("Clic: equipar   ·   Mouse encima: comparar",
                "Click: equip   ·   Hover: compare",
                "Clique: equipar   ·   Mouse em cima: comparar"),
-            13f, ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, Alto - 75f, Ancho - Margen * 2f, 22f);
+            13f, ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, Alto - 39f, Ancho - Margen * 2f, 22f);
     }
 
     private TMP_InputField CrearBusqueda(Transform padre, float x, float y, float w, float h)
@@ -301,7 +334,7 @@ public class InventarioVentana : MonoBehaviour
         GameObject areaGo = new GameObject("Area", typeof(RectTransform), typeof(RectMask2D));
         RectTransform area = (RectTransform)areaGo.transform;
         area.SetParent(rt, false);
-        area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one; area.offsetMin = new Vector2(4f, 2f); area.offsetMax = new Vector2(-4f, -2f);
+        area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one; area.offsetMin = new Vector2(4f, 0f); area.offsetMax = new Vector2(-4f, 0f);
 
         TextMeshProUGUI texto = Texto("Texto", area, string.Empty, 15f, ColorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, fuenteTexto, 0f, 0f, 10f, 10f);
         Estirar(texto.rectTransform);
@@ -331,6 +364,7 @@ public class InventarioVentana : MonoBehaviour
     private void CambiarPestania(int tipo)
     {
         pestaniaActual = tipo;
+        if(libro){ libro.ElegirEspacio(tipo); elegido=null; if(listaLibro)listaLibro.verticalNormalizedPosition=1; }
         if (equipo != null) { equipo.EstablecerTipoInventario(tipo); }
         if (scroll != null) { scroll.verticalNormalizedPosition = 1f; }
         TooltipItems.Instance?.HideTooltip();
@@ -356,6 +390,7 @@ public class InventarioVentana : MonoBehaviour
     {
         if (fila == null || fila.Boton == null || !fila.Equipable) { return; }
         fila.Boton.cerrarAlEquipar = false;
+        LibroUI.Sonar("Pulso");
         fila.Boton.ClickearItem();
     }
 
@@ -410,7 +445,7 @@ public class InventarioVentana : MonoBehaviour
             {
                 foreach (int id in item.IDClasesQuePuedenUsarEsteItem)
                 {
-                    if (id < 1 || id > 6) { continue; }
+                    if (id < 1 || id > 7) { continue; }
                     string nombre = Equipo.ObtenerTextoClase(id);
                     clases.Add(TRADU.i != null ? TRADU.i.Traducir(nombre) : nombre);
                 }
@@ -510,8 +545,97 @@ public class InventarioVentana : MonoBehaviour
 
         entradas.Sort(Comparar);
 
+        if(libro){
+            PintarBolsa(entradas,menu,conteos[5]);
+            return;
+        }
         ActualizarControles(conteos, pers, entradas.Count);
         PintarFilas(entradas, menu);
+    }
+
+    void PintarBolsa(List<Entrada> filasBolsa, MenuPersonajes menu, int total)
+    {
+        float y=listaLibro?listaLibro.content.anchoredPosition.y:0;
+        LibroUI.Vaciar(pagina);
+        LibroUI.Papel(pagina,"Alforjas",0,7,42,42);
+        LibroUI.Texto(pagina,T3("Inventario","Inventory","Inventário","背包"),55,0,450,58,37,LibroUI.Marfil,TextAlignmentOptions.MidlineLeft,true);
+        int limite=Equipo.CapacidadInventario;
+        LibroUI.Texto(pagina,total+" / "+limite,493,6,121,43,28,total>limite?LibroUI.Rojo:LibroUI.Marfil,TextAlignmentOptions.MidlineRight);
+        for(int i=0;i<Mathf.Min(limite,8);i++){
+            float paso=102f/Mathf.Max(1,Mathf.Min(limite,8));
+            var rombo=LibroUI.Imagen(pagina,"Capacidad",633+i*paso,23,8,8,null,i<total?LibroUI.Oro:Color.black);
+            rombo.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+        }
+        string[] grupos={T3("Todo","All","Tudo","全部"),T3("Armas","Weapons","Armas","武器"),T3("Armaduras","Armor","Armaduras","护甲"),
+            T3("Accesorios","Accessories","Acessórios","饰品"),T3("Consumibles","Consumables","Consumíveis","消耗品")};
+        float[] xx={0,102,229,396,557,738};
+        for(int i=0;i<5;i++){
+            int tipo=tiposPestania[i];
+            var tab=LibroUI.Boton(pagina,grupos[i],xx[i],65,xx[i+1]-xx[i]-4,44,()=>CambiarPestania(tipo),null,tipo==pestaniaActual);
+            var t=tab.GetComponentInChildren<TMP_Text>();TipografiaInterfaz.Asignar(t,TipografiaInterfaz.Nombre);
+            t.fontStyle=FontStyles.Bold;
+            t.color=tipo==pestaniaActual?LibroUI.Activo:LibroUI.Marfil;
+            var fondo=tab.GetComponent<Image>();
+            fondo.color=Color.clear;tab.GetComponent<LibroToque>().baseColor=Color.clear;
+            if(tipo==pestaniaActual)LibroUI.Imagen(tab,"Línea activa",9,42,tab.rect.width-18,2,null,LibroUI.Oro);
+        }
+        LibroUI.Raya(pagina,0,110,734);
+        LibroUI.Boton(pagina,T3("Orden","Sort","Ordem","排序")+" · "+NombreOrden(),236,121,242,34,CambiarOrden);
+        LibroUI.Boton(pagina,(soloEquipables?"✓  ":"")+T3("Solo equipables","Equippable only","Só equipáveis","仅可装备"),493,121,245,34,()=>{soloEquipables=!soloEquipables;Refrescar();},null,soloEquipables);
+        var cuerpo=LibroUI.Desplegar(pagina,0,167,738,323,filasBolsa.Count*80);
+        listaLibro=cuerpo.parent.GetComponent<ScrollRect>();
+        cuerpo.anchoredPosition=Vector2.up*Mathf.Clamp(y,0,Mathf.Max(0,filasBolsa.Count*80-323));
+        zonaDetalle=LibroUI.Caja(pagina,"Elección",0,501,738,206);
+        marca=null;
+        Entrada inicial=filasBolsa.Find(e=>e.item==elegido)??filasBolsa.Find(e=>e.equipable&&TipoDe(e.item)==TipoEspacio());
+        for(int i=0;i<filasBolsa.Count;i++){
+            var e=filasBolsa[i];
+            btnItemInventario accion=null;
+            RectTransform fila=null;
+            fila=LibroUI.Boton(cuerpo,"",0,i*80,725,77,()=>SeleccionarObjeto(e,accion,fila,menu));
+            var tipo=TipoDe(e.item);
+            var foto=LibroUI.Imagen(fila,"Objeto",10,10,56,56,e.item.IconoVisible,Color.white);
+            foto.preserveAspect=true;
+            LibroUI.Texto(fila,e.texto.NombreFila+(e.cantidad>1?" ×"+e.cantidad:""),83,3,378,42,23,LibroUI.Marfil);
+            LibroUI.Texto(fila,grupos[tipo==5?0:tipo].ToUpperInvariant(),84,44,369,24,16,LibroUI.Suave).characterSpacing=2;
+            LibroUI.Texto(fila,e.equipable?e.texto.resumen:LibroUI.Limpiar(e.motivo),470,6,229,65,19,LibroUI.Oro,TextAlignmentOptions.MidlineRight,false,true);
+            LibroUI.Raya(fila,0,76,724);
+            accion=fila.gameObject.AddComponent<btnItemInventario>();
+            accion.itemRepresentado=e.item;accion.imageMuestraItem=foto;accion.scMenuPersonajes=menu;accion.cerrarAlEquipar=false;
+            accion.detalleAdicionalTooltip=e.motivo+"\n"+SugerirPersonajes(e.item,menu);
+            fila.gameObject.AddComponent<ComparacionAlforjas>().boton=accion;
+            if(!e.equipable)fila.gameObject.AddComponent<CanvasGroup>().alpha=.59f;
+            if(e==inicial)SeleccionarObjeto(e,accion,fila,menu);
+        }
+        if(filasBolsa.Count==0)LibroUI.Texto(cuerpo,T3("Sin objetos para mostrar.","No items to show.","Nenhum item disponível.","没有物品"),10,90,699,64,23,LibroUI.Suave,TextAlignmentOptions.Center);
+        if(inicial==null)SeleccionarObjeto(null,null,null,menu);
+    }
+    int TipoEspacio()=>libro.Espacio<2?libro.Espacio+1:libro.Espacio<4?3:4;
+    void SeleccionarObjeto(Entrada e,btnItemInventario accion,RectTransform fila,MenuPersonajes menu){
+        if(marca)marca.gameObject.SetActive(false);
+        elegido=e?.item;
+        if(fila){
+            int tipo=TipoDe(e.item);
+            libro.ElegirEspacio(tipo==5?5:tipo);
+            var resaltado=fila.Find("Elegido");
+            marca=resaltado?resaltado.GetComponent<Image>():LibroUI.Imagen(fila,"Elegido",0,0,724,77,LibroUI.Arte("ConsejoFicha"),Color.white);
+            marca.gameObject.SetActive(true);marca.transform.SetAsFirstSibling();
+        }
+        LibroUI.Vaciar(zonaDetalle);
+        LibroUI.Raya(zonaDetalle,0,0,735);
+        var actual=e!=null && menu?menu.ObtenerItemEquipadoQueReemplazaria(e.item):null;
+        string nota=e==null?T3("No hay reemplazos para este espacio.","No replacements for this slot.","Sem substituições para este espaço.","此栏位没有替换物品。"):
+          !e.equipable?e.motivo:actual?ItemTooltipFormatter.ConstruirTextoInventario(actual).NombreFila+"  →  "+e.texto.NombreFila:e.texto.NombreFila;
+        LibroUI.Texto(zonaDetalle,nota,12,10,711,62,21,LibroUI.Marfil,TextAlignmentOptions.Center,false,true);
+        if(e!=null&&e.equipable)LibroUI.Texto(zonaDetalle,e.texto.resumen,20,71,695,39,19,LibroUI.Oro,TextAlignmentOptions.Center);
+        LibroUI.Raya(zonaDetalle,0,123,735);
+        string[] etiquetas={T3("Arma","Weapon","Arma","武器"),T3("Armadura","Armor","Armadura","护甲"),T3("Accesorio","Accessory","Acessório","饰品"),T3("Consumible","Consumable","Consumível","消耗品")};
+        LibroUI.Texto(zonaDetalle,etiquetas[TipoEspacio()-1].ToUpperInvariant()+(libro.Espacio>=2?(libro.Espacio%2==0?" I":" II"):""),0,144,325,49,18,LibroUI.Suave).characterSpacing=2;
+        bool listo=e!=null&&e.equipable;
+        var cambiar=LibroUI.Boton(zonaDetalle,actual||!listo?T3("Intercambiar","Swap","Trocar","交换"):T3("Equipar","Equip","Equipar","装备"),426,136,309,62,
+            ()=>{if(accion&&accion.itemRepresentado && equipo.listInventario.Contains(accion.itemRepresentado.gameObject))accion.ClickearItem();},null,false,"Asentar");
+        cambiar.GetComponent<Button>().interactable=listo;
+        if(!listo)cambiar.gameObject.AddComponent<CanvasGroup>().alpha=.56f;
     }
 
     private int Comparar(Entrada a, Entrada b)
@@ -577,7 +701,7 @@ public class InventarioVentana : MonoBehaviour
             if (i < filas.Count) { fila = filas[i]; }
             else
             {
-                fila = InventarioFila.Crear(contenido, this, fuenteTexto, iconos, anchoFila, AltoFila);
+                fila = InventarioFila.Crear(contenido, this, fuenteTexto, anchoFila, AltoFila);
                 filas.Add(fila);
             }
 
@@ -641,7 +765,7 @@ public class InventarioVentana : MonoBehaviour
         rt.localPosition = new Vector3(sumaX / n, minY - 24f, 0f);
 
         Image fondoBoton = go.AddComponent<Image>();
-        fondoBoton.sprite = Resources.Load<Sprite>("Botonopciones");
+        fondoBoton.sprite = LibroUI.Arte("Asentar");
         fondoBoton.color = Color.white;
         rt.sizeDelta = new Vector2(170f, 38f);
         Button boton = go.AddComponent<Button>();
@@ -697,7 +821,14 @@ public class InventarioVentana : MonoBehaviour
     {
         RectTransform rt = Rect(nombre, padre, x, y, w, h);
         TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        if (fuente != null) { t.font = fuente; }
+        t.font = nombre switch
+        {
+            "Nombre" => TipografiaInterfaz.Nombre,
+            "Cantidad" or "Precio" or "Importe" or "Saldo" => TipografiaInterfaz.Datos,
+            "Texto" when padre.TryGetComponent<InventarioBoton>(out _) || padre.TryGetComponent<Button>(out _) => TipografiaInterfaz.Rotulo,
+            "Titulo" => fuente ?? TipografiaInterfaz.Nombre,
+            _ => TipografiaInterfaz.Detalle
+        };
         t.text = texto;
         t.fontSize = tamano;
         t.color = color;
@@ -785,7 +916,7 @@ public class InventarioBoton : MonoBehaviour, IPointerEnterHandler, IPointerExit
     public void ModoPestania(Color acento)
     {
         ModoTexto();
-        if (spritePestania == null) { spritePestania = Resources.Load<Sprite>("Botonopciones"); }
+        if (spritePestania == null) { spritePestania = LibroUI.Arte("Solapa"); }
         fondo.sprite = spritePestania;
         colorNormal = new Color(0.52f, 0.47f, 0.39f, 1f);
         colorSobre = new Color(0.89f, 0.81f, 0.67f, 1f);
@@ -873,16 +1004,16 @@ public class InventarioBoton : MonoBehaviour, IPointerEnterHandler, IPointerExit
     }
 
     private void OnDisable() { sobre = false; Pintar(); }
-    public void OnPointerEnter(PointerEventData e) { sobre = true; Pintar(); }
+    public void OnPointerEnter(PointerEventData e) { sobre = true; LibroUI.Sonar("Roce"); Pintar(); }
     public void OnPointerExit(PointerEventData e) { sobre = false; Pintar(); }
 
     public void OnPointerClick(PointerEventData e)
     {
-        if (e.button == PointerEventData.InputButton.Left && alClic != null) { alClic(); }
+        if (e.button == PointerEventData.InputButton.Left && alClic != null) { LibroUI.Sonar("Pulso"); alClic(); }
     }
 }
 
-// Fila de la lista: icono con marco de rareza, nombre, tipo, estadisticas clave y el motivo si no se puede equipar.
+// Fila de la lista: icono con marco de rareza, nombre, tipo y el motivo si no se puede equipar.
 public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     public RectTransform Rect;
@@ -895,14 +1026,13 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private Image icono;
     private TextMeshProUGUI nombre;
     private TextMeshProUGUI tipo;
-    private TextMeshProUGUI resumen;
     private TextMeshProUGUI derecha;
     private TextMeshProUGUI cantidad;
     private static readonly Color ColorFilaNormal = new Color(0f, 0f, 0f, 0f);
     private static readonly Color ColorFilaSobre = new Color(0.79f, 0.66f, 0.42f, 0.12f);
     private bool sobre;
 
-    internal static InventarioFila Crear(Transform padre, InventarioVentana ventana, TMP_FontAsset fuente, TMP_SpriteAsset iconos, float ancho, float alto)
+    internal static InventarioFila Crear(Transform padre, InventarioVentana ventana, TMP_FontAsset fuente, float ancho, float alto)
     {
         RectTransform rt = InventarioVentana.Rect("Fila", padre, 0f, 0f, ancho, alto);
         InventarioFila f = rt.gameObject.AddComponent<InventarioFila>();
@@ -923,10 +1053,8 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         f.icono = Imagen("Icono", marco, 0f, 0f, 48f, 48f, Color.white);
         f.icono.preserveAspect = true;
 
-        f.nombre = InventarioVentana.Texto("Nombre", rt, string.Empty, 17f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Bold, fuente, 72f, 5f, ancho - 72f - 200f, 22f);
-        f.tipo = InventarioVentana.Texto("Tipo", rt, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuente, 72f, 27f, ancho - 72f - 200f, 18f);
-        f.resumen = InventarioVentana.Texto("Resumen", rt, string.Empty, 13f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuente, 72f, 43f, ancho - 72f - 20f, 18f);
-        if (iconos != null) { f.resumen.spriteAsset = iconos; }
+        f.nombre = InventarioVentana.Texto("Nombre", rt, string.Empty, 17f, Color.white, TextAlignmentOptions.TopLeft, FontStyles.Bold, fuente, 72f, 11f, ancho - 72f - 200f, 22f);
+        f.tipo = InventarioVentana.Texto("Tipo", rt, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuente, 72f, 33f, ancho - 72f - 200f, 18f);
         f.derecha = InventarioVentana.Texto("Derecha", rt, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Italic, fuente, ancho - 210f, 8f, 198f, 34f);
         f.derecha.textWrappingMode = TextWrappingModes.Normal;
         f.derecha.overflowMode = TextOverflowModes.Overflow;
@@ -956,16 +1084,11 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = equipable ? rareza : new Color(rareza.r, rareza.g, rareza.b, 0.35f);
-        icono.sprite = item.imItem;
+        icono.sprite = item.IconoVisible;
         Boton.SetOscurecido(!equipable);
 
-        string colorTexto = ColorUtility.ToHtmlStringRGB(equipable ? InventarioVentana.ColorTexto : InventarioVentana.ColorApagado);
-        string colorRareza = ItemTooltipFormatter.ColorRarezaHex(item.iRareza);
-        nombre.text = "<color=" + (equipable ? colorRareza : "#7d858c") + ">" + texto.titulo + "</color>"
-            + (string.IsNullOrEmpty(texto.epiteto) ? string.Empty : "  <size=82%><i><color=" + (equipable ? colorRareza : "#7d858c") + ">" + texto.epiteto + "</color></i></size>");
+        nombre.text = texto.NombreFila;
         tipo.text = texto.meta;
-        resumen.text = texto.resumen;
-        resumen.color = equipable ? InventarioVentana.ColorTexto : InventarioVentana.ColorApagado;
 
         if (!equipable)
         {
@@ -1000,6 +1123,7 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     public void OnPointerEnter(PointerEventData e)
     {
         sobre = true;
+        if(Equipable)SonidoInterfaz.Pedir("Roce");
         Pintar();
         if (Boton != null && Boton.itemRepresentado != null) { Boton.HoverItem(1); }
     }
@@ -1020,6 +1144,7 @@ public class InventarioFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         }
 
         sobre = false;
+        SonidoInterfaz.Pedir("Pulso");
         ventana.AlHacerClic(this);
     }
 }
@@ -1050,7 +1175,16 @@ public class InventarioBotonApertura : MonoBehaviour
         ultimaCantidad = cantidad;
         ultimaCapacidad = capacidad;
         ultimoIdioma = idioma;
-        string nombre = idioma == 1 ? "INVENTORY" : idioma == 2 ? "INVENTÁRIO" : "INVENTARIO";
+        string nombre = idioma == 1 ? TextosEquipoZh.Z("INVENTORY") : idioma == 2 ? "INVENTÁRIO" : "INVENTARIO";
         texto.text = nombre + "  <size=75%><color=" + (cantidad > capacidad ? "#f07a7a" : "#c9a86a") + ">" + cantidad + "/" + capacidad + "</color></size>";
     }
+}
+
+
+internal sealed class ComparacionAlforjas:MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
+{
+    internal btnItemInventario boton;
+    public void OnPointerEnter(PointerEventData e){if(boton)boton.HoverItem(1);}
+    public void OnPointerExit(PointerEventData e){if(boton)boton.HoverItem(0);}
+    void OnDisable(){if(TooltipItems.Instance)TooltipItems.Instance.HideTooltip();}
 }

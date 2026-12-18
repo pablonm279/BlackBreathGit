@@ -712,8 +712,8 @@ MonoBehaviour:
   mod_ResNecro: 0
   at_ResDivino: 0
   mod_ResDivino: 0
-  at_Defensa: 13
-  mod_Defensa: 13
+  at_Defensa: 11
+  mod_Defensa: 11
   Defensa_AtaquesRepetidosRonda: 0
   Defensa_BonusPASinUsar: 0
   at_Ataque: 3

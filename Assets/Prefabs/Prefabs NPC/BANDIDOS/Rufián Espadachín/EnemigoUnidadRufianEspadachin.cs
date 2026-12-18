@@ -2,10 +2,19 @@ using UnityEngine;
 
 public class EnemigoUnidadRufianEspadachin : Unidad
 {
+    private bool recibioEvasionInicial;
+
+    internal void AplicarEvasionInicialUnaVez()
+    {
+        if (recibioEvasionInicial) return;
+        recibioEvasionInicial = true;
+        estado_evasion = Mathf.Max(estado_evasion, 2);
+    }
+
     public override void ComienzoBatallaEnemigo()
     {
         base.ComienzoBatallaEnemigo();
-        estado_evasion = Mathf.Max(estado_evasion, 1);
+        AplicarEvasionInicialUnaVez();
 
         ReaccionOportunistaRufian reaccion = GetComponent<ReaccionOportunistaRufian>();
         if (reaccion == null)

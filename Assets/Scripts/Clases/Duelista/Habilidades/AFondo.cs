@@ -5,7 +5,6 @@ using UnityEngine;
 
 public class AFondo : Habilidad
 {
-    [SerializeField] private GameObject VFXenObjetivo;
     [SerializeField] private int bonusAtaque;
     [SerializeField] private int XdDanio;
     [SerializeField] private int daniodX;
@@ -354,6 +353,7 @@ public class AFondo : Habilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, atributoMixto, bonusAtaque, criticoRango, objetivo, 0);
+        AudioDuelista.Impacto("Fondo", resultadoTirada);
         DuelistaVfx.AFondo(scEstaUnidad, objetivo, resultadoTirada);
 
         if (resultadoTirada == -1)
@@ -370,7 +370,7 @@ public class AFondo : Habilidad
             float hpAntes = objetivo.HP_actual;
             ClaseDuelista duelista = scEstaUnidad as ClaseDuelista;
             int bonusDanioPorcentajeDanza = duelista != null ? duelista.ObtenerBonusDanioPorcentajeDanzaDelEstoque(objetivo) : 0;
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + bonusDanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + bonusDanioPlano;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
 
             if (resultadoTirada == 1)
@@ -387,7 +387,6 @@ public class AFondo : Habilidad
                 objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
             }
 
-            VFXAplicar(objetivo.gameObject);
             if (objetivo.HP_actual < hpAntes && objetivo.TiradaSalvacion(1, dcFortitud))
             {
                 Estados.Aplicar_Sangrado(objetivo, sangradoAplicado, scEstaUnidad);
@@ -478,20 +477,6 @@ public class AFondo : Habilidad
         }
 
         return null;
-    }
-
-    private void VFXAplicar(GameObject objetivo)
-    {
-        VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Estocada");
-        if (VFXenObjetivo == null)
-        {
-            return;
-        }
-
-        GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
-        vfx.transform.parent = objetivo.transform;
-        Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-        RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
     }
 
     private int AumentarRangoMelee()

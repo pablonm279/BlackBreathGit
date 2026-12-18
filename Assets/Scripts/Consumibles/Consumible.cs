@@ -143,6 +143,7 @@ public class ConsumibleEfectoData
     public bool removerDebuffs;
     public bool removerBuffs;
     public bool removerEstadosNegativos;
+    public bool removerSangrado;
 
     [Header("Estados directos")]
     public int modificarRegeneracionVida;
@@ -153,6 +154,7 @@ public class ConsumibleEfectoData
     public bool aplicarBuff = true;
     public string nombreBuff = "Efecto de consumible";
     public bool buffEsBeneficio = true;
+    public bool impedirAcumularBuff;
     [Tooltip("-1 = permanente durante combate")]
     public int duracionBuffRondas = -1;
     [Tooltip("Buff base opcional. Si se asigna, se copia y aplica al usar el consumible.")]
@@ -162,7 +164,7 @@ public class ConsumibleEfectoData
     public bool TieneEfecto()
     {
         bool tieneCuracion = curacionBase > 0 || curacionDadosCantidad > 0 || curacionPorcentajeHPMax > 0;
-        bool tieneLimpieza = removerDebuffs || removerBuffs || removerEstadosNegativos;
+        bool tieneLimpieza = removerDebuffs || removerBuffs || removerEstadosNegativos || removerSangrado;
         bool tieneEstadosDirectos = modificarRegeneracionVida != 0 || modificarRegeneracionArmadura != 0 || modificarEvasion != 0;
         bool tieneBuff = aplicarBuff
             && ((buff != null && buff.TieneCambios()) || buffReferencia != null);
@@ -180,12 +182,14 @@ public class ConsumibleEfectoData
             removerDebuffs = removerDebuffs,
             removerBuffs = removerBuffs,
             removerEstadosNegativos = removerEstadosNegativos,
+            removerSangrado = removerSangrado,
             modificarRegeneracionVida = modificarRegeneracionVida,
             modificarRegeneracionArmadura = modificarRegeneracionArmadura,
             modificarEvasion = modificarEvasion,
             aplicarBuff = aplicarBuff,
             nombreBuff = nombreBuff,
             buffEsBeneficio = buffEsBeneficio,
+            impedirAcumularBuff = impedirAcumularBuff,
             duracionBuffRondas = duracionBuffRondas,
             buffReferencia = buffReferencia,
             buff = buff != null ? buff.Clone() : new ConsumibleBuffData()
@@ -278,6 +282,13 @@ public class Consumible : Item
 
         bool aplicoAlgo = false;
 
+        // Detener el sangrado antes de curar: sus cargas reducen la curación recibida.
+        if (data.removerSangrado && unidad.estado_sangrado > 0)
+        {
+            unidad.estado_sangrado = 0;
+            aplicoAlgo = true;
+        }
+
         int curacionTotal = data.curacionBase;
         if (data.curacionDadosCantidad > 0 && data.curacionDadosCaras > 0)
         {
@@ -289,7 +300,7 @@ public class Consumible : Item
             curacionTotal += Mathf.RoundToInt(unidad.mod_maxHP * (data.curacionPorcentajeHPMax / 100f));
         }
 
-        if (curacionTotal > 0)
+        if (curacionTotal > 0 && (!data.removerSangrado || unidad.HP_actual < unidad.mod_maxHP))
         {
             unidad.RecibirCuracion(curacionTotal, true);
             aplicoAlgo = true;
@@ -417,6 +428,7 @@ public class Consumible : Item
         }
 
         buff.boolfDebufftBuff = data.buffEsBeneficio;
+        if (data.impedirAcumularBuff) { buff.esStackeable = false; }
         buff.DuracionBuffRondas = data.duracionBuffRondas == 0 ? -1 : data.duracionBuffRondas;
 
         if (data.buff == null)

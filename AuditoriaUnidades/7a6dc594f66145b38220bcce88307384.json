@@ -1,0 +1,23 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Cortes oscuros de ceja y mandíbula alternan con marcas finas del morro como ceja y perfil de Duelista 2.",
+    "sombras": "La sombra bajo el cuello continúa hasta el vientre como bajo el manto de Alabardero 2. El pecho leonado se lee en un solo plano.",
+    "textura": "El detalle se concentra cerca del collar y en los bordes de las patas, con descansos en frente y pecho como en los paños de Duelista 1 y los grupos de pelo del Lobo Espectral.",
+    "luces": "Los acentos junto a nariz y anilla se separan del pelo mate como los herrajes de Alabardero 1 de sus mangas. Cede el brillo dorado del pecho."
+  },
+  "auditor": "/root/auditor_arte_aliados",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/PerroAdiestrado_A-Idle.png y Secuencias/PerroAdiestrado_A.png",
+  "observaciones": "A 230 px se reconocen ceño, orejas y anilla en las tres tomas. El pecho ya no desplaza al hocico como foco. Conservar el leonado más sobrio, los cortes del hocico y la sombra bajo el collar. Revisadas Idle, Turno y Mordida estáticas. Idle y Turno conservan el apoyo y el collar al cerrar. En Mordida se distingue el hocico del plano leonado del pecho al avanzar y recuperar, sin cambio de acabado. La sombra del flanco se sostiene en Esquiva y Caída. Máximo salto del ajuste de luminosidad media de 0,355/255 en Caída 33. Verificados ocho SHA-256 de Salida en Secuencias/PerroAdiestrado_A.json. Cinco muestras por cada uno de siete clips, sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p0.png": "f149aa7e8ae52c64dc835c0f429931661efb0405",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p1.png": "3ec7de08c37cde60c35841e34f852371f8bbeb21",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p2.png": "fe712da20ce58f157f5572f3caf01e221381ebcd",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p3.png": "c7b432bf8c7cb80413b84599d449d673838b0310",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p4.png": "88ef269c4caba5d75ae3f8605dc4b7bdc3ab9de1",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p5.png": "a9988a5443efda2058ee7aca7326e111e88d68b9",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p6.png": "0448b893b52ae338e30179c725b6de0d03a075f8",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p7.png": "4e566c6f17c24528c69bf7ddb2a7451b03542d51"
+  }
+}

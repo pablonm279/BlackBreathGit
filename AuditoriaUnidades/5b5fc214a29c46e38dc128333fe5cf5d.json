@@ -1,0 +1,22 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Los zarcillos bajos pierden peso frente a la silueta de las patas, como las costuras frente a los dedos del guante de la Duelista bordó.",
+    "sombras": "La base del saco y las patas posteriores comparten sombra detrás de las delanteras, como las placas bajo el manto del Alabardero veterano.",
+    "textura": "La red queda visible en la parte alta y se atenúa sobre la boca, como el bordado frente al paño de la Duelista azul.",
+    "luces": "Los brillos suaves se concentran arriba y dejan la base mate, como el contraste de peto y mangas del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/PustulaCorrompida_A-Idle.png y Secuencias/PustulaCorrompida_A.png",
+  "observaciones": "En Explosión se distinguen dientes y goteo bajo el saco, a diferencia del racimo elevado detrás del cuello de la Alimaña. Preservar la abertura oscura de la boca, los dientes visibles, las patas radiales y las bolsas verdes. El saco y las patas recuperan su separación al cerrar Idle y Turno. Explosión 25–29 muestra el colapso del saco con dientes y red todavía legibles. Termina abatida como en Caída. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,01 y 0,02 sobre 255, respectivamente. Solo las 7 páginas de Salida verificadas por SHA-256 en Secuencias/PustulaCorrompida_A.json. Muestreo de cinco momentos por cada uno de 7 clips y detalle de cinco cuadros consecutivos, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p0.png": "198df0256f4fd1a218dace8cdcf2ae12f8a43dc9",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p1.png": "428267c7ceadb9af4354a955d0e5c2c882953e7c",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p2.png": "6be97d4d2c0193c7f05dfda70da603377fa1581e",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p3.png": "f6d8208276648a7fa1eae84c1a48305d98dcbd43",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p4.png": "ef3250afa0b0543724ef4a398610bc16ccec4da4",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p5.png": "dfb0b83ca1b611df8f94819e0053cce9e3dc4850",
+    "Assets/Resources/Enemigos48/PustulaCorrompida/A/p6.png": "21353209665a4ba644aa697c97bacff44646b64c"
+  }
+}

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,9 +23,9 @@ public class Unidad : MonoBehaviour
   private const float DuracionRetiradaPorMoral = 0.805f;
   private const float VentanaAnticipacionMissSegundos = 0.35f;
   private const int TipoSalvacionDesconocida = 0;
-  private const int TipoSalvacionFortaleza = 1;
-  private const int TipoSalvacionReflejos = 2;
-  private const int TipoSalvacionMental = 3;
+  internal const int TipoSalvacionFortaleza = 1;
+  internal const int TipoSalvacionReflejos = 2;
+  internal const int TipoSalvacionMental = 3;
   public const string BuffNombreProvocado = "Provocado";
   private static Unidad redireccionAtaqueAtacante;
   private static Unidad redireccionAtaqueObjetivoOriginal;
@@ -147,6 +147,7 @@ public class Unidad : MonoBehaviour
 
     casillasAntesDelMovimiento.Clear();
     CasillaPosicion = casillaAncla;
+    BattleManager.Instance?.InicializarRecargasDeUnidad(this);
     EquipoEfectos.ActualizarAurasPersistentes(this); // las auras dependen de las posiciones
     return true;
   }
@@ -249,7 +250,7 @@ public class Unidad : MonoBehaviour
   private int ignorarSetAPCeroPorPifiaFrame = -1;
   public float ObtenerAPActual()
   {
-    return AccionP_actual;
+    return TurnoInterrumpidoPorDerribo ? 0f : AccionP_actual;
   }
   public void CambiarAPActual(int n)
   {
@@ -407,6 +408,8 @@ public class Unidad : MonoBehaviour
  public bool estado_Corrupto;
  public bool unidadVoladora;
  public bool estado_Volando;
+ public bool TurnoInterrumpidoPorDerribo { get; private set; }
+ internal bool DescensoPorDerriboEnCurso => isActiveAndEnabled && !estado_Volando && animacionVueloCoroutine != null;
 
 
  [Header("Inmunidades Extras")]
@@ -486,6 +489,16 @@ public class Unidad : MonoBehaviour
   private Coroutine animacionTurnoNuevoCoroutine;
   private Coroutine flashPifiaCoroutine;
   private bool uImagePosInicializada;
+  // El atlas recompone su apoyo desde la raíz. Conservar el progreso real del
+  // descenso, incluido el retardo de daño y una inversión a mitad del vuelo.
+  // La respiración y los eventos de turno también escriben en el RectTransform.
+  // El atlas usa la fase del vuelo para no confundir esas oscilaciones con un derribo.
+  internal float AlturaVueloVisual { get; private set; } = 1f;
+
+  private float AlturaDestino(Vector2 destino)
+  {
+    return Mathf.InverseLerp(uImagePosSuelo.y, uImagePosVuelo.y, destino.y);
+  }
   private bool bloquearAnimacionVuelo;
   [SerializeField] private float offsetVueloY = 13f;
   [SerializeField] private float duracionAnimacionVuelo = 0.4f;
@@ -527,6 +540,7 @@ public class Unidad : MonoBehaviour
   private Color colorBaseImagenUnidad = Color.white;
   private bool colorBaseImagenUnidadInicializado;
   private CanvasGroup canvasGroupFadeImagenUnidad;
+  private UnidadHiddenVisualController visualSilueta;
   public
 
 
@@ -548,6 +562,8 @@ public class Unidad : MonoBehaviour
 
     animator = GetComponent<Animator>();
     poseController = GetComponent<UnidadPoseController>();
+    if (poseController == null && uImage != null && GetComponent<IAUnidad>() != null && SecuenciaNPC.Identificador(this) != null)
+      poseController = gameObject.AddComponent<UnidadPoseController>();
     if (GetComponent<UnidadAmbientMotionFx>() == null)
     {
       gameObject.AddComponent<UnidadAmbientMotionFx>();
@@ -556,9 +572,9 @@ public class Unidad : MonoBehaviour
     {
       gameObject.AddComponent<UnidadStatusVfxController>();
     }
-    if (GetComponent<UnidadHiddenVisualController>() == null)
+    if (!TryGetComponent(out visualSilueta))
     {
-      gameObject.AddComponent<UnidadHiddenVisualController>();
+      visualSilueta = gameObject.AddComponent<UnidadHiddenVisualController>();
     }
     if (GetComponent<UnidadTurnStartLightFx>() == null)
     {
@@ -599,26 +615,9 @@ public class Unidad : MonoBehaviour
   SincronizarVisualEscondido();
 }
 
-  public GameObject ObtenerOverlayEscondidoGO()
+  public void SombrearPorHabilidad(bool sombrear)
   {
-    if (uImage == null)
-    {
-      return null;
-    }
-
-    Transform overlayEscondido = uImage.transform.Find("Escondido");
-    return overlayEscondido != null ? overlayEscondido.gameObject : null;
-  }
-
-  public GameObject ObtenerOjoEscondidoGO()
-  {
-    if (uImage == null)
-    {
-      return null;
-    }
-
-    Transform ojoEscondido = uImage.transform.Find("Escondido/Ojo");
-    return ojoEscondido != null ? ojoEscondido.gameObject : null;
+    if (visualSilueta != null) visualSilueta.Sombrear(sombrear);
   }
 
   public GameObject ObtenerBarraVidaGO()
@@ -658,7 +657,7 @@ public class Unidad : MonoBehaviour
     ObtenerUnidadCanvas()?.MostrarBarraVidaTemporalmente();
   }
 
-  private UnidadCanvas ObtenerUnidadCanvas()
+  internal UnidadCanvas ObtenerUnidadCanvas()
   {
     if (scUnidadCanvas == null)
     {
@@ -953,6 +952,17 @@ public class Unidad : MonoBehaviour
       return;
     }
 
+    AudioNPC.Evento(this, "Esquiva", .56f, .16f);
+    AudioClases.Evento(this, "Esquiva", .56f, .16f);
+    SecuenciaNPC.De(this)?.Lanzar("Esquiva");
+    if (this is ClaseDuelista) SecuenciaDuelista.Motor(this)?.AccionDuelista("Esquiva", .45f);
+    if (this is ClaseCaballero) SecuenciaCaballero.Motor(this)?.ReaccionCaballero(true);
+    if (SecuenciaExplorador.De(this) is SecuenciaExplorador arquero) arquero.rig.esquiva=1f;
+    if (this is ClasePurificadora) SecuenciaPurificadora.Motor(this)?.purificadora?.Reaccion(true);
+    if (this is ClaseAlabardero) SecuenciaAlabardero.Motor(this)?.ReaccionAlabardero(true);
+    if (this is ClaseAcechador) SecuenciaAcechador.Motor(this)?.ReaccionAcechador(true);
+    if (this is ClaseCanalizador && poseController != null && poseController.targetImage != null)
+      poseController.targetImage.GetComponent<UnidadAnimacionIlustrada>()?.EsquivaCanalizador();
     if (animator != null)
     {
       ReproducirEstadoMissAnimator();
@@ -1073,6 +1083,20 @@ public class Unidad : MonoBehaviour
     {
       poseController.PlayDamagePose();
     }
+
+    if (HP_actual > 0f && (!omitirFlashAnimacionRecibirDanio || esInmobil)) SecuenciaNPC.De(this)?.Lanzar("Danio");
+    if (!omitirFlashAnimacionRecibirDanio && HP_actual > 0f) AudioClases.Evento(this, "Herida", .47f, .16f);
+    if (this is ClaseDuelista && !omitirFlashAnimacionRecibirDanio && HP_actual > 0f)
+      SecuenciaDuelista.Motor(this)?.AccionDuelista("Danio", .4f);
+    if (this is ClaseCaballero && !omitirFlashAnimacionRecibirDanio && HP_actual > 0f)
+      SecuenciaCaballero.Motor(this)?.ReaccionCaballero(false);
+    if (!omitirFlashAnimacionRecibirDanio && HP_actual > 0f && SecuenciaExplorador.De(this) is SecuenciaExplorador arquero) arquero.rig.golpe=1f;
+    if (this is ClasePurificadora && !omitirFlashAnimacionRecibirDanio && HP_actual > 0f)
+      SecuenciaPurificadora.Motor(this)?.purificadora?.Reaccion(false);
+    if (this is ClaseAlabardero && !omitirFlashAnimacionRecibirDanio && HP_actual > 0f)
+      SecuenciaAlabardero.Motor(this)?.ReaccionAlabardero(false);
+    if (this is ClaseAcechador && !omitirFlashAnimacionRecibirDanio && HP_actual > 0f)
+      SecuenciaAcechador.Motor(this)?.ReaccionAcechador(false);
 
     if (animator != null && !omitirFlashAnimacionRecibirDanio)
     {
@@ -1232,6 +1256,8 @@ public class Unidad : MonoBehaviour
 
   public void ReproducirAnimacionMorir()
   {
+    AudioNPC.Evento(this, "Caida", .7f, .55f);
+    AudioClases.Evento(this, "Caida", .7f, .55f);
     if (poseController != null) poseController.DetenerAnimacionIlustrada();
     if(animator != null)
     {
@@ -1282,6 +1308,7 @@ private void Update()
     RectTransform rectTransform = uImage.rectTransform;
     if (instantaneo || duracionAnimacionVuelo <= 0f)
     {
+      AlturaVueloVisual = AlturaDestino(destino);
       rectTransform.anchoredPosition = destino;
       animacionVueloCoroutine = null;
       return;
@@ -1296,6 +1323,8 @@ private void Update()
 
     RectTransform rectTransform = uImage.rectTransform;
     Vector2 origen = rectTransform.anchoredPosition;
+    float alturaOrigen = AlturaVueloVisual;
+    float alturaFinal = AlturaDestino(destino);
     float tiempo = 0f;
 
     // Si baja por recibir daño, primero deja ver la animación de daño.
@@ -1309,10 +1338,12 @@ private void Update()
     {
       tiempo += Time.deltaTime;
       float t = Mathf.Clamp01(tiempo / duracionAnimacionVuelo);
+      AlturaVueloVisual = Mathf.Lerp(alturaOrigen, alturaFinal, t);
       rectTransform.anchoredPosition = Vector2.Lerp(origen, destino, t);
       yield return null;
     }
 
+    AlturaVueloVisual = alturaFinal;
     rectTransform.anchoredPosition = destino;
     animacionVueloCoroutine = null;
   }
@@ -1383,24 +1414,37 @@ private void Update()
     ActualizarAnimacionVuelo(uImagePosVuelo, instantaneo);
   }
 
-  public void BajarVuelo(bool instantaneo = false, int dur = 1) //dur es 2 cuando pasa en su propio turno, asi dura 1 turno env verdad
+  public void BajarVuelo(bool instantaneo = false, int dur = 1)
   {
     estado_Volando = false;
     InicializarVueloVisual();
     if (!unidadVoladora) { return; }
 
-    // BUFF ---- Así se aplica un buff/debuff
+    bool derriboEnTurnoPropio = BattleManager.Instance != null && BattleManager.Instance.unidadActiva == this;
+    if (derriboEnTurnoPropio)
+    {
+      TurnoInterrumpidoPorDerribo = true;
+      AccionP_actual = 0f;
+    }
+
     Buff buff = new Buff();
     buff.buffNombre = "Derribado";
     buff.boolfDebufftBuff = false;
-    buff.DuracionBuffRondas = dur;
+    // Al cerrar el turno del derribo se descuenta una ronda del estado.
+    buff.DuracionBuffRondas = derriboEnTurnoPropio ? Mathf.Max(2, dur) : dur;
     buff.cantAPMax -= 1;
     buff.cantDefensa -= 3;
     buff.AplicarBuff(this);
     // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
     Buff buffComponent = ComponentCopier.CopyComponent(buff, this.gameObject);
 
+    if (animacionTurnoNuevoCoroutine != null)
+    {
+      StopCoroutine(animacionTurnoNuevoCoroutine);
+      animacionTurnoNuevoCoroutine = null;
+    }
     ActualizarAnimacionVuelo(uImagePosSuelo, instantaneo);
+    if (derriboEnTurnoPropio) { RefrescarUIAPSiUnidadActiva(); }
   }
 
 
@@ -1750,6 +1794,7 @@ public bool movimientoEnCurso = false;
 
   void OnDisable()
   {
+    if (visualSilueta != null) visualSilueta.Marcar(MarcadorSiluetaUnidad.Seleccion.Ninguna);
     AjustesAudio.VolumenSfxCambiado -= OnVolumenSfxCambiado;
   }
 
@@ -1820,6 +1865,8 @@ public bool movimientoEnCurso = false;
   {
     return !EstaFueraDeCombate() && CasillaPosicion != null;
   }
+
+  protected bool MovimientoForzadoEnCurso => movimientoForzadoPendiente; //Lo usa ClaseAlabardero para distinguir movimiento voluntario
 
   private Casilla ObtenerCasillaReferenciaMovimientoForzado()
   {
@@ -2088,6 +2135,8 @@ private void BattleManager_OnRondaNueva(object sender, EventArgs empty)
 
   public async void ArrancaTurnoEstaUnidad()
   {
+    if (TurnoInterrumpidoPorDerribo) { return; }
+
     Invoke("AcomodarSortingLayer", 1.15f); //Para que el sprite quede bien en el orden de sorting layer
     bonusAcercamientoValentiaAplicadoTurno = false;
 
@@ -2147,6 +2196,8 @@ private void BattleManager_OnRondaNueva(object sender, EventArgs empty)
           Estados.Efecto_Veneno(this);
           if (await EsperarYAbortarSiUnidadNoPuedeActuarPorInicioTurnoAsync(DelayResolucionEfectoDaninoInicioTurnoMs)) { return; }
         }
+
+        if (TurnoInterrumpidoPorDerribo) { return; }
 
         //Volando
         if (unidadVoladora)
@@ -2264,6 +2315,8 @@ private void BattleManager_OnRondaNueva(object sender, EventArgs empty)
     {
       return true;
     }
+
+    if (TurnoInterrumpidoPorDerribo) { return true; }
 
     if (gameObject.activeInHierarchy && HP_actual > 0)
     {
@@ -2390,6 +2443,11 @@ void ReducirDuracionBuffs()
 
         foreach (Buff buff in buffs)
         { 
+            if (buff.omitirSiguienteReduccionDuracion)
+            {
+                buff.omitirSiguienteReduccionDuracion = false;
+                continue;
+            }
             buff.DuracionBuffRondas--;
 
             if (buff.DuracionBuffRondas == 0) // no se chequea < 1, porque los buffs eternos arrancan en -1 duracion
@@ -2412,15 +2470,20 @@ void ActivarEfectosCustomBuffsInicioTurno()
 }
   void ReducirCooldowns()
   {
+    BattleManager batalla = BattleManager.Instance;
+    // Covers summons or late activation even when they did not enter via the current roster scan.
+    batalla?.InicializarRecargasDeUnidad(this);
     foreach (Habilidad hab in gameObject.GetComponents<Habilidad>())
     {
-      if (hab.cooldownActual > 0) { hab.cooldownActual--; }
+      if (batalla?.ConservarRecargaEnPrimerTurno(hab, hab.cooldownActual) != true
+          && hab.cooldownActual > 0) { hab.cooldownActual--; }
 
 
     }
     foreach (IAHabilidad hab in gameObject.GetComponents<IAHabilidad>())
     {
-      if (hab.hActualCooldown > 0) { hab.hActualCooldown--; }
+      if (batalla?.ConservarRecargaEnPrimerTurno(hab, hab.hActualCooldown) != true
+          && hab.hActualCooldown > 0) { hab.hActualCooldown--; }
 
 
     }
@@ -2447,7 +2510,7 @@ void ActivarEfectosCustomBuffsInicioTurno()
   {
     BattleManager.Instance.botonConsumibleA.SetActive(true);
     BattleManager.Instance.botonConsumibleA.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = TRADU.i != null ? TRADU.i.Traducir(ConsumibleA.sNombreItem) : ConsumibleA.sNombreItem;
-    BattleManager.Instance.botonConsumibleA.GetComponent<Image>().sprite = ConsumibleA.imItem;
+    BattleManager.Instance.botonConsumibleA.GetComponent<Image>().sprite = ConsumibleA.IconoVisible;
   }
   else
   {
@@ -2458,7 +2521,7 @@ void ActivarEfectosCustomBuffsInicioTurno()
   {
     BattleManager.Instance.botonConsumibleB.SetActive(true);
     BattleManager.Instance.botonConsumibleB.transform.GetChild(0).gameObject.GetComponent<TextMeshProUGUI>().text = TRADU.i != null ? TRADU.i.Traducir(ConsumibleB.sNombreItem) : ConsumibleB.sNombreItem;
-    BattleManager.Instance.botonConsumibleB.GetComponent<Image>().sprite = ConsumibleB.imItem;
+    BattleManager.Instance.botonConsumibleB.GetComponent<Image>().sprite = ConsumibleB.IconoVisible;
   }
   else
   {
@@ -2472,8 +2535,11 @@ void ActivarEfectosCustomBuffsInicioTurno()
 
     ReducirDuracionBuffs(); //Se reduce duracion de buffs/debuffs al terminar el turno
 
-    ControlarSiEsDescanso();
-    
+    AlTerminarTurnoClase(fueManualConBotonTerminarTurno); //Hook de clase (Alabardero: Posicion Firme, enfriamiento de Paso al Costado)
+
+    if (!TurnoInterrumpidoPorDerribo) { ControlarSiEsDescanso(); }
+    TurnoInterrumpidoPorDerribo = false;
+
     CasillaPosicion.DesactivarSenialadores();
 
 }
@@ -2582,25 +2648,13 @@ public virtual void PerderEscondido()
 {
   estaEscondido = 0;
   scBattleManager.EscribirLog(CombatLogFormatter.EventoEstado(uNombre + TRADU.i.Traducir(" ya no está escondido.")));
-  GameObject overlayEscondido = ObtenerOverlayEscondidoGO();
-  if (overlayEscondido != null)
-  {
-    overlayEscondido.SetActive(false);
-  }
   SincronizarVisualEscondido();
-  //aca agregar tratamientos de vfx de revelar etc.
 }
 public virtual void GanarEscondido(int n) // n es Tier de Escondido, 1 se va al recibir daño u atacar, 2 no se va al recibir daño ni atacar
 {
   estaEscondido = n;
   scBattleManager.EscribirLog(CombatLogFormatter.EventoEstado(uNombre + TRADU.i.Traducir(" está escondido.")));
-  GameObject overlayEscondido = ObtenerOverlayEscondidoGO();
-  if (overlayEscondido != null)
-  {
-    overlayEscondido.SetActive(true);
-  }
   SincronizarVisualEscondido();
-  //aca agregar tratamientos de vfx de esconderse etc.
 }
 public int ObtenerEstaEscondido() // nes Tier de Escondido, 1 se va al recibir daño u atacar, 2 no se va al recibir daño ni atacar
 {
@@ -2634,6 +2688,7 @@ public void SincronizarVisualEscondido()
 
   ultimoEstadoVisualEscondido = estaEscondido;
   ultimoOcultamientoTotalPorEscondido = debeOcultarTotal;
+  if (visualSilueta != null) visualSilueta.Refrescar();
 
   if (debeOcultarTotal)
   {
@@ -2838,8 +2893,16 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     return null;
   }
 
+  // Contrato de solo lectura para presentación: excluye la provocación histórica
+  // que solo filtra los blancos hostiles sin imponer su centro de selección.
+  private List<Buff> bufferProvocacionEstricta;
+  public Unidad ObtenerFuenteProvocacionEnCurso() => ProvocacionObjetivo.BuscarCausante(this,
+    bufferProvocacionEstricta ??= new List<Buff>());
+
   public Unidad ObtenerProvocadorVigente()
   {
+    Unidad fuenteEstricta = ObtenerFuenteProvocacionEnCurso();
+    if (fuenteEstricta != null) return fuenteEstricta;
     if (CasillaPosicion == null)
     {
       return null;
@@ -2848,7 +2911,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     Buff[] buffs = GetComponents<Buff>();
     foreach (Buff buff in buffs)
     {
-      if (buff == null || buff.buffNombre != BuffNombreProvocado)
+      if (buff == null || buff.RemocionAplicada || buff.exigeObjetivoProvocador || buff.buffNombre != BuffNombreProvocado)
       {
         continue;
       }
@@ -2942,6 +3005,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   }
 
     await BattleManager.DelayCombateAsync(450);
+    bool vozNPC = AudioNPC.Dolor(this);
     if (sonidosRecibirDanio != null && sonidosRecibirDanio.Count > 0)
     {
       AjustesAudio.ObtenerOAgregarAudioSource(gameObject, ref audioSource);
@@ -2953,7 +3017,16 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       } while (sonidosRecibirDanio.Count > 1 && index == ultimoSonidoDanioIndex);
 
       ultimoSonidoDanioIndex = index;
-      audioSource.PlayOneShot(sonidosRecibirDanio[index]);
+      if (vozNPC) return;
+      if (index < 3 && HP_actual > 0f && AudioClases.Evento(this, "Voz", .67f, .16f, index + 1)) return;
+      if (this is ClaseCaballero && index < 3)
+      {
+        if (HP_actual > 0f) AudioCaballero.Voz(index);
+      }
+      else if (this is ClaseDuelista && index < 3 && HP_actual > 0f)
+        AudioDuelista.Voz(index);
+      else if (!(this is ClaseDuelista) || HP_actual > 0f)
+        audioSource.PlayOneShot(sonidosRecibirDanio[index]);
     }
   }
 
@@ -2996,7 +3069,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     return Mathf.Max(0f, danio) * (1f - pct / 100f);
   }
 
-  private int CalcularDanioBonusElemental(float Xddanio, int tipoDanio, out Color color)
+  private int CalcularDanioBonusElemental(float Xddanio, int tipoDanio, out Color color, Unidad uCausante)
   {
     color = Color.white;
     if (Xddanio <= 0)
@@ -3004,7 +3077,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       return 0;
     }
 
-    int danio = UnityEngine.Random.Range(1, (int)Xddanio + 1);
+    int danio = SuerteCombate.TirarDanioUnity(uCausante, 1, (int)Xddanio);
     float danioFinal = 0f;
 
     switch (tipoDanio)
@@ -3012,14 +3085,14 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       case 1: danioFinal = danio - mod_Armadura; color = Color.red; break; //Cortante
       case 2: danioFinal = danio - mod_Armadura; color = Color.red; break; //Perforante
       case 3: danioFinal = danio - mod_Armadura; color = Color.red; break; //Contundente
-      case 4: danioFinal = danio - ObtenerResistenciaA(1); color = ColorDanioFuego; break; //Fuego
-      case 5: danioFinal = danio - ObtenerResistenciaA(2); color = Color.cyan; break;//Hielo
-      case 6: danioFinal = danio - ObtenerResistenciaA(3); color = Color.yellow; break; //Rayo
-      case 7: danioFinal = danio - ObtenerResistenciaA(4); color = Color.green; break; //Acido
-      case 8: danioFinal = danio - ObtenerResistenciaA(5); color = Color.blue; break; //Arcano
-      case 9: danioFinal = danio - ObtenerResistenciaA(6); color = new Color(0.8f, 1f, 0.6f); break; //Necro
+      case 4: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(1)); color = ColorDanioFuego; break; //Fuego
+      case 5: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(2)); color = Color.cyan; break;//Hielo
+      case 6: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(3)); color = Color.yellow; break; //Rayo
+      case 7: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(4)); color = Color.green; break; //Acido
+      case 8: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(5)); color = Color.blue; break; //Arcano
+      case 9: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(6)); color = new Color(0.8f, 1f, 0.6f); break; //Necro
       case 10: danioFinal = danio; color = Color.white; break; //Verdadero
-      case 11: danioFinal = danio - ObtenerResistenciaA(7); color = Color.yellow; break; //Divino
+      case 11: danioFinal = AplicarResistenciaElementalDirecta(danio, ObtenerResistenciaA(7)); color = Color.yellow; break; //Divino
     }
 
     if (esEtereo && tipoDanio < 4)
@@ -3143,7 +3216,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
     if (usoResistencia && Mathf.Abs(resistenciaAplicada) > 0.01f)
     {
-      partes.Add("res " + FormatearNumeroLogDanio(resistenciaAplicada));
+      partes.Add("res " + TextoPorcentajeResistenciaElemental(resistenciaAplicada, false));
     }
 
     if (aplicoMitadEtereo)
@@ -3267,7 +3340,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   public void RecibirDanioCondena(float danio, int delayEfectos = 0)
   {
     daniosPendientesCondena++;
-    RecibirDanio(danio, 10, false, null, delayEfectos);
+    RecibirDanioSinFlashPantalla(danio, 10, false, null, delayEfectos);
   }
 
   private static string NombreCondenaTextoFlotante()
@@ -3284,6 +3357,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
   public async virtual void RecibirDanio(float danio, int tipoDanio, bool esCritico, Unidad uCausante, int delayEfectos = 0, bool ignoraArmadura = false)
   {
+    if (EstadoReliquia.DanioJuramentada(uCausante, this)) danio *= 1.15f;
     bool esDanioCondena = daniosPendientesCondena > 0;
     if (esDanioCondena)
     {
@@ -3435,42 +3509,42 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           case 4:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(1);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = ColorDanioFuego;
             stacksArdiendoCrit = (int)(danioFinal / 3);
             break; //Fuego
           case 5:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(2);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = Color.cyan;
             stacksCongeladoCrit = (int)(danioFinal / 4);
             break; //Hielo
           case 6:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(3);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = Color.yellow;
             aplicarAturdidoCrit = true;
             break; //Rayo
           case 7:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(4);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = Color.green;
             stacksAcidoCrit = (int)(danioFinal / 5);
             break; //Acido
           case 8:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(5);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = Color.blue;
             aplicarResReducidasCrit = true;
             break; //Arcano
           case 9:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(6);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = new Color(0.8f, 1f, 0.6f);
             if (UnityEngine.Random.Range(0, 100) < (danioFinal / 2))
             {
@@ -3481,7 +3555,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           case 11:
             usoResistenciaMitigacion = true;
             resistenciaAplicada = ObtenerResistenciaA(7);
-            danioFinal = danio - resistenciaAplicada;
+            danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada);
             colorDanio = Color.yellow;
             intentarCondenadoCrit = true;
             break; //Divino
@@ -3496,14 +3570,14 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           case 2: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpeProtegido(danioFinal);  break; //Perforante
           case 3: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanio = Color.red; ReducirArmaduraPorGolpeProtegido(danioFinal);  break; //Contundente
                                                                                                       //Los 3 primeros tipos de daño (físico) al ser golpeado y dañado, reduce en 1 la armadura.
-          case 4: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(1); danioFinal = danio - resistenciaAplicada; colorDanio = ColorDanioFuego; break; //Fuego
-          case 5: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(2); danioFinal = danio - resistenciaAplicada; colorDanio = Color.cyan; break;//Hielo
-          case 6: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(3); danioFinal = danio - resistenciaAplicada; colorDanio = Color.yellow; break; //Rayo
-          case 7: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(4); danioFinal = danio - resistenciaAplicada; colorDanio = Color.green; break; //Acido
-          case 8: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(5); danioFinal = danio - resistenciaAplicada; colorDanio = Color.blue; break; //Arcano
-          case 9: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(6); danioFinal = danio - resistenciaAplicada; colorDanio = new Color(0.8f, 1f, 0.6f); break; //Necro
+          case 4: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(1); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = ColorDanioFuego; break; //Fuego
+          case 5: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(2); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = Color.cyan; break;//Hielo
+          case 6: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(3); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = Color.yellow; break; //Rayo
+          case 7: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(4); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = Color.green; break; //Acido
+          case 8: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(5); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = Color.blue; break; //Arcano
+          case 9: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(6); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = new Color(0.8f, 1f, 0.6f); break; //Necro
           case 10: danioFinal = danio; colorDanio = Color.white; break; //Verdadero
-          case 11: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(7); danioFinal = danio - resistenciaAplicada; colorDanio = Color.yellow; break; //Divino
+          case 11: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(7); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanio = Color.yellow; break; //Divino
         }
 
 
@@ -3567,6 +3641,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           scBattleManager.EscribirLog(CombatLogFormatter.EventoEstado(uNombre + TRADU.i.Traducir(" bloquea el daño con su escudo.")));
           GenerarTextoFlotante(TRADU.i.Traducir("Bloqueado"), Color.cyan, FloatingTextContext.Block);
           combatFeedbackFx?.PlayGuardImpact(Color.cyan, omitirFlashPantalla);
+        SecuenciaNPC.De(this)?.Lanzar("Bloqueo");
           estado_Escudado--;
           textoDanioMostrado = true;
         }
@@ -3618,7 +3693,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       {
         if (uCausante.bonusdam_acido > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_acido, 7, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_acido, 7, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusAcidoAplicado = true;
@@ -3634,7 +3709,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_arcano > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_arcano, 8, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_arcano, 8, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusArcanoAplicado = true;
@@ -3650,7 +3725,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_fuego > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_fuego, 4, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_fuego, 4, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusFuegoAplicado = true;
@@ -3666,7 +3741,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_hielo > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_hielo, 5, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_hielo, 5, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusHieloAplicado = true;
@@ -3682,7 +3757,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_necro > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_necro, 9, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_necro, 9, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusNecroAplicado = true;
@@ -3698,7 +3773,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_rayo > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_rayo, 6, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_rayo, 6, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusRayoAplicado = true;
@@ -3714,7 +3789,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
         if (uCausante.bonusdam_divino > 0)
         {
-          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_divino, 11, out Color col);
+          int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_divino, 11, out Color col, uCausante);
           if (bonus > 0)
           {
             bonusDivinoAplicado = true;
@@ -3817,7 +3892,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       {
         BanterBattleDirector.NotificarDanio(uCausante, this, esCritico, muereConDanio);
         BattleManager.Instance?.ReforzarFocoCamaraImpacto(uCausante, this, esCritico, muereConDanio);
-        BattleVisualJuice.ReproducirImpacto(uCausante, this, esCritico, muereConDanio, danioTotal);
+        BattleVisualJuice.ReproducirImpacto(uCausante, this, esCritico, muereConDanio, danioTotal, tipoDanio);
       }
       adminTraitVida?.ProcesarTraitDuroDeMatarSiCorresponde(this);
       AplicarEspinasAlAtacanteSiCorresponde(uCausante, tipoDanio, danioTotal);
@@ -3968,7 +4043,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
 
 
-        UnidadMuere();
+        UnidadMuerePorDanio(uCausante);
 
       }
 
@@ -4512,8 +4587,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   }
   public async virtual void RecibirDanioBonusElemental(float Xddanio, int tipoDanio, Unidad uCausante)
   {
+    if (EstadoReliquia.DanioJuramentada(uCausante, this)) Xddanio *= 1.15f;
     float danioFinal = 0;
-    int danio = UnityEngine.Random.Range(1, (int)Xddanio + 1);
+    int danio = SuerteCombate.TirarDanioUnity(uCausante, 1, (int)Xddanio);
     //el daño del buff elemental es 1d(buff elemental), o sea si tiene 3 de buff, el daño es 1d3.
     string nombreLog = TRADU.i != null ? TRADU.i.Traducir(uNombre) : uNombre;
 
@@ -4561,14 +4637,14 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         case 2: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanioElemental = Color.red; break; //Perforante
         case 3: usoArmaduraMitigacion = true; danioFinal = danio - armaduraEfectivaContraAtaque; colorDanioElemental = Color.red; break; //Contundente
         //Los 3 primeros tipos de daño (físico) al ser golpeado y dañado, reduce en 1 la armadura.
-        case 4: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(1); danioFinal = danio - resistenciaAplicada; colorDanioElemental = ColorDanioFuego; break; //Fuego
-        case 5: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(2); danioFinal = danio - resistenciaAplicada; colorDanioElemental = Color.cyan; break;//Hielo
-        case 6: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(3); danioFinal = danio - resistenciaAplicada; colorDanioElemental = Color.yellow; break; //Rayo
-        case 7: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(4); danioFinal = danio - resistenciaAplicada; colorDanioElemental = Color.green; break; //Acido
-        case 8: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(5); danioFinal = danio - resistenciaAplicada; colorDanioElemental = Color.blue; break; //Arcano
-        case 9: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(6); danioFinal = danio - resistenciaAplicada; colorDanioElemental =  new Color(0.8f, 1f, 0.6f); break; //Necro
+        case 4: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(1); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = ColorDanioFuego; break; //Fuego
+        case 5: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(2); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = Color.cyan; break;//Hielo
+        case 6: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(3); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = Color.yellow; break; //Rayo
+        case 7: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(4); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = Color.green; break; //Acido
+        case 8: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(5); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = Color.blue; break; //Arcano
+        case 9: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(6); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental =  new Color(0.8f, 1f, 0.6f); break; //Necro
         case 10: danioFinal = danio; colorDanioElemental = Color.white; break; //Verdadero
-        case 11: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(7); danioFinal = danio - resistenciaAplicada; colorDanioElemental = Color.yellow; break; //Divino
+        case 11: usoResistenciaMitigacion = true; resistenciaAplicada = ObtenerResistenciaA(7); danioFinal = AplicarResistenciaElementalDirecta(danio, resistenciaAplicada); colorDanioElemental = Color.yellow; break; //Divino
       }
 
 
@@ -4672,7 +4748,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
 
 
-        UnidadMuere();
+        UnidadMuerePorDanio(uCausante);
 
       }
 
@@ -4835,7 +4911,7 @@ private void OtorgarExperienciaPorBajaSiCorresponde(Unidad victima, string nombr
     return;
   }
 
-  personajeAsesino.RecibirExperiencia(expGanada);
+  personajeAsesino.RecibirExperiencia(expGanada, combate: true);
 
   if (BattleManager.Instance != null)
   {
@@ -5537,6 +5613,16 @@ public void RecibirCuracion(float curacion, bool magica)
 
 private bool yaMurio = false;
 private bool yaSeRetiro = false;
+private void UnidadMuerePorDanio(Unidad causante)
+{
+  if (!yaMurio)
+  {
+    GetComponent<ReaccionEfigieAnimada>()?.RegistrarCausanteMortal(causante);
+    GetComponent<SuerteAlMorir>()?.NotificarMuerteAcreditada(this, causante);
+  }
+  UnidadMuere();
+}
+
 public void UnidadMuere()
 {  
   if(!yaMurio)
@@ -5546,6 +5632,7 @@ public void UnidadMuere()
    EquipoEfectos.RegistrarMuerte(this, casillaMuerte);
    BitacoraArchivo.RegistrarMuerteEnemigo(this); // Bestiario
    RuntimeAnalytics.TrackUnitDown(this);
+   MilicianoEnCombate.NotificarMuerte(this); // baja permanente si es un miliciano propio (idempotente)
    ObtenerPersonajeCampania(this)?.SumarVecesDerribado();
    CancelarMovimientoPendiente();
    GenerarTextoFlotante(TRADU.i.Traducir("Muerto"), new Color(0.35f, 0.35f, 0.35f), FloatingTextContext.Resist);
@@ -5925,6 +6012,49 @@ public float ObtenerArmaduraEfectivaContraAtaque(Unidad uCausante)
     return armaduraEfectiva;
 }
 
+// Resistencia elemental directa en porcentaje (pedido de Pablo, 2026-12-12): cada punto vale 5% menos de daño;
+// en negativo (debilidad) cada punto es 5% mas de daño. Tope +/-75%. Si el golpe hace daño, la resistencia deja
+// al menos 1 y la debilidad suma al menos 1 de daño extra. Despues se aplica la resistencia elemental general (%) de armadura.
+public const int PorcentajePorPuntoResistenciaElementalInt = 5;
+public const float PorcentajePorPuntoResistenciaElemental = PorcentajePorPuntoResistenciaElementalInt;
+public const float TopePorcentajeResistenciaElemental = 75f;
+
+public static float PorcentajeResistenciaElemental(float puntos)
+{
+  return Mathf.Clamp(puntos * PorcentajePorPuntoResistenciaElemental, -TopePorcentajeResistenciaElemental, TopePorcentajeResistenciaElemental);
+}
+
+public static float AplicarResistenciaElementalDirecta(float danio, float puntos)
+{
+  if (danio <= 0f)
+  {
+    return danio;
+  }
+
+  float pct = PorcentajeResistenciaElemental(puntos);
+  if (Mathf.Approximately(pct, 0f))
+  {
+    return danio;
+  }
+
+  float resultado = Mathf.Floor(danio * (1f - pct / 100f) + 0.5f);
+  return pct > 0f ? Mathf.Max(1f, resultado) : Mathf.Max(danio + 1f, resultado);
+}
+
+// Texto de una resistencia total de unidad (con tope), p. ej. "15%", "-10%" (o "+15%" con signo).
+public static string TextoPorcentajeResistenciaElemental(float puntos, bool conSigno)
+{
+  int pct = Mathf.RoundToInt(PorcentajeResistenciaElemental(puntos));
+  return (conSigno && pct > 0 ? "+" : string.Empty) + pct + "%";
+}
+
+// Texto de un bonus o penalizador de resistencia (sin tope), p. ej. "+10%" para +2 puntos.
+public static string TextoBonusResistenciaElemental(float puntos)
+{
+  int pct = Mathf.RoundToInt(puntos * PorcentajePorPuntoResistenciaElemental);
+  return (pct > 0 ? "+" : string.Empty) + pct + "%";
+}
+
 public float ObtenerResistenciaA(int tipo)
 {
    SincronizarEscaladosPorAtributos();
@@ -5949,6 +6079,7 @@ public float ObtenerResistenciaA(int tipo)
 
 public int CalcularDanioFinalPreview(float danio, int tipoDanio, Unidad uCausante, int penetracionHabilidad, bool usarMaximoBonusElemental)
 {
+    if (EstadoReliquia.DanioJuramentada(uCausante, this)) danio *= 1.15f;
   if (estado_invulnerable > 0 || danio <= 0f)
   {
     return 0;
@@ -5970,7 +6101,9 @@ public int CalcularDanioFinalPreview(float danio, int tipoDanio, Unidad uCausant
     mitigacion = ObtenerResistenciaA(7);
   }
 
-  float danioPrincipal = Mathf.Max(0f, danio - mitigacion);
+  float danioPrincipal = tipoDanio >= 4
+    ? AplicarResistenciaElementalDirecta(danio, mitigacion)
+    : Mathf.Max(0f, danio - mitigacion);
   danioPrincipal = AplicarResistenciaElementalGeneral(danioPrincipal, tipoDanio);
   if (esEtereo && tipoDanio < 4)
   {
@@ -6005,7 +6138,7 @@ private int CalcularBonusElementalPreview(float dadoMaximo, int tipoDanio, bool 
 
   float tirada = usarMaximo ? dadoMaximo : 1f;
   float resistencia = tipoDanio == 11 ? ObtenerResistenciaA(7) : ObtenerResistenciaA(tipoDanio - 3);
-  float resultado = Mathf.Max(0f, tirada - resistencia);
+  float resultado = AplicarResistenciaElementalDirecta(tirada, resistencia);
   return (int)resultado;
 }
 
@@ -6026,21 +6159,20 @@ public void LimpiarPreviewDanio()
 
 
 
-public void Marcar(int n)
-{
-    if (scUnidadCanvas != null)
+  public void Marcar(int n)
+  {
+    if (visualSilueta == null) return;
+    if (n != 1 || uImage == null || !isActiveAndEnabled || EstaOcultoVisualmenteParaJugador())
     {
-      if (n == 1)
-      {
-        scUnidadCanvas.imMarcador.SetActive(true);
-      }
-      else
-      {
-        scUnidadCanvas.imMarcador.SetActive(false);
-      }
+      visualSilueta.Marcar(MarcadorSiluetaUnidad.Seleccion.Ninguna);
+      return;
     }
 
-}
+    Habilidad habilidad = scBattleManager != null && scBattleManager.SeleccionandoObjetivo
+      ? scBattleManager.HabilidadActiva : null;
+    bool hostil = habilidad != null ? habilidad.esHostil : EsEnemigoParaJugador();
+    visualSilueta.Marcar(hostil ? MarcadorSiluetaUnidad.Seleccion.Hostil : MarcadorSiluetaUnidad.Seleccion.Aliada);
+  }
 
   private bool EsObjetivoHoverValidoSeleccion()
   {
@@ -6334,7 +6466,7 @@ private bool DebeIgnorarMousePorVistaTactica()
     float atributoDefiende = ObtenerAtributoTS(tipoSalvacion);
     float iTiradaDefensa = tipoSalvacion == TipoSalvacionMental && tiradaSalvacionMentalForzada > 0
       ? tiradaSalvacionMentalForzada
-      : UnityEngine.Random.Range(1,21);
+      : SuerteCombate.TirarD20(this);
     float iResultadoAtaque =  dificultadHabilidada;
     float iResultadoDefensa = iTiradaDefensa + atributoDefiende;
 
@@ -6362,6 +6494,9 @@ private bool DebeIgnorarMousePorVistaTactica()
       string textoResiste = TRADU.i.Traducir("Resiste") + " " + ObtenerNombreTipoSalvacionTextoFlotante(tipoSalvacion);
       GenerarTextoFlotante(textoResiste, colorResist, FloatingTextContext.Resist);
       feedbackFx?.PlaySaveSuccess(tipoSalvacion);
+      if (BattleManager.Instance.unidadActiva != this && tipoSalvacion != TipoSalvacionDesconocida
+          && poseController != null && poseController.targetImage != null)
+        poseController.targetImage.GetComponent<UnidadAnimacionIlustrada>()?.SalvacionExitosa(tipoSalvacion);
     }
     else
     {
@@ -6725,6 +6860,10 @@ private bool DebeIgnorarMousePorVistaTactica()
     }
 
     return aparienciasValidas;
+  }
+
+  public virtual void AlTerminarTurnoClase(bool fueManualConBoton) //Método vacío que se llama al terminar el turno de la unidad, después de reducir buffs
+  {
   }
 
   public virtual void ComienzoBatallaClase() //Método vacío que se llama al comenzar la batalla

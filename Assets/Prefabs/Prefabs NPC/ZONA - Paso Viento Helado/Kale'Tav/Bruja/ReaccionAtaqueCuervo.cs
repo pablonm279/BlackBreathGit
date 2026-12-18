@@ -72,6 +72,7 @@ public class ReaccionAtaqueCuervo : Reaccion
 
         //---------------Ataque Cuervo Ojos----------------
         // Secuencia: rotulo -> el cuervo sale del hombro -> vuela en arco -> pica (aca cae el efecto) -> vuelve.
+        AudioCombateVariado.Sonar("AudioNPC/Acciones/IAAtaqueCuervo", .54f, .22f);
         await scEstaBruja.AnimarAtaqueCuervoAsync(uTriggerer, () => ataqueCuervo.AplicarEfectosCuervo(uTriggerer, false), false, false); // false: la bruja no cambia de pose
         //--------------------------
         usos--;

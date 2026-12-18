@@ -47,6 +47,7 @@ public class IAVictimaMasacre : IAHabilidad
 
     PrepararInicioAnimacion(null, objetivo);
     scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Marca", .45f);
 
     await BattleManager.DelayCombateAsync(450);
     AplicarEfectosHabilidad(objetivo);

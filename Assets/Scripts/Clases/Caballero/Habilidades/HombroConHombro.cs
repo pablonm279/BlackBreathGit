@@ -105,7 +105,7 @@ public class HombroConHombro : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Forms a compact defensive line with nearby allies.",
+          "Raises Defense and Attack for the Knight and adjacent allies in the same column.",
           lineas,
           proximaMejora);
         return;
@@ -133,7 +133,7 @@ public class HombroConHombro : Habilidad
         };
         if (daInvulnerable) { lineasZh.Add(LineaDescripcion("额外效果", $"变为{invulnerableZh}（持续 1 回合）。", 1)); }
         if (daApMax) { lineasZh.Add(LineaDescripcion("额外效果", $"获得 +1 {apZh}（持续 3 回合）。", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "与附近的友军组成紧密的防御阵线。", lineasZh, proxZh);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "提高骑士及同列相邻友军的防御和攻击。", lineasZh, proxZh);
         return;
       }
 
@@ -159,7 +159,7 @@ public class HombroConHombro : Habilidad
         };
         if (daInvulnerable) { lineas.Add(LineaDescripcion("Adicional", $"Fica {invulneravel} (1 turno).", 1)); }
         if (daApMax) { lineas.Add(LineaDescripcion("Adicional", $"Recebe +1 {ap} (3 turnos).", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Forma uma linha defensiva compacta com aliados próximos.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Aumenta a Defesa e o Ataque do Cavaleiro e dos aliados adjacentes na mesma coluna.", lineas, proximaMejora);
         return;
       }
 
@@ -184,7 +184,7 @@ public class HombroConHombro : Habilidad
         };
         if (daInvulnerable) { lineas.Add(LineaDescripcion("Adicional", $"Se vuelve {invulnerable} (1 turno).", 1)); }
         if (daApMax) { lineas.Add(LineaDescripcion("Adicional", $"Obtiene +1 {ap} (3 turnos).", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Forma una línea defensiva compacta con aliados cercanos.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Aumenta la Defensa y el Ataque del Caballero y de los aliados adyacentes de su columna.", lineas, proximaMejora);
         return;
       }
 
@@ -336,6 +336,12 @@ public class HombroConHombro : Habilidad
       }
     }
 
+    // Preview: casillas de todas las unidades afectadas (habilidad zonal).
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return lCasillasafectadas.Contains(objetivo) ? CasillasPreviewUnidadesPosibles() : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {
@@ -359,6 +365,7 @@ public class HombroConHombro : Habilidad
 
       Unidad objetivo = (Unidad)obj;
         VFXAplicar(objetivo.gameObject);
+        CaballeroVfx.Hombro(objetivo);
        /////////////////////////////////////////////
        //BUFF ---- Así se aplica un buff/debuff
        Buff buff = new Buff();
@@ -387,7 +394,7 @@ public class HombroConHombro : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_HombroConHombro");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

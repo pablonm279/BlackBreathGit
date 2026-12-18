@@ -235,6 +235,7 @@ public class IAPustulaCorrompida : IAHabilidad
             }
         }
         explosionVoluntariaEnCurso = true;
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Explosion", .45f);
         await BattleManager.DelayCombateAsync(450);
         PustulaExplosionVFX.Crear(scEstaUnidad);
 
@@ -277,7 +278,7 @@ public class IAPustulaCorrompida : IAHabilidad
     {
         if (obj is Obstaculo obstaculo)
         {
-            float danioObstaculo = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioAcidoBase;
+            float danioObstaculo = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioAcidoBase;
             danioObstaculo = danioObstaculo / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
             obstaculo.RecibirDanio(danioObstaculo, TipoDanioAcido, false, scEstaUnidad);
             return;
@@ -289,7 +290,7 @@ public class IAPustulaCorrompida : IAHabilidad
             return;
         }
 
-        float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioAcidoBase;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioAcidoBase;
         danio = danio / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
 
         bool fallaReflejos = objetivo.TiradaSalvacion(2, DificultadReflejos);
@@ -343,7 +344,7 @@ public class IAPustulaCorrompida : IAHabilidad
 
     private void AplicarDanioAliado(Unidad aliado)
     {
-        float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioAcidoBase;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioAcidoBase;
         danio = danio / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
         aliado.RecibirDanioSinFlashPantalla(danio * 0.5f, TipoDanioAcido, false, scEstaUnidad);
     }
@@ -376,7 +377,9 @@ public class IAPustulaCorrompida : IAHabilidad
 
         try
         {
+            SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Caida",.28f);
             await BattleManager.DelayCombateAsync(280);
+            AudioCombateVariado.Sonar("AudioNPC/Acciones/IAPustulaCorrompida", .54f, .22f);
             PustulaExplosionVFX.Crear(scEstaUnidad);
 
             foreach (Unidad aliado in aliadosAdyacentes)
@@ -841,6 +844,8 @@ public sealed class PustulaExplosionVFX : MonoBehaviour
 
         GameObject root = new GameObject("VFX_ExplosionPustulaCorrompida");
         root.transform.position = posicion;
+        VfxKit.AnilloVertical(posicion,new Color(.64f,.85f,.06f),.12f,.84f,.23f,.62f);
+        VfxKit.AnilloSuelo(posicion,new Color(.28f,.44f,.02f),.18f,1.16f,.32f,.55f,.06f);
         if (BattleManager.Instance != null)
         {
             root.transform.SetParent(BattleManager.Instance.transform, true);

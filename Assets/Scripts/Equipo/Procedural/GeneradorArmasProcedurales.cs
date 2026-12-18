@@ -181,8 +181,7 @@ public static class GeneradorArmasProcedurales
 
                 if (elegibles.Count == 0) { continue; } // sin candidatos: el punto queda sin usar
 
-                // Todos los modificadores elegibles tienen la misma probabilidad.
-                ModificadorArmaDefinicion elegido = elegibles[rng.Next(elegibles.Count)];
+                ModificadorArmaDefinicion elegido = ElegirModificador(elegibles, elegidos, rng);
                 usados.Add(elegido.id);
                 elegidos.Add(elegido);
                 if (elegido.grupoExclusivo == 1) { hayElemental = true; }
@@ -195,12 +194,76 @@ public static class GeneradorArmasProcedurales
 
         if (precioBase > 0)
         {
-            double variacion = 0.9 + rng.NextDouble() * 0.2; // +-10%
-            double bruto = precioBase * MultiplicadorPrecioPorRareza[rareza] * variacion;
-            data.precio = Math.Max(1, (int)(Math.Round(bruto / 5.0) * 5));
+            rng.NextDouble(); // Conservar la secuencia de botin anterior, sin ruido en el precio.
+            data.precio = PrecioEquipoProcedural.Arma(precioBase, MultiplicadorPrecioPorRareza[rareza], PresupuestoPorRareza[rareza], data);
         }
 
         return data;
+    }
+
+    // Los pares favorecen builds reconocibles sin cambiar presupuesto, tiers ni exclusiones.
+    // No se acumula el peso aunque el afijo combine con más de una elección previa.
+    private static ModificadorArmaDefinicion ElegirModificador(List<ModificadorArmaDefinicion> elegibles, List<ModificadorArmaDefinicion> elegidos, System.Random rng)
+    {
+        if (elegidos.Count == 0) { return elegibles[rng.Next(elegibles.Count)]; }
+
+        List<ModificadorArmaDefinicion> afines = null;
+        for (int i = 0; i < elegibles.Count; i++)
+        {
+            for (int j = 0; j < elegidos.Count; j++)
+            {
+                if (!TienenAfinidad(elegibles[i].id, elegidos[j].id)) { continue; }
+                if (afines == null) { afines = new List<ModificadorArmaDefinicion>(); }
+                afines.Add(elegibles[i]);
+                break;
+            }
+        }
+
+        // Un boleto para cualquier afijo válido y dos adicionales para cada afinidad.
+        int tirada = rng.Next(elegibles.Count + 2 * (afines?.Count ?? 0));
+        return tirada < elegibles.Count ? elegibles[tirada] : afines[(tirada - elegibles.Count) / 2];
+    }
+
+    internal static bool TienenAfinidad(int a, int b)
+    {
+        if (a > b) { int t = a; a = b; b = t; }
+
+        // Una resistencia y una represalia del mismo elemento.
+        if (a >= (int)ModArmaduraId.ResElemFuego && a <= (int)ModArmaduraId.ResElemDivino)
+        {
+            return b == a + ((int)ModArmaduraId.RepFuego - (int)ModArmaduraId.ResElemFuego);
+        }
+
+        // El aura elemental se puede acompanar de proteccion personal del mismo tipo.
+        if (a >= 3043 && a <= 3049) { return b == a + (3108 - 3043); }
+
+        switch (a)
+        {
+            case (int)ModArmaId.RangoCritico:
+                return b == (int)ModArmaId.DanioCritico || b == (int)ModArmaId.RemateCritico;
+            case (int)ModArmaId.PenetracionArmadura:
+                return b == (int)ModArmaId.CastigoBlindaje;
+            case (int)ModArmaId.Sangrado:
+            case (int)ModArmaId.Veneno:
+                return b == (int)ModArmaId.CazadorAfligidos || b == (int)ModArmaId.ExplotacionDebilidades;
+            case (int)ModArmaduraId.ResistenciaDeterioro:
+                return b == (int)ModArmaduraId.RegeneracionArmadura;
+            case (int)ModArmaduraId.VitalidadReforzada:
+                return b == (int)ModArmaduraId.RegeneracionVital;
+            case 3006: // Aura Regeneradora + Vitalidad.
+                return b == 3057;
+            case 3014: // Aura de Conservacion + Reparacion de armadura.
+                return b == 3100;
+            case 3057: // Vitalidad + Regeneracion personal.
+                return b == 3101;
+            case 3021: // Aura de Vigilancia / Hostigamiento + aplicar estados al golpear.
+            case 3022:
+                return b == 3115 || b == 3116;
+            case 3065: // Crítico Devastador + Ojo Letal.
+                return b == 3066;
+            default:
+                return false;
+        }
     }
 
     private static bool HayConflicto(ModificadorArmaDefinicion candidato, List<ModificadorArmaDefinicion> elegidos, ModificadorArmaDefinicion negativo)
@@ -336,7 +399,12 @@ public static class GeneradorArmasProcedurales
             string adj = a.Nombre(femenino ? 1 : 0, idioma);
             string comp = b != null ? b.Nombre(2, idioma) : string.Empty;
 
-            if (idioma == 1)
+            if (idioma == 1 && TextosEquipoZh.EsChino)
+            {
+                // Chino: "刽子手之烈焰长剑" (complemento + adjetivo + base), en una sola linea.
+                titulo = comp + adj + baseLimpia;
+            }
+            else if (idioma == 1)
             {
                 titulo = adj + " " + baseLimpia;
                 epiteto = comp;
@@ -360,6 +428,7 @@ public static class GeneradorArmasProcedurales
         int clase = ClasePrincipal(clasesArma);
         if (clase == 4) { return idioma == 0 || idioma == 2; }   // Espada Corta / Espada Curta
         if (clase == 5) { return idioma == 2; }                  // Guantelete (m) / Manopla (f)
+        if (clase == 7) { return idioma == 0 || idioma == 2; }   // Alabarda (f) / Alabarda (f)
         return false;
     }
 
@@ -368,7 +437,7 @@ public static class GeneradorArmasProcedurales
         if (clases == null) { return -1; }
         for (int i = 0; i < clases.Count; i++)
         {
-            if (clases[i] >= 1 && clases[i] <= 6) { return clases[i]; }
+            if (clases[i] >= 1 && clases[i] <= 7) { return clases[i]; }
         }
         return -1;
     }
@@ -484,6 +553,12 @@ public static class GeneradorArmasProcedurales
     // Arma procedural aleatoria utilizable por el grupo actual, con rareza segun la fase de campaña.
     public static Arma GenerarParaGrupo(ItemDatabase db, System.Random rng, int rarezaMinima = 0)
     {
+        return GenerarParaGrupo(db, rng, null, rarezaMinima);
+    }
+
+    // En comercio se priorizan bases distintas hasta cubrir todas las que el grupo puede usar.
+    public static Arma GenerarParaGrupo(ItemDatabase db, System.Random rng, IList<Item> yaOfrecidos, int rarezaMinima = 0)
+    {
         List<ItemDatabaseEntry> bases = ObtenerBases(db);
         List<ItemDatabaseEntry> usables = new List<ItemDatabaseEntry>();
         for (int i = 0; i < bases.Count; i++)
@@ -491,6 +566,28 @@ public static class GeneradorArmasProcedurales
             if (ClaseUsableEnGrupo(bases[i].prefab)) { usables.Add(bases[i]); }
         }
         if (usables.Count == 0) { return null; }
+
+        if (yaOfrecidos != null && yaOfrecidos.Count > 0)
+        {
+            var idsOfrecidos = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < yaOfrecidos.Count; i++)
+            {
+                if (!(yaOfrecidos[i] is Arma arma) || arma == null) { continue; }
+                string id = arma.procedural?.baseItemId;
+                if (string.IsNullOrEmpty(id))
+                {
+                    id = arma.GetPersistentItemId();
+                    if (!string.IsNullOrEmpty(id) && EsCodigoProcedural(id))
+                    {
+                        id = id.Substring(0, id.IndexOf(MarcaCodec, StringComparison.Ordinal));
+                    }
+                }
+                if (!string.IsNullOrEmpty(id)) { idsOfrecidos.Add(id); }
+            }
+
+            var nuevas = usables.FindAll(baseItem => !idsOfrecidos.Contains(baseItem.id));
+            if (nuevas.Count > 0) { usables = nuevas; }
+        }
 
         ItemDatabaseEntry baseElegida = usables[rng.Next(usables.Count)];
         int rareza = Mathf.Max(rarezaMinima, TirarRareza(ObtenerFaseActual(), rng));

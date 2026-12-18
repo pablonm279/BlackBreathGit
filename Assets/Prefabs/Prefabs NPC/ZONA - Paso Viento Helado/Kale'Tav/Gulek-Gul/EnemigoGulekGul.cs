@@ -125,6 +125,8 @@ public class EnemigoGulekGul : Unidad
         }
 
         poseMartilloLevantadoActiva = debeMantenerPoseMartilloLevantado;
+        var secuencia=SecuenciaNPC.De(this);
+        if(secuencia!=null)secuencia.martilloListo=poseMartilloLevantadoActiva;
         Sprite idleActual = poseMartilloLevantadoActiva && poseIdleMartilloGulek != null
             ? poseIdleMartilloGulek
             : poseIdleBaseGulek;
@@ -173,6 +175,7 @@ public class EnemigoGulekGul : Unidad
 
         if (HP_actual > 0f)
         {
+            SecuenciaNPC.De(this)?.Lanzar("Soltar");
             AplicarFuria();
         }
     }

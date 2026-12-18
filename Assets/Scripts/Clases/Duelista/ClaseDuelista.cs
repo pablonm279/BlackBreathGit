@@ -229,6 +229,7 @@ public class ClaseDuelista : Unidad
                  return;
              }
 
+             SecuenciaDuelista.Motor(this)?.AccionDuelista("Tambaleo", .94f);
              AplicarTambaleando(eraSuTurnoAlRecibir);
     }
 
@@ -902,11 +903,7 @@ public class ClaseDuelista : Unidad
 
     private string ObtenerDescripcionBuffDanzando()
     {
-        if (ObtenerNivelDanzaDelEstoque() == 5)
-        {
-            return "Encadena bajas por este turno: +1 Ataque, +15% Daño y +5% Crítico.";
-        }
-
-        return "Encadena bajas por este turno: +1 Ataque y +15% Daño.";
+        // Los modificadores ya se listan en las filas del tooltip.
+        return BitacoraTextos.T("Encadena bajas este turno.", "Chaining kills this turn.", "Encadeando abates neste turno.", "本回合连续击杀。");
     }
 }

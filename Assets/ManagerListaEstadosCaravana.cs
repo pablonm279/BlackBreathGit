@@ -17,7 +17,9 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
         TipoEstadoCaravana.Acobardados,
         TipoEstadoCaravana.Aletargados,
         TipoEstadoCaravana.Desmotivacion,
-        TipoEstadoCaravana.Descuidados
+        TipoEstadoCaravana.Descuidados,
+        TipoEstadoCaravana.Productivos,
+        TipoEstadoCaravana.Improductivos
     };
 
     [Header("Referencias")]
@@ -45,10 +47,51 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
     private readonly Dictionary<TipoEstadoCaravana, IconoEstadoCaravanaUI> iconos = new Dictionary<TipoEstadoCaravana, IconoEstadoCaravanaUI>();
     private float proximoRefresco;
     private int ultimaFirmaEstados = int.MinValue;
+    private RectTransform referenciaEsperanza, barraAscua, bordeLegacy, cueroSuperior;
+    private bool vistaAscua;
+
+    private void LateUpdate()
+    {
+        if (!vistaAscua || !referenciaEsperanza || !barraAscua || !contenedorIconos) return;
+        // La cabecera Ascua reemplaza TopBarImagen por este cuero en runtime.
+        // Buscarlo cuando exista: su RectTransform dibujado es la montura real.
+        if (!cueroSuperior) cueroSuperior = barraAscua.Find("Cuero de viaje") as RectTransform;
+        RectTransform borde = cueroSuperior && cueroSuperior.gameObject.activeInHierarchy ? cueroSuperior : bordeLegacy;
+        if (!borde || !contenedorIconos.parent) return;
+        var padre = contenedorIconos.parent;
+        Vector3 centro = padre.InverseTransformPoint(referenciaEsperanza.TransformPoint(referenciaEsperanza.rect.center));
+        Vector3 baseBarra = padre.InverseTransformPoint(borde.TransformPoint(new Vector3(borde.rect.center.x,borde.rect.yMin)));
+        var posicion = new Vector3(centro.x,baseBarra.y+2,contenedorIconos.localPosition.z);
+        if (contenedorIconos.localPosition != posicion) contenedorIconos.localPosition = posicion;
+    }
 
     private void Awake()
     {
         AsegurarReferencias();
+        ConfigurarAscua();
+    }
+
+    private void ConfigurarAscua()
+    {
+        var barra = transform.parent;
+        if (!barra || barra.name != "V2-BarraSuperior" || !contenedorIconos || !gridLayoutGroup) return;
+        referenciaEsperanza = (barra.Find("CEsperanza/Esperanza") ?? barra.Find("CEsperanza")) as RectTransform;
+        barraAscua = barra as RectTransform;
+        bordeLegacy = barra.Find("TopBarImagen") as RectTransform;
+        vistaAscua = referenciaEsperanza && barraAscua;
+        if (!vistaAscua) return;
+        contenedorIconos.anchorMin = contenedorIconos.anchorMax = new Vector2(.5f,.5f);
+        contenedorIconos.pivot = new Vector2(.5f,1f);
+        contenedorIconos.localScale = Vector3.one;
+        contenedorIconos.sizeDelta = new Vector2(300,86);
+        gridLayoutGroup.cellSize = new Vector2(46,80);
+        gridLayoutGroup.spacing = new Vector2(7,0);
+        gridLayoutGroup.childAlignment = TextAnchor.UpperCenter;
+        gridLayoutGroup.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+        gridLayoutGroup.constraintCount = 1;
+        if (!contenedorIconos.GetComponent<Canvas>()) contenedorIconos.gameObject.AddComponent<Canvas>();
+        if (!contenedorIconos.GetComponent<GraphicRaycaster>()) contenedorIconos.gameObject.AddComponent<GraphicRaycaster>();
+        LateUpdate();
     }
 
     private void OnEnable()
@@ -105,9 +148,10 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
         for (int i = 0; i < OrdenEstados.Length; i++)
         {
             TipoEstadoCaravana tipo = OrdenEstados[i];
-            int stacks = estados.ObtenerStacks(tipo);
+            int stacks = vistaAscua ? estados.CargasPendientesVisibles(tipo) : estados.ObtenerStacks(tipo);
+            bool enCurso = vistaAscua && estados.EstadoEnCurso(tipo);
 
-            if (stacks <= 0)
+            if (stacks <= 0 && !enCurso)
             {
                 if (iconos.TryGetValue(tipo, out IconoEstadoCaravanaUI iconoOculto) && iconoOculto != null)
                 {
@@ -121,12 +165,12 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
             icono.transform.SetSiblingIndex(indiceVisible);
             icono.gameObject.SetActive(true);
             icono.Representar(
-                ObtenerSpriteEstado(tipo),
+                vistaAscua ? null : ObtenerSpriteEstado(tipo),
                 stacks,
-                ConstruirTooltip(tipo, stacks),
-                ocultarContadorSiEsUno,
-                colorContador,
-                fuenteContador != null ? fuenteContador : TMP_Settings.defaultFontAsset,
+                vistaAscua ? EstandartesCaravanaUI.Tooltip(tipo, stacks, enCurso) : ConstruirTooltip(tipo, stacks),
+                ocultarContadorSiEsUno && !enCurso,
+                vistaAscua ? new Color32(241,219,164,255) : colorContador,
+                TipografiaInterfaz.Datos ?? fuenteContador,
                 tamanioContador);
 
             indiceVisible++;
@@ -173,6 +217,13 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
             return existente;
         }
 
+        if (vistaAscua)
+        {
+            var nuevo = EstandartesCaravanaUI.Crear(contenedorIconos,tipo,0,0,46,80,true,false);
+            iconos[tipo] = nuevo;
+            return nuevo;
+        }
+
         GameObject goIcono = new GameObject(
             "EstadoCaravana_" + tipo,
             typeof(RectTransform),
@@ -197,8 +248,6 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
         txtContador.alignment = TextAlignmentOptions.BottomRight;
         txtContador.raycastTarget = false;
         txtContador.textWrappingMode = TextWrappingModes.NoWrap;
-        txtContador.outlineWidth = 0.18f;
-        txtContador.outlineColor = Color.black;
 
         RectTransform rtContador = goContador.GetComponent<RectTransform>();
         rtContador.anchorMin = Vector2.zero;
@@ -231,6 +280,7 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
             for (int i = 0; i < OrdenEstados.Length; i++)
             {
                 firma = (firma * 31) + estados.ObtenerStacks(OrdenEstados[i]);
+                firma = (firma * 31) + (vistaAscua && estados.EstadoEnCurso(OrdenEstados[i]) ? 1 : 0);
             }
 
             firma = (firma * 31) + (TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol);
@@ -254,10 +304,47 @@ public class ManagerListaEstadosCaravana : MonoBehaviour
         }
     }
 
+    internal static string NombreTraducido(TipoEstadoCaravana tipo) => tipo switch
+    {
+        TipoEstadoCaravana.Productivos => BitacoraTextos.T("Productivos", "Productive", "Produtivos", "高效"),
+        TipoEstadoCaravana.Improductivos => BitacoraTextos.T("Improductivos", "Unproductive", "Improdutivos", "低效"),
+        _ => Traducir(ObtenerNombreEstado(tipo))
+    };
+    internal static string DescripcionTraducida(TipoEstadoCaravana tipo) => tipo switch
+    {
+        TipoEstadoCaravana.Inspiracion => BitacoraTextos.T(
+            "+2 Valentía inicial para los aliados que controlás en el próximo combate.",
+            "+2 starting Bravery for the allies you control in the next battle.",
+            "+2 de Bravura inicial para os aliados que você controla na próxima batalha.", "下场战斗中，你控制的盟友初始勇气+2。"),
+        TipoEstadoCaravana.Acobardados => BitacoraTextos.T(
+            "−2 Valentía inicial para los aliados que controlás en el próximo combate.",
+            "−2 starting Bravery for the allies you control in the next battle.",
+            "−2 de Bravura inicial para os aliados que você controla na próxima batalha.", "下场战斗中，你控制的盟友初始勇气−2。"),
+        TipoEstadoCaravana.Vigilante => BitacoraTextos.T(
+            "+10 puntos de exploración pasiva y −10 de riesgo de emboscada durante el próximo viaje y los descansos previos.",
+            "+10 points to passive exploration and −10 to ambush risk on the next journey and rests before it.",
+            "+10 pontos na exploração passiva e −10 no risco de emboscada na próxima viagem e nos descansos anteriores.", "下一段旅程及此前休整：被动探索几率+10个百分点，遭遇伏击几率−10个百分点。"),
+        TipoEstadoCaravana.Descuidados => BitacoraTextos.T(
+            "−10 puntos de exploración pasiva y +10 de riesgo de emboscada durante el próximo viaje y los descansos previos.",
+            "−10 points to passive exploration and +10 to ambush risk on the next journey and rests before it.",
+            "−10 pontos na exploração passiva e +10 no risco de emboscada na próxima viagem e nos descansos anteriores.", "下一段旅程及此前休整：被动探索几率−10个百分点，遭遇伏击几率+10个百分点。"),
+        TipoEstadoCaravana.Productivos => BitacoraTextos.T(
+            "La próxima mejora que confirmes en el Libro de la Caravana se completa al instante. Pagás su costo habitual.",
+            "The next upgrade you confirm in the Caravan Book is completed immediately. Its normal cost still applies.",
+            "A próxima melhoria que você confirmar no Livro da Caravana fica pronta na hora. O custo normal continua valendo.",
+            "在商队之书中确认的下一项升级将立即完成，仍需支付正常费用。"),
+        TipoEstadoCaravana.Improductivos => BitacoraTextos.T(
+            "Las obras pendientes no empiezan durante el próximo descanso. Las tareas civiles y la curación no cambian.",
+            "Queued upgrades do not begin during the next rest. Civilian tasks and healing are unaffected.",
+            "As melhorias na fila não começam no próximo descanso. As tarefas civis e a cura não mudam.",
+            "已排队的升级不会在下一次休整时开工。平民任务与治疗不受影响。"),
+        _ => Traducir(ObtenerDescripcionEstado(tipo))
+    };
+
     private string ConstruirTooltip(TipoEstadoCaravana tipo, int stacks)
     {
-        string nombre = Traducir(ObtenerNombreEstado(tipo));
-        string descripcion = Traducir(ObtenerDescripcionEstado(tipo));
+        string nombre = NombreTraducido(tipo);
+        string descripcion = DescripcionTraducida(tipo);
         return "<b>" + nombre + "</b>\n" + descripcion;
     }
 
@@ -316,6 +403,7 @@ public class IconoEstadoCaravanaUI : MonoBehaviour, IPointerEnterHandler, IPoint
     [SerializeField] private Image imagenEstado;
     [SerializeField] private TextMeshProUGUI txtStacks;
     private string textoTooltip;
+    internal bool PriorizarTooltip { get; set; }
 
     public void Configurar(Image imagen, TextMeshProUGUI texto)
     {
@@ -340,11 +428,12 @@ public class IconoEstadoCaravanaUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (txtStacks != null)
         {
-            txtStacks.text = (ocultarSiEsUno && stacks <= 1) ? string.Empty : "x" + stacks;
+            txtStacks.text = (stacks <= 0 || (ocultarSiEsUno && stacks == 1)) ? string.Empty : "×" + stacks;
             txtStacks.color = colorTexto;
             txtStacks.fontSize = Mathf.Max(8f, tamanioFuente * MultiplicadorVisualContador);
             txtStacks.fontStyle = FontStyles.Bold;
-            txtStacks.font = fuente != null ? fuente : TMP_Settings.defaultFontAsset;
+            TipografiaInterfaz.Asignar(txtStacks, fuente != null ? fuente : TMP_Settings.defaultFontAsset);
+            TipografiaInterfaz.Contorno(txtStacks, Color.black, 0.18f);
         }
 
         textoTooltip = tooltip;
@@ -357,14 +446,14 @@ public class IconoEstadoCaravanaUI : MonoBehaviour, IPointerEnterHandler, IPoint
             return;
         }
 
-        TooltipStats.Instance.ShowTooltipRaw(textoTooltip, Input.mousePosition);
+        TooltipStats.Instance.Mostrar(this, textoTooltip, EntradaPuntero.Posicion, estadoPersonaje: PriorizarTooltip);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         if (TooltipStats.Instance != null)
         {
-            TooltipStats.Instance.HideTooltip();
+            TooltipStats.Instance.OcultarDe(this);
         }
     }
 
@@ -372,7 +461,7 @@ public class IconoEstadoCaravanaUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         if (TooltipStats.Instance != null)
         {
-            TooltipStats.Instance.HideTooltip();
+            TooltipStats.Instance.OcultarDe(this);
         }
     }
 }

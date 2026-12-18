@@ -70,7 +70,7 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
         comandos.SetRenderTarget(capaAliento);
         comandos.ClearRenderTarget(false, true, Color.clear);
         // En calidad Baja el Aliento no se dibuja por segunda vez: la niebla lo cubre como al resto.
-        if (ConCapaAliento) AlientoNegroVolumenRuntime.DibujarCapa(comandos);
+        if (ConCapaAliento) AlientoNegroVolumenRuntime.DibujarCapa(comandos, camara);
         comandos.SetRenderTarget(mascara);
         comandos.ClearRenderTarget(false, true, Color.clear);
         NodoVisualRework.DibujarSiluetas(comandos, materialMascara);
@@ -99,8 +99,12 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
         int ancho = Mathf.Max(1, camara.pixelWidth / 2);
         int alto = Mathf.Max(1, camara.pixelHeight / 2);
         // Sin capa de Aliento queda un píxel vacío para que la mezcla de niebla no cambie.
-        int anchoAliento = ConCapaAliento ? ancho : 1;
-        int altoAliento = ConCapaAliento ? alto : 1;
+        // El compositor resta la misma capa RGB de la escena. Dos rejillas
+        // de profundidad distintas producen un borde pulsante sobre arboles
+        // y adornos. El mundo usa la rejilla de la vista; el original no cambia.
+        bool alineado = ConCapaAliento && AlientoNegroVolumenRuntime.HayVolumenMundoPara(camara);
+        int anchoAliento = !ConCapaAliento ? 1 : alineado ? Mathf.Max(1, camara.scaledPixelWidth) : ancho;
+        int altoAliento = !ConCapaAliento ? 1 : alineado ? Mathf.Max(1, camara.scaledPixelHeight) : alto;
         if (mascara == null || mascara.width != ancho || mascara.height != alto
             || capaAliento == null || capaAliento.width != anchoAliento
             || capaAliento.height != altoAliento)
@@ -112,6 +116,7 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
                 RenderTextureFormat.ARGBHalf);
         }
 
+        capaAliento.filterMode = alineado ? FilterMode.Point : FilterMode.Bilinear;
         return true;
     }
 
@@ -165,7 +170,8 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
 
         if (materialMascara != null)
         {
-            Destroy(materialMascara);
+            if (Application.isPlaying) Destroy(materialMascara);
+            else DestroyImmediate(materialMascara);
         }
 
         LiberarCapas();
@@ -182,7 +188,8 @@ public sealed class NieblaGuerraCaravanaRender : MonoBehaviour
         if (capa != null)
         {
             capa.Release();
-            Destroy(capa);
+            if (Application.isPlaying) Destroy(capa);
+            else DestroyImmediate(capa);
             capa = null;
         }
     }

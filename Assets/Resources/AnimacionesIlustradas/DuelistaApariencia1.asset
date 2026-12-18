@@ -19,6 +19,8 @@ MonoBehaviour:
   reposo: {fileID: 21300000, guid: 0e558c7465745071bc769a6bf345bf52, type: 3}
   anticipacion: {fileID: 21300000, guid: 4613e20d0cee53e987ca18ff6585b840, type: 3}
   impacto: {fileID: 21300000, guid: b65b64d8a252503c8dc71091e150ef08, type: 3}
+  pasadaEstocada: {fileID: 21300000, guid: 893439273b674af4a3aedcbb94043498, type: 3}
+  puntaPasadaEstocada: {x: 0.038281, y: 0.559193}
   apoyo: {x: 0.65, y: 0.0234375}
   escalaHorizontal: 1.7066666666666668
   desplazamientoHorizontal: -0.125

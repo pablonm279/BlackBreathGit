@@ -60,9 +60,14 @@ public class IADebatirTacticas : IAHabilidad
     //scEstaUnidad.ReproducirAnimacionAtaque();
 
     Objetivo = scEstaUnidad;
-    PrepararInicioAnimacion(null, Objetivo);//Despues de establecer objetivo
+    PrepararInicioAnimacion(null, Objetivo);
+      var secuencia = SecuenciaNPC.De(scEstaUnidad);
+      int marca = secuencia?.PrepararContacto("Tacticas", .45f) ?? 0;
+    VfxKit.AnilloSuelo(scEstaUnidad.transform.position,new Color(.91f,.68f,.34f),.6f,.08f,.42f,.35f);//Despues de establecer objetivo
 
     await BattleManager.DelayCombateAsync(450);
+      secuencia?.ResolverContacto(marca, PuedeResolverAccionIA());
+      if (!PuedeResolverAccionIA()) return;
     hActualCooldown = hCooldownMax;
     VFXAplicar(this.gameObject);
     EnemigoSoporteVfx.Tacticas(scEstaUnidad);
@@ -88,7 +93,7 @@ public class IADebatirTacticas : IAHabilidad
     {
     GameObject  VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_DebatirTacticas");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
 
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

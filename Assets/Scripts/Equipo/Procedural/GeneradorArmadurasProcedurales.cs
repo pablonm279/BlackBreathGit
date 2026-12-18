@@ -9,8 +9,8 @@ using UnityEngine;
 // (GeneradorArmasProcedurales.GenerarDatos con armadura = true) y el codec de guardado (#P1|...) de las armas.
 // Presupuesto por rareza: Comun 0, Poco comun 1, Raro 2, Epico 4 (rarezas 4 y 5 no tienen presupuesto definido: sin modificadores).
 //
-// El modificador NO cambia la rareza, el precio, el sprite ni la forma de obtener el objeto: se agrega sobre una armadura
-// ya obtenida (ver SequitoMercaderes) segun SU rareza actual y la base conserva sus estadisticas y clases permitidas.
+// El modificador no cambia la rareza, sprite ni obtencion. Se tasa el afijo sobre el precio de la base, que ya incluye
+// rareza y mejora de fabrica, y se conservan las estadisticas y clases de la base.
 public static class GeneradorArmadurasProcedurales
 {
     public static bool RarezaAdmiteModificadores(int rareza)
@@ -49,6 +49,7 @@ public static class GeneradorArmadurasProcedurales
             return false;
         }
 
+        data.precio = PrecioEquipoProcedural.OtraPieza(armadura, data);
         AplicarAArmadura(armadura, data);
         armadura.SetPersistentItemId(GeneradorArmasProcedurales.Codificar(data));
         return true;
@@ -89,6 +90,7 @@ public static class GeneradorArmadurasProcedurales
         }
 
         armadura.procedural = data;
+        if (data.precio > 0) { armadura.iPrecio = data.precio; }
 
         if (!data.aplicado)
         {

@@ -37,6 +37,7 @@ public class TrampaEscudoFe : Trampa
 
     if (!yaTieneBuff)
     {
+      LiturgiaFx.Proteger(objetivo);
 
       /////////////////////////////////////////////
       //BUFF ---- Así se aplica un buff/debuff
@@ -70,21 +71,6 @@ public class TrampaEscudoFe : Trampa
 
   void ActivarVFXModeloTrampa()
   {
-    prefabModelo = scBattleManager.contenedorPrefabs.TrampaEscudoFe;
-    GOvfx = Instantiate(prefabModelo, transform.position, transform.rotation) as GameObject;
-    // Ajusta la posición en el eje Y
-    /*Vector3 newPosition = GOvfx.transform.position;
-    newPosition.y += 0.035f;
-    GOvfx.transform.position = newPosition;*/
-
-     Canvas canvas = GOvfx.GetComponentInChildren<Canvas>();
-    if (canvas != null)
-    {
-      canvas.overrideSorting = true;
-      float posY = gameObject.GetComponent<Casilla>().posY;
-      canvas.sortingOrder = 60 - Mathf.RoundToInt(10 * posY) + 2;
-    }
+    GOvfx = LiturgiaFx.Suelo(GetComponent<Casilla>(), false);
   }
 }
-
-

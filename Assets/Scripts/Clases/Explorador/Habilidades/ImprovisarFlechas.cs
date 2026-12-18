@@ -91,7 +91,7 @@ public class ImprovisarFlechas : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Turns remaining AP into arrows and a temporary combat boost.",
+          "Spends remaining AP to make arrows and temporarily improve shots.",
           new[]
           {
             LineaDescripcion("Target", "Self"),
@@ -127,7 +127,7 @@ public class ImprovisarFlechas : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloZh,
-          "将剩余的行动点转化为箭矢，并获得短暂的战斗强化。",
+          "消耗剩余行动点制作箭矢，暂时强化射击。",
           new[]
           {
             LineaDescripcion("目标", "自身"),
@@ -157,7 +157,7 @@ public class ImprovisarFlechas : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloPt,
-          "Transforma o AP restante em flechas e um reforço temporário de combate.",
+          "Gasta os AP restantes para fazer flechas e melhorar os disparos por um tempo.",
           new[]
           {
             LineaDescripcion("Alvo", "Si mesmo"),
@@ -186,7 +186,7 @@ public class ImprovisarFlechas : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloEs,
-          "Convierte AP restantes en flechas y un refuerzo temporal de combate.",
+          "Gasta los AP restantes para fabricar flechas y mejorar temporalmente los disparos.",
           new[]
           {
             LineaDescripcion("Objetivo", "Uno mismo"),
@@ -334,7 +334,7 @@ public class ImprovisarFlechas : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_ImprovisarFlechas");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

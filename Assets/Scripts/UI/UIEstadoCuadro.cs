@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,10 +22,15 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   public TextMeshProUGUI textStacks;
   private string textoTooltipActual = string.Empty;
   private int valorTextoStacksActual;
+  private int? acumulacionesBuff;
+  private bool compactoEnBarra;
   private bool textoStacksConfigurado;
   private Buff buffDuracionAsociado;
   private bool usarDuracionBuffAsociado;
   private readonly List<TextMeshProUGUI> textosStacksCache = new List<TextMeshProUGUI>();
+  private readonly List<float> tamanosBaseStacks = new List<float>();
+  // En la vista compacta los numeros de acumulaciones van un poco mas chicos.
+  private const float EscalaNumeroStacksCompacto = 0.8f;
   private readonly List<TextMeshProUGUI> textosStacksEncontrados = new List<TextMeshProUGUI>();
   private bool textosStacksCacheados;
   private int ultimoValorTextoStacksAplicado = int.MinValue;
@@ -33,12 +38,14 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   private bool tooltipDeFicha;
   private Image focoFicha;
   private TooltipEstadoBatalla tooltipCompacto;
+  private System.Func<string> obtenerTooltipDinamico;
 
   internal void ConfigurarParaFicha(Image foco, bool hoverIcono)
   {
     tooltipDeFicha = true;
     focoFicha = foco;
-    focoFicha.enabled = false;
+    if (focoFicha != null)
+      focoFicha.enabled = false;
     if (goTooltip != null)
       goTooltip.SetActive(false);
     CachearTextosStacks();
@@ -50,6 +57,61 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       Retrato.raycastTarget = hoverIcono;
       Retrato.raycastPadding = Vector4.zero;
     }
+  }
+
+  internal void UsarContadorCompacto(bool compacto)
+  {
+    if (compactoEnBarra == compacto) { return; }
+    compactoEnBarra = compacto;
+    if (textoStacksConfigurado)
+      AplicarTextoStacks(valorTextoStacksActual);
+  }
+
+  internal static TextMeshProUGUI CrearContador(Transform padre, Vector2 ancla, Vector2 tamano, float fuente)
+  {
+    var objeto = new GameObject("Contador de estados", typeof(RectTransform), typeof(Image));
+    objeto.layer = padre.gameObject.layer;
+    var rect = (RectTransform)objeto.transform;
+    rect.SetParent(padre, false);
+    rect.anchorMin = rect.anchorMax = ancla;
+    rect.sizeDelta = tamano;
+    rect.anchoredPosition = Vector2.zero;
+
+    Image fondo = objeto.GetComponent<Image>();
+    ArteInfoBatalla.Marco(fondo, "tooltip", 9, new Color32(21, 19, 18, 245));
+    fondo.raycastTarget = false;
+
+    var texto = new GameObject("Número", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+    texto.gameObject.layer = objeto.layer;
+    texto.transform.SetParent(rect, false);
+    texto.rectTransform.anchorMin = Vector2.zero;
+    texto.rectTransform.anchorMax = Vector2.one;
+    texto.rectTransform.offsetMin = new Vector2(1f, 0f);
+    texto.rectTransform.offsetMax = new Vector2(-1f, 0f);
+    var fuenteCardo = TipografiaInterfaz.Datos;
+    if (fuenteCardo != null)
+      texto.font = fuenteCardo;
+    texto.fontStyle = FontStyles.Bold;
+    texto.fontSize = fuente;
+    texto.enableAutoSizing = true;
+    texto.fontSizeMin = fuente * 0.45f;
+    texto.fontSizeMax = fuente;
+    texto.textWrappingMode = TextWrappingModes.NoWrap;
+    texto.alignment = TextAlignmentOptions.Center;
+    texto.color = ArteInfoBatalla.Marfil;
+    texto.raycastTarget = false;
+    return texto;
+  }
+
+  internal void ConfigurarTooltipDinamico(System.Func<string> obtenerTexto)
+  {
+    obtenerTooltipDinamico = obtenerTexto;
+  }
+
+  internal void RefrescarTooltipVisible()
+  {
+    if (tooltipCompacto != null && tooltipCompacto.MuestraA(this))
+      MostrarTooltip();
   }
 
   void Awake()
@@ -65,6 +127,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
   void OnEnable()
   {
+    HoverIconosEstadoBarra.Registrar(this);
     ultimoValorTextoStacksAplicado = int.MinValue;
     if (textoStacksConfigurado && !tooltipDeFicha)
     {
@@ -74,6 +137,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
   void OnDisable()
   {
+    HoverIconosEstadoBarra.Quitar(this);
     hoverManual = false;
     if (iconoBarraVidaBajoPuntero == this) { iconoBarraVidaBajoPuntero = null; }
     NotificarPunteroSobreEstado(false);
@@ -94,84 +158,54 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   void Update()
   {
     ActualizarTextoDesdeBuffAsociado();
-    ProponerHoverPorGeometria();
   }
 
   // Los iconos de la barra de vida viven en canvas world-space (uno por unidad) y el raycast del
-  // EventSystem a veces los tapa o los pierde. Su hover se resuelve por geometria en pantalla:
-  // en Update cada icono se postula si el puntero cae en su zona, y en LateUpdate gana el de
-  // centro mas cercano (uno solo en toda la batalla, aunque se solapen iconos de varias unidades).
-  // Mientras el puntero esta sobre un icono, su tooltip tiene prioridad: el resto de los
-  // tooltips de batalla no lo ocultan (ver TooltipBatalla) y aqui se reafirma cada frame.
+  // EventSystem los tapa o los pierde. Su hover no depende de eventos: lo resuelve
+  // HoverIconosEstadoBarra una vez por cuadro, despues de todo lo demas, con la geometria del icono
+  // en pantalla. Gana un solo icono en toda la batalla (el de centro mas cercano al puntero).
+  // Mientras el puntero siga sobre el icono, su tooltip tiene prioridad: el resto de los tooltips
+  // de batalla no lo ocultan (ver TooltipBatalla) y se reafirma cada cuadro.
   private const float MargenHoverPixeles = 6f;
   private const float MargenHoverRelativo = 0.3f;
   private static readonly Vector3[] esquinasHover = new Vector3[4];
   private static UIEstadoCuadro iconoBarraVidaBajoPuntero;
-  private static UIEstadoCuadro candidatoHover;
-  private static float distanciaCandidatoHover;
-  private static int frameCandidatoHover = -1;
   internal static bool HayIconoBarraVidaBajoPuntero => iconoBarraVidaBajoPuntero != null;
 
   private bool hoverManual;
   private Canvas canvasHover;
 
   private bool HoverPorGeometria => debarravida && !tooltipDeFicha;
+  internal bool ParticipaEnHoverBarra => HoverPorGeometria && isActiveAndEnabled;
+  internal Camera CamaraHoverPropia => CamaraHover(ObtenerCanvasHover());
 
-  private void ProponerHoverPorGeometria()
+  internal void EntrarHoverBarra()
   {
-    if (!HoverPorGeometria) { return; }
-
-    Camera camara = CamaraHover(ObtenerCanvasHover());
-    if (!RectHoverPantalla(camara, out Rect zona, out Vector2 centro)) { return; }
-
-    Vector2 puntero = Input.mousePosition;
-    if (!zona.Contains(puntero)) { return; }
-
-    float distancia = (puntero - centro).sqrMagnitude;
-    if (frameCandidatoHover != Time.frameCount || distancia < distanciaCandidatoHover)
-    {
-      frameCandidatoHover = Time.frameCount;
-      candidatoHover = this;
-      distanciaCandidatoHover = distancia;
-    }
+    iconoBarraVidaBajoPuntero = this;
+    hoverManual = true;
+    TooltipBatalla.InstanceCostoMovimiento?.HideTooltipSinAnim();
+    MostrarTooltip();
   }
 
-  void LateUpdate()
+  // Otros sistemas (hover de casillas/unidades, refresco de iconos) ocultan tooltips de batalla
+  // en cualquier momento; si el puntero sigue sobre el icono, se vuelve a mostrar.
+  internal void MantenerHoverBarra()
   {
-    if (!HoverPorGeometria) { return; }
-
-    bool encima = frameCandidatoHover == Time.frameCount && candidatoHover == this;
-    if (encima)
-    {
-      iconoBarraVidaBajoPuntero = this;
-    }
-    else if (iconoBarraVidaBajoPuntero == this)
-    {
-      iconoBarraVidaBajoPuntero = null;
-    }
-
-    if (encima != hoverManual)
-    {
-      hoverManual = encima;
-      if (encima)
-      {
-        TooltipBatalla.InstanceCostoMovimiento?.HideTooltipSinAnim();
-        MostrarTooltip();
-      }
-      else
-      {
-        OcultarTooltip();
-      }
-      return;
-    }
-
-    // Otros sistemas (hover de casillas/unidades, refresco de iconos) ocultan tooltips de batalla
-    // en cualquier momento; si el puntero sigue sobre el icono, se vuelve a mostrar.
-    if (!hoverManual) { return; }
+    iconoBarraVidaBajoPuntero = this;
+    hoverManual = true;
     if (tooltipCompacto != null && tooltipCompacto.MuestraA(this)) { return; }
     if (tooltipCompacto == null && (TooltipBatalla.Instance == null || string.IsNullOrEmpty(ObtenerTextoTooltip()))) { return; }
 
     MostrarTooltip();
+  }
+
+  internal void SalirHoverBarra()
+  {
+    if (iconoBarraVidaBajoPuntero == this) { iconoBarraVidaBajoPuntero = null; }
+    if (!hoverManual) { return; }
+
+    hoverManual = false;
+    OcultarTooltip();
   }
 
   private Canvas ObtenerCanvasHover()
@@ -330,6 +364,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     debarravida = desdeBarraVida;
     usarDuracionBuffAsociado = false;
     buffDuracionAsociado = null;
+    acumulacionesBuff = null;
     ActualizarTextoStacks(desdeBarraVida ? stacks : 0);
 
 
@@ -368,7 +403,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       case 2: Retrato.sprite = ResolverSprite(imAturdido, "Imagenes/Estado_aturdido"); AsignarTextoTooltip(TRADU.i.Traducir("Aturdido: no puede actuar.")); break;
       case 3: Retrato.sprite = ResolverSprite(imAcido, "Imagenes/Estado_acido"); AsignarTextoTooltip(TRADU.i.Traducir("Ácido: cada acumulación reduce en 1 la armadura.")); break;
       case 4: Retrato.sprite = ResolverSprite(imCongelado, "Imagenes/Estado_congelado"); AsignarTextoTooltip(TRADU.i.Traducir("Congelado: reduce PA disponibles y aumenta armadura.")); break;
-      case 5: Retrato.sprite = ResolverSprite(ResRed, "Imagenes/Estado_resreducidas"); AsignarTextoTooltip(TRADU.i.Traducir("Resistencias Reducidas: reduce todas las resistencias 1 por acumulación.")); break;
+      case 5: Retrato.sprite = ResolverSprite(ResRed, "Imagenes/Estado_resreducidas"); AsignarTextoTooltip(BitacoraTextos.T("Resistencias Reducidas: -5% a todas las resistencias elementales por acumulación.", "Reduced Resistances: -5% to all elemental resistances per stack.", "Resistências Reduzidas: -5% em todas as resistências elementais por acúmulo.", "抗性降低：每层使所有元素抗性 -5%。")); break;
       case 6: Retrato.sprite = ResolverSprite(ArmMod, "Imagenes/Estado_armadurareducida"); AsignarTextoTooltip(TRADU.i.Traducir("Armadura Rota: reduce la armadura en 1 por acumulación.")); break;
       // case 7: Retrato.sprite = imApMod;  break;
       case 8: Retrato.sprite = ResolverSprite(imSangrado, "Imagenes/Estado_sangrando"); AsignarTextoTooltip(TRADU.i.Traducir("Sangrado: cada acumulación resta 2 HP máxima por turno y previene 2 de curación.")); break;
@@ -453,6 +488,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   {
     AsegurarRetrato();
     debarravida = desdeBarraVida;
+    acumulacionesBuff = stackCount;
     buffDuracionAsociado = !ReferenceEquals(buffDuracion, null) ? buffDuracion : buff;
     usarDuracionBuffAsociado = desdeBarraVida && !ReferenceEquals(buffDuracionAsociado, null);
 
@@ -463,6 +499,8 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       {
         KaleTavRituales.BuffFuerzaNombre => "Imagenes/Estado_fuerza_kaletav",
         KaleTavRituales.BuffMaldicionNombre => "Imagenes/Estado_maldicion_kaletav",
+        SuerteCombate.Buena => "Imagenes/Estado_buenasuerte",
+        SuerteCombate.Mala => "Imagenes/Estado_malasuerte",
         _ => null
       };
       Sprite icono = ruta != null ? ResolverSprite(null, ruta) : null;
@@ -532,7 +570,9 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       KaleTavRituales.BuffMaldicionNombre => BitacoraTextos.T("Maldición Kale'Tav", "Kale'Tav Curse", "Maldição Kale'Tav", "凯尔塔夫诅咒"),
       _ => TraducirSeguro(buff.buffNombre)
     };
-    string descripcion = nombre + "\n" + TraducirSeguro(buff.buffDescr) + "\n";
+    string descripcion = nombre + "\n";
+    string descripcionBuff = TraducirSeguro(buff.buffDescr);
+    if (!string.IsNullOrWhiteSpace(descripcionBuff)) descripcion += descripcionBuff + "\n";
 
     if (fuerzaKaleTav && buff.percHPMax != 0)
     {
@@ -544,7 +584,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     if (fuerzaKaleTav && buff.cantResDiv != 0)
     {
       string etiqueta = BitacoraTextos.T("Resistencia Divina", "Divine Resistance", "Resistência Divina", "神圣抗性");
-      descripcion += etiqueta + ": <color=#f47c72>" + buff.cantResDiv.ToString("+0.##;-0.##") + "</color>\n";
+      descripcion += etiqueta + ": <color=#f47c72>" + Unidad.TextoBonusResistenciaElemental(buff.cantResDiv) + "</color>\n";
     }
     if (buff.cantHPMax != 0) descripcion += TRADU.i.Traducir("HP Máximo: ") + "<color=" + (buff.cantHPMax > 0 ? "green" : "red") + ">" + buff.cantHPMax + "</color>\n";
 
@@ -570,22 +610,22 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     if (buff.cantArmadura != 0) descripcion += TRADU.i.Traducir("Armadura: ") + "<color=" + (buff.cantArmadura > 0 ? "green" : "red") + ">" + buff.cantArmadura + "</color>\n";
 
     if (buff.percResFue != 0) descripcion += TRADU.i.Traducir("Resistencia Fuego: ") + "<color=" + (buff.percResFue > 0 ? "green" : "red") + ">" + buff.percResFue + "%" + "</color>\n";
-    if (buff.cantResFue != 0) descripcion += TRADU.i.Traducir("Resistencia Fuego: ") + "<color=" + (buff.cantResFue > 0 ? "green" : "red") + ">" + buff.cantResFue + "</color>\n";
+    if (buff.cantResFue != 0) descripcion += TRADU.i.Traducir("Resistencia Fuego: ") + "<color=" + (buff.cantResFue > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResFue) + "</color>\n";
 
     if (buff.percResHie != 0) descripcion += TRADU.i.Traducir("Resistencia Hielo: ") + "<color=" + (buff.percResHie > 0 ? "green" : "red") + ">" + buff.percResHie + "%" + "</color>\n";
-    if (buff.cantResHie != 0) descripcion += TRADU.i.Traducir("Resistencia Hielo: ") + "<color=" + (buff.cantResHie > 0 ? "green" : "red") + ">" + buff.cantResHie + "</color>\n";
+    if (buff.cantResHie != 0) descripcion += TRADU.i.Traducir("Resistencia Hielo: ") + "<color=" + (buff.cantResHie > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResHie) + "</color>\n";
 
     if (buff.percResRay != 0) descripcion += TRADU.i.Traducir("Resistencia Rayo: ") + "<color=" + (buff.percResRay > 0 ? "green" : "red") + ">" + buff.percResRay + "%" + "</color>\n";
-    if (buff.cantResRay != 0) descripcion += TRADU.i.Traducir("Resistencia Rayo: ") + "<color=" + (buff.cantResRay > 0 ? "green" : "red") + ">" + buff.cantResRay + "</color>\n";
+    if (buff.cantResRay != 0) descripcion += TRADU.i.Traducir("Resistencia Rayo: ") + "<color=" + (buff.cantResRay > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResRay) + "</color>\n";
 
     if (buff.percResAci != 0) descripcion += TRADU.i.Traducir("Resistencia Ácido: ") + "<color=" + (buff.percResAci > 0 ? "green" : "red") + ">" + buff.percResAci + "%" + "</color>\n";
-    if (buff.cantResAci != 0) descripcion += TRADU.i.Traducir("Resistencia Ácido: ") + "<color=" + (buff.cantResAci > 0 ? "green" : "red") + ">" + buff.cantResAci + "</color>\n";
+    if (buff.cantResAci != 0) descripcion += TRADU.i.Traducir("Resistencia Ácido: ") + "<color=" + (buff.cantResAci > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResAci) + "</color>\n";
 
     if (buff.percResArc != 0) descripcion += TRADU.i.Traducir("Resistencia Arcano: ") + "<color=" + (buff.percResArc > 0 ? "green" : "red") + ">" + buff.percResArc + "%" + "</color>\n";
-    if (buff.cantResArc != 0) descripcion += TRADU.i.Traducir("Resistencia Arcano: ") + "<color=" + (buff.cantResArc > 0 ? "green" : "red") + ">" + buff.cantResArc + "</color>\n";
+    if (buff.cantResArc != 0) descripcion += TRADU.i.Traducir("Resistencia Arcano: ") + "<color=" + (buff.cantResArc > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResArc) + "</color>\n";
 
     if (buff.percResNec != 0) descripcion += TRADU.i.Traducir("Resistencia Necrótica: ") + "<color=" + (buff.percResNec > 0 ? "green" : "red") + ">" + buff.percResNec + "%" + "</color>\n";
-    if (buff.cantResNec != 0) descripcion += TRADU.i.Traducir("Resistencia Necrótica: ") + "<color=" + (buff.cantResNec > 0 ? "green" : "red") + ">" + buff.cantResNec + "</color>\n";
+    if (buff.cantResNec != 0) descripcion += TRADU.i.Traducir("Resistencia Necrótica: ") + "<color=" + (buff.cantResNec > 0 ? "green" : "red") + ">" + Unidad.TextoBonusResistenciaElemental(buff.cantResNec) + "</color>\n";
 
     if (buff.percDefensa != 0) descripcion += TRADU.i.Traducir("Defensa: ") + "<color=" + (buff.percDefensa > 0 ? "green" : "red") + ">" + buff.percDefensa + "%" + "</color>\n";
     if (buff.cantDefensa != 0) descripcion += TRADU.i.Traducir("Defensa: ") + "<color=" + (buff.cantDefensa > 0 ? "green" : "red") + ">" + buff.cantDefensa + "</color>\n";
@@ -595,7 +635,8 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
     if (buff.cantDanioPorcentaje != 0) descripcion += TRADU.i.Traducir("Daño: ") + "<color=" + (buff.cantDanioPorcentaje > 0 ? "green" : "red") + ">" + buff.cantDanioPorcentaje + "%" + "</color>\n";
 
-    if (buff.cantCritDado != 0) descripcion += TRADU.i.Traducir("Crítico Dado: ") + "<color=" + (buff.cantCritDado > 0 ? "green" : "red") + ">" + buff.cantCritDado + "</color>\n";
+    // 1 dado de critico = 5% de probabilidad: el critico siempre se muestra en %.
+    if (buff.cantCritDado != 0) descripcion += TRADU.i.Traducir("Crítico Dado: ") + "<color=" + (buff.cantCritDado > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.cantCritDado * 5) + "</color>\n";
     if (buff.cantCritDadoRecibido != 0) descripcion += EtiquetaBilingue("Probabilidad de critico recibido: ", "Incoming crit chance: ") + "<color=" + (buff.cantCritDadoRecibido > 0 ? "green" : "red") + ">" + (buff.cantCritDadoRecibido * 5) + "%</color>\n";
     if (buff.cantPenetracionArmadura != 0) descripcion += EtiquetaBilingue("Penetracion armadura: ", "Armor Penetration: ") + "<color=" + (buff.cantPenetracionArmadura > 0 ? "green" : "red") + ">" + buff.cantPenetracionArmadura + "</color>\n";
     if (buff.cantReduccionDanioRecibidoPorcentaje != 0) descripcion += EtiquetaBilingue("Reduccion dano recibido: ", "Damage reduction: ") + "<color=" + (buff.cantReduccionDanioRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantReduccionDanioRecibidoPorcentaje + "%" + "</color>\n";
@@ -606,8 +647,8 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     if (buff.cantEspinasDanioPlano != 0) descripcion += EtiquetaBilingue("Espinas dano plano: ", "Flat thorns damage: ") + "<color=" + (buff.cantEspinasDanioPlano > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPlano + "</color>\n";
     if (buff.cantEspinasDanioPorcentaje != 0) descripcion += EtiquetaBilingue("Espinas dano %: ", "Thorns damage %: ") + "<color=" + (buff.cantEspinasDanioPorcentaje > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPorcentaje + "%" + "</color>\n";
 
-    if (buff.percCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.percCritDaño > 0 ? "green" : "red") + ">" + buff.percCritDaño + "%" + "</color>\n";
-    if (buff.cantCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.cantCritDaño > 0 ? "green" : "red") + ">" + buff.cantCritDaño + "</color>\n";
+    if (buff.percCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.percCritDaño > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.percCritDaño) + "</color>\n";
+    if (buff.cantCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.cantCritDaño > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.cantCritDaño) + "</color>\n";
 
     if (buff.percTsReflejos != 0) descripcion += TRADU.i.Traducir("TS Reflejos: ") + "<color=" + (buff.percTsReflejos > 0 ? "green" : "red") + ">" + buff.percTsReflejos + "%" + "</color>\n";
     if (buff.cantTsReflejos != 0) descripcion += TRADU.i.Traducir("TS Reflejos: ") + "<color=" + (buff.cantTsReflejos > 0 ? "green" : "red") + ">" + buff.cantTsReflejos + "</color>\n";
@@ -625,7 +666,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     if (buff.cantDamBonusElementalNec != 0) descripcion += TRADU.i.Traducir("Bonus daño necro: ") + "<color=" + (buff.cantDamBonusElementalNec > 0 ? "green" : "red") + ">" + buff.cantDamBonusElementalNec + "</color>\n";
     if (buff.cantDamBonusElementalRay != 0) descripcion += TRADU.i.Traducir("Bonus daño rayo: ") + "<color=" + (buff.cantDamBonusElementalRay > 0 ? "green" : "red") + ">" + buff.cantDamBonusElementalRay + "</color>\n";
 
-    if (buff.DuracionBuffRondas > 0) descripcion += TRADU.i.Traducir("Duración: ") + buff.DuracionBuffRondas + TRADU.i.Traducir(" rondas\n");
+    if (buff.DuracionBuffRondas > 0) descripcion += TRADU.i.Traducir("Duración: ") + buff.DuracionBuffRondas + (buff.DuracionBuffRondas == 1 ? BitacoraTextos.T(" turno", " turn", " turno", " 回合") : BitacoraTextos.T(" turnos", " turns", " turnos", " 回合")) + "\n";
     else if (buff.DuracionBuffRondas < 0) descripcion += TRADU.i.Traducir("Duración: Permanente\n");
     if (buff.seConsumeAlRecibirAtaque) descripcion += TRADU.i.Traducir("Se consume al recibir el próximo ataque.") + "\n";
 
@@ -648,21 +689,21 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     {
       TRADU.IdiomaIngles => buff.buffNombre switch
       {
-        "Aliento Negro: Débil" => "-5% Damage · -1 Attack · -5 Necrotic Res. · -1% Saves",
+        "Aliento Negro: Débil" => "-5% Damage · -1 Attack · -25% Necrotic Res. · -1% Saves",
         "Aliento Negro: Presente" => "+5% Max HP · +4 Necrotic Damage · +1 HP/turn · +1% Saves",
         "Aliento Negro: Fuerte" => "+10% Max HP · +6 Necrotic Damage · +1 Attack · +3 HP/turn · +2% Saves",
         _ => "+15% Max HP · +8 Necrotic Damage · +2 Attack · +5 HP/turn · +3% Saves"
       },
       TRADU.IdiomaPortugues => buff.buffNombre switch
       {
-        "Aliento Negro: Débil" => "-5% Dano · -1 Ataque · -5 Res. Necrótica · -1% Salvaguardas",
+        "Aliento Negro: Débil" => "-5% Dano · -1 Ataque · -25% Res. Necrótica · -1% Salvaguardas",
         "Aliento Negro: Presente" => "+5% PV Máx. · +4 Dano Necrótico · +1 PV/turno · +1% Salvaguardas",
         "Aliento Negro: Fuerte" => "+10% PV Máx. · +6 Dano Necrótico · +1 Ataque · +3 PV/turno · +2% Salvaguardas",
         _ => "+15% PV Máx. · +8 Dano Necrótico · +2 Ataque · +5 PV/turno · +3% Salvaguardas"
       },
       _ => buff.buffNombre switch
       {
-        "Aliento Negro: Débil" => "-5% Daño · -1 Ataque · -5 Res. Necrótica · -1% Salvaciones",
+        "Aliento Negro: Débil" => "-5% Daño · -1 Ataque · -25% Res. Necrótica · -1% Salvaciones",
         "Aliento Negro: Presente" => "+5% PV Máx. · +4 Daño Necrótico · +1 PV/turno · +1% Salvaciones",
         "Aliento Negro: Fuerte" => "+10% PV Máx. · +6 Daño Necrótico · +1 Ataque · +3 PV/turno · +2% Salvaciones",
         _ => "+15% PV Máx. · +8 Daño Necrótico · +2 Ataque · +5 PV/turno · +3% Salvaciones"
@@ -701,7 +742,9 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
   private void AplicarTextoStacks(int valor)
   {
     CachearTextosStacks();
-    string texto = valor > 0 ? valor.ToString() : "";
+    int cantidad = compactoEnBarra ? acumulacionesBuff ?? valor : valor;
+    int minimoVisible = compactoEnBarra ? 2 : 1;
+    string texto = cantidad >= minimoVisible ? cantidad.ToString() : string.Empty;
 
     for (int i = 0; i < textosStacksCache.Count; i++)
     {
@@ -719,6 +762,15 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       if (textoStacksActual.text != texto)
       {
         textoStacksActual.SetText(texto);
+      }
+
+      if (i < tamanosBaseStacks.Count)
+      {
+        float tamano = tamanosBaseStacks[i] * (compactoEnBarra ? EscalaNumeroStacksCompacto : 1f);
+        if (!Mathf.Approximately(textoStacksActual.fontSize, tamano))
+        {
+          textoStacksActual.fontSize = tamano;
+        }
       }
     }
 
@@ -744,6 +796,11 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     }
 
     textosStacksEncontrados.Clear();
+    tamanosBaseStacks.Clear();
+    for (int i = 0; i < textosStacksCache.Count; i++)
+    {
+      tamanosBaseStacks.Add(textosStacksCache[i].fontSize);
+    }
     textosStacksCacheados = true;
   }
 
@@ -813,6 +870,11 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     }
   }
 
+  private static string PorcentajeConSigno(float valor)
+  {
+    return (valor > 0 ? "+" : string.Empty) + valor.ToString("0.##") + "%";
+  }
+
   private static string TraducirSeguro(string texto)
   {
     if (string.IsNullOrEmpty(texto))
@@ -837,6 +899,9 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
   private string ObtenerTextoTooltip()
   {
+    if (obtenerTooltipDinamico != null)
+      return obtenerTooltipDinamico();
+
     if (!string.IsNullOrEmpty(textoTooltipActual))
     {
       return textoTooltipActual;
@@ -869,7 +934,8 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     if (tooltipDeFicha)
     {
       tooltipCompacto = TooltipEstadoBatalla.Mostrar(GetComponentInParent<Canvas>(), this, textoTooltip);
-      focoFicha.enabled = tooltipCompacto != null;
+      if (focoFicha != null)
+        focoFicha.enabled = tooltipCompacto != null;
     }
     else if (debarravida)
     {

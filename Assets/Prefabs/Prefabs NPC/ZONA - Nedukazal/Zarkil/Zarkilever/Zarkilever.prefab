@@ -660,7 +660,7 @@ MonoBehaviour:
   esRango: 0
   bPuedeVerEscondidos: 0
   unicoEnCombate: 0
-  tierEnemigo: 3
+  tierEnemigo: 2
   costoMovimientoAP: 1
   tendenciaMovY: 0
   tendenciaMovX: 0
@@ -921,8 +921,8 @@ MonoBehaviour:
   mod_CarAgilidad: 5
   at_CarPoder: 2
   mod_CarPoder: 2
-  at_Armadura: 7
-  mod_Armadura: 7
+  at_Armadura: 4
+  mod_Armadura: 4
   at_ResFuego: -4
   mod_ResFuego: -4
   at_ResHielo: 4

@@ -49,6 +49,16 @@ public sealed class UIGlobalTheme : MonoBehaviour
   private readonly HashSet<int> processedButtons = new HashSet<int>();
   private readonly HashSet<int> processedPanels = new HashSet<int>();
 
+  // Steam Deck (CPU mas modesta): cada pasada periodica volvia a evaluar desde cero todos los textos, botones e
+  // imagenes que se descartan siempre (textos flotantes, retratos, iconos...), armando la ruta de jerarquia de
+  // cada uno: miles de strings cada 0,9 s y un tiron chico pero periodico. En el Deck se recuerdan los descartes
+  // que dependen solo de la estructura (componentes padres, nombres), no los que pueden cambiar (tamaño,
+  // imagen apagada), y la busqueda no ordena los resultados. En PC todo queda exactamente como antes.
+  private static readonly bool recordarDescartes = PlataformaRuntime.EsSteamDeck;
+  private readonly HashSet<int> discardedLabels = new HashSet<int>();
+  private readonly HashSet<int> discardedButtons = new HashSet<int>();
+  private readonly HashSet<int> discardedPanels = new HashSet<int>();
+
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
   private static void Boot()
   {
@@ -94,6 +104,9 @@ public sealed class UIGlobalTheme : MonoBehaviour
     processed.Clear();
     processedButtons.Clear();
     processedPanels.Clear();
+    discardedLabels.Clear();
+    discardedButtons.Clear();
+    discardedPanels.Clear();
     StartCoroutine(ApplyAfterOneFrame());
   }
 
@@ -130,7 +143,7 @@ public sealed class UIGlobalTheme : MonoBehaviour
   {
     if (headingFont != null && bodyFont != null)
     {
-      TextMeshProUGUI[] labels = FindObjectsOfType<TextMeshProUGUI>(true);
+      TextMeshProUGUI[] labels = Buscar<TextMeshProUGUI>();
       for (int i = 0; i < labels.Length; i++)
       {
         TextMeshProUGUI label = labels[i];
@@ -166,11 +179,31 @@ public sealed class UIGlobalTheme : MonoBehaviour
     ApplyPanelPolish();
   }
 
+  private T[] Buscar<T>() where T : Object
+  {
+    return recordarDescartes
+      ? FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+      : FindObjectsOfType<T>(true);
+  }
+
   private bool ShouldProcess(TextMeshProUGUI label)
   {
     if (label == null) { return false; }
+    int id = label.GetInstanceID();
+    if (processed.Contains(id) || discardedLabels.Contains(id)) { return false; }
+    if (!ShouldProcessStructure(label))
+    {
+      if (recordarDescartes) { discardedLabels.Add(id); }
+      return false;
+    }
+
+    return true;
+  }
+
+  // Descartes que dependen solo de donde esta el texto y como se llama.
+  private bool ShouldProcessStructure(TextMeshProUGUI label)
+  {
     if (!label.gameObject.scene.IsValid()) { return false; }
-    if (processed.Contains(label.GetInstanceID())) { return false; }
     if (IsFloatingTextLabel(label)) { return false; }
     if (IsHandbookOrLogLabel(label)) { return false; }
     if (label.GetComponentInParent<btnPersonaje>(true) != null) { return false; }
@@ -242,7 +275,7 @@ public sealed class UIGlobalTheme : MonoBehaviour
   {
     if (!polishButtons) { return; }
 
-    Button[] buttons = FindObjectsOfType<Button>(true);
+    Button[] buttons = Buscar<Button>();
     for (int i = 0; i < buttons.Length; i++)
     {
       Button button = buttons[i];
@@ -270,8 +303,21 @@ public sealed class UIGlobalTheme : MonoBehaviour
   private bool ShouldProcessButton(Button button)
   {
     if (button == null) { return false; }
+    int id = button.GetInstanceID();
+    if (processedButtons.Contains(id) || discardedButtons.Contains(id)) { return false; }
+    if (!ShouldProcessButtonStructure(button))
+    {
+      if (recordarDescartes) { discardedButtons.Add(id); }
+      return false;
+    }
+
+    return true;
+  }
+
+  // Descartes que dependen solo del tipo de transicion, el Canvas, los padres y los nombres.
+  private bool ShouldProcessButtonStructure(Button button)
+  {
     if (!button.gameObject.scene.IsValid()) { return false; }
-    if (processedButtons.Contains(button.GetInstanceID())) { return false; }
     if (button.transition != Selectable.Transition.ColorTint) { return false; }
 
     Canvas canvas = button.GetComponentInParent<Canvas>(true);
@@ -294,7 +340,7 @@ public sealed class UIGlobalTheme : MonoBehaviour
   {
     if (!polishPanels) { return; }
 
-    Image[] images = FindObjectsOfType<Image>(true);
+    Image[] images = Buscar<Image>();
     for (int i = 0; i < images.Length; i++)
     {
       Image image = images[i];
@@ -340,14 +386,18 @@ public sealed class UIGlobalTheme : MonoBehaviour
     if (image == null) { return false; }
     if (!image.gameObject.scene.IsValid()) { return false; }
     if (!image.enabled) { return false; }
-    if (processedPanels.Contains(image.GetInstanceID())) { return false; }
+    int id = image.GetInstanceID();
+    if (processedPanels.Contains(id) || discardedPanels.Contains(id)) { return false; }
 
     Canvas canvas = image.GetComponentInParent<Canvas>(true);
     if (canvas == null) { return false; }
-    if (canvas.renderMode == RenderMode.WorldSpace) { return false; }
-
-    if (image.GetComponentInParent<BotonHabilidad>(true) != null) { return false; }
-    if (image.GetComponentInParent<Selectable>(true) != null) { return false; }
+    if (canvas.renderMode == RenderMode.WorldSpace
+      || image.GetComponentInParent<BotonHabilidad>(true) != null
+      || image.GetComponentInParent<Selectable>(true) != null)
+    {
+      if (recordarDescartes) { discardedPanels.Add(id); }
+      return false;
+    }
 
     RectTransform rt = image.rectTransform;
     if (rt == null) { return false; }
@@ -360,6 +410,7 @@ public sealed class UIGlobalTheme : MonoBehaviour
     if (path.Contains("icon") || path.Contains("portrait") || path.Contains("retrato") ||
         path.Contains("avatar") || path.Contains("botonhabilidad"))
     {
+      if (recordarDescartes) { discardedPanels.Add(id); }
       return false;
     }
 

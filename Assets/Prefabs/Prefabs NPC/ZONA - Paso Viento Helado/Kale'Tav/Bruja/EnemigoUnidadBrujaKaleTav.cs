@@ -24,6 +24,8 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
     // poses/refrescos no lo vuelvan a mostrar mientras el cuervo esta fuera.
     private void PonerCuervoAusente(bool ausente)
     {
+        var secuencia=SecuenciaNPC.De(this);
+        if(secuencia!=null){secuencia.sinCuervo=ausente; return;}
         if (poseControllerBruja == null)
         {
             poseControllerBruja = GetComponent<UnidadPoseController>();
@@ -58,6 +60,13 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
 
     private Vector3 ObtenerPuntoCuervoBruja()
     {
+        if (SecuenciaNPC.De(this)!=null && uImage!=null)
+        {
+            var rt=uImage.rectTransform;
+            var r=rt.rect;
+            float escala=SecuenciaNPC.De(this).Escala(r);
+            return rt.TransformPoint(new Vector3(r.center.x+30f*escala*SecuenciaNPC.CorreccionX(rt),SecuenciaNPC.De(this).Apoyo(r)+197f*escala,0));
+        }
         float cas = GulekGulVfx.TamanoCasilla();
         Vector3 centro = uImage != null ? uImage.transform.position : transform.position;
         return centro + new Vector3(0f, cas * 0.5f, 0f);
@@ -109,7 +118,10 @@ public class EnemigoUnidadBrujaKaleTav : Unidad
             MostrarRotuloHabilidadIA(TRADU.i.Traducir("Ataque de Cuervo"), new Color(0.78f, 0.7f, 1f, 1f));
             // En la reaccion (cambiarPoseBruja = false) la bruja no cambia de pose ni hace la animacion de ataque.
             if (cambiarPoseBruja) { ReproducirAnimacionAtaque(true); }
+            var vuelo = cambiarPoseBruja ? SecuenciaNPC.De(this) : null;
+        int marca = vuelo?.PrepararContacto("Vuelo", .65f*f) ?? 0;
             await BattleManager.DelayCombateAsync(Mathf.RoundToInt((cambiarPoseBruja ? 650 : 350) * f));
+        vuelo?.ResolverContacto(marca, HP_actual > 0f && objetivo != null);
 
             if (HP_actual <= 0f || objetivo == null)
             {

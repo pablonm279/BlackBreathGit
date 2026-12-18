@@ -41,6 +41,7 @@ public static class BitacoraTextos
             case 4: return T("Acechador", "Stalker", "Espreitador", "潜行者");
             case 5: return T("Canalizador", "Channeler", "Canalizador", "引导者");
             case 6: return T("Duelista", "Duelist", "Duelista", "决斗者");
+            case 7: return T("Alabardero", "Halberdier", "Alabardeiro", "长戟兵");
             default: return T("Aventurero", "Adventurer", "Aventureiro", "冒险者");
         }
     }
@@ -50,8 +51,8 @@ public static class BitacoraTextos
     public static string PestanaHandbook => T("Manual", "Handbook", "Manual", "手册");
     public static string PestanaBatalla => T("Batalla", "Battle", "Batalha", "战斗");
     public static string Ronda => T("Ronda", "Round", "Rodada", "轮次");
-    public static string RegistroBatallaVacio => T("Todavía no pasó nada en esta batalla.", "Nothing has happened in this battle yet.",
-        "Ainda não aconteceu nada nesta batalha.", "这场战斗中还什么都没发生。");
+    public static string RegistroBatallaVacio => T("Aún no hay registros de esta batalla.", "No entries for this battle yet.",
+        "Ainda não há registros desta batalha.", "本场战斗暂无记录。");
     public static string ManualSeccionCampania => T("Campaña", "Campaign", "Campanha", "战役");
     public static string ManualSeccionCombate => T("Combate", "Combat", "Combate", "战斗");
     public static string PestanaBestiario => T("Bestiario", "Bestiary", "Bestiário", "怪物图鉴");
@@ -102,11 +103,11 @@ public static class BitacoraTextos
     public static string SeccionHabilidades => T("Habilidades", "Abilities", "Habilidades", "技能");
     public static string RasgoVolador => T("Volador", "Flying", "Voador", "飞行");
     public static string RasgoEtereo => T("Etéreo", "Ethereal", "Etéreo", "虚体");
-    public static string RasgoInmuneCeguera => T("Inmune a ceguera", "Blind immune", "Imune a cegueira", "免疫致盲");
-    public static string RasgoInmuneOscuridad => T("Inmune a oscuridad", "Darkness immune", "Imune a escuridão", "免疫黑暗");
-    public static string RasgoInmuneTrampas => T("Inmune a trampas", "Trap immune", "Imune a armadilhas", "免疫陷阱");
+    public static string RasgoInmuneCeguera => T("Inmune a la ceguera", "Immune to blindness", "Imune à cegueira", "免疫致盲");
+    public static string RasgoInmuneOscuridad => T("Inmune a la oscuridad", "Immune to darkness", "Imune à escuridão", "免疫黑暗");
+    public static string RasgoInmuneTrampas => T("Inmune a las trampas", "Immune to traps", "Imune a armadilhas", "免疫陷阱");
     public static string Ninguno => T("Ninguno", "None", "Nenhum", "无");
-    public static string HabilidadesSinCatalogar => T("Sus habilidades aún no están catalogadas.", "Its abilities have not been catalogued yet.", "Suas habilidades ainda não foram catalogadas.", "其技能尚未收录。");
+    public static string HabilidadesSinCatalogar => T("Aún no hay habilidades registradas.", "No abilities recorded yet.", "Ainda não há habilidades registradas.", "暂未收录技能。");
 
     public static string ResElemental(int indice)
     {

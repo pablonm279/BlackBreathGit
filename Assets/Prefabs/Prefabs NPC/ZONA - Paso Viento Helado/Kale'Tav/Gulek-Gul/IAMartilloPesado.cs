@@ -62,13 +62,9 @@ public class IAMartilloPesado : IAHabilidad
     }
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-            PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Martillo", () => VfxKit.AnilloSuelo(scEstaUnidad.transform.position,new Color(.91f,.68f,.34f),.85f,.08f,.42f,.35f));
       await BattleManager.DelayCombateAsync(600);
      
    }
@@ -77,7 +73,7 @@ public class IAMartilloPesado : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeMartilloPesado");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
@@ -89,7 +85,7 @@ public class IAMartilloPesado : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeMartilloPesadoZona");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
@@ -127,7 +123,7 @@ public class IAMartilloPesado : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -141,7 +137,7 @@ public class IAMartilloPesado : IAHabilidad
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -156,7 +152,7 @@ public class IAMartilloPesado : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -182,7 +178,7 @@ public class IAMartilloPesado : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }
@@ -209,7 +205,7 @@ public class IAMartilloPesado : IAHabilidad
         { 
           Unidad unidadObjetivo = casilla.Presente.GetComponent<Unidad>();
 
-          float danio = TiradaDeDados.TirarDados(XdDanio, daniodX)/2; //Daño reducido en un 50% a unidades cercanas
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX)/2; //Daño reducido en un 50% a unidades cercanas
           danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
           unidadObjetivo.RecibirDanio(danio , tipoDanio, false, scEstaUnidad); 

@@ -254,14 +254,14 @@ public class CorteDaga : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-          VFXAplicar(objetivo.gameObject);
+          VFXAplicar(objetivo, resultadoTirada);
 
 
       }
@@ -269,22 +269,22 @@ public class CorteDaga : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada);
       }
      
         objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -295,24 +295,30 @@ public class CorteDaga : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
     }
     
-     void VFXAplicar(GameObject objetivo)
+     void VFXAplicar(Unidad objetivo, int resultado)
     {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AtaqueDaga");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
+      float casilla = VfxKit.Cas;
+      float frente = VfxKit.Frente(scEstaUnidad);
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.28f : 1f;
+      Vector3 pecho = VfxKit.Pecho(objetivo, .49f);
+      Vector3 diagonal = new Vector3(frente * .22f, -.11f, 0f) * casilla * intensidad;
+      Color acero = new Color(.79f, .76f, .69f);
+      VfxKit.Linea(pecho - diagonal, pecho + diagonal, acero, .11f + .025f * intensidad,
+        .18f, .57f * intensidad);
+      if (resultado >= 2)
+      {
+        Color sangre = new Color(.49f, .16f, .12f);
+        VfxKit.Rafaga(pecho, acero, sangre, resultado == 3 ? 5 : 3,
+          new VfxKit.Particulas { radio = .05f, velMin = .21f, velMax = .56f, tamMin = .014f,
+            tamMax = .027f, vidaMin = .14f, vidaMax = .26f, gravedad = .65f, alphaPico = .51f });
+      }
     }
    
     //Provisorio

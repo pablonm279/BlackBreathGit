@@ -371,10 +371,10 @@ public class DescargaDesintegradora : Habilidad
         
     }
 
-  public override async Task Resolver(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
+  protected override async Task ResolverInterno(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
   {
     // El log de uso ahora está centralizado en Habilidad.Resolver
-  await  base.Resolver(Objetivos);
+  await  base.ResolverInterno(Objetivos);
 
     if (NIVEL != 4) { scEstaUnidad.estado_aturdido+=1; print(6565); }
     if(scEstaUnidad is ClaseCanalizador can){ if (NIVEL != 5) { can.CambiarEnergia(-1); } }
@@ -414,6 +414,7 @@ public class DescargaDesintegradora : Habilidad
        float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarPoder, bonusAtaque, criticoRango, objetivo, 0); 
        print("Resultado tirada "+resultadoTirada);
+       CanalizadorVfx.Ruptura(scEstaUnidad, VfxKit.Pecho(objetivo), resultadoTirada);
 
 
       //----
@@ -424,19 +425,16 @@ public class DescargaDesintegradora : Habilidad
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
         //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
         scEstaUnidad.EstablecerAPActualA(0);
-       VFXAplicar(objetivo.gameObject);
        }
       else if (resultadoTirada == 0)
       {//FALLO
         print("Fallo");
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
-       VFXAplicar(objetivo.gameObject);
       }
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
-       VFXAplicar(objetivo.gameObject);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 5; }
 
@@ -451,26 +449,24 @@ public class DescargaDesintegradora : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 5; }
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         EfectoAdicional(objetivo);
-       VFXAplicar(objetivo.gameObject);
       }
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioExtra);
         if (NIVEL > 1) { danio += 5; }
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
         EfectoAdicional(objetivo);
-       VFXAplicar(objetivo.gameObject);
       }
      
         objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -478,10 +474,11 @@ public class DescargaDesintegradora : Habilidad
      else if (obj is Obstaculo) //Acá van los efectos a Obstaculos
      {
        Obstaculo objetivo = (Obstaculo)obj;
+       CanalizadorVfx.Ruptura(scEstaUnidad, objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position + Vector3.up * (.45f * VfxKit.Cas), 2);
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder+2;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder+2;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -503,19 +500,6 @@ public class DescargaDesintegradora : Habilidad
     }
   
     
-    void VFXAplicar(GameObject objetivo)
-  {
-    VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_DescargaDesintegradora");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5); 
-            //---
-
-  }
 
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -593,9 +577,3 @@ private void ObtenerObjetivos()
 
     
 }
-
-
-
-
-
-

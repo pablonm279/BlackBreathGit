@@ -26,6 +26,9 @@ public class MenuSequitos : MonoBehaviour
 
    readonly Dictionary<int, Sequito> secuenciasActivasPorId = new Dictionary<int, Sequito>();
    Sequito contenidoActivo;
+   bool seleccionExplicita;
+   internal int SeleccionParaCamara => seleccionExplicita && contenidoActivo ? contenidoActivo.ID : 0;
+   internal int NumeroSeleccion { get; private set; }
 
    // ------------------------------------------------------------------ Disposicion del menu
    // Los marcadores serializados del tutorial conservan su posicion relativa al menu original.
@@ -90,8 +93,10 @@ public class MenuSequitos : MonoBehaviour
          Image imagen = fondo.GetComponent<Image>();
          if (imagen != null)
          {
-            imagen.sprite = Resources.Load<Sprite>("MarcoMenuSequitos");
-            imagen.type = Image.Type.Simple;
+            imagen.sprite = LibroUI.Arte("Archivo");
+            LibroDocumento.Vincular(fondo, "Archivo");
+            imagen.type = Image.Type.Sliced;
+            imagen.pixelsPerUnitMultiplier = 1.8f;
             imagen.preserveAspect = false;
             imagen.color = imagen.sprite != null ? Color.white : new Color(0.04f, 0.05f, 0.047f);
          }
@@ -208,7 +213,7 @@ public class MenuSequitos : MonoBehaviour
       RectTransform interior = InventarioVentana.Rect(nombre, fondo, 0f, 0f, ancho, 824f);
       SequitoPanelVisual.Colocar(interior, x, 117f, ancho, 824f);
       Image imagen = interior.gameObject.AddComponent<Image>();
-      imagen.color = new Color(0.012f, 0.018f, 0.018f, 0.44f);
+      LibroDocumento.Vestir(imagen, nombre == "ZonaLista" ? "Acta" : "Folio", 4f);
       imagen.raycastTarget = false;
    }
 
@@ -224,6 +229,11 @@ public class MenuSequitos : MonoBehaviour
       {
          if (entrada.gameObject.activeSelf) { cantidad++; }
       }
+      if (!LibroUI.TutorialClasico && isActiveAndEnabled && transform.Find("ImageFondo"))
+      {
+         Pestanas(grid,cantidad);
+         return;
+      }
       float separacion = grid.spacing.y;
       int filas = Mathf.Max(1, cantidad);
       float altoDisponible = InteriorLista.y - grid.padding.vertical - separacion * (filas - 1);
@@ -232,7 +242,70 @@ public class MenuSequitos : MonoBehaviour
       AjustarEntradas(alto);
    }
 
-   void AjustarEntradas(float altoCelda)
+   TextMeshProUGUI saldoViaje,dineroViaje;
+   int materialesViaje=-1,oroViaje=-1,filasViaje;
+   RectTransform interiorViaje;
+   float AltoViaje=>944+filasViaje*56;
+   void Pestanas(GridLayoutGroup grid,int cantidad)
+   {
+      int columnas=Mathf.Clamp(cantidad,1,4);
+      filasViaje=Mathf.Max(1,Mathf.CeilToInt(cantidad/(float)columnas));
+      float alto=AltoViaje;
+      void Lugar(RectTransform r,float x,float y,float w,float h){
+         if(!r)return;
+         r.anchorMin=r.anchorMax=r.pivot=Vector2.one*.5f;
+         r.localScale=Vector3.one;
+         r.sizeDelta=new Vector2(w,h);
+         r.anchoredPosition=new Vector2(x,alto*.5f-y);
+      }
+      var fondo=(RectTransform)transform.Find("ImageFondo");
+      Lugar(fondo,0,alto*.5f,1020,alto);
+      fondo.SetAsFirstSibling();
+      contenedorInstancias.gameObject.SetActive(true);
+      if(fondo.TryGetComponent<Image>(out var exterior)){
+         exterior.sprite=LibroUI.Arte("ConsejoCuero");exterior.color=Color.white;
+         exterior.type=Image.Type.Simple;
+      }
+      if(!interiorViaje){
+         foreach(string n in new[]{"ZonaLista","ZonaContenido","SeparadorCabecera"}){
+            var anterior=fondo.Find(n);
+            if(anterior)anterior.gameObject.SetActive(false);
+         }
+         LibroUI.Papel(fondo,"BanderaOrden",41,-8,74,100);
+         LibroUI.Raya(fondo,42,87,936);
+         LibroUI.Imagen(fondo,"Materiales",682,25,40,40,Resources.Load<Sprite>("Imagenes/RecursosSprites/materiales"),Color.white).preserveAspect=true;
+         saldoViaje=LibroUI.Texto(fondo,"",729,20,73,48,28,LibroUI.Marfil);
+         LibroUI.Imagen(fondo,"Oro",800,26,39,39,Resources.Load<Sprite>("Imagenes/RecursosSprites/oro"),Color.white).preserveAspect=true;
+         dineroViaje=LibroUI.Texto(fondo,"",849,20,84,48,28,LibroUI.Marfil);
+         interiorViaje=LibroUI.Papel(fondo,"ConsejoVerde",42,0,936,810).rectTransform;
+      }
+      LibroUI.Lugar(interiorViaje,42,alto-836,936,810);
+      Lugar(placeholderContenido as RectTransform,0,alto-431,880,800);
+      var titulo=transform.Find("txtTITULOSequitos") as RectTransform;
+      Lugar(titulo,-198,46,355,57);
+      if(titulo && titulo.TryGetComponent<TMP_Text>(out var label)){
+         label.alignment=TextAlignmentOptions.MidlineLeft;label.enableAutoSizing=true;
+         TipografiaInterfaz.Asignar(label,TipografiaInterfaz.Rotulo);label.color=LibroUI.Marfil;
+         label.fontSizeMin=24;label.fontSizeMax=36;label.textWrappingMode=TextWrappingModes.NoWrap;
+      }
+      var tecla=transform.Find("Hotkey") as RectTransform;
+      Lugar(tecla,49,46,144,28);
+      if(tecla && tecla.TryGetComponent<TMP_Text>(out var ayuda)){
+         ayuda.margin=Vector4.zero;ayuda.enableAutoSizing=true;ayuda.fontSizeMin=10;ayuda.fontSizeMax=14;
+      }
+      var cerrar=transform.Find("Cerrar") as RectTransform;
+      Lugar(cerrar,451,46,40,40);
+      if(cerrar&&cerrar.TryGetComponent<Image>(out var cruz)){cruz.sprite=null;cruz.color=Color.clear;}
+      Lugar((RectTransform)contenedorInstancias,0,98+filasViaje*28,936,filasViaje*56);
+      grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=columnas;
+      grid.startAxis=GridLayoutGroup.Axis.Horizontal;grid.startCorner=GridLayoutGroup.Corner.UpperLeft;
+      grid.padding=new RectOffset();grid.spacing=new Vector2(4,6);
+      grid.cellSize=new Vector2(940f/columnas-4,50);
+      AjustarEntradas(50,true);
+      areaAnterior=Vector2.zero;
+   }
+
+   void AjustarEntradas(float altoCelda,bool lateral=false)
    {
       for (int i = 0; i < contenedorInstancias.childCount; i++)
       {
@@ -245,21 +318,38 @@ public class MenuSequitos : MonoBehaviour
          RectTransform rt = nombre as RectTransform;
          if (texto == null || rt == null) { continue; }
 
+         if (entrada.TryGetComponent<Sequito>(out var sequito))
+            SelloSequito.Instalar((RectTransform)entrada, sequito.ID, lateral?30f:44f, lateral?36:Mathf.Min(46, altoCelda - 14), contenidoActivo == sequito);
+         if(lateral){
+            bool activo=contenidoActivo && entrada==contenidoActivo.transform;
+            arte.sprite=activo?LibroUI.Arte("ConsejoFicha"):null;arte.type=Image.Type.Simple;
+            arte.color=activo?Color.white:new Color(.05f,.03f,.015f,.09f);
+            TipografiaInterfaz.Asignar(texto,TipografiaInterfaz.Nombre);
+            var linea=entrada.Find("Subrayado") as RectTransform;
+            if(!linea){
+               linea=LibroUI.Imagen(entrada,"Subrayado",0,0,1,1,null,TextoBronce).rectTransform;
+               linea.anchorMin=Vector2.zero;linea.anchorMax=Vector2.right;
+               linea.anchoredPosition=Vector2.up;
+            }
+            linea.sizeDelta=new Vector2(0,activo?2:1);
+            linea.GetComponent<Image>().color=activo?LibroUI.Oro:new Color(.8f,.62f,.41f,.34f);
+         }else{
          SequitoPanelVisual.AplicarArteBoton(arte);
          arte.color = contenidoActivo != null && entrada == contenidoActivo.transform
             ? new Color(1f, 0.91f, 0.70f) : new Color(0.78f, 0.77f, 0.70f);
+         }
          InventarioVentana.Estirar(rt);
-         rt.offsetMin = new Vector2(24f, 4f);
-         rt.offsetMax = new Vector2(-24f, -4f);
+         rt.offsetMin = new Vector2(lateral?56f:76f, 4f);
+         rt.offsetMax = new Vector2(lateral?-4f:-24f, -4f);
          rt.localScale = Vector3.one;
          texto.enableAutoSizing = true;
-         texto.fontSizeMax = altoCelda < 60f ? 19f : 22f;
-         texto.fontSizeMin = 13f;
+         texto.fontSizeMax = altoCelda < 60f ? 22f : 22f;
+         texto.fontSizeMin = lateral?11f:13f;
          texto.textWrappingMode = TextWrappingModes.NoWrap;
          texto.overflowMode = TextOverflowModes.Ellipsis;
          texto.margin = Vector4.zero;
          texto.alignment = TextAlignmentOptions.Center;
-         texto.color = TextoBronce;
+         texto.color = lateral?(contenidoActivo==sequito?LibroUI.Oro:LibroUI.Marfil):TextoBronce;
          texto.raycastTarget = false;
       }
    }
@@ -268,6 +358,33 @@ public class MenuSequitos : MonoBehaviour
    {
       AsegurarDisposicion();
    }
+    Vector2 areaAnterior;
+    void OnEnable(){areaAnterior=Vector2.zero;filasViaje=0;seleccionExplicita=false;}
+    void LateUpdate()
+    {
+        if (LibroUI.TutorialClasico || !(transform is RectTransform rt) || !(rt.parent is RectTransform lienzo)
+            || !transform.Find("ImageFondo") || !contenedorInstancias) return;
+        if(filasViaje==0)ActualizarListaSequitos();
+        if(!contenidoActivo && Application.isPlaying){
+            foreach(Transform t in contenedorInstancias)
+                if(t.gameObject.activeInHierarchy && t.TryGetComponent<Sequito>(out var primero)){
+                    primero.clickRepresentar();
+                    seleccionExplicita = false;
+                    break;
+                }
+        }
+        var cm=CampaignManager.Instance;
+        if(cm && saldoViaje && (materialesViaje!=cm.GetMaterialesActuales()||oroViaje!=cm.GetOroActuales())){
+            materialesViaje=cm.GetMaterialesActuales();oroViaje=cm.GetOroActuales();
+            saldoViaje.text=materialesViaje.ToString();dineroViaje.text=oroViaje.ToString();
+        }
+        if(lienzo.rect.size==areaAnterior)return;
+        areaAnterior=lienzo.rect.size;
+        float escala=Mathf.Max(.1f,Mathf.Min(.81f,Mathf.Min((areaAnterior.y-274)/AltoViaje,areaAnterior.x*.79f/1020)));
+        rt.localScale=new Vector3(escala,escala,1);
+        AsignarPosicionLocal(rt,new Vector2(Mathf.Min(areaAnterior.x*.105f,areaAnterior.x*.5f-24-510*escala),39));
+    }
+
 
    public Transform ObtenerPlaceholderContenido()
    {
@@ -324,7 +441,10 @@ public class MenuSequitos : MonoBehaviour
       }
 
       contenidoActivo = sequito;
+      seleccionExplicita = true;
+      NumeroSeleccion++;
       contenidoActivo.MostrarContenido();
+      LibroUI.Sonar("Pulso");
       ActualizarListaSequitos();
    }
 
@@ -362,10 +482,11 @@ public class MenuSequitos : MonoBehaviour
       {
          OcultarContenidosInstancias();
          sequito.clickRepresentar();
+         seleccionExplicita = false;
       }
    }
 
-   Sequito ObtenerInstanciaSequito(int idSequito)
+   internal Sequito ObtenerInstanciaSequito(int idSequito)
    {
       if (secuenciasActivasPorId.TryGetValue(idSequito, out Sequito sequito) && sequito != null)
       {

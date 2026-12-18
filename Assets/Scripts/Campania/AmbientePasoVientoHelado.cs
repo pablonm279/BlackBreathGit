@@ -208,6 +208,8 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         materialHorizonte = new Material(shader) { name = "Horizonte del Paso (Runtime)", hideFlags = HideFlags.DontSave };
         materialHorizonte.SetTexture("_MainTex", cordillera != null ? cordillera : texturaHorizonte);
         Shader.SetGlobalTexture("_PasoCordillera", cordillera != null ? cordillera : texturaHorizonte);
+        Shader.SetGlobalTexture("_PasoTundra", Resources.Load<Texture2D>("PasoVientoHeladoTundra"));
+        Shader.SetGlobalTexture("_PasoPlaca", GraphicsQuality.Current.IsLow ? null : Resources.Load<Texture2D>("PasoVientoHeladoHielo"));
         Shader.SetGlobalTexture("_PasoNieve", Resources.Load<Texture2D>("PasoVientoHeladoNieve"));
         Shader.SetGlobalTexture("_PasoPizarra", Resources.Load<Texture2D>("PasoVientoHeladoPizarra"));
         var grano = GraphicsQuality.Current.IsLow ? null : Resources.Load<Texture2D>("PasoVientoHeladoGranoNieveNormal");
@@ -236,7 +238,7 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         if (horizonte == null) return;
         if (camara == null || !camara.isActiveAndEnabled) camara = Camera.main;
         if (camara == null) return;
-        float alto = 2f * DistanciaHorizonte * Mathf.Tan(camara.fieldOfView * .5f * Mathf.Deg2Rad);
+        float alto = 2f * DistanciaHorizonte * Mathf.Tan(AjusteAspectoPantalla.FovVerticalEfectivo(camara) * .5f * Mathf.Deg2Rad);
         float ancho = alto * camara.aspect;
         float altoQuad = alto;
         var t = horizonte.transform;
@@ -244,7 +246,7 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         // Anclado al borde superior de la pantalla.
         t.SetPositionAndRotation(cam.position + cam.forward * DistanciaHorizonte + cam.up * (alto * .5f - altoQuad * .5f), cam.rotation);
         t.localScale = new Vector3(ancho, altoQuad, 1f);
-        float scroll = Mathf.Clamp((cam.position.x - zona.TexturaTerreno.bounds.center.x) * .0008f, -.04f, .04f);
+        float scroll = Mathf.Clamp((cam.position.x - zona.TexturaTerreno.bounds.center.x) * .0011f, -.04f, .04f);
         materialHorizonte.SetFloat("_Scroll", scroll);
         Shader.SetGlobalFloat("_PasoScrollCielo", scroll);
         // El quad cubre la pantalla; la imagen conserva la orientación previa al zoom.
@@ -374,13 +376,13 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
             var p = decoracion.transform.position;
             escalasVegetacion.Add(decoracion.transform, decoracion.transform.localScale);
             float grupo = Mathf.PerlinNoise(p.x * .085f + 19.7f, p.z * .085f + 43.1f);
-            if (grupo < .43f)
+            if (grupo < .37f)
                 foreach (var renderer in decoracion.GetComponentsInChildren<Renderer>(true))
                 {
                     visibilidadDecoracion[renderer] = renderer.enabled;
                     renderer.enabled = false;
                 }
-            decoracion.transform.localScale *= Mathf.Lerp(.90f, 1.06f, Mathf.PerlinNoise(p.x * .73f, p.z * .73f));
+            decoracion.transform.localScale *= Mathf.Lerp(.91f, 1.20f, Mathf.PerlinNoise(p.x * .73f, p.z * .73f));
         }
         foreach (var renderer in decoracion.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -424,6 +426,25 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
                     if (refinado.HasProperty("_Metallic")) refinado.SetFloat("_Metallic", 0);
                     refinado.DisableKeyword("_METALLICGLOSSMAP");
                     VientoPasoVientoHelado.PrepararMaterialArbol(refinado);
+                    // La nieve ya viene pintada en estas láminas. El tinte gris del material
+                    // estándar apagaba las copas dos veces al sumar la bruma del mapa.
+                    if(refinado.HasProperty("_EscarchaPaso") && fuente.mainTexture != null)
+                    {
+                        switch(fuente.mainTexture.name)
+                        {
+                            case "Arbol_nieve1":
+                            case "arbolnevado2":
+                                refinado.SetColor("_Color",new Color(.92f,.96f,1f,fuente.color.a));
+                                refinado.SetFloat("_EscarchaPaso",1);
+                                break;
+                            case "maleza1":
+                                refinado.SetColor("_Color",new Color(1.25f,1.02f,.72f,fuente.color.a));
+                                refinado.SetFloat("_EscarchaPaso",2);
+                                refinado.SetFloat("_RespuestaViento",1.6f);
+                                refinado.SetFloat("_Cutoff",.31f);
+                                break;
+                        }
+                    }
                     if (refinado.HasProperty("_GlossMapScale")) refinado.SetFloat("_GlossMapScale", Mathf.Min(refinado.GetFloat("_GlossMapScale"), .08f));
                     if (refinado.HasProperty("_Glossiness")) refinado.SetFloat("_Glossiness", Mathf.Min(refinado.GetFloat("_Glossiness"), .08f));
                     if (refinado.HasProperty("_BumpScale")) refinado.SetFloat("_BumpScale", Mathf.Min(refinado.GetFloat("_BumpScale"), .5f));
@@ -573,6 +594,7 @@ public sealed class AmbientePasoVientoHelado : MonoBehaviour
         materialVentisca.SetColor("_Color", Color.Lerp(new Color(.70f, .84f, .94f, .12f),
             new Color(.57f, .38f, .47f, .23f), presionRitual));
         Shader.SetGlobalFloat("_PasoLuzDiurna", dia);
+        Shader.SetGlobalFloat("_PasoFuerzaAldea", presionRitual);
         Shader.SetGlobalFloat("_PasoLuzCielo", luzCielo);
         Shader.SetGlobalColor("_PasoTinteCielo", tinte);
         if (materialHorizonte != null) { materialHorizonte.SetColor("_Tinte", tinte); materialHorizonte.SetFloat("_Luz", luzCielo); }

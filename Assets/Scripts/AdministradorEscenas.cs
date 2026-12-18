@@ -48,6 +48,7 @@ public class AdministradorEscenas : MonoBehaviour
 
   // Personajes forzados a desplegar en Ataque a Caravana (se les aplica "Sorprendido" al inicio)
   public List<Personaje> PersonajesSorprendidosInicioCaravana = new List<Personaje>();
+  readonly Dictionary<Unidad, bool> rasgosSuertePendientes = new Dictionary<Unidad, bool>();
   public List<RefuerzoAliadoCaravanaOrdenItem> OrdenRefuerzosAliadosCaravana = new List<RefuerzoAliadoCaravanaOrdenItem>();
 
 
@@ -87,6 +88,11 @@ public class AdministradorEscenas : MonoBehaviour
   bool cerrandoBatalla = false;
   GameObject fadeReveladoBatallaRuntime;
   Coroutine fadeReveladoBatallaRoutine;
+
+  internal bool OcultarTutorialDuranteEntradaBatalla => cargandoBatalla
+    || fadeReveladoBatallaRoutine != null
+    || (escenaActual == 1 && fader != null && fader.isActiveAndEnabled && fader.alpha > 0f);
+
   float CalcularEsperaCambioEscena(float fadeDuration, float holdDuration)
   {
     return Mathf.Max(fadeDuration + 0.05f, holdDuration);
@@ -206,6 +212,13 @@ public class AdministradorEscenas : MonoBehaviour
     if (logCompartido != null && logCompartido.activeSelf != (escenaActual == 1))
     {
       logCompartido.SetActive(escenaActual == 1);
+    }
+
+    // Boton del log de batalla a media altura del borde izquierdo: abajo lo tapan los paneles
+    // del tutorial de combate.
+    if (logCompartido != null && logCompartido.transform is RectTransform rectLog)
+    {
+      rectLog.anchoredPosition = new Vector2(rectLog.anchoredPosition.x, 0f);
     }
   }
   async void EjecutarOperacionSegura(Task tarea, string contexto)
@@ -373,7 +386,7 @@ public class AdministradorEscenas : MonoBehaviour
     return true;
   }
 
-  bool EsActividadGuardiaBaseOCaballero(Personaje personaje)
+  internal bool EsActividadGuardiaBaseOCaballero(Personaje personaje)
   {
     if (personaje == null || !personaje.PuedeRealizarActividades()) { return false; }
     return personaje.ActividadSeleccionada == 3 || personaje.ActividadSeleccionada == 6;
@@ -398,7 +411,7 @@ public class AdministradorEscenas : MonoBehaviour
     return personaje != null && personaje.TieneRasgo(traitId);
   }
 
-  bool PuedeSerSorprendidoPorEmboscada(Personaje personaje)
+  internal bool PuedeSerSorprendidoPorEmboscada(Personaje personaje)
   {
     return !TieneTrait(personaje, PersonajeTraitCatalog.TraitAvispado);
   }
@@ -1070,12 +1083,24 @@ public class AdministradorEscenas : MonoBehaviour
     ComponentCopier.CopyComponent(buff, unidad.gameObject);
   }
 
+  internal void AplicarRasgoSuerteAlDesplegar(Unidad unidad)
+  {
+    if (unidad == null || !rasgosSuertePendientes.TryGetValue(unidad, out bool buena))
+      return;
+
+    // La entrada se consume, no se vuelve a otorgar al mover la unidad ni al pasar ronda.
+    rasgosSuertePendientes.Remove(unidad);
+    SuerteCombate.Aplicar(unidad, unidad, buena, 3);
+  }
+
   void AplicarRasgosInicioCombate(Personaje pers, Unidad unidad)
   {
     if (pers == null || unidad == null)
     {
       return;
     }
+
+    AplicarRasgoSuerteAlDesplegar(unidad);
 
     if (TieneTrait(pers, PersonajeTraitCatalog.TraitLiderCaravana) && BattleManager.Instance != null)
     {
@@ -1354,6 +1379,48 @@ public class AdministradorEscenas : MonoBehaviour
 
   // (removido) Loading label y animación de puntos
   public GameObject VFXLluvia;
+  private ParticleSystem lluviaFondoBatalla;
+
+  private void PrepararCapasLluviaBatalla()
+  {
+    if (!VFXLluvia || !VFXLluvia.TryGetComponent(out ParticleSystem frente)) return;
+    RenderOrderHelper.OrdenarLluvia(frente.GetComponent<ParticleSystemRenderer>());
+    if (lluviaFondoBatalla) return;
+
+    // Se crea bajo el emisor inactivo para que ambos compartan transform y vida.
+    GameObject objetoFondo = Instantiate(VFXLluvia, VFXLluvia.transform, false);
+    objetoFondo.name = "Lluvia de batalla - fondo";
+    objetoFondo.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+    objetoFondo.transform.localScale = VFXLluvia.transform.localScale; // ParticleSystemScalingMode.Local
+    if (objetoFondo.TryGetComponent(out AudioSource audioFondo))
+    {
+      audioFondo.playOnAwake = false;
+      audioFondo.enabled = false;
+      Destroy(audioFondo);
+    }
+
+    lluviaFondoBatalla = objetoFondo.GetComponent<ParticleSystem>();
+    var ordenFondo = lluviaFondoBatalla.GetComponent<ParticleSystemRenderer>();
+    // Los cuerpos Canvas quedan en Default; ordenar antes de sus filas transparentes.
+    ordenFondo.sortingLayerName = "Default";
+    ordenFondo.sortingOrder = -1000;
+    var frenteMain = frente.main;
+    var fondoMain = lluviaFondoBatalla.main;
+    int total = frenteMain.maxParticles;
+    fondoMain.maxParticles = Mathf.RoundToInt(total * .4f);
+    frenteMain.maxParticles = total - fondoMain.maxParticles;
+    fondoMain.startSizeXMultiplier *= .85f;
+    fondoMain.startSizeYMultiplier *= .85f;
+    fondoMain.startSizeZMultiplier *= .85f;
+    var frenteEmision = frente.emission;
+    var fondoEmision = lluviaFondoBatalla.emission;
+    fondoEmision.rateOverTimeMultiplier *= .4f;
+    fondoEmision.rateOverDistanceMultiplier *= .4f;
+    frenteEmision.rateOverTimeMultiplier *= .6f;
+    frenteEmision.rateOverDistanceMultiplier *= .6f;
+    objetoFondo.SetActive(true);
+  }
+
   public GameObject VFXNieve;
   public bool TormentaNieveEnBatalla { get; private set; } // Tormenta de Nieve activa en la batalla actual (-2 Ataque a distancia)
   public GameObject VFXNiebla;
@@ -1374,9 +1441,10 @@ public class AdministradorEscenas : MonoBehaviour
   private bool registrandoOrdenEnemigosIniciales;
   private int totalAliadosInicialesAColocar;
 
-  public void CargarBatalla(int IDEncuentro, int esEmboscada = 0, EncounterDefinition encuentro = null, bool usarRefuerzosAliadosCaravana = false)
+  public void CargarBatalla(int IDEncuentro, int esEmboscada = 0, EncounterDefinition encuentro = null, bool usarRefuerzosAliadosCaravana = false,
+    IReadOnlyDictionary<Personaje, int> columnasIniciales = null)
   {
-    EjecutarOperacionSegura(CargarBatallaAsync(IDEncuentro, esEmboscada, encuentro, usarRefuerzosAliadosCaravana), nameof(CargarBatalla));
+    EjecutarOperacionSegura(CargarBatallaAsync(IDEncuentro, esEmboscada, encuentro, usarRefuerzosAliadosCaravana, columnasIniciales), nameof(CargarBatalla));
   }
 
   MusicManager.VarianteBatalla DeterminarVarianteMusicalBatalla(int idEncuentro, int esEmboscada, EncounterDefinition encuentro, bool usarRefuerzosAliadosCaravana)
@@ -1433,7 +1501,8 @@ public class AdministradorEscenas : MonoBehaviour
     return false;
   }
 
-  private async Task CargarBatallaAsync(int IDEncuentro, int esEmboscada = 0, EncounterDefinition encuentro = null, bool usarRefuerzosAliadosCaravana = false)
+  private async Task CargarBatallaAsync(int IDEncuentro, int esEmboscada = 0, EncounterDefinition encuentro = null, bool usarRefuerzosAliadosCaravana = false,
+    IReadOnlyDictionary<Personaje, int> columnasIniciales = null)
   {
     if (cargandoBatalla || cerrandoBatalla)
     {
@@ -1503,6 +1572,8 @@ public class AdministradorEscenas : MonoBehaviour
     // Silenciar logs de combate durante la preparación (buffs/estados iniciales)
     battleManager.silenciarLogCombate = true;
     battleManager.ReiniciarEstadoRefuerzos();
+    battleManager.ConfigurarRecargasIniciales(esEncuentroTutorialProtegido);
+    rasgosSuertePendientes.Clear();
     filasAliadasInicialesReservadas.Clear();
     filasAliadasInicialesSeleccionadas.Clear();
     unidadesEnemigasInicialesEnOrden.Clear();
@@ -1511,6 +1582,9 @@ public class AdministradorEscenas : MonoBehaviour
     if (Personaje2 != null) { totalAliadosInicialesAColocar++; }
     if (Personaje3 != null) { totalAliadosInicialesAColocar++; }
     if (Personaje4 != null) { totalAliadosInicialesAColocar++; }
+    MiliciaCaravana miliciaCombate = campaignManager.milicia;
+    miliciaCombate?.IniciarSesionCombate();
+    if (miliciaCombate != null) { totalAliadosInicialesAColocar += miliciaCombate.ContarSeleccionados(); }
     CampaignManager campaignManagerTutorial = CampaignManager.Instance;
     bool tutorialViejoActivo = campaignManagerTutorial != null
       && campaignManagerTutorial.scTutorialManager != null
@@ -1542,20 +1616,21 @@ public class AdministradorEscenas : MonoBehaviour
 
     if (Personaje1 != null)
     {
-      ColocarPersonajecomoUnidad(Personaje1);
+      ColocarPersonajecomoUnidad(Personaje1, columnasIniciales: columnasIniciales);
     }
     if (Personaje2 != null)
     {
-      ColocarPersonajecomoUnidad(Personaje2);
+      ColocarPersonajecomoUnidad(Personaje2, columnasIniciales: columnasIniciales);
     }
     if (Personaje3 != null)
     {
-      ColocarPersonajecomoUnidad(Personaje3);
+      ColocarPersonajecomoUnidad(Personaje3, columnasIniciales: columnasIniciales);
     }
     if (Personaje4 != null)
     {
-      ColocarPersonajecomoUnidad(Personaje4);
+      ColocarPersonajecomoUnidad(Personaje4, columnasIniciales: columnasIniciales);
     }
+    ColocarMilicianosDeFormacion(miliciaCombate);
 
     //Inicializa ComienzoBatallaClase una vez asignados ya todos los aliados
     if (unidadPers1 != null)
@@ -1641,6 +1716,7 @@ public class AdministradorEscenas : MonoBehaviour
         AplicarDebuffEnemigosBatallaFinalTutorial();
       }
       AplicarAjusteValentiaInicialPorEsperanza();
+      AplicarBonoPresuncionAlabardero();
     }
 
 
@@ -1849,7 +1925,7 @@ public class AdministradorEscenas : MonoBehaviour
         buff.DuracionBuffRondas = -1;
         buff.suprimeTextoFlotante = true; // no mostrar texto flotante al iniciar combate
         buff.cantResHie += 2;
-        buff.percResFue -= 3;
+        buff.cantResFue -= 2; // -10% (1 punto = 5%)
         buff.AplicarBuff(u, null, false); //OJO, el false es para que NO sea removible por habilidades
         // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
         Buff buffComponent = ComponentCopier.CopyComponent(buff, u.gameObject);
@@ -1862,6 +1938,7 @@ public class AdministradorEscenas : MonoBehaviour
     if (climaCampaña == 3)//Lluvia
     {
       BattleManager.Instance.RefrescarVfxClimaCalor(false);
+      PrepararCapasLluviaBatalla();
       VFXLluvia.SetActive(true);
       List<Unidad> listaUnidades = new List<Unidad>(BattleManager.Instance.ladoB.unidadesLado);
       listaUnidades.AddRange(BattleManager.Instance.ladoA.unidadesLado);
@@ -2135,6 +2212,13 @@ public class AdministradorEscenas : MonoBehaviour
       }
     }
 
+    //Picos de Escarcha del Paso (Nieve / Tormenta de Nieve)
+    // Van primero: tienen prioridad dentro del tope de MaxObstaculosInicialesPorLado.
+    if (!esPrimerCombateTutorial && !esCombateFinalTutorial && !esEncuentroJefeGulekGul)
+    {
+      GenerarPicosEscarchaPorClima();
+    }
+
     //Obstaculos genericos
     if (ProbabilidadPorcentual(70))
     {
@@ -2143,12 +2227,6 @@ public class AdministradorEscenas : MonoBehaviour
         GenerarObstaculosGenericos();
       }
 
-    }
-
-    //Picos de Escarcha del Paso (Nieve / Tormenta de Nieve)
-    if (!esPrimerCombateTutorial && !esCombateFinalTutorial && !esEncuentroJefeGulekGul)
-    {
-      GenerarPicosEscarchaPorClima();
     }
 
     if (nodoIncendiadoActual)
@@ -2252,13 +2330,14 @@ public class AdministradorEscenas : MonoBehaviour
       : UnityEngine.Random.Range(EscarchaUtil.PicosNieveMin, EscarchaUtil.PicosNieveMax + 1);
 
     List<Casilla> libres = new List<Casilla>();
+    List<LadoManager> ladosLibres = new List<LadoManager>();
     foreach (LadoManager lado in new[] { BattleManager.Instance.ladoA, BattleManager.Instance.ladoB })
     {
       if (lado == null) { continue; }
       lado.ActualizarListaDeCasillasEnLado();
       foreach (Casilla casilla in lado.casillasLado)
       {
-        if (CasillaEstaDisponibleParaSpawn(casilla)) { libres.Add(casilla); }
+        if (CasillaEstaDisponibleParaSpawn(casilla)) { libres.Add(casilla); ladosLibres.Add(lado); }
       }
     }
 
@@ -2266,7 +2345,14 @@ public class AdministradorEscenas : MonoBehaviour
     {
       int indice = UnityEngine.Random.Range(0, libres.Count);
       Casilla elegida = libres[indice];
+      LadoManager ladoElegido = ladosLibres[indice];
       libres.RemoveAt(indice);
+      ladosLibres.RemoveAt(indice);
+      if (ContarObstaculosInicialesEnLado(ladoElegido) >= MaxObstaculosInicialesPorLado)
+      {
+        i--; // ese lado ya esta lleno: probar otra casilla
+        continue;
+      }
       EscarchaUtil.CrearPicoEn(elegida);
     }
   }
@@ -2331,7 +2417,7 @@ public class AdministradorEscenas : MonoBehaviour
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca1, 1, 1, 5);
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 1, 2, 4);
     ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 2, 2, 5);
-    ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 2, 3, 1);
+    ColocarObstaculoFijoTutorial(ContenedorPrefabsBatalla.Roca2, 2, 2, 1);
   }
 
   void GenerarObstaculosCombateFinalTutorial()
@@ -2448,7 +2534,7 @@ public class AdministradorEscenas : MonoBehaviour
 
   void ColocarObstaculos(GameObject prefab, int cantidad, LadoManager ladoAliado, LadoManager ladoEnemigo)
   {
-    const int maxRocasPorLado = 6;
+    const int maxRocasPorLado = MaxObstaculosInicialesPorLado; // tope de obstaculos de todo tipo, no solo rocas
 
     if (prefab == null || cantidad <= 0)
     {
@@ -2457,8 +2543,8 @@ public class AdministradorEscenas : MonoBehaviour
 
     for (int i = 0; i < cantidad; i++)
     {
-      int rocasAliadas = ContarRocasEnLado(ladoAliado);
-      int rocasEnemigas = ContarRocasEnLado(ladoEnemigo);
+      int rocasAliadas = ContarObstaculosInicialesEnLado(ladoAliado);
+      int rocasEnemigas = ContarObstaculosInicialesEnLado(ladoEnemigo);
       bool aliadoConCupo = rocasAliadas < maxRocasPorLado;
       bool enemigoConCupo = rocasEnemigas < maxRocasPorLado;
 
@@ -2497,6 +2583,35 @@ public class AdministradorEscenas : MonoBehaviour
       GameObject obst5 = Instantiate(prefab);
       casilla.PonerObjetoEnCasilla(obst5);
     }
+  }
+
+  // Tope de obstaculos al comenzar la pelea, por bando: rocas, Picos de Escarcha, barro y cualquier otro Obstaculo.
+  const int MaxObstaculosInicialesPorLado = 6;
+
+  int ContarObstaculosInicialesEnLado(LadoManager lado)
+  {
+    if (lado == null)
+    {
+      return 0;
+    }
+
+    lado.ActualizarListaDeCasillasEnLado();
+    int cantidad = 0;
+    foreach (Casilla casilla in lado.casillasLado)
+    {
+      if (casilla == null)
+      {
+        continue;
+      }
+
+      if ((casilla.Presente != null && casilla.Presente.GetComponent<Obstaculo>() != null)
+        || casilla.GetComponent<TrampaBarro>() != null)
+      {
+        cantidad++;
+      }
+    }
+
+    return cantidad;
   }
 
   int ContarRocasEnLado(LadoManager lado)
@@ -2585,7 +2700,7 @@ public class AdministradorEscenas : MonoBehaviour
       casillasLibres.Add(casilla);
     }
 
-    int cupoDisponible = Mathf.Max(0, maxRocasPorLado - ContarRocasEnLado(ladoEnemigo));
+    int cupoDisponible = Mathf.Max(0, Mathf.Min(maxRocasPorLado, MaxObstaculosInicialesPorLado) - ContarObstaculosInicialesEnLado(ladoEnemigo));
     int cantidadAColocar = Mathf.Min(cantidad, Mathf.Min(casillasLibres.Count, cupoDisponible));
     int indicePrefab = 0;
     for (int i = 0; i < cantidadAColocar; i++)
@@ -2611,7 +2726,26 @@ public class AdministradorEscenas : MonoBehaviour
 
     for (int i = 0; i < cantidad; i++)
     {
-      Casilla casilla = ObtenerCasillaAleatoriaDisponible(ladoAliado, ladoEnemigo);
+      bool aliadoConCupo = ContarObstaculosInicialesEnLado(ladoAliado) < MaxObstaculosInicialesPorLado;
+      bool enemigoConCupo = ContarObstaculosInicialesEnLado(ladoEnemigo) < MaxObstaculosInicialesPorLado;
+      Casilla casilla;
+      if (aliadoConCupo && enemigoConCupo)
+      {
+        casilla = ObtenerCasillaAleatoriaDisponible(ladoAliado, ladoEnemigo);
+      }
+      else if (aliadoConCupo)
+      {
+        casilla = ObtenerCasillaAleatoriaDisponibleEnLado(ladoAliado);
+      }
+      else if (enemigoConCupo)
+      {
+        casilla = ObtenerCasillaAleatoriaDisponibleEnLado(ladoEnemigo);
+      }
+      else
+      {
+        break; // los dos bandos ya tienen el tope de obstaculos
+      }
+
       if (casilla == null)
       {
         Debug.LogWarning("[AdministradorEscenas] No hay casillas disponibles para colocar Trampa de Barro.");
@@ -2747,6 +2881,95 @@ public class AdministradorEscenas : MonoBehaviour
 
   }
 
+  // Los cinco claros ya incluyen su propio marco. El frente anterior solo se usa de respaldo.
+  private static readonly string[] clarosGlain = { "Camino", "Santuario", "Frente", "Ciervo", "Corazon" };
+  private int ultimoSeco = -1, ultimoLluvia = -1;
+
+  private FondoBatalla CargarGlain(int indice)
+  {
+    Material material = Resources.Load<Material>("Glain/" + clarosGlain[indice]);
+    if (material == null || material.mainTexture == null || !material.shader.isSupported) return null;
+    return new FondoBatalla { fondo = material };
+  }
+
+  private FondoBatalla ElegirGlain(int tirada)
+  {
+    bool lluvia = CampaignManager.Instance != null && CampaignManager.Instance.intTipoClima == 3;
+    // Reutiliza la tirada original, sin consumir azar adicional de combate.
+    int indice;
+    if (lluvia)
+    {
+      indice = ultimoLluvia < 0 ? 3 + tirada % 2 : 7 - ultimoLluvia;
+      ultimoLluvia = indice;
+    }
+    else
+    {
+      indice = tirada % 3;
+      if (indice == ultimoSeco) indice = (indice + 1) % 3;
+      ultimoSeco = indice;
+    }
+    return CargarGlain(indice);
+  }
+
+  private static readonly string[] paisajesPaso = { "Puente", "KaleTav", "Glaciar", "Caravana", "Aurora" };
+  private static readonly int[] pasoAbierto = { 0, 1, 3 };
+  private static readonly int[] pasoNevado = { 1, 2, 3 };
+  private static readonly int[] pasoTormenta = { 2, 3 };
+  private int ultimoPaisajePaso = -1;
+
+  private FondoBatalla CargarPasoHelado(int indice)
+  {
+    var material = Resources.Load<Material>("PasoHelado/" + paisajesPaso[indice]);
+    if (!material || !material.mainTexture || !material.shader.isSupported) return null;
+    return new FondoBatalla { fondo = material };
+  }
+
+  private FondoBatalla ElegirPasoHelado(int tirada)
+  {
+    int clima = CampaignManager.Instance != null ? CampaignManager.Instance.intTipoClima : 0;
+    int indice = 4; // La aurora tiene su propio cielo.
+    if (clima != 7)
+    {
+      var disponibles = clima == 10 ? pasoTormenta : clima == 4 ? pasoNevado : pasoAbierto;
+      // Reusar la tirada del encuentro, incluso con solo dos fondos originales en la escena.
+      int anterior = Array.IndexOf(disponibles, ultimoPaisajePaso);
+      int posicion = anterior < 0 ? tirada % disponibles.Length :
+        (anterior + 1 + tirada % (disponibles.Length - 1)) % disponibles.Length;
+      indice = disponibles[posicion];
+    }
+    ultimoPaisajePaso = indice;
+    return CargarPasoHelado(indice);
+  }
+
+  private static readonly string[] paisajesNedu = { "Calzada", "Brecha", "Fundicion", "Ciudad", "Bastion" };
+  private int ultimoPaisajeNedu = -1;
+
+  private FondoBatalla CargarNedukazal(int indice)
+  {
+    var material = Resources.Load<Material>("NeduBatalla/" + paisajesNedu[indice]);
+    if (!material || !material.mainTexture || !material.shader.isSupported) return null;
+    return new FondoBatalla { fondo = material };
+  }
+
+  private FondoBatalla ElegirNedukazal(int tirada)
+  {
+    // La grieta con Zarkil solo aparece durante la Masacre.
+    int indice;
+    if (CampaignManager.Instance != null && CampaignManager.Instance.intTipoClima == 9)
+      indice = 1;
+    else if (ultimoIDEncuentro == 100)
+      indice = 4;
+    else
+    {
+      // Las tres salas comunes conservan la tirada original y evitan repetir el fondo.
+      indice = tirada % 3;
+      if (indice > 0) indice++;
+      if (indice == ultimoPaisajeNedu) indice = indice == 0 ? 2 : indice == 2 ? 3 : 0;
+    }
+    ultimoPaisajeNedu = indice;
+    return CargarNedukazal(indice);
+  }
+
   bool AplicarFondoAleatorio(List<FondoBatalla> fondos)
   {
     if (mrFondoBatalla == null || fondos == null || fondos.Count == 0)
@@ -2754,7 +2977,13 @@ public class AdministradorEscenas : MonoBehaviour
       return false;
     }
 
-    FondoBatalla fondoSeleccionado = fondos[UnityEngine.Random.Range(0, fondos.Count)];
+    int tirada = UnityEngine.Random.Range(0, fondos.Count);
+    FondoBatalla fondoSeleccionado = fondos == fondosBosqueLamentos
+      ? ElegirGlain(tirada) ?? fondos[tirada] : fondos[tirada];
+    if (fondos == fondosPasoVientoHelado)
+      fondoSeleccionado = ElegirPasoHelado(tirada) ?? fondos[tirada];
+    if (fondos == fondosNedukazal)
+      fondoSeleccionado = ElegirNedukazal(tirada) ?? fondos[tirada];
     if (fondoSeleccionado == null || fondoSeleccionado.fondo == null)
     {
       return false;
@@ -2864,7 +3093,8 @@ public class AdministradorEscenas : MonoBehaviour
 
     lienzoNoche.SetActive(activa);
   }
-  public void ColocarPersonajecomoUnidad(Personaje pers, int indexRefuezo = 0)
+  public void ColocarPersonajecomoUnidad(Personaje pers, int indexRefuezo = 0,
+    IReadOnlyDictionary<Personaje, int> columnasIniciales = null)
   {
 
     GameObject prefabClase = null;
@@ -2876,6 +3106,7 @@ public class AdministradorEscenas : MonoBehaviour
       case 4: prefabClase = BattleManager.Instance.prefabUnidadAcechador; break;
       case 5: prefabClase = BattleManager.Instance.prefabUnidadCanalizador; break;
       case 6: prefabClase = BattleManager.Instance.prefabUnidadDuelista; break;
+      case 7: prefabClase = BattleManager.Instance.ObtenerPrefabUnidadAlabardero(); break;
         //-----
     }
 
@@ -2912,7 +3143,7 @@ public class AdministradorEscenas : MonoBehaviour
     int indexRetrato = pers.idRetrato;
     string stNombre = pers.sNombre;
     float maxHP = pers.fVidaMaxima + sEquipo.BuffTOTALEQUIPOhpMax;
-    float fIniciativa = pers.iIniciativa + sEquipo.BuffTOTALEQUIPOIniciativa;
+    float fIniciativa = pers.IniciativaCampania + sEquipo.BuffTOTALEQUIPOIniciativa;
     float fApMax = pers.iApMax + sEquipo.BuffTOTALEQUIPOApMax;
     float fValMax = pers.iValMax + sEquipo.BuffTOTALEQUIPOValMax;
     float fFuerza = pers.iFuerza + sEquipo.BuffTOTALEQUIPOFuerza;
@@ -2933,7 +3164,7 @@ public class AdministradorEscenas : MonoBehaviour
     float fAtaque = pers.fBonusAtaque;
     float fTSReflejos = pers.iTSReflejo + sEquipo.BuffTOTALEQUIPOTSReflejo;
     float fTSFortaleza = pers.iTSFortaleza + sEquipo.BuffTOTALEQUIPOTSFortaleza;
-    float fTSMental = pers.iTSMental + sEquipo.BuffTOTALEQUIPOTSMental;
+    float fTSMental = pers.MentalCampania + sEquipo.BuffTOTALEQUIPOTSMental;
 
 
     persUnidad.GetComponent<Unidad>().CrearUnidad(indexRetrato, stNombre, maxHP, fIniciativa, fApMax, fValMax, fFuerza, fAgilidad, fPoder, fArmadura, resNecro, resArcano, resFuego, resHielo, resRayo, fDefensa, fCritRango, fCritDanio, fAtaque, fTSReflejos, fTSFortaleza, fTSMental, ResDivino); //Asi se determinan atributos
@@ -2963,13 +3194,23 @@ public class AdministradorEscenas : MonoBehaviour
 
     //Ubicación
     if (indexRefuezo == 0) //Si no es refuerzo, se coloca en una casilla aleatoria
-    { ColocarEnCasillaAleatoriaEnColumna(1, pers.iPuestoDeseado, persUnidad); }
+    {
+      // Una orden de despliegue solo vale para esta carga, sin tocar la ficha ni el autoguardado.
+      int columna = columnasIniciales != null && columnasIniciales.TryGetValue(pers, out int elegida)
+        ? elegida : pers.iPuestoDeseado;
+      ColocarEnCasillaAleatoriaEnColumna(1, Mathf.Clamp(columna, 1, 3), persUnidad);
+    }
 
     //Estados-Buffs
     AplicarEstadosCampaña(pers, persUnidad);
 
     //Aplicar efectos de Items específicos
     AplicarEfectosItemsEspecificos(pers, persUnidad);
+
+    bool suertudo = pers.TieneRasgo(PersonajeTraitCatalog.TraitSuertudo);
+    bool desafortunado = pers.TieneRasgo(PersonajeTraitCatalog.TraitDesafortunado);
+    if (suertudo != desafortunado)
+      rasgosSuertePendientes[scUnidad] = suertudo;
 
     if (indexRefuezo > 0) //Si es refuerzo, se coloca en lista
     {
@@ -2996,6 +3237,41 @@ public class AdministradorEscenas : MonoBehaviour
 
 
 
+  }
+
+  // Alabardero, actividad Presuncion: +15% Daño durante el proximo combate (se consume al usarla).
+  void AplicarBonoPresuncionAlabardero()
+  {
+    if (BattleManager.Instance == null || BattleManager.Instance.ladoB == null)
+    {
+      return;
+    }
+
+    foreach (Unidad aliado in BattleManager.Instance.ladoB.unidadesLado)
+    {
+      if (aliado == null || aliado.GetComponent<IAUnidad>() != null)
+      {
+        continue;
+      }
+
+      Personaje personaje = ObtenerPersonajeDesdeUnidad(aliado);
+      if (!AlabarderoCampania.ConsumirBonoPresuncion(personaje))
+      {
+        continue;
+      }
+
+      int pct = AlabarderoCampania.DanioPorcentajePresuncion;
+      AlabarderoComun.AplicarBuff(aliado, AlabarderoComun.BuffPresuncion, true, -1, false, b =>
+      {
+        b.cantDanioPorcentaje = pct;
+      });
+      string nombre = TRADU.i != null ? TRADU.i.Traducir(aliado.uNombre) : aliado.uNombre;
+      BattleManager.Instance.EscribirLog(AlabarderoComun.L(
+        nombre + $" llega presumiendo: +{pct}% Daño.",
+        nombre + $" arrives showing off: +{pct}% Damage.",
+        nombre + $" chega se exibindo: +{pct}% de Dano.",
+        nombre + $" 炫耀着登场：伤害 +{pct}%。"));
+    }
   }
 
   void AplicarAjusteValentiaInicialPorEsperanza()
@@ -3060,7 +3336,7 @@ public class AdministradorEscenas : MonoBehaviour
     }
 
     pers.Camp_Avergonzado = true;
-    pers.AplicarMoralBajaHoras(48f);
+    pers.AplicarMoralBajaHoras(48f, DiarioPersonal.Verguenza);
     return true;
   }
 
@@ -3178,6 +3454,10 @@ public class AdministradorEscenas : MonoBehaviour
       ? encounterDefinition.reinforcementDelay
       : ObtenerDelayRefuerzosAleatorio();
 
+    bool escalonarEncuentro = encounterDefinition.perfilComposicionVariada != null;
+    if (escalonarEncuentro) battleManager.ConfigurarRefuerzosEscalonados();
+    int primeraRondaRefuerzo = Mathf.Max(2, battleManager.delayRefuerzo + 1);
+    int indiceRefuerzo = 0;
     foreach (var slot in encounterDefinition.units)
     {
       if (slot == null || slot.prefab == null)
@@ -3186,10 +3466,34 @@ public class AdministradorEscenas : MonoBehaviour
       }
 
       GameObject enemigo = Instantiate(slot.prefab);
+      bool raizPlantada = ContenedorPrefabsBatalla != null && slot.prefab == ContenedorPrefabsBatalla.Raizmaldita;
       if (slot.spawnAsReinforcement)
       {
         enemigo.SetActive(false);
-        battleManager.enemigosRefuerzos.Add(enemigo);
+        if (raizPlantada) battleManager.RegistrarRaizPlantadaPendiente(enemigo);
+        if (escalonarEncuentro)
+        {
+          battleManager.RegistrarRefuerzoEnemigoProgramado(enemigo, primeraRondaRefuerzo + indiceRefuerzo++);
+        }
+        else
+        {
+          battleManager.enemigosRefuerzos.Add(enemigo);
+        }
+      }
+      else if (raizPlantada)
+      {
+        if (DebeOmitirPorUnicoEnCombate(2, enemigo))
+        {
+          Destroy(enemigo);
+          continue;
+        }
+
+        Unidad raiz = enemigo.GetComponent<Unidad>();
+        Casilla frente = BattleManager.ObtenerFrenteRaizPlantada(battleManager.ladoA, raiz);
+        if (frente != null && frente.PonerObjetoEnCasilla(enemigo))
+          RegistrarUnidadEnemigaInicial(enemigo);
+        else
+          Destroy(enemigo); // No aparece en una columna posterior si el frente esta bloqueado.
       }
       else
       {
@@ -3257,13 +3561,26 @@ public class AdministradorEscenas : MonoBehaviour
       ? encounterDefinition.factionId
       : ObtenerFaccionLegacyParaAmenazaSuperior(idEncuentro);
 
-    List<GameObject> prefabs = EncounterGenerator.ObtenerRefuerzosAmenazaSuperior(
-      atributosZona,
-      zona,
-      tipo,
-      Mathf.Max(1, atributosZona.FASE),
-      factionId);
+    bool esComposicionVariada = encounterDefinition != null && encounterDefinition.perfilComposicionVariada != null;
+    List<GameObject> prefabs = esComposicionVariada
+      ? EncounterGenerator.ObtenerRefuerzosAmenazaSuperiorVariados(encounterDefinition)
+      : EncounterGenerator.ObtenerRefuerzosAmenazaSuperior(
+        atributosZona, zona, tipo, Mathf.Max(1, atributosZona.FASE), factionId);
 
+    // Ritual Kale'Tav: los refuerzos extra no pueden pasar el tope de Brujas.
+    int brujasRitual = 0;
+    if (KaleTavTotemRitual.BatallaRitualActiva && encounterDefinition != null && encounterDefinition.units != null)
+    {
+      foreach (EncounterUnitSlot slot in encounterDefinition.units)
+      {
+        if (slot != null && slot.prefab != null && slot.prefab.name.IndexOf("Bruja", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+          brujasRitual++;
+        }
+      }
+    }
+
+    int rondaAmenaza = 4;
     foreach (GameObject prefab in prefabs)
     {
       if (prefab == null)
@@ -3271,9 +3588,26 @@ public class AdministradorEscenas : MonoBehaviour
         continue;
       }
 
-      GameObject refuerzo = Instantiate(prefab);
+      GameObject prefabRefuerzo = prefab;
+      if (KaleTavTotemRitual.BatallaRitualActiva && prefab.name.IndexOf("Bruja", StringComparison.OrdinalIgnoreCase) >= 0)
+      {
+        brujasRitual++;
+        if (brujasRitual > KaleTavTotemRitual.MaxBrujas)
+        {
+          prefabRefuerzo = ContenedorPrefabsBatalla != null ? ContenedorPrefabsBatalla.GuerreroKaleTav : null;
+          if (prefabRefuerzo == null)
+          {
+            continue;
+          }
+        }
+      }
+
+      GameObject refuerzo = Instantiate(prefabRefuerzo);
       refuerzo.SetActive(false);
-      battleManager.RegistrarRefuerzoEnemigoProgramado(refuerzo, 4);
+      if (zona == EncounterZoneType.BosqueAngustiante && ContenedorPrefabsBatalla != null
+          && prefabRefuerzo == ContenedorPrefabsBatalla.Raizmaldita)
+        battleManager.RegistrarRaizPlantadaPendiente(refuerzo);
+      battleManager.RegistrarRefuerzoEnemigoProgramado(refuerzo, esComposicionVariada ? rondaAmenaza++ : 4);
     }
   }
 
@@ -4981,7 +5315,7 @@ public class AdministradorEscenas : MonoBehaviour
   {
     Unidad unidad = GO.GetComponent<Unidad>();
 
-    if (pers.Camp_Fatigado || (pers.PuedeRealizarActividades() && pers.ActividadSeleccionada == 2)) //FATIGADO
+    if (pers.Camp_Fatigado || (pers.PuedeRealizarActividades() && pers.ActividadSeleccionada == 2) || BarreraIntemperie.FatigaAlPersonaje(pers)) //FATIGADO
     {
       //BUFF ---- Así se aplica un buff/debuff
       Buff Fatigado = new Buff();
@@ -5671,6 +6005,7 @@ public class AdministradorEscenas : MonoBehaviour
 
   public void FinDeBatalla(int resultado)
   {
+    if (EstudioBatalla.ModoEstudio.InterceptarFinDeBatalla(resultado)) return; // Estudio de Batalla
     EjecutarOperacionSegura(FinDeBatallaAsync(resultado), nameof(FinDeBatalla));
   }
 
@@ -5698,6 +6033,7 @@ public class AdministradorEscenas : MonoBehaviour
       campaignManager.scMenuBatallas.PrepararHeridasBatalla(resultado); // los refuerzos tiran Gravedad dentro de Plasmar
     }
     PlasmarEfectosBatallaEnPersonajes();
+    ProcesarFinCombateMilicia(campaignManager);
     campaignManager.logDeCampania?.LimpiarDesdeBatalla();
     if (campaignManager.scMenuBatallas != null)
     {
@@ -5719,6 +6055,7 @@ public class AdministradorEscenas : MonoBehaviour
     campaignManager.BATALLA_EnCurso = 0;
     campaignManager.EMBOSCADA_EnCurso = 0;
     campaignManager.FinalizarSnapshotCombate();
+    battleManager.ConfigurarRecargasIniciales(tutorialProtegido: true);
 
    
 
@@ -5780,6 +6117,7 @@ public class AdministradorEscenas : MonoBehaviour
     RefrescarUICompartidaSegunEscena();
     battleManager.SetLogCombateActivoPorEscena(false);
     EscenaBatalla.SetActive(false);
+    campaignManager.scMenuBatallas?.MostrarPostbatalla();
 
     Time.timeScale = 1; //Vuelve el tiempo al normal(por si habia modo rapido), pero no cambia el estado de Modorapido
 
@@ -5995,6 +6333,10 @@ public class AdministradorEscenas : MonoBehaviour
     }
     foreach (Unidad unidadRefuerzo in aliadosQueEntraron)
     {
+      if (MilicianoEnCombate.EsMilicianoPropio(unidadRefuerzo))
+      {
+        continue; // la milicia se procesa aparte (ProcesarFinCombateMilicia)
+      }
 
       // Buscar el personaje correspondiente al refuerzo (por nombre)
       bool encontrado = false;
@@ -6045,6 +6387,49 @@ public class AdministradorEscenas : MonoBehaviour
 
   }
 
+  // Milicianos propios elegidos en la formacion: entran desde el inicio, con las bonificaciones colectivas.
+  void ColocarMilicianosDeFormacion(MiliciaCaravana milicia)
+  {
+    if (milicia == null || ContenedorPrefabsBatalla == null)
+    {
+      return;
+    }
+
+    foreach (Miliciano miliciano in milicia.ObtenerSeleccionados())
+    {
+      GameObject unidad = milicia.InstanciarUnidad(miliciano, ContenedorPrefabsBatalla);
+      if (unidad != null)
+      {
+        ColocarEnCasillaAleatoriaEnColumna(1, MiliciaBalance.ObtenerColumnaInicial(miliciano.Tipo), unidad);
+      }
+    }
+  }
+
+  // Cualquier final de combate (victoria, derrota o retirada): caidos fuera del plantel para siempre,
+  // supervivientes con vida completa, no desplegados sin cambios. Informa el saldo al parte postbatalla.
+  void ProcesarFinCombateMilicia(CampaignManager campaignManager)
+  {
+    MiliciaCaravana milicia = campaignManager != null ? campaignManager.milicia : null;
+    if (milicia == null)
+    {
+      return;
+    }
+
+    int antes = milicia.CantidadAlIniciarCombate;
+    List<string> caidos = milicia.ProcesarFinCombate();
+    campaignManager.scMenuBatallas?.RegistrarBalanceMiliciaPostbatalla(antes, caidos, milicia.Cantidad);
+    if (caidos.Count > 0)
+    {
+      campaignManager.EscribirLog(BitacoraTextos.T(
+        "-Milicianos caídos en combate: " + caidos.Count + ".",
+        "-Militiamen fallen in battle: " + caidos.Count + ".",
+        "-Milicianos caídos em combate: " + caidos.Count + ".",
+        "-阵亡的民兵：" + caidos.Count + "。"));
+    }
+  }
+
+  // Patrulla del Cuartel de Serria: refuerzo externo. Comparte prefabs con la milicia pero NO lleva
+  // MilicianoEnCombate: no ocupa capacidad, no come, no recibe mejoras y su muerte no afecta al plantel.
   void AsignarRefuerzosCuartel()
   {
     AdministradorEscenas scAdminEscenas = CampaignManager.Instance.scMenuBatallas.scAdministradorEscenas;
@@ -6072,7 +6457,7 @@ public class AdministradorEscenas : MonoBehaviour
     bool usarOrdenPersonalizadoCaravana = OrdenRefuerzosAliadosCaravana != null && OrdenRefuerzosAliadosCaravana.Count > 0;
     List<Personaje> personajesOrdenados = new List<Personaje>();
     Dictionary<Personaje, GameObject> refuerzosHeroesPorPersonaje = new Dictionary<Personaje, GameObject>();
-    Dictionary<string, Queue<GameObject>> refuerzosMilicianosPorPrefab = new Dictionary<string, Queue<GameObject>>();
+    Dictionary<string, GameObject> refuerzosMilicianosPorId = new Dictionary<string, GameObject>();
 
     if (usarOrdenPersonalizadoCaravana)
     {
@@ -6100,7 +6485,7 @@ public class AdministradorEscenas : MonoBehaviour
       {
         continue; // Ya está desplegado al inicio, no duplicar como refuerzo.
       }
-      if (!pers.Camp_Muerto && pers.fVidaActual > 1) //Si no está muerto y tiene vida
+      if (!pers.Camp_Muerto && pers.fVidaActual > 1 && !pers.EstaIncapacitadoPorHeridas())
       {
         if (!filtrarPorActividadGuardia || !EsActividadGuardiaParaCaravana(pers))
         {
@@ -6115,42 +6500,21 @@ public class AdministradorEscenas : MonoBehaviour
       }
 
     }
-    //Agrega milicianos como refuerzos
-    int cantidadMilicianos = (int)CampaignManager.Instance.GetMiliciasActual() / 10; //Cada 10 milicianos, uno se une como refuerzo
-    if (cantidadMilicianos > 0)
+    // Milicianos propios en reserva: cada uno es exactamente un refuerzo (los desplegados al inicio no se repiten).
+    MiliciaCaravana miliciaRefuerzos = CampaignManager.Instance.milicia;
+    if (miliciaRefuerzos != null)
     {
-      bool tieneDesertores = CampaignManager.Instance.scMenuSequito.TieneSequito(6);
-      var prefabs = scAdminEscenas.ContenedorPrefabsBatalla;
-
-      for (int i = 0; i < cantidadMilicianos; i++)
+      foreach (Miliciano miliciano in miliciaRefuerzos.ObtenerReservasParaRefuerzos())
       {
-        GameObject aliado;
-        GameObject prefabOrigen;
-
-        if (tieneDesertores)
+        GameObject aliado = miliciaRefuerzos.InstanciarUnidad(miliciano, scAdminEscenas.ContenedorPrefabsBatalla);
+        if (aliado == null)
         {
-          prefabOrigen = i % 2 == 0 ? prefabs.Desertor2 : prefabs.Desertor1;
-          aliado = Instantiate(prefabOrigen);
-        }
-        else
-        {
-          prefabOrigen = i % 2 == 0 ? prefabs.Miliciano2 : prefabs.Miliciano1;
-          aliado = Instantiate(prefabOrigen);
+          continue;
         }
 
         aliado.SetActive(false);
         BattleManager.Instance.aliadosRefuerzos.Add(aliado);
-        if (prefabOrigen != null)
-        {
-          string clavePrefab = prefabOrigen.name;
-          if (!refuerzosMilicianosPorPrefab.TryGetValue(clavePrefab, out Queue<GameObject> colaPrefab))
-          {
-            colaPrefab = new Queue<GameObject>();
-            refuerzosMilicianosPorPrefab.Add(clavePrefab, colaPrefab);
-          }
-
-          colaPrefab.Enqueue(aliado);
-        }
+        refuerzosMilicianosPorId[miliciano.Id] = aliado;
       }
     }
 
@@ -6173,20 +6537,11 @@ public class AdministradorEscenas : MonoBehaviour
           continue;
         }
 
-        if (refuerzo.EsUnidadPrefab && refuerzo.prefabRefuerzo != null && refuerzosMilicianosPorPrefab.TryGetValue(refuerzo.prefabRefuerzo.name, out Queue<GameObject> colaPrefab))
+        if (refuerzo.EsMiliciano && refuerzosMilicianosPorId.TryGetValue(refuerzo.idMiliciano, out GameObject refuerzoMilicia)
+          && refuerzoMilicia != null && !refuerzosYaOrdenados.Contains(refuerzoMilicia))
         {
-          while (colaPrefab.Count > 0)
-          {
-            GameObject refuerzoMilicia = colaPrefab.Dequeue();
-            if (refuerzoMilicia == null || refuerzosYaOrdenados.Contains(refuerzoMilicia))
-            {
-              continue;
-            }
-
-            refuerzosOrdenados.Add(refuerzoMilicia);
-            refuerzosYaOrdenados.Add(refuerzoMilicia);
-            break;
-          }
+          refuerzosOrdenados.Add(refuerzoMilicia);
+          refuerzosYaOrdenados.Add(refuerzoMilicia);
         }
       }
 
@@ -6299,7 +6654,7 @@ public class AdministradorEscenas : MonoBehaviour
   }
 
 #if UNITY_EDITOR
-  // DEBUG-FONDOS: recorre 3 de Paso Viento Helado, 3 de Bosque y 2 de caverna sin recargar la pelea.
+  // DEBUG-FONDOS: recorre 5 de Paso Viento Helado, 5 de Bosque, 5 de Nedukazal y 2 de caverna sin recargar la pelea.
   // Reaplica fondo, frente, zona, ambiente (CampoVivo + diorama) y noche. Para quitarlo, borrar este bloque
   // y el de Update marcados DEBUG-FONDOS.
   int debugFondoIndice = -1;
@@ -6315,8 +6670,21 @@ public class AdministradorEscenas : MonoBehaviour
       for (int i = 0; i < lista.Count && i < max; i++)
         if (lista[i] != null && lista[i].fondo != null) opciones.Add((lista[i], zona, subt, prefijo + " " + (i + 1)));
     }
-    Agregar(fondosPasoVientoHelado, 3, EncounterZoneType.PasoVientoHelado, false, "Paso Viento Helado");
-    Agregar(fondosBosqueLamentos, 3, EncounterZoneType.BosqueAngustiante, false, "Bosque");
+    for (int i = 0; i < paisajesPaso.Length; i++)
+    {
+      var paso = CargarPasoHelado(i);
+      if (paso != null) opciones.Add((paso, EncounterZoneType.PasoVientoHelado, false, "Paso " + paisajesPaso[i]));
+    }
+    for (int i = 0; i < clarosGlain.Length; i++)
+    {
+      var claro = CargarGlain(i);
+      if (claro != null) opciones.Add((claro, EncounterZoneType.BosqueAngustiante, false, "Glain " + clarosGlain[i]));
+    }
+    for (int i = 0; i < paisajesNedu.Length; i++)
+    {
+      var nedu = CargarNedukazal(i);
+      if (nedu != null) opciones.Add((nedu, EncounterZoneType.Nedukazal, false, "Nedukazal " + paisajesNedu[i]));
+    }
     Agregar(fondosSubterraneos, 2, EncounterZoneType.Subterraneo, true, "Caverna");
     if (opciones.Count == 0) return;
 

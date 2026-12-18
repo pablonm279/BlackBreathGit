@@ -83,7 +83,7 @@ public class VigilanciaTrampa : Trampa
         await tiroArco.PrepararImpactoManualAsync(objetivos, unidadCreadora.CasillaPosicion);
       }
 
-      int tirada = UnityEngine.Random.Range(1, 21);
+      int tirada = SuerteCombate.TirarD20(unidadCreadora);
 
       if (vigilancia.NIVEL > 1)
       {

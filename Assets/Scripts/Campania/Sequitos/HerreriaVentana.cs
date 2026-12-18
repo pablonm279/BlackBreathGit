@@ -30,7 +30,7 @@ public static class HerreriaServicio
     {
         CampaignManager cm = Cm;
         Equipo equipo = cm != null && cm.scMenuPersonajes != null ? cm.scMenuPersonajes.scEquipo : null;
-        if (item == null || equipo == null || !cm.herreriaStock.Contains(item)) { return ResultadoHerreria.NoDisponible; }
+        if (item == null || equipo == null || !cm.herreriaStock.Contains(item) || equipo.listInventario == null || equipo.listInventario.Contains(item.gameObject)) { return ResultadoHerreria.NoDisponible; }
 
         int costo = PrecioCompra(item);
         if (cm.GetOroActuales() < costo) { return ResultadoHerreria.SinOro; }
@@ -47,10 +47,23 @@ public static class HerreriaServicio
         return ResultadoHerreria.Ok;
     }
 
+    // Validar la posesión al confirmar: la fila puede haber quedado obsoleta.
+    private static bool PerteneceAlGrupo(CampaignManager cm, Item item)
+    {
+        MenuPersonajes menu = cm.scMenuPersonajes;
+        if (menu == null) return false;
+        if (menu.scEquipo != null && menu.scEquipo.listInventario != null &&
+            menu.scEquipo.listInventario.Contains(item.gameObject)) return true;
+        if (menu.listaPersonajes == null) return false;
+        foreach (Personaje p in menu.listaPersonajes)
+            if (p != null && (p.itemArma == item || p.itemArmadura == item)) return true;
+        return false;
+    }
+
     public static ResultadoHerreria Mejorar(Item item)
     {
         CampaignManager cm = Cm;
-        if (item == null || cm == null || !HerreriaMejoras.PuedeMejorar(item)) { return ResultadoHerreria.NoDisponible; }
+        if (item == null || cm == null || !HerreriaMejoras.PuedeMejorar(item) || !PerteneceAlGrupo(cm, item)) { return ResultadoHerreria.NoDisponible; }
 
         int costo = HerreriaMejoras.Costo(item);
         if (cm.GetOroActuales() < costo) { return ResultadoHerreria.SinOro; }
@@ -65,7 +78,7 @@ public static class HerreriaServicio
 
         int idioma = Idioma();
         cm.EscribirLog(idioma == 1
-            ? "-The Blacksmith upgraded " + nombre + " to +" + item.nivelMejora + " for " + costo + " gold."
+            ? TextosEquipoZh.Z("-The Blacksmith upgraded " + nombre + " to +" + item.nivelMejora + " for " + costo + " gold.", "-铁匠将" + nombre + "强化至 +" + item.nivelMejora + "，花费 " + costo + " 金币。")
             : idioma == 2
                 ? "-O Ferreiro melhorou " + nombre + " para +" + item.nivelMejora + " por " + costo + " de ouro."
                 : "-El Herrero mejoró " + nombre + " a +" + item.nivelMejora + " por " + costo + " de oro.");
@@ -99,19 +112,16 @@ public static class HerreriaServicio
 }
 
 // Interfaz de la Herreria: pestanas Comprar / Mejorar (y Mantenimiento en el Sequito de Herreros).
-// Se construye en tiempo de ejecucion: dentro del panel del sequito (los objetos viejos quedan apagados) o como ventana
-// emergente del Puesto Comercial y los Asentamientos. Misma base visual que la tienda de Mercaderes, con acento de brasa.
+// Se construye en tiempo de ejecucion: dentro del panel del sequito (los objetos viejos quedan apagados) o en la pestaña
+// de herrería del puesto comercial y los asentamientos. Misma base visual que la tienda de Mercaderes, con acento de brasa.
 public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 {
     private enum Pestania { Comprar, Mejorar, Mantenimiento }
 
-    private const float AltoFila = 60f;
+    private const float AltoFila = 74f;
     private const float SeparacionFila = 4f;
     private const float AnchoBarra = 8f;
     private const float Margen = 30f;
-    private const float AnchoPopup = 620f;
-    private const float AltoPopup = 756f;
-    private const float DesplazamientoPopup = 20f; // lugar extra arriba: el marco del juego ocupa el borde superior
     private const float SegundosConfirmacion = 3.5f;
     private const float SegundosAviso = 3f;
 
@@ -138,7 +148,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private float anchoCuerpo;
     private float anchoFila;
     private float reservaInferior;
-    private float oy;   // desplazamiento vertical del cuerpo (solo en la ventana emergente)
+    private float yPestanias;
     private Equipo equipo;
 
     // ---- Widgets
@@ -149,6 +159,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private InventarioBoton btnComprar;
     private InventarioBoton btnMejorar;
     private InventarioBoton btnMantenimiento;
+    private InventarioBoton[] pestanias;
     private RectTransform viewport;
     private RectTransform contenido;
     private RectTransform barraRect;
@@ -171,7 +182,6 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
-    private TMP_SpriteAsset iconos;
 
     private Item mejoraPendiente;
     private float mejoraPendienteHasta;
@@ -189,10 +199,10 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private static CampaignManager Campania { get { return MercaderesVentana.Campania; } }
     private static int Idioma() { return CatalogoModificadoresArma.IdiomaActual(); }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int i = Idioma();
-        return i == 1 ? en : i == 2 ? pt : es;
+        return i == 1 ? TextosEquipoZh.Z(en, zh) : i == 2 ? pt : es;
     }
 
     // ------------------------------------------------------------------ Apertura
@@ -229,85 +239,22 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
     // ------------------------------------------------------------------ Puesto Comercial / Asentamiento
 
-    private static HerreriaVentana popupPuesto;
-
-    // Agrega (una vez) el boton "Herreria" junto a "Salir" en la interfaz del Puesto Comercial.
-    public static void AsegurarBotonEnPuesto(GameObject ui)
+    // El puesto crea el contenido inactivo y comparte marco y navegación con Recursos.
+    internal static HerreriaVentana CrearEnPuesto(RectTransform raiz, TMP_FontAsset titulo)
     {
-        if (ui == null || ui.transform.Find("BotonHerreria") != null) { return; }
-
-        RectTransform salir = ui.transform.Find("btnSalir") as RectTransform;
-        TextMeshProUGUI textoSalir = salir != null ? salir.GetComponentInChildren<TextMeshProUGUI>(true) : null;
-
-        GameObject go = new GameObject("BotonHerreria", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image), typeof(Button));
-        RectTransform rt = (RectTransform)go.transform;
-        rt.SetParent(ui.transform, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = salir != null ? salir.sizeDelta : new Vector2(160f, 30f);
-        rt.localScale = salir != null ? salir.localScale : Vector3.one;
-        rt.anchoredPosition = salir != null ? salir.anchoredPosition + new Vector2(-(rt.sizeDelta.x * rt.localScale.x + 24f), 0f) : new Vector2(-184f, -364f);
-
-        UnityEngine.UI.Image img = go.GetComponent<UnityEngine.UI.Image>();
-        UnityEngine.UI.Image imgSalir = salir != null ? salir.GetComponent<UnityEngine.UI.Image>() : null;
-        SequitoPanelVisual.AplicarArteBoton(img);
-        img.color = imgSalir != null ? imgSalir.color : Color.white;
-        Button boton = go.GetComponent<Button>();
-        boton.targetGraphic = img;
-        Button botonSalir = salir != null ? salir.GetComponent<Button>() : null;
-        if (botonSalir != null) { boton.colors = botonSalir.colors; boton.transition = botonSalir.transition; }
-        boton.onClick.AddListener(() => AbrirDesdePuesto(ui));
-
-        TMP_FontAsset fuente = textoSalir != null ? textoSalir.font : TMP_Settings.defaultFontAsset;
-        float tamano = textoSalir != null ? textoSalir.fontSize : 20f;
-        Color colorTexto = textoSalir != null ? textoSalir.color : Color.white;
-        TextMeshProUGUI texto = InventarioVentana.Texto("Text (TMP)", rt, T3("Herrería", "Blacksmith", "Ferraria"), tamano, colorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuente, 0f, 0f, rt.sizeDelta.x, rt.sizeDelta.y);
-        InventarioVentana.Estirar(texto.rectTransform);
-        texto.enableAutoSizing = textoSalir != null && textoSalir.enableAutoSizing;
-        if (texto.enableAutoSizing) { texto.fontSizeMax = textoSalir.fontSizeMax; texto.fontSizeMin = textoSalir.fontSizeMin; }
-        texto.raycastTarget = false;
+        var vista = raiz.gameObject.AddComponent<HerreriaVentana>();
+        vista.panel = raiz;
+        LibroDocumento.Base(raiz, "Taller");
+        vista.fuenteTitulo = titulo;
+        vista.fuenteTexto = Resources.Load<TMP_FontAsset>("Fuentes/SpectralSC/SpectralSC-Regular SDF") ?? TMP_Settings.defaultFontAsset;
+        return vista;
     }
 
-    public static void CerrarPopupPuesto()
+    internal void AbrirEnPuesto()
     {
-        if (popupPuesto != null) { popupPuesto.gameObject.SetActive(false); }
-    }
-
-    private static void AbrirDesdePuesto(GameObject ui)
-    {
-        if (ui == null) { return; }
-
-        if (popupPuesto == null)
-        {
-            RectTransform raiz = InventarioVentana.Rect("HerreriaPopup", ui.transform, 0f, 0f, AnchoPopup, AltoPopup);
-            raiz.anchorMin = raiz.anchorMax = new Vector2(0.5f, 0.5f);
-            raiz.pivot = new Vector2(0.5f, 0.5f);
-            raiz.anchoredPosition = Vector2.zero;
-            raiz.sizeDelta = new Vector2(AnchoPopup, AltoPopup);
-            // La interfaz del puesto esta escalada de forma no uniforme: se compensa para que la ventana no se deforme.
-            Vector3 escala = ui.transform.localScale;
-            raiz.localScale = new Vector3(escala.x != 0f ? 1f / escala.x : 1f, escala.y != 0f ? 1f / escala.y : 1f, 1f);
-            raiz.gameObject.SetActive(false);
-
-            Canvas canvas = raiz.gameObject.AddComponent<Canvas>();
-            canvas.overrideSorting = true;
-            canvas.sortingOrder = 15;
-            raiz.gameObject.AddComponent<GraphicRaycaster>();
-
-            HerreriaVentana v = raiz.gameObject.AddComponent<HerreriaVentana>();
-            v.esSequito = false;
-            v.panel = raiz;
-            MenuPersonajes menu = Campania != null ? Campania.scMenuPersonajes : null;
-            Equipo eq = menu != null ? menu.scEquipo : null;
-            v.fuenteTitulo = eq != null && eq.FuenteTitulo != null ? eq.FuenteTitulo : TMP_Settings.defaultFontAsset;
-            TooltipItems tt = TooltipItems.Instance;
-            v.fuenteTexto = tt != null && tt.tooltipText != null ? tt.tooltipText.font : TMP_Settings.defaultFontAsset;
-            popupPuesto = v;
-        }
-
-        popupPuesto.pestania = Pestania.Comprar;
-        popupPuesto.transform.SetAsLastSibling();
-        popupPuesto.gameObject.SetActive(true);
+        avisoTexto = null;
+        pestania = Pestania.Comprar;
+        gameObject.SetActive(true);
     }
 
     // ------------------------------------------------------------------ Construccion
@@ -318,8 +265,6 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         MenuPersonajes menu = Campania != null ? Campania.scMenuPersonajes : null;
         equipo = menu != null ? menu.scEquipo : null;
-        iconos = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
-        TextoIconosCombate.NormalizarSpriteAsset(iconos);
 
         W = panel.sizeDelta.x;
         H = panel.sizeDelta.y;
@@ -328,41 +273,38 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         if (esSequito)
         {
-            // Los objetos viejos del sequito quedan apagados; se conservan el encabezado y el boton de echar.
-            for (int i = 0; i < panel.childCount; i++)
-            {
-                Transform hijo = panel.GetChild(i);
-                if (!hijo.name.StartsWith("Seq") && hijo.name != "BtnEchar") { hijo.gameObject.SetActive(false); }
-            }
-
-            // Solo se reserva lugar abajo si el prefab trae boton de echar (el de Herreros no lo trae).
-            bool hayEchar = panel.Find("BtnEchar") != null;
-            reservaInferior = hayEchar ? SequitoPanelVisual.MargenAcciones + SequitoPanelVisual.AltoAcciones + 8f : 10f;
+            reservaInferior = 88;
+            yPestanias = SequitoPanelVisual.Inicio;
         }
         else
         {
-            ConstruirMarcoEmergente();
-            reservaInferior = 22f; // el marco del juego ocupa el borde de la ventana
-            oy = DesplazamientoPopup;
+            // El marco del puesto ocupa más espacio arriba y abajo que la ficha del séquito.
+            reservaInferior = 34f;
+            yPestanias = 190f;
+            SequitoPanelVisual.Banda(panel, "HerrFranja", Margen, yPestanias - 37, anchoCuerpo, 31, SelloSequito.Tinta(1));
         }
 
         // Recursos
-        txtRecursos = InventarioVentana.Texto("HerrRecursos", panel, string.Empty, 19f, InventarioVentana.ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 64f + oy, anchoCuerpo, 28f);
+        txtRecursos = SequitoPanelVisual.Texto(panel, "HerrRecursos", "", Margen + 12, yPestanias - 36,
+            anchoCuerpo - 24, 29, 17, SequitoPanelVisual.Marfil, TextAlignmentOptions.Center);
 
         // Pestanas
         int cantidadPestanias = esSequito ? 3 : 2;
-        const float anchoTab = 158f;
-        float inicioPestanias = (W - (anchoTab * cantidadPestanias + 8f * (cantidadPestanias - 1))) * 0.5f;
+        float anchoTab = (anchoCuerpo - 8 * (cantidadPestanias - 1)) / cantidadPestanias;
+        float inicioPestanias = Margen;
         btnComprar = CrearPestania("HerrTabComprar", inicioPestanias, anchoTab, () => CambiarPestania(Pestania.Comprar));
         btnMejorar = CrearPestania("HerrTabMejorar", inicioPestanias + anchoTab + 8f, anchoTab, () => CambiarPestania(Pestania.Mejorar));
         if (esSequito) { btnMantenimiento = CrearPestania("HerrTabMant", inicioPestanias + 2f * (anchoTab + 8f), anchoTab, () => CambiarPestania(Pestania.Mantenimiento)); }
 
-        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorPestanas", 0f, 133f + oy, anchoCuerpo - 24f, 12f);
-        txtNota = InventarioVentana.Texto("HerrNota", panel, string.Empty, 13.5f, ColorBrasa, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, Margen, 148f + oy, anchoCuerpo, 20f);
+        pestanias = esSequito ? new[] { btnComprar, btnMejorar, btnMantenimiento } : new[] { btnComprar, btnMejorar };
+        txtNota = SequitoPanelVisual.Texto(panel, "HerrNota", "", Margen, yPestanias + 42, anchoCuerpo, 38,
+            15, ColorBrasa, TextAlignmentOptions.Center);
 
-        float yLista = 174f + oy;
+        float yLista = yPestanias + 84;
         float yPie = H - reservaInferior - 34f;
-        float altoLista = yPie - 6f - yLista;
+        // Dejar filas enteras en la posición inicial del scroll.
+        float paso = AltoFila + SeparacionFila;
+        float altoLista = Mathf.Floor((yPie - yLista - 2) / paso) * paso - SeparacionFila;
 
         // Lista con scroll
         GameObject vpGo = new GameObject("HerrViewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
@@ -401,44 +343,19 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         if (esSequito) { ConstruirMantenimiento(yLista, altoLista); }
 
         // Pie
-        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorPie", 0f, yPie - 11f);
-        txtAyuda = InventarioVentana.Texto("HerrAyuda", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Italic, fuenteTexto, Margen + 4f, yPie + 2f, anchoCuerpo - 8f, 30f);
-        txtAyuda.textWrappingMode = TextWrappingModes.Normal;
+        if (!esSequito) SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorPie", 0, yPie - 17, anchoCuerpo, 12);
+        txtAyuda = SequitoPanelVisual.Texto(panel, "HerrAyuda", "", Margen, yPie, anchoCuerpo, 36, 15,
+            SequitoPanelVisual.Suave, TextAlignmentOptions.Center);
     }
 
     private InventarioBoton CrearPestania(string nombre, float x, float anchoTab, Action alClic)
     {
-        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, x, 96f + oy, anchoTab, 36f, 16f, fuenteTitulo, alClic);
+        InventarioBoton b = InventarioBoton.Crear(nombre, panel, string.Empty, x, yPestanias, anchoTab, 40f, 17f, fuenteTitulo, alClic);
         b.ModoPestania(ColorBrasa);
+        b.GetComponentInChildren<TextMeshProUGUI>(true).margin = new Vector4(16, 0, 16, 0);
         SequitoPanelVisual.AplicarArteBoton(b.GetComponent<Image>());
         b.AutoAjustar(11f);
         return b;
-    }
-
-    // Ventana emergente (puesto / asentamiento): fondo con el marco del juego, titulo y boton de cerrar.
-    private void ConstruirMarcoEmergente()
-    {
-        RectTransform relleno = InventarioVentana.Rect("HerrRelleno", panel, 0f, 0f, W, H);
-        InventarioVentana.Estirar(relleno);
-        Image rellenoImg = relleno.gameObject.AddComponent<Image>();
-        rellenoImg.color = new Color(0.02f, 0.02f, 0.025f, 1f);
-        rellenoImg.raycastTarget = true;
-        relleno.SetAsFirstSibling();
-
-        RectTransform marco = InventarioVentana.Rect("HerrMarco", panel, 0f, 0f, W, H);
-        InventarioVentana.Estirar(marco);
-        Image marcoImg = marco.gameObject.AddComponent<Image>();
-        marcoImg.sprite = Resources.Load<Sprite>("MarcoMenuSequitos");
-        marcoImg.type = Image.Type.Sliced;
-        marcoImg.pixelsPerUnitMultiplier = 3f;
-        marcoImg.enabled = marcoImg.sprite != null;
-        marcoImg.raycastTarget = false;
-
-        InventarioVentana.Texto("HerrTitulo", panel, T3("HERRERÍA", "BLACKSMITH", "FERRARIA"), 26f, InventarioVentana.ColorBronce, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, Margen, 32f, anchoCuerpo, 36f);
-        SequitoPanelVisual.CrearSeparador(panel, "HerrSeparadorTitulo", 0f, 66f);
-
-        InventarioBoton cerrar = InventarioBoton.Crear("HerrCerrar", panel, "×", W - 60f, 34f, 32f, 30f, 20f, fuenteTexto, () => gameObject.SetActive(false));
-        cerrar.ModoTexto();
     }
 
     private void ConstruirMantenimiento(float yLista, float altoLista)
@@ -452,17 +369,14 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     private TarjetaMantenimiento CrearTarjeta(RectTransform padre, float y, Action alClic)
     {
         TarjetaMantenimiento t = new TarjetaMantenimiento();
-        RectTransform fondo = InventarioVentana.Rect("FondoMantenimiento", padre, 0f, y, anchoCuerpo, 176f);
-        Image fondoImg = fondo.gameObject.AddComponent<Image>();
-        fondoImg.color = new Color(0.04f, 0.029f, 0.02f, 0.82f);
-        fondoImg.raycastTarget = false;
-        t.titulo = InventarioVentana.Texto("Titulo", padre, string.Empty, 21f, ColorBrasa, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, 6f, y + 6f, anchoCuerpo - 12f, 30f);
-        t.descripcion = InventarioVentana.Texto("Descripcion", padre, string.Empty, 15f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTexto, 6f, y + 40f, anchoCuerpo - 12f, 72f);
-        t.descripcion.textWrappingMode = TextWrappingModes.Normal;
-        t.estado = InventarioVentana.Texto("Estado", padre, string.Empty, 15f, InventarioVentana.ColorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, fuenteTexto, 6f, y + 122f, 250f, 40f);
-        t.boton = InventarioBoton.Crear("Boton", padre, string.Empty, anchoCuerpo - 6f - 250f, y + 118f, 250f, 46f, 17f, fuenteTitulo, alClic);
+        var fondo = SequitoPanelVisual.Banda(padre, "FondoMantenimiento", 0, y, anchoCuerpo, 176, SelloSequito.Tinta(1));
+        t.titulo = SequitoPanelVisual.Texto(fondo, "Titulo", "", 16, 10, anchoCuerpo - 32, 32, 22, SelloSequito.Tinta(1));
+        t.descripcion = SequitoPanelVisual.Texto(fondo, "Descripcion", "", 16, 44, anchoCuerpo - 32, 66, 17,
+            SequitoPanelVisual.Marfil, TextAlignmentOptions.TopLeft);
+        t.estado = SequitoPanelVisual.Texto(fondo, "Estado", "", 16, 118, 226, 46, 16, SequitoPanelVisual.Suave);
+        t.boton = InventarioBoton.Crear("Boton", fondo, string.Empty, anchoCuerpo - 260, 118, 244, 46, 17f, fuenteTitulo, alClic);
+        t.boton.AutoAjustar(12);
         EstiloBotonConSprite(t.boton);
-        SequitoPanelVisual.CrearSeparador(padre, "SeparadorMantenimiento", 0f, y + 173f, anchoCuerpo - 24f, 11f);
         return t;
     }
 
@@ -476,6 +390,8 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     }
 
     // ------------------------------------------------------------------ Estado
+
+    private void ElegirPestania(int indice) => CambiarPestania((Pestania)indice);
 
     private void CambiarPestania(Pestania nueva)
     {
@@ -494,7 +410,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         int id = item.GetInstanceID();
         ItemTooltipFormatter.TextoInventarioItem t;
-        if (!cacheTextos.TryGetValue(id, out t))
+        if (!cacheTextos.TryGetValue(id, out t) || t.mejora != item.nivelMejora)
         {
             t = ItemTooltipFormatter.ConstruirTextoInventario(item);
             cacheTextos[id] = t;
@@ -507,6 +423,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
     {
         if (!construida) { return; }
 
+        CicloPestanasMando.Procesar(pestanias, (int)pestania, ElegirPestania);
         if (avisoTexto != null && Time.unscaledTime > avisoHasta)
         {
             avisoTexto = null;
@@ -554,7 +471,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
         ultimasHorasArmas = cm.sequitoHerrerosMantArmasHoras;
         ultimasHorasArmaduras = cm.sequitoHerrerosMantArmadurasHoras;
 
-        txtRecursos.text = "<color=#e6b50f>" + T3("Oro", "Gold", "Ouro") + " " + oro + "</color>   <color=#b9c4d2>" + T3("Mat.", "Mat.", "Mat.") + " " + ultimosMateriales + "</color>";
+        txtRecursos.text = SequitoPanelVisual.Recursos(oro, ultimosMateriales);
 
         btnComprar.SetTexto(T3("Comprar", "Buy", "Comprar") + "  <size=80%>" + cm.herreriaStock.Count + "</size>");
         btnMejorar.SetTexto(T3("Mejorar", "Upgrade", "Melhorar"));
@@ -640,11 +557,10 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         PintarFilas(entradas, e =>
         {
-            string color = e.disponible ? "#e6b50f" : "#e60f0f";
             string detalle = e.disponible
-                ? T3("de oro  ·  +10%", "gold  ·  +10%", "de ouro  ·  +10%")
-                : "<color=#e60f0f>" + T3("Oro insuficiente", "Not enough gold", "Ouro insuficiente") + "</color>";
-            return new FilaTextos { precio = "<color=" + color + ">" + e.costo + "</color>", detalle = detalle, atenuado = false, resaltado = false };
+                ? T3("Comprar · +10%", "Buy · +10%", "Comprar · +10%", "购买 · 加价10%")
+                : MercaderesFila.FaltaOro(e.costo, oro);
+            return new FilaTextos { precio = SequitoPanelVisual.Precio(e.costo, e.disponible), detalle = detalle, atenuado = false, resaltado = false };
         });
 
         MostrarVacio(entradas.Count == 0,
@@ -703,12 +619,12 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
             }
 
             bool pendiente = mejoraPendiente == e.item;
-            t.precio = "<color=" + (e.disponible ? "#e89a3c" : "#e60f0f") + ">" + e.costo + "</color>";
+            t.precio = SequitoPanelVisual.Precio(e.costo, e.disponible);
             t.detalle = pendiente
-                ? "<color=#e89a3c>" + T3("¿Mejorar? Clic para confirmar", "Upgrade? Click to confirm", "Melhorar? Clique para confirmar") + "</color>"
+                ? "<color=#e89a3c>" + T3("Confirmar mejora", "Confirm upgrade", "Confirmar melhoria", "确认强化") + "</color>"
                 : e.disponible
-                    ? T3("de oro  ·  mejoras " + e.item.mejorasHerrero + "/2", "gold  ·  upgrades " + e.item.mejorasHerrero + "/2", "de ouro  ·  melhorias " + e.item.mejorasHerrero + "/2")
-                    : "<color=#e60f0f>" + T3("Oro insuficiente", "Not enough gold", "Ouro insuficiente") + "</color>";
+                    ? "+" + nivel + " → +" + HerreriaMejoras.NivelDestino(e.item) + "   ·   " + e.item.mejorasHerrero + "/" + HerreriaMejoras.MaxMejorasPorItem
+                    : MercaderesFila.FaltaOro(e.costo, oro);
             t.resaltado = pendiente;
             return t;
         });
@@ -744,27 +660,29 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
             if (i < filas.Count) { fila = filas[i]; }
             else
             {
-                fila = MercaderesFila.Crear(contenido, this, fuenteTexto, iconos, anchoFila, AltoFila);
+                fila = MercaderesFila.Crear(contenido, this, fuenteTexto, anchoFila, AltoFila);
                 filas.Add(fila);
             }
 
             Entrada e = entradas[i];
             FilaTextos t = textos(e);
-            string tipo = e.texto.meta;
-            string resumen = null;
+            string vistaPreviaMejora = null;
             if (pestania == Pestania.Mejorar)
             {
                 if (!string.IsNullOrEmpty(e.equipadoPor))
                 {
-                    tipo += "  ·  <color=#e89a3c>" + T3("Equipado: ", "Equipped: ", "Equipado: ") + e.equipadoPor + "</color>";
+                    vistaPreviaMejora = "<color=#e89a3c>" + T3("Equipado: ", "Equipped: ", "Equipado: ") + e.equipadoPor + "</color>";
                 }
 
-                resumen = e.mejorable
-                    ? "<color=#e89a3c>+" + e.item.nivelMejora + " → +" + (e.item.nivelMejora + 1) + "</color>   " + HerreriaMejoras.TextoVistaPrevia(e.item)
-                    : "<color=#7d858c>" + e.texto.resumen + "</color>";
+                if (e.mejorable)
+                {
+                    if (vistaPreviaMejora != null) { vistaPreviaMejora += "\n"; }
+                    vistaPreviaMejora += "<color=#e89a3c>+" + e.item.nivelMejora + " → +" + (e.item.nivelMejora + 1)
+                        + "</color>   " + HerreriaMejoras.TextoVistaPrevia(e.item);
+                }
             }
 
-            fila.LlenarCon(e.item, e.texto, t.precio, t.detalle, tipo, resumen, t.atenuado, t.resaltado);
+            fila.LlenarCon(e.item, e.texto, t.precio, t.detalle, vistaPreviaMejora, t.atenuado, t.resaltado, e.equipadoPor);
             fila.Rect.anchoredPosition = new Vector2(0f, -(i * (AltoFila + SeparacionFila)));
             fila.gameObject.SetActive(true);
         }
@@ -777,6 +695,10 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
             volverArriba = false;
             scroll.StopMovement();
             contenido.anchoredPosition = Vector2.zero;
+            // La barra del puesto se crea con la ventana activa. Sincronizar su valor
+            // antes del primer layout evita que desplace la lista al último artículo.
+            scroll.verticalScrollbar.SetValueWithoutNotify(1f);
+            scroll.verticalNormalizedPosition = 1f;
         }
     }
 
@@ -814,7 +736,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
             bool alcanza = cm.GetOroActuales() >= HerreriaServicio.CostoMantenimiento;
             t.estado.text = T3("Sin mantenimiento", "Not maintained", "Sem manutenção");
             t.boton.gameObject.SetActive(true);
-            t.boton.SetTexto(T3("Realizar", "Perform", "Realizar") + "  <size=88%>" + (alcanza ? "<color=#e6b50f>" : "<color=#e60f0f>") + HerreriaServicio.CostoMantenimiento + " " + T3("Oro", "Gold", "Ouro") + "</color></size>");
+            t.boton.SetTexto(T3("Realizar", "Perform", "Realizar") + "  <size=88%>" + SequitoPanelVisual.Precio(HerreriaServicio.CostoMantenimiento, alcanza) + " " + T3("Oro", "Gold", "Ouro") + "</size>");
         }
     }
 
@@ -845,7 +767,7 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
             }
             else if (r == ResultadoHerreria.SinOro)
             {
-                MostrarAviso(T3("No alcanza el oro.", "Not enough gold.", "Ouro insuficiente."));
+                MostrarAviso(MercaderesFila.FaltaOro(HerreriaServicio.PrecioCompra(item), MercaderesVentana.Campania.GetOroActuales()));
             }
 
             Refrescar();
@@ -854,7 +776,17 @@ public class HerreriaVentana : MonoBehaviour, IFilaItemListener
 
         if (pestania != Pestania.Mejorar || !HerreriaMejoras.PuedeMejorar(item)) { return; }
 
-        if (mejoraPendiente != item)
+        int costo = HerreriaMejoras.Costo(item);
+        int oro = MercaderesVentana.Campania.GetOroActuales();
+        if (oro < costo)
+        {
+            mejoraPendiente = null;
+            MostrarAviso(MercaderesFila.FaltaOro(costo, oro));
+            Refrescar();
+            return;
+        }
+
+        if (mejoraPendiente != item || Time.unscaledTime > mejoraPendienteHasta)
         {
             mejoraPendiente = item;
             mejoraPendienteHasta = Time.unscaledTime + SegundosConfirmacion;

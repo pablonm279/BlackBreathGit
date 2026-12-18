@@ -50,6 +50,7 @@ public class MapaManager : MonoBehaviour
 
     public Nodo nodoActual;
     public GameObject goCaravana;
+    internal CarrosSequitoMapa CarrosSequito { get; private set; }
     public GameObject goCaravanafollower1;
     public GameObject goCaravanafollower2;
     public GameObject goCaravanafollower3;
@@ -60,6 +61,9 @@ public class MapaManager : MonoBehaviour
     readonly List<Nodo> nodosActivosVisibilidad = new List<Nodo>(64);
     readonly Dictionary<Nodo, Vector3> escalasBaseNodos = new Dictionary<Nodo, Vector3>();
     readonly Dictionary<Nodo, Vector3> posicionesBaseLocalesNodos = new Dictionary<Nodo, Vector3>();
+    // Sin ajuste visual: distancias y azar del grafo conservan su referencia anterior.
+    readonly Dictionary<Nodo, Vector3> posicionesLogicasSinSeparacion = new Dictionary<Nodo, Vector3>();
+    Quaternion? orientacionNormalCampania;
     int emboscadasSubterraneasZona;
     int viajesDesdeUltimaEmboscadaSubterranea = 99;
     bool refrescandoVisibilidadExploracion;
@@ -81,6 +85,18 @@ public class MapaManager : MonoBehaviour
 
     void Start()
     {
+       Camera camaraMapa = ObtenerCamaraHijaCaravana();
+       if (camaraMapa != null) orientacionNormalCampania = camaraMapa.transform.rotation;
+
+       var lider = ObtenerRotacionVisualLider();
+       if (lider)
+       {
+           CarrosSequito = goCaravana.AddComponent<CarrosSequitoMapa>();
+           CarrosSequito.Preparar(this, lider);
+       }
+       if (lider != null && !lider.TryGetComponent<BarreraIntemperieVfx>(out _))
+           lider.gameObject.AddComponent<BarreraIntemperieVfx>();
+
        inicioCompletado = true;
        if (omitirAutoGeneracionEnStart)
        {
@@ -300,7 +316,7 @@ public class MapaManager : MonoBehaviour
 
         if (DebeOmitirIntroCampaniaPorCalidadBaja())
         {
-            FinalizarIntroCampaniaSinAnimacion(origen, campaignManager);
+            StartCoroutine(IntroSinMovimiento(origen, campaignManager));
             return;
         }
 
@@ -350,7 +366,7 @@ public class MapaManager : MonoBehaviour
         Vector3 posicionLocalCamaraOriginal = camaraTransform != null ? camaraTransform.localPosition : Vector3.zero;
         Quaternion rotacionLocalCamaraOriginal = camaraTransform != null ? camaraTransform.localRotation : Quaternion.identity;
         Vector3 escalaLocalCamaraOriginal = camaraTransform != null ? camaraTransform.localScale : Vector3.one;
-        Transform rotacionVisualLider = ObtenerRotacionVisualLiderIntro();
+        Transform rotacionVisualLider = ObtenerRotacionVisualLider();
         List<(Behaviour componente, bool activo)> controlesCamaraIntro = DesactivarControlesCamaraIntro(camaraTransform);
         AdministradorEscenas administradorEscenasIntro = campaignManager.scAdministradorEscenas;
 
@@ -368,6 +384,7 @@ public class MapaManager : MonoBehaviour
         origen.PrepararConvoyIntroEnLinea(lineaIntro, rotacionVisualLider, ProgresoInicialVisualIntroCampania);
         yield return null;
         yield return new WaitForEndOfFrame();
+        yield return MostrarCinematicaZona(campaignManager);
         yield return new WaitForSecondsRealtime(DelayInicioAnimacionIntroCampania);
         if (faderAcomodoActivo)
         {
@@ -465,7 +482,7 @@ public class MapaManager : MonoBehaviour
         return camara != null && camara.enabled && camara.gameObject.activeInHierarchy;
     }
 
-    Transform ObtenerRotacionVisualLiderIntro()
+    Transform ObtenerRotacionVisualLider()
     {
         return goCaravana != null && goCaravana.transform.childCount > 4
             ? goCaravana.transform.GetChild(4)
@@ -667,6 +684,22 @@ public class MapaManager : MonoBehaviour
         Destroy(vignetaRoot);
     }
 
+    IEnumerator MostrarCinematicaZona(CampaignManager manager)
+    {
+        int zona = manager.ConsumirCinematicaZona();
+        if (zona == 0) yield break;
+        while (PantallaCargaCampania.EnCurso) yield return null;
+        yield return CinematicaInicio.Reproducir(zona);
+    }
+
+    IEnumerator IntroSinMovimiento(Nodo origen, CampaignManager manager)
+    {
+        if (!manager.ConsumirIntroCampaniaPendiente()) yield break;
+        introCampaniaEnPreparacion = true;
+        yield return MostrarCinematicaZona(manager);
+        FinalizarIntroCampaniaSinAnimacion(origen, manager);
+    }
+
     bool DebeOmitirIntroCampaniaPorCalidadBaja()
     {
         return GraphicsQuality.IsLow;
@@ -842,6 +875,10 @@ public class MapaManager : MonoBehaviour
 
        foreach (Nodo nodo in nodosActivosVisibilidad)
        {
+           var santuario = CampaignManager.Instance;
+           if (santuario && nodo && nodo != nodoActual && !nodo.nodoDespejado && !santuario.DebeUsarConfiguracionTutorial())
+               nodo.DescubrirConReliquia(santuario.reliquia.presagio, santuario.LuzSagrada &&
+                   PosicionDentroDeVision(nodo.transform.position,centroVision,radioVision));
            AsegurarMisteriosoAdyacenteFueraDeVision(nodo, centroVision, radioVision);
            nodo.PrepararCaminosParaMascaraVision();
            nodo.AplicarEstadoVisibilidadCampania(ObtenerEstadoVisibilidadNodo(nodo, centroVision, radioVision));
@@ -946,6 +983,10 @@ public class MapaManager : MonoBehaviour
                continue;
            }
 
+           var santuario = CampaignManager.Instance;
+           if (santuario && nodo && nodo != nodoActual && !nodo.nodoDespejado && !santuario.DebeUsarConfiguracionTutorial())
+               nodo.DescubrirConReliquia(santuario.reliquia.presagio, santuario.LuzSagrada &&
+                   PosicionDentroDeVision(nodo.transform.position,centroVision,radioVision));
            AsegurarMisteriosoAdyacenteFueraDeVision(nodo, centroVision, radioVision);
            EstadoVisibilidadNodoCampania estado =
                ObtenerEstadoVisibilidadNodo(nodo, centroVision, radioVision);
@@ -1039,7 +1080,17 @@ public class MapaManager : MonoBehaviour
 
   public float ObtenerRadioVisionActual()
   {
-       return ObtenerPasoMapa() * ObtenerAlcanceVisionVisualEnPasos();
+       return ObtenerPasoMapa() * ObtenerAlcanceVisionVisualEnPasos() * multiplicadorVisionSubterranea;
+  }
+
+  // Atajo subterraneo: Nodo.MoverConvoyEnLinea achica la vision mientras la caravana va bajo tierra
+  // (1 = normal). Mientras dure, la niebla no marca como vista la superficie que hay encima.
+  float multiplicadorVisionSubterranea = 1f;
+  public bool ViajeSubterraneoEnCurso => multiplicadorVisionSubterranea < 0.999f;
+
+  public void EstablecerVisionSubterranea(float multiplicador)
+  {
+       multiplicadorVisionSubterranea = Mathf.Clamp(multiplicador, 0.05f, 1f);
   }
 
   float ObtenerAlcanceVisionVisualEnPasos()
@@ -1113,7 +1164,7 @@ public class MapaManager : MonoBehaviour
                foreach (Nodo destino in origen.DestinosPosibles)
                {
                    if (destino == null || !destino.gameObject.activeSelf || Mathf.Abs(destino.posXNodo - origen.posXNodo) != 1) continue;
-                   float distancia = DistanciaHorizontal(origen.transform.position, destino.transform.position);
+                   float distancia = DistanciaHorizontal(PosicionLogicaParaViaje(origen), PosicionLogicaParaViaje(destino));
                    if (distancia > 0.01f) distancias.Add(distancia);
                }
            }
@@ -1203,9 +1254,11 @@ public class MapaManager : MonoBehaviour
 
   public bool EsNodoContiguoAlActual(Nodo nodo)
   {
+       // Un túnel comunica dos bocas, no amplía la visión en superficie.
        return nodo != null
            && nodoActual != null
-           && nodoActual.DestinosPosibles.Contains(nodo);
+           && nodoActual.DestinosPosibles.Contains(nodo)
+           && nodoActual.ObtenerConexionHacia(nodo)?.EsAtajoSubterraneo != true;
   }
 
   public void RevelarAdyacentesDesdeAsentamiento()
@@ -1422,6 +1475,7 @@ public class MapaManager : MonoBehaviour
                 mapDecorator.AlinearTransformASuelo(nodo.transform, OffsetNodoSobreRelieve);
             }
         }
+        SepararNodosSuperpuestos(mapDecorator);
     }
 
     public void AlinearNodosAlSueloActual()
@@ -1442,7 +1496,58 @@ public class MapaManager : MonoBehaviour
             AplicarVariacionPosicionNodo(nodo, mapDecorator);
             mapDecorator.AlinearTransformASuelo(nodo.transform, OffsetNodoSobreRelieve);
         }
+        SepararNodosSuperpuestos(mapDecorator);
     }
+
+    void SepararNodosSuperpuestos(MapDecorator suelo)
+    {
+        posicionesLogicasSinSeparacion.Clear();
+        pasoMapaCache = 0f;
+        var campania = CampaignManager.Instance;
+        if (campania == null || campania.scAtributosZona == null
+            || !BarricadaBosque.ZonaConModelos(campania.scAtributosZona.ID)
+            || campania.DebeUsarConfiguracionTutorial()) return;
+        if (!orientacionNormalCampania.HasValue)
+        {
+            Camera camara = ObtenerCamaraHijaCaravana();
+            if (camara == null) return;
+            orientacionNormalCampania = camara.transform.rotation;
+        }
+
+        // Orden y cámara de referencia fijos: se reconstruye igual al cargar,
+        // aunque la caravana ya no esté en la entrada ni se conserve el zoom.
+        var nodos = new List<Nodo>(scContenedordeNodos.listTodosNodos.Count);
+        foreach (Nodo nodo in scContenedordeNodos.listTodosNodos)
+            if (nodo != null) nodos.Add(nodo);
+        nodos.Sort((a,b) => a.posXNodo != b.posXNodo ? a.posXNodo.CompareTo(b.posXNodo) : a.posYNodo.CompareTo(b.posYNodo));
+        var puntos = new SeparacionNodosCampania.Punto[nodos.Count];
+        for (int i = 0; i < puntos.Length; ++i)
+        {
+            Nodo nodo = nodos[i];
+            puntos[i].original = puntos[i].posicion = nodo.transform.position;
+            puntos[i].fijo = nodo.posXNodo == 0 || nodo.posXNodo == 11;
+        }
+        Quaternion orientacion = orientacionNormalCampania.Value;
+        SeparacionNodosCampania.Resolver(puntos, orientacion * Vector3.right, orientacion * Vector3.up, ProyectarSuelo);
+        for (int i = 0; i < puntos.Length; ++i)
+        {
+            if (puntos[i].posicion == puntos[i].original) continue;
+            Nodo nodo = nodos[i];
+            posicionesLogicasSinSeparacion[nodo] = puntos[i].original;
+            nodo.transform.position = puntos[i].posicion;
+        }
+
+        bool ProyectarSuelo(Vector3 candidato, out Vector3 superficie)
+        {
+            superficie = candidato;
+            if (suelo != null && suelo.TrySampleSurface(candidato, out Vector3 muestreado, out _, OffsetNodoSobreRelieve))
+                superficie = muestreado;
+            return true; // Si la zona no usa relieve, conserva la altura del plano.
+        }
+    }
+
+    internal Vector3 PosicionLogicaParaViaje(Nodo nodo)
+        => posicionesLogicasSinSeparacion.TryGetValue(nodo, out Vector3 original) ? original : nodo.transform.position;
 
     void AplicarVariacionPosicionNodo(Nodo nodo, MapDecorator mapDecorator)
     {
@@ -1897,6 +2002,7 @@ public class MapaManager : MonoBehaviour
 
     public bool TirarEmboscadaSubterraneaAtajo(Nodo destino)
     {
+        if (CampaignManager.Instance && CampaignManager.Instance.LuzSagrada) return false;
         CampaignManager campaignManager = CampaignManager.Instance;
         if (campaignManager != null && campaignManager.DebeUsarConfiguracionTutorial())
         {
@@ -2000,8 +2106,9 @@ public class MapaManager : MonoBehaviour
         }
 
         List<Nodo> candidatosTardios = ObtenerCandidatosSettlement(zonaId, MinXSettlementTardio, MaxXSettlementTardio);
-        if (CampaignManager.Instance != null
-            && CampaignManager.Instance.TienePresagioActivo(PresagioCatalog.PobladosEscasos))
+        // Nedukazal (zona 3): como mucho un asentamiento (pedido de Pablo 2026-12-13).
+        if (zonaId == 3 || (CampaignManager.Instance != null
+            && CampaignManager.Instance.TienePresagioActivo(PresagioCatalog.PobladosEscasos)))
         {
             if (!IntentarAplicarSettlementUnico(candidatosTardios, zonaId))
             {

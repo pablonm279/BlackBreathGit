@@ -12,17 +12,46 @@ public partial class BitacoraPestanas : MonoBehaviour
     public static BitacoraPestanas Instance { get; private set; }
     public bool EstaAbierta => raiz != null && raiz.gameObject.activeSelf;
 
-    private const float EscalaLibro = 0.65f;
+    private float EscalaLibro => EnBatalla ? .65f : .735f * .88f;
+    private RawImage cubierta;
+    private LibroDocumento pasoDeHoja;
+    private bool? colorAnterior;
+    private void PrepararEncuadernacion()
+    {
+        if (!cubierta || colorAnterior == EnBatalla) return;
+        colorAnterior = EnBatalla;
+        if (raiz.Find("Fondo") is RectTransform fondo && fondo.TryGetComponent<Image>(out var velo))
+            velo.color = EnBatalla ? new Color32(14,12,11,182) : new Color32(12,9,7,242);
+        cubierta.color = EnBatalla ? Color.white : new Color32(65, 51, 42, 255);
+        // Elementos que persisten al mover la bitácora al lienzo compartido.
+        foreach (var g in libro.GetComponentsInChildren<Graphic>(true))
+        {
+            if (g.color == TintaClara || g.color == LibroUI.Marfil) g.color = Tinta;
+            else if (g.color == TenueClara || g.color == LibroUI.Suave) g.color = Tenue;
+            else if (g.color == BordoClara || g.color == LibroUI.Oro) g.color = Bordo;
+            else if (g.color == RayaClara || g.color == RayaOscura) g.color = Raya;
+        }
+        if (EnBatalla) { if (pasoDeHoja) pasoDeHoja.enabled = false; }
+        else if (!pasoDeHoja) pasoDeHoja = LibroDocumento.Vincular(libro, "Historia", true);
+        else pasoDeHoja.enabled = true;
+    }
+    private static readonly Color RayaOscura = new Color32(186, 139, 92, 114);
+    private static bool ViajeOscuro => Instance && !Instance.EnBatalla;
     private const float AnchoSolapa = 222f;
     private const float PasoSolapa = 232f;
     private const float BaseSolapas = 68f;
     private static readonly Vector2 Tamano = new Vector2(1600, 900);
-    private static readonly Color Tinta = new Color32(38, 27, 21, 255);
-    private static readonly Color Tenue = new Color32(91, 67, 53, 255);
-    private static readonly Color Bordo = new Color32(113, 38, 41, 255);
+    private static Color Tinta => ViajeOscuro ? LibroUI.Marfil : TintaClara;
+    private static readonly Color TintaClara = new Color32(38, 27, 21, 255);
+    private static Color Tenue => ViajeOscuro ? LibroUI.Suave : TenueClara;
+    private static readonly Color TenueClara = new Color32(91, 67, 53, 255);
+    private static Color Bordo => ViajeOscuro ? LibroUI.Oro : BordoClara;
+    private static readonly Color BordoClara = new Color32(113, 38, 41, 255);
     private static readonly Color Papel = new Color32(246, 229, 200, 255);
-    private static readonly Color Raya = new Color32(102, 75, 54, 102);
-    private static readonly Color Seleccion = new Color32(129, 48, 53, 36);
+    private static Color Raya => ViajeOscuro ? RayaOscura : RayaClara;
+    private static readonly Color RayaClara = new Color32(102, 75, 54, 102);
+    private static Color Seleccion => ViajeOscuro ? new Color32(220, 161, 86, 50) : SeleccionClara;
+    private static readonly Color SeleccionClara = new Color32(129, 48, 53, 36);
 
     private LogDeCampania log;
     private CampaignManager campania;
@@ -35,7 +64,7 @@ public partial class BitacoraPestanas : MonoBehaviour
     private ScrollRect scrollLista, scrollDetalle;
     private TMP_FontAsset fuente;
     private AudioSource sonidoPapel;
-    private Material grafito;
+    private Material grafito, grafitoBestiario;
     private Material bordeLibro;
     private Sprite solapaActiva;
     private Sprite solapaInactiva;
@@ -89,6 +118,7 @@ public partial class BitacoraPestanas : MonoBehaviour
         RestaurarLog();
         if (grafito != null)
             Destroy(grafito);
+        if (grafitoBestiario != null) Destroy(grafitoBestiario);
         if (bordeLibro != null)
             Destroy(bordeLibro);
         if (raiz != null)
@@ -111,11 +141,13 @@ public partial class BitacoraPestanas : MonoBehaviour
         {
             if (!EstaAbierta)
                 return;
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (EntradaMando.EscapeDown())
             {
+                SonidoInterfaz.Pedir("Cierre");
                 Cerrar();
                 return;
             }
+            CambiarPestanaConMando();
             AjustarEscala();
             if (ayuda != null && ayuda.gameObject.activeSelf)
                 PosicionarAyuda();
@@ -131,6 +163,7 @@ public partial class BitacoraPestanas : MonoBehaviour
 
         if (!EstaAbierta)
             return;
+        CambiarPestanaConMando();
         AjustarEscala();
         if (ayuda != null && ayuda.gameObject.activeSelf)
             PosicionarAyuda();
@@ -138,6 +171,15 @@ public partial class BitacoraPestanas : MonoBehaviour
             Refrescar();
         if (actual == Pestana.Viaje)
             NavegarDias();
+    }
+
+    // Mando: la cruceta ← / → pasa a la pestaña anterior / siguiente, como el clic en la solapa (LB / RB siguen
+    // pasando los días del Viaje).
+    private void CambiarPestanaConMando()
+    {
+        if (EntradaTextoUI.BloquearAtajos)
+            return;
+        CicloPestanasMando.Procesar(fondosPestana, (int)actual, indice => Mostrar((Pestana)indice));
     }
 
     private bool Preparar()
@@ -237,7 +279,9 @@ public partial class BitacoraPestanas : MonoBehaviour
             Construir();
         if (abriendo)
             UbicarSegunEscena();
+        bool haciaAtras=(int)pestana<(int)actual;
         actual = pestana;
+        PrepararEncuadernacion();
         raiz.gameObject.SetActive(true);
         if (EnBatalla)
         {
@@ -255,6 +299,7 @@ public partial class BitacoraPestanas : MonoBehaviour
         }
         administrador?.CerrarHandbookCampania();
         AjustarEscala();
+        if(!abriendo&&!EnBatalla)LibroDocumento.Cambio(libro,haciaAtras);
         Refrescar();
         if (abriendo)
             ReproducirPapel(0.68f, 0.95f);
@@ -295,6 +340,7 @@ public partial class BitacoraPestanas : MonoBehaviour
 
     private void PasarPagina()
     {
+        if (!EnBatalla) LibroDocumento.Cambio(libro);
         ReproducirPapel(0.30f, 1.24f);
     }
 
@@ -336,14 +382,19 @@ public partial class BitacoraPestanas : MonoBehaviour
         fondo.raycastTarget = true;
         Interior(fondo.rectTransform);
 
-        fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
+        fuente = TipografiaInterfaz.Relato;
         Shader shader = Resources.Load<Shader>("Bitacora/Grafito");
         if (shader != null)
+        {
             grafito = new Material(shader);
+            grafitoBestiario = new Material(shader);
+            grafitoBestiario.SetFloat("_TintaDesdeVertice", 1f);
+        }
 
         libro = Rect("Libro", raiz);
         libro.sizeDelta = Tamano;
         var papel = Rect("Encuadernacion", libro).gameObject.AddComponent<RawImage>();
+        cubierta = papel;
         papel.texture = Resources.Load<Texture2D>("Bitacora/Libro");
         papel.color = papel.texture != null ? Color.white : Papel;
         papel.raycastTarget = false;
@@ -361,7 +412,10 @@ public partial class BitacoraPestanas : MonoBehaviour
         {
             Pestana pestana = (Pestana)i;
             var tab = Imagen("Pestana_" + pestana, libro, Color.white);
-            Button boton = Boton(tab, () => Mostrar(pestana));
+            Button boton = Boton(tab, () => {
+                if (!EnBatalla) LibroUI.Sonar("Pulso");
+                Mostrar(pestana);
+            });
             ColorBlock colores = boton.colors;
             colores.highlightedColor = new Color32(242, 212, 166, 46);
             colores.pressedColor = new Color32(99, 62, 40, 65);
@@ -437,19 +491,31 @@ public partial class BitacoraPestanas : MonoBehaviour
         {
             bool activa = (int)actual == i;
             Image tab = fondosPestana[i];
-            tab.sprite = activa ? solapaActiva : solapaInactiva;
-            tab.color = tab.sprite != null ? Color.white : (activa ? Bordo : new Color32(174, 140, 100, 255));
-            if (tab.GetComponent<Button>().targetGraphic is Image hover)
+            if (EnBatalla){
+                tab.sprite = activa ? solapaActiva : solapaInactiva;
+                tab.type=Image.Type.Simple;
+                tab.color = tab.sprite != null ? Color.white : (activa ? Bordo : new Color32(174, 140, 100, 255));
+            }else{
+                LibroDocumento.Vestir(tab,activa?"Solapa":"Consejo",4);
+                tab.color=activa?new Color(1f,.82f,.68f):new Color(.86f,.81f,.76f);
+            }
+            if (tab.GetComponent<Button>().targetGraphic is Image hover){
                 hover.sprite = tab.sprite;
+                hover.type=tab.type;
+                hover.pixelsPerUnitMultiplier=tab.pixelsPerUnitMultiplier;
+            }
 
             float alto = activa ? 61f : 51f;
             float inicio = (Tamano.x - (fondosPestana.Length - 1) * PasoSolapa - AnchoSolapa) * 0.5f;
             Caja(tab.rectTransform, inicio + i * PasoSolapa, BaseSolapas - alto, AnchoSolapa, alto);
-            textosPestana[i].color = activa ? Papel : new Color32(43, 28, 22, 255);
-            textosPestana[i].font = Fuente();
+            textosPestana[i].color = EnBatalla ? (activa ? Papel : new Color32(43,28,22,255)) :
+                (activa ? LibroUI.Activo : LibroUI.Suave);
+            textosPestana[i].fontSize=EnBatalla?30:24;
+            textosPestana[i].font = TipografiaInterfaz.Rotulo;
             textosPestana[i].text = titulos[i];
         }
-        titulo.font = subtitulo.font = tituloDetalle.font = Fuente();
+        titulo.font = tituloDetalle.font = TipografiaInterfaz.Nombre;
+        subtitulo.font = Fuente();
         titulo.text = titulos[(int)actual];
         tituloDetalle.text = string.Empty;
         subtitulo.gameObject.SetActive(actual != Pestana.Viaje || EnBatalla);
@@ -457,6 +523,7 @@ public partial class BitacoraPestanas : MonoBehaviour
         Limpiar(lista);
         Limpiar(detalle);
         filas.Clear();
+        Reiniciar(scrollLista);
         switch (actual)
         {
             case Pestana.Viaje:
@@ -466,7 +533,5 @@ public partial class BitacoraPestanas : MonoBehaviour
             case Pestana.Obituario: RefrescarObituario(); break;
             case Pestana.Manual: RefrescarManual(); break;
         }
-        Reiniciar(scrollLista);
     }
 }
-

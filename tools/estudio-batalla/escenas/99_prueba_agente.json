@@ -1,0 +1,76 @@
+{
+  "titulo": "Prueba automática",
+  "descripcion": "Escena corta para comprobar que el modo automático graba y cierra solo.",
+  "zona": 1,
+  "subterraneo": false,
+  "clima": 1,
+  "emboscada": 0,
+  "fondo": -1,
+  "quitarObstaculos": true,
+  "saltarIntro": true,
+  "semilla": 1234,
+  "rondasRefuerzo": 2,
+  "velocidad": 1.0,
+  "heroes": [
+    {
+      "clase": 1,
+      "nivel": 7,
+      "apariencia": -1,
+      "nombre": "",
+      "columna": 3,
+      "fila": 3,
+      "vida": 1.0,
+      "todasLasHabilidades": true,
+      "nivelHabilidades": 1,
+      "habilidades": [],
+      "sinCooldown": false,
+      "actuaPrimero": false
+    },
+    {
+      "clase": 6,
+      "nivel": 7,
+      "apariencia": -1,
+      "nombre": "",
+      "columna": 3,
+      "fila": 2,
+      "vida": 1.0,
+      "todasLasHabilidades": true,
+      "nivelHabilidades": 1,
+      "habilidades": [],
+      "sinCooldown": false,
+      "actuaPrimero": false
+    }
+  ],
+  "enemigos": [
+    {
+      "prefab": "LoboEspectral",
+      "columna": 3,
+      "fila": 3,
+      "refuerzo": false,
+      "vida": 0.4
+    },
+    {
+      "prefab": "LoboEspectral",
+      "columna": 3,
+      "fila": 2,
+      "refuerzo": false,
+      "vida": 0.4
+    }
+  ],
+  "milicianos": [],
+  "autopiloto": true,
+  "suerteHeroes": "maxima",
+  "suerteEnemigos": "normal",
+  "guion": [],
+  "grabacion": {
+    "grabar": true,
+    "fps": 30,
+    "ocultarHud": 1,
+    "segundosMax": 60,
+    "empezarEnPrimerTurno": true,
+    "salirAlTerminar": true,
+    "segundosExtraAlFinal": 2.5,
+    "carpeta": ""
+  },
+  "recargasIniciales": false
+}

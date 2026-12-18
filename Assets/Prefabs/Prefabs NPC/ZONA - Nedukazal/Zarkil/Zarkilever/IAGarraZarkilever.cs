@@ -22,7 +22,7 @@ public class IAGarraZarkilever : IAHabilidad
       hAncho = 1;
       esMelee = true;
       hAlcance = 1;
-      hCooldownMax = 0;
+      hCooldownMax = 1; // Ataque básico: una vez por turno (balance Nedukazal 2026-12-13)
       esHostil = true;
       prioridad = 0;
       costoAP = 2;
@@ -30,7 +30,7 @@ public class IAGarraZarkilever : IAHabilidad
       
 
 
-      hActualCooldown = hCooldownMax;
+      hActualCooldown = 0;
 
       bonusAtaque = 0;
       XdDanio = 3;
@@ -52,28 +52,12 @@ public class IAGarraZarkilever : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-                PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Mordisco");
      
    }
 
-      void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Partir");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
@@ -82,7 +66,7 @@ public class IAGarraZarkilever : IAHabilidad
           float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
           int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
-          EnemigoVfx.Golpe(EnemigoVfx.Estilo.Garra, scEstaUnidad, objetivo, resultadoTirada);
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.Mordida, scEstaUnidad, objetivo, resultadoTirada);
 
 
 
@@ -104,34 +88,32 @@ public class IAGarraZarkilever : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         //AplicaDerribado(objetivo, -2);
-        VFXAplicar(objetivo.gameObject);
 
       }
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         Saboreado(objetivo);
-        VFXAplicar(objetivo.gameObject);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -140,7 +122,6 @@ public class IAGarraZarkilever : IAHabilidad
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
         Saboreado(objetivo);
-         VFXAplicar(objetivo.gameObject);
       }
           
             objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -149,7 +130,7 @@ public class IAGarraZarkilever : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
@@ -168,6 +149,7 @@ public class IAGarraZarkilever : IAHabilidad
         scEstaUnidad.GenerarTextoFlotante(TRADU.i.Traducir("Saboreando!"), Color.green);
 
         objetivo.RemoverBuffNombre("Saboreado");
+        EnemigoVfx.ConsumirSaboreado(objetivo, scEstaUnidad);
     }
 
 

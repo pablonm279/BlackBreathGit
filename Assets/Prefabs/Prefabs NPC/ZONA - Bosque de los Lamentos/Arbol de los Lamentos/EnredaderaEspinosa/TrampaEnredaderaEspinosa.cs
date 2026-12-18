@@ -17,7 +17,7 @@ public class TrampaEnredaderaEspinosa : Trampa
      VFXEstadoPrefab = vfxEstadoPrefab;
 
      ActivarVFXModeloTrampa();
-     ArbolLamentosVFX.CrearBrote(GetComponent<Casilla>());
+     LamentosRitual2D.Brotar(transform.position + Vector3.up * .028f);
 
   }
  
@@ -25,8 +25,9 @@ public class TrampaEnredaderaEspinosa : Trampa
   {
     
          int danio =UnityEngine.Random.Range(1,5)+2;
+         AudioCombateVariado.Sonar("AudioNPC/Acciones/Enredar", .54f, .22f);
          objetivo.RecibirDanio(danio,2,false, null);
-         ArbolLamentosVFX.CrearImpacto(objetivo.gameObject, TipoVFXArbolLamentos.Crecimiento);
+         LamentosRitual2D.Brotar(VfxKit.Pies(objetivo) + Vector3.up * .025f, objetivo.gameObject);
 
          if(objetivo.TiradaSalvacion(2, 14) && objetivo.estado_inmovil > -1 && objetivo.estado_inmovil < 1)
           {

@@ -148,6 +148,7 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
 
   public void PlayGuardImpact(Color color, bool omitirFlashPantalla = false)
   {
+    TintaImpacto.Bloqueo(unidad, false);
     colorImpacto = AjustarColorImpacto(color, 0, true);
     impactoCritico = false;
     impactoGuardia = true;
@@ -155,10 +156,6 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     tipoImpacto = 0;
     duracionImpactoActual = duracionImpacto * 0.85f;
     tiempoImpactoRestante = duracionImpactoActual;
-    if (!omitirFlashPantalla)
-    {
-      ScreenFlash.FlashImpact(colorImpacto, 0.012f, 0.008f, 0.05f, 0f);
-    }
   }
 
   public void PlayElementalBonusImpact(int tipoDanio)
@@ -212,13 +209,14 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
   // La unidad resistio una habilidad de origen magico: chispas leves que se desvanecen sobre su cabeza.
   public void PlayMagicResist()
   {
+    TintaImpacto.Bloqueo(unidad, true);
     for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
     {
       paramsChispaRM[i] = new Vector4(
         Random.Range(-0.2f, 0.2f),   // dispersion horizontal inicial (fraccion del ancho)
         Random.Range(0f, 0.35f),     // demora de aparicion (fraccion de la duracion)
         Random.Range(-0.12f, 0.12f), // deriva horizontal durante el ascenso
-        Random.Range(0.1f, 0.24f));  // ascenso (fraccion del alto)
+        Random.Range(0.025f, 0.09f));  // ascenso (fraccion del alto)
       tamanoChispaRM[i] = Random.Range(0.035f, 0.075f);
     }
 
@@ -448,10 +446,10 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
   {
     switch (tipoDanio)
     {
-      case 4: return new Color(1f, 0.43f, 0.12f, 1f);
-      case 5: return new Color(0.48f, 0.92f, 1f, 1f);
+      case 4: return new Color(0.83f, 0.36f, 0.13f, 1f);
+      case 5: return new Color(0.48f, 0.65f, 0.73f, 1f);
       case 6: return new Color(1f, 0.9f, 0.2f, 1f);
-      case 7: return new Color(0.32f, 0.9f, 0.24f, 1f);
+      case 7: return new Color(0.65f, 0.55f, 0.19f, 1f);
       case 8: return new Color(0.32f, 0.58f, 1f, 1f);
       case 9: return new Color(0.63f, 0.9f, 0.48f, 1f);
       case 11: return new Color(1f, 0.82f, 0.28f, 1f);
@@ -522,7 +520,7 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     float progreso = 1f - (tiempoResistenciaMagicaRestante / duracion);
     Vector2 tamano = ObtenerTamanoUnidad();
     float alturaCabeza = tamano.y * 0.42f; // la superposicion esta centrada en el punto de impacto (torso)
-    Color tinte = new Color(0.72f, 0.86f, 1f, 1f);
+    Color tinte = new Color(0.51f, 0.61f, 0.62f, 1f);
 
     for (int i = 0; i < CantidadChispasResistenciaMagica; i++)
     {
@@ -604,8 +602,8 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     float pulso = Mathf.Abs(Mathf.Sin((t * 8.2f) + faseSalvacion));
     float orbitaX = ancho * Mathf.Lerp(0.16f, 0.34f, n);
     float orbitaY = alto * Mathf.Lerp(0.45f, 0.82f, n);
-    Color baseColor = new Color(0.65f, 0.9f, 1f, 1f);
-    Color auraColor = new Color(0.58f, 0.48f, 1f, 1f);
+    Color baseColor = new Color(0.58f, 0.68f, 0.69f, 1f);
+    Color auraColor = new Color(0.33f, 0.31f, 0.42f, 1f);
 
     ConfigurarImagen(
       salvacionGlow,
@@ -624,21 +622,21 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
       salvacionMarcaA,
       centro + new Vector2(Mathf.Cos(faseSalvacion + (n * 4.4f)) * orbitaX, Mathf.Sin(faseSalvacion + (n * 4.4f)) * orbitaY),
       new Vector2(ancho * 0.18f, alto * 0.9f),
-      WithAlpha(new Color(0.82f, 0.97f, 1f, 1f), fade * 0.34f));
+      WithAlpha(new Color(0.67f, 0.74f, 0.77f, 1f), fade * 0.34f));
     salvacionMarcaA.rectTransform.localEulerAngles = new Vector3(0f, 0f, -26f);
 
     ConfigurarImagen(
       salvacionMarcaB,
       centro + new Vector2(Mathf.Cos(faseSalvacion + 2.2f + (n * 3.7f)) * (orbitaX * 0.84f), Mathf.Sin(faseSalvacion + 2.2f + (n * 3.7f)) * (orbitaY * 0.92f)),
       new Vector2(ancho * 0.14f, alto * 0.72f),
-      WithAlpha(new Color(0.72f, 0.8f, 1f, 1f), fade * 0.28f));
+      WithAlpha(new Color(0.49f, 0.57f, 0.66f, 1f), fade * 0.28f));
     salvacionMarcaB.rectTransform.localEulerAngles = new Vector3(0f, 0f, 24f);
 
     ConfigurarImagen(
       salvacionMarcaC,
       centro + new Vector2(Mathf.Cos(faseSalvacion + 4.1f + (n * 3.2f)) * (orbitaX * 0.72f), Mathf.Sin(faseSalvacion + 4.1f + (n * 3.2f)) * (orbitaY * 0.82f)),
       Vector2.one * Mathf.Max(4f, tamano.x * 0.05f) * (1f + (n * 0.2f)),
-      WithAlpha(new Color(0.95f, 0.98f, 1f, 1f), fade * 0.26f));
+      WithAlpha(new Color(0.73f, 0.76f, 0.78f, 1f), fade * 0.26f));
   }
 
   private void ActualizarSalvacionReflejos(float n)
@@ -648,7 +646,7 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     float fade = 1f - SmoothStep01(0.18f, 1f, n);
     float ancho = Mathf.Max(20f, tamano.x * 0.36f);
     float alto = Mathf.Max(12f, tamano.y * 0.2f);
-    Color colorPrincipal = new Color(0.2f, 1f, 0.82f, 1f);
+    Color colorPrincipal = new Color(0.33f, 0.59f, 0.51f, 1f);
 
     ConfigurarImagen(
       salvacionGlow,
@@ -669,14 +667,14 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
       salvacionMarcaB,
       centro + new Vector2(Mathf.Lerp(ancho * 0.24f, -ancho * 0.12f, n), Mathf.Lerp(alto * 0.12f, -alto * 0.1f, n)),
       new Vector2(ancho * 0.62f, alto * 0.16f),
-      WithAlpha(new Color(0.86f, 1f, 0.94f, 1f), fade * 0.34f));
+      WithAlpha(new Color(0.61f, 0.71f, 0.67f, 1f), fade * 0.34f));
     salvacionMarcaB.rectTransform.localEulerAngles = new Vector3(0f, 0f, 28f);
 
     ConfigurarImagen(
       salvacionMarcaC,
       centro + new Vector2(ancho * Mathf.Lerp(0.06f, 0.28f, n), alto * Mathf.Lerp(-0.06f, 0.1f, n)),
       Vector2.one * Mathf.Max(3f, tamano.x * 0.035f),
-      WithAlpha(new Color(0.78f, 1f, 0.92f, 1f), fade * 0.28f));
+      WithAlpha(new Color(0.57f, 0.68f, 0.61f, 1f), fade * 0.28f));
   }
 
   private void ActualizarSalvacionFortaleza(float n)
@@ -688,8 +686,8 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
     float fade = fadeIn * fadeOut;
     float ancho = Mathf.Max(15.4f, tamano.x * 0.294f) * 0.65f;
     float alto = Mathf.Max(7f, tamano.y * 0.112f) * 0.65f;
-    Color colorPrincipal = new Color(0.7f, 1f, 0.58f, 1f);
-    Color colorSecundario = new Color(1f, 0.88f, 0.42f, 1f);
+    Color colorPrincipal = new Color(0.46f, 0.56f, 0.34f, 1f);
+    Color colorSecundario = new Color(0.76f, 0.58f, 0.32f, 1f);
 
     ConfigurarImagen(
       salvacionGlow,
@@ -722,7 +720,7 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
       salvacionMarcaC,
       centro,
       Vector2.one * Mathf.Max(4f, tamano.x * 0.045f) * 0.65f * (0.8f + (n * 0.12f)),
-      WithAlpha(new Color(0.92f, 1f, 0.76f, 1f), fade * 0.22f));
+      WithAlpha(new Color(0.72f, 0.73f, 0.56f, 1f), fade * 0.22f));
   }
 
   private void OcultarOverlay()
@@ -814,7 +812,7 @@ public sealed class UnidadCombatFeedbackFx : MonoBehaviour
   {
     if (guardia)
     {
-      return Color.Lerp(color, Color.white, 0.18f);
+      return Color.Lerp(new Color(.42f,.46f,.47f,1f), color, .18f);
     }
 
     switch (tipoDanio)

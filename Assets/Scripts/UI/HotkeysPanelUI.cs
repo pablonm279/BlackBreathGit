@@ -16,6 +16,8 @@ public class HotkeysPanelUI : MonoBehaviour
   private const float AltoNota = 28f;
   private const float AltoPie = 30f;
   private const float ConfirmarSegundos = 3f;
+  private const float LadoGlifo = 20f;
+  private const float AnchoColumnaMando = 26f;
 
   private static readonly Color ColorTexto = new Color(0.86f, 0.86f, 0.86f, 1f);
   private static readonly Color ColorTenue = new Color(0.62f, 0.62f, 0.62f, 1f);
@@ -30,7 +32,25 @@ public class HotkeysPanelUI : MonoBehaviour
     public TextMeshProUGUI etiqueta;
     public Button[] botones = new Button[2];
     public TextMeshProUGUI[] textos = new TextMeshProUGUI[2];
+    public Image glifo;
   }
+
+  // Controles fijos del mando (no reasignables) que se listan cuando hay un mando conectado.
+  private sealed class FilaMando
+  {
+    public GlifoMando glifo;
+    public int control;
+    public GameObject objeto;
+    public Image imagen;
+    public TextMeshProUGUI etiqueta;
+  }
+
+  internal static readonly GlifoMando[] ControlesMando =
+  {
+    GlifoMando.StickIzq, GlifoMando.Sur, GlifoMando.Oeste, GlifoMando.Este, GlifoMando.Norte, GlifoMando.Menu,
+    GlifoMando.GatilloDer, GlifoMando.GatilloIzq, GlifoMando.HombroIzq, GlifoMando.HombroDer, GlifoMando.Vista,
+    GlifoMando.Cruceta
+  };
 
   private sealed class Encabezado
   {
@@ -49,6 +69,17 @@ public class HotkeysPanelUI : MonoBehaviour
 
   private readonly List<FilaTecla> filas = new List<FilaTecla>();
   private readonly List<Encabezado> encabezados = new List<Encabezado>();
+  private readonly List<FilaMando> filasMando = new List<FilaMando>();
+  private GameObject encabezadoMando;
+  private GameObject filaVelocidadCursor;
+  private TextMeshProUGUI textoVelocidadCursor;
+  private TextMeshProUGUI textoVibracion;
+  private TextMeshProUGUI textoBotonVibracion;
+  private const float PasoVelocidadCursor = 0.25f;
+  private TextMeshProUGUI textoEncabezadoMando;
+  private bool estadoMandoAplicado;
+  private bool columnaMandoVisible;
+  private FamiliaGlifosMando familiaMostrada;
   private RectTransform contenido;
   private TextMeshProUGUI textoNota;
   private TextMeshProUGUI textoEstado;
@@ -163,7 +194,8 @@ public class HotkeysPanelUI : MonoBehaviour
 
     CrearBarra(viewport);
 
-    // Contenido
+    // Contenido (la seccion del mando solo se ve con un mando conectado)
+    AgregarSeccionMando();
     AgregarEncabezado(HotkeyContext.Campaign);
     foreach (HotkeyAction accion in Hotkeys.Actions)
     {
@@ -315,7 +347,249 @@ public class HotkeysPanelUI : MonoBehaviour
       fila.botones[slot] = boton;
     }
 
+    // Columna del mando (solo lectura): glifo del boton fijo de esta accion, a la izquierda de las teclas.
+    fila.glifo = CrearGlifo(rect);
+    RectTransform rectGlifo = fila.glifo.rectTransform;
+    rectGlifo.anchorMin = rectGlifo.anchorMax = new Vector2(1f, 0.5f);
+    rectGlifo.pivot = new Vector2(1f, 0.5f);
+    rectGlifo.anchoredPosition = new Vector2(-(10f + AnchoTecla * 2f + 4f), 0f);
+
     filas.Add(fila);
+  }
+
+  private void AgregarSeccionMando()
+  {
+    encabezadoMando = new GameObject("EncabezadoMando", typeof(RectTransform), typeof(LayoutElement));
+    encabezadoMando.layer = gameObject.layer;
+    RectTransform rectEncabezado = (RectTransform)encabezadoMando.transform;
+    rectEncabezado.SetParent(contenido, false);
+    encabezadoMando.GetComponent<LayoutElement>().preferredHeight = AltoEncabezado;
+    textoEncabezadoMando = CrearTexto(rectEncabezado, "txt", 12f, TextAlignmentOptions.BottomLeft, ColorModificado);
+    textoEncabezadoMando.raycastTarget = false;
+    textoEncabezadoMando.fontStyle = FontStyles.Bold;
+    Estirar((RectTransform)textoEncabezadoMando.transform, 6f, 2f);
+    encabezadoMando.SetActive(false);
+
+    for (int i = 0; i < ControlesMando.Length; i++)
+    {
+      GameObject objeto = new GameObject("FilaMando_" + ControlesMando[i], typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+      objeto.layer = gameObject.layer;
+      RectTransform rect = (RectTransform)objeto.transform;
+      rect.SetParent(contenido, false);
+      objeto.GetComponent<LayoutElement>().preferredHeight = AltoFila;
+      Image fondo = objeto.GetComponent<Image>();
+      fondo.color = ColorFila;
+      fondo.raycastTarget = false;
+
+      FilaMando fila = new FilaMando { glifo = ControlesMando[i], control = i, objeto = objeto };
+      fila.imagen = CrearGlifo(rect);
+      RectTransform rectGlifo = fila.imagen.rectTransform;
+      rectGlifo.anchorMin = rectGlifo.anchorMax = new Vector2(0f, 0.5f);
+      rectGlifo.pivot = new Vector2(0f, 0.5f);
+      rectGlifo.anchoredPosition = new Vector2(8f, 0f);
+
+      fila.etiqueta = CrearTexto(rect, "txtEtiqueta", 11f, TextAlignmentOptions.MidlineLeft, ColorTexto);
+      fila.etiqueta.raycastTarget = false;
+      RectTransform rectEtiqueta = fila.etiqueta.rectTransform;
+      rectEtiqueta.anchorMin = Vector2.zero;
+      rectEtiqueta.anchorMax = Vector2.one;
+      rectEtiqueta.offsetMin = new Vector2(8f + LadoGlifo + 8f, 0f);
+      rectEtiqueta.offsetMax = new Vector2(-8f, 0f);
+
+      objeto.SetActive(false);
+      filasMando.Add(fila);
+    }
+
+    AgregarFilaVelocidadCursor();
+    AgregarFilaVibracion();
+  }
+
+  // Vibracion breve al usar algo con A (o al marcar un objetivo con la cruceta): Si / No.
+  private void AgregarFilaVibracion()
+  {
+    GameObject objeto = new GameObject("FilaMando_Vibracion", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+    objeto.layer = gameObject.layer;
+    RectTransform rect = (RectTransform)objeto.transform;
+    rect.SetParent(contenido, false);
+    objeto.GetComponent<LayoutElement>().preferredHeight = AltoFila;
+    Image fondo = objeto.GetComponent<Image>();
+    fondo.color = ColorFila;
+    fondo.raycastTarget = false;
+
+    Image glifo = CrearGlifo(rect);
+    RectTransform rectGlifo = glifo.rectTransform;
+    rectGlifo.anchorMin = rectGlifo.anchorMax = new Vector2(0f, 0.5f);
+    rectGlifo.pivot = new Vector2(0f, 0.5f);
+    rectGlifo.anchoredPosition = new Vector2(8f, 0f);
+    filasMando.Add(new FilaMando { glifo = GlifoMando.Sur, control = -1, objeto = objeto, imagen = glifo, etiqueta = null });
+
+    textoVibracion = CrearTexto(rect, "txtEtiqueta", 11f, TextAlignmentOptions.MidlineLeft, ColorTexto);
+    textoVibracion.raycastTarget = false;
+    RectTransform rectEtiqueta = textoVibracion.rectTransform;
+    rectEtiqueta.anchorMin = Vector2.zero;
+    rectEtiqueta.anchorMax = Vector2.one;
+    rectEtiqueta.offsetMin = new Vector2(8f + LadoGlifo + 8f, 0f);
+    rectEtiqueta.offsetMax = new Vector2(-(AnchoTecla * 2f + 22f), 0f);
+
+    Button boton = CrearBoton(rect, "bt_Vibracion", AnchoTecla * 2f + 4f, AltoFila - 2f, out textoBotonVibracion);
+    RectTransform rectBoton = (RectTransform)boton.transform;
+    rectBoton.anchorMin = rectBoton.anchorMax = new Vector2(1f, 0.5f);
+    rectBoton.pivot = new Vector2(1f, 0.5f);
+    rectBoton.anchoredPosition = new Vector2(-6f, 0f);
+    boton.onClick.AddListener(() =>
+    {
+      EntradaMando.Vibracion = !EntradaMando.Vibracion;
+      ActualizarTextoVibracion();
+      if (EntradaMando.Vibracion) { EntradaMando.Vibrar(0.1f, 0.25f, 0.08f); }
+    });
+
+    objeto.SetActive(false);
+  }
+
+  private void ActualizarTextoVibracion()
+  {
+    if (textoVibracion != null) { textoVibracion.text = T("Vibración", "Vibration", "Vibração"); }
+    if (textoBotonVibracion != null)
+    {
+      textoBotonVibracion.text = EntradaMando.Vibracion ? T("Sí", "On", "Sim") : T("No", "Off", "Não");
+    }
+  }
+
+  // Velocidad del cursor del mando: - / + en pasos de 25 % (50 % a 200 %).
+  private void AgregarFilaVelocidadCursor()
+  {
+    filaVelocidadCursor = new GameObject("FilaMando_VelocidadCursor", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+    filaVelocidadCursor.layer = gameObject.layer;
+    RectTransform rect = (RectTransform)filaVelocidadCursor.transform;
+    rect.SetParent(contenido, false);
+    filaVelocidadCursor.GetComponent<LayoutElement>().preferredHeight = AltoFila;
+    Image fondo = filaVelocidadCursor.GetComponent<Image>();
+    fondo.color = ColorFila;
+    fondo.raycastTarget = false;
+
+    Image glifo = CrearGlifo(rect);
+    RectTransform rectGlifo = glifo.rectTransform;
+    rectGlifo.anchorMin = rectGlifo.anchorMax = new Vector2(0f, 0.5f);
+    rectGlifo.pivot = new Vector2(0f, 0.5f);
+    rectGlifo.anchoredPosition = new Vector2(8f, 0f);
+    filasMando.Add(new FilaMando { glifo = GlifoMando.StickIzq, control = -1, objeto = filaVelocidadCursor, imagen = glifo, etiqueta = null });
+
+    textoVelocidadCursor = CrearTexto(rect, "txtEtiqueta", 11f, TextAlignmentOptions.MidlineLeft, ColorTexto);
+    textoVelocidadCursor.raycastTarget = false;
+    RectTransform rectEtiqueta = textoVelocidadCursor.rectTransform;
+    rectEtiqueta.anchorMin = Vector2.zero;
+    rectEtiqueta.anchorMax = Vector2.one;
+    rectEtiqueta.offsetMin = new Vector2(8f + LadoGlifo + 8f, 0f);
+    rectEtiqueta.offsetMax = new Vector2(-(AnchoTecla * 2f + 22f), 0f);
+
+    for (int i = 0; i < 2; i++)
+    {
+      bool sumar = i == 1;
+      Button boton = CrearBoton(rect, sumar ? "bt_VelocidadMas" : "bt_VelocidadMenos", AnchoTecla, AltoFila - 2f, out TextMeshProUGUI texto);
+      texto.text = sumar ? "+" : "\u2212";
+      RectTransform rectBoton = (RectTransform)boton.transform;
+      rectBoton.anchorMin = rectBoton.anchorMax = new Vector2(1f, 0.5f);
+      rectBoton.pivot = new Vector2(1f, 0.5f);
+      rectBoton.anchoredPosition = new Vector2(-(6f + (1 - i) * (AnchoTecla + 4f)), 0f);
+      boton.onClick.AddListener(() => CambiarVelocidadCursor(sumar ? PasoVelocidadCursor : -PasoVelocidadCursor));
+    }
+
+    filaVelocidadCursor.SetActive(false);
+  }
+
+  private void CambiarVelocidadCursor(float delta)
+  {
+    EntradaMando.VelocidadCursor = Mathf.Round((EntradaMando.VelocidadCursor + delta) / PasoVelocidadCursor) * PasoVelocidadCursor;
+    ActualizarTextoVelocidadCursor();
+  }
+
+  private void ActualizarTextoVelocidadCursor()
+  {
+    if (textoVelocidadCursor == null) { return; }
+    textoVelocidadCursor.text = T("Velocidad del cursor", "Cursor speed", "Velocidade do cursor") + ": "
+      + Mathf.RoundToInt(EntradaMando.VelocidadCursor * 100f) + "%";
+  }
+
+  private Image CrearGlifo(RectTransform padre)
+  {
+    GameObject objeto = new GameObject("GlifoMando", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+    objeto.layer = padre.gameObject.layer;
+    RectTransform rect = (RectTransform)objeto.transform;
+    rect.SetParent(padre, false);
+    rect.sizeDelta = new Vector2(LadoGlifo, LadoGlifo);
+    Image imagen = objeto.GetComponent<Image>();
+    imagen.raycastTarget = false;
+    imagen.preserveAspect = true;
+    imagen.enabled = false;
+    return imagen;
+  }
+
+  // Muestra u oculta todo lo del mando segun haya uno conectado, con los glifos de su familia.
+  private void AplicarEstadoMando()
+  {
+    bool hayMando = EntradaMando.HayMando;
+    FamiliaGlifosMando familia = GlifosMando.Familia;
+    if (estadoMandoAplicado && hayMando == columnaMandoVisible && familia == familiaMostrada) { return; }
+
+    estadoMandoAplicado = true;
+    columnaMandoVisible = hayMando;
+    familiaMostrada = familia;
+
+    foreach (FilaTecla fila in filas)
+    {
+      Sprite sprite = hayMando ? GlifosMando.Obtener(EntradaMando.GlifoDeAccion(fila.accion), familia) : null;
+      fila.glifo.sprite = sprite;
+      fila.glifo.enabled = sprite != null;
+      fila.etiqueta.rectTransform.offsetMax = new Vector2(-(AnchoTecla * 2f + 22f + (hayMando ? AnchoColumnaMando : 0f)), 0f);
+    }
+
+    if (encabezadoMando != null) { encabezadoMando.SetActive(hayMando); }
+    foreach (FilaMando fila in filasMando)
+    {
+      Sprite sprite = hayMando ? GlifosMando.Obtener(fila.glifo, familia) : null;
+      fila.imagen.sprite = sprite;
+      fila.imagen.enabled = sprite != null;
+      fila.objeto.SetActive(hayMando);
+    }
+
+    if (textoNota != null) { textoNota.text = TextoNota(); }
+  }
+
+  private string TextoNota()
+  {
+    string nota = T("Clic en una tecla para cambiarla. Cada acción admite dos teclas. Esc, el mouse y las teclas de depuración son fijos.",
+      "Click a key to change it. Each action supports two keys. Esc, the mouse and debug keys are fixed.",
+      "Clique em uma tecla para alterá-la. Cada ação aceita duas teclas. Esc, o mouse e as teclas de depuração são fixos.");
+    if (columnaMandoVisible)
+    {
+      nota += T(" Los botones del mando también son fijos.", " Controller buttons are fixed too.", " Os botões do controle também são fixos.");
+    }
+
+    return nota;
+  }
+
+  internal static string NombreControlMando(GlifoMando glifo)
+  {
+    switch (glifo)
+    {
+      case GlifoMando.StickIzq: return T("Mover el cursor", "Move the cursor", "Mover o cursor");
+      case GlifoMando.Sur: return T("Clic / seleccionar", "Click / select", "Clique / selecionar");
+      case GlifoMando.Oeste: return T("Clic derecho", "Right click", "Clique direito");
+      case GlifoMando.Este: return T("Cancelar / cerrar la ventana de arriba", "Cancel / close the top window", "Cancelar / fechar a janela de cima");
+      case GlifoMando.Norte: return T("Acción principal de la ventana abierta (Continuar, Comenzar, Confirmar...)",
+        "Main action of the open window (Continue, Start, Confirm...)", "Ação principal da janela aberta (Continuar, Começar, Confirmar...)");
+      case GlifoMando.Menu: return T("Opciones", "Options", "Opções");
+      case GlifoMando.GatilloDer: return T("Acercar / desplazar hacia arriba", "Zoom in / scroll up", "Aproximar / rolar para cima");
+      case GlifoMando.GatilloIzq: return T("Alejar / desplazar hacia abajo", "Zoom out / scroll down", "Afastar / rolar para baixo");
+      case GlifoMando.HombroIzq: return T("Anterior: página, personaje o pestaña de Opciones", "Previous: page, character or Options tab", "Anterior: página, personagem ou aba de Opções");
+      case GlifoMando.HombroDer: return T("Siguiente: página, personaje o pestaña de Opciones", "Next: page, character or Options tab", "Próximo: página, personagem ou aba de Opções");
+      case GlifoMando.Vista: return BitacoraTextos.T("Bitácora (campaña) / modo compacto o extendido (batalla)", "Journal (campaign) / compact or extended mode (battle)", "Diário (campanha) / modo compacto ou estendido (batalha)", "日志（战役）／简略或详细模式（战斗）");
+      case GlifoMando.Cruceta: return T("Elegir la opción o el objetivo marcado con su flecha; izquierda / derecha: personaje (Personajes) o pestaña (Bitácora)",
+        "Pick the option or target marked with its arrow; left / right: character (Characters) or tab (Journal)",
+        "Escolher a opção ou o alvo marcado com sua seta; esquerda / direita: personagem (Personagens) ou aba (Diário)");
+    }
+
+    return glifo.ToString();
   }
 
   private static void Estirar(RectTransform rect, float margenX, float margenY)
@@ -337,11 +611,11 @@ public class HotkeysPanelUI : MonoBehaviour
     texto.alignment = alineacion;
     texto.color = color;
     texto.textWrappingMode = TextWrappingModes.NoWrap;
-    float escala = Mathf.Max(0.5f, EscaladoFuentesGlobal.EscalaTextoActual);
     texto.enableAutoSizing = true;
-    texto.fontSizeMax = tamano * escala;
+    texto.fontSizeMax = tamano;
     texto.fontSizeMin = Mathf.Max(5f, tamano * 0.55f);
-    texto.fontSize = tamano * escala;
+    texto.fontSize = tamano;
+    EscaladoFuentesGlobal.RegistrarTamanoBase(texto);
     return texto;
   }
 
@@ -397,6 +671,8 @@ public class HotkeysPanelUI : MonoBehaviour
 
   private void Update()
   {
+    AplicarEstadoMando();
+
     if (restaurarArmado && Time.unscaledTime > restaurarHasta)
     {
       restaurarArmado = false;
@@ -500,9 +776,7 @@ public class HotkeysPanelUI : MonoBehaviour
   {
     if (textoNota == null) { return; }
 
-    textoNota.text = T("Clic en una tecla para cambiarla. Cada acción admite dos teclas. Esc, el mouse y las teclas de depuración son fijos.",
-      "Click a key to change it. Each action supports two keys. Esc, the mouse and debug keys are fixed.",
-      "Clique em uma tecla para alterá-la. Cada ação aceita duas teclas. Esc, o mouse e as teclas de depuração são fixos.");
+    textoNota.text = TextoNota();
 
     foreach (Encabezado encabezado in encabezados)
     {
@@ -514,6 +788,19 @@ public class HotkeysPanelUI : MonoBehaviour
       }
     }
 
+    if (textoEncabezadoMando != null)
+    {
+      textoEncabezadoMando.text = T("Mando", "Controller", "Controle");
+    }
+
+    foreach (FilaMando fila in filasMando)
+    {
+      if (fila.etiqueta != null) { fila.etiqueta.text = NombreControlMando(fila.glifo); }
+    }
+
+    ActualizarTextoVelocidadCursor();
+    ActualizarTextoVibracion();
+
     foreach (FilaTecla fila in filas)
     {
       fila.etiqueta.text = NombreAccion(fila.accion);
@@ -521,6 +808,8 @@ public class HotkeysPanelUI : MonoBehaviour
     }
 
     ActualizarTextos();
+    estadoMandoAplicado = false;
+    AplicarEstadoMando();
   }
 
   private void ActualizarTextos()
@@ -551,7 +840,7 @@ public class HotkeysPanelUI : MonoBehaviour
     textoEstado.color = color;
   }
 
-  private static string NombreAccion(HotkeyAction accion)
+  internal static string NombreAccion(HotkeyAction accion)
   {
     switch (accion)
     {
@@ -562,7 +851,7 @@ public class HotkeysPanelUI : MonoBehaviour
       case HotkeyAction.CampQuickSave: return T("Guardado rápido", "Quick save", "Salvamento rápido");
       case HotkeyAction.CampQuickLoad: return T("Carga rápida", "Quick load", "Carregamento rápido");
       case HotkeyAction.BattleEndTurn: return T("Terminar turno / confirmar", "End turn / confirm", "Encerrar turno / confirmar");
-      case HotkeyAction.BattleTacticalView: return T("Vista táctica", "Tactical view", "Visão tática");
+      case HotkeyAction.BattleUnitDisplay: return BitacoraTextos.T("Modo compacto / extendido", "Compact / extended mode", "Modo compacto / estendido", "简略／详细模式");
       case HotkeyAction.BattleEnemyInfo: return T("Información de enemigos", "Enemy info", "Informação dos inimigos");
       case HotkeyAction.BattleFastMode: return T("Modo rápido", "Fast mode", "Modo rápido");
       case HotkeyAction.BattlePreviewHostile: return T("Ver alcance enemigo (mantener)", "Show enemy range (hold)", "Ver alcance inimigo (segurar)");

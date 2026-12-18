@@ -51,52 +51,30 @@ public class IAArqueroVengador : IAHabilidad
       prioridad = 0;
     }
 
-  object Objetivo;
-   public async override Task ActivarHabilidad()
-   {
+  public override async Task ActivarHabilidad()
+  {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
-     
-     
+    object objetivo = EstablecerObjetivoPrioritario();
+    PrepararInicioAnimacion(null, objetivo);
+    var secuencia = SecuenciaNPC.De(scEstaUnidad);
+    int marca = secuencia?.PrepararContacto("Tiro", .8f) ?? 0;
+    await BattleManager.DelayCombateAsync(800);
+    bool continuar = PuedeResolverAccionIA() && objetivo is Component blanco && blanco != null;
+    secuencia?.ResolverContacto(marca, continuar);
+    if (!continuar) return;
 
-      Objetivo = EstablecerObjetivoPrioritario();
-                  PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
-
-    
-      Invoke("CrearProyectil", 0.8f);
-
-     
-    
-      await BattleManager.DelayCombateAsync(1300);
-      //Esto es cuando el objetivo es uno solo,
-      AplicarEfectosHabilidad(Objetivo);
-     
-   }
-
-    void CrearProyectil()
-   {
-      GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.ViroteBallestadeManoVeneno;
-      GameObject Proyectil = Instantiate(flechaPrefab);
-      Proyectil.GetComponent<ArrowFlight>().startMarker = transform;
-      Proyectil.GetComponent<ArrowFlight>().velocidad = 6.2f;
-      Proyectil.GetComponent<ArrowFlight>().parabola = 0.3f;  
-    
-     
-      if (Objetivo != null)
+    var prefab = BattleManager.Instance.contenedorPrefabs.ViroteBallestadeManoVeneno;
+    var proyectil = AudioNPC.Proyectil(this, prefab);
+    var vuelo = proyectil != null ? proyectil.GetComponent<ArrowFlight>() : null;
+    if (vuelo != null)
     {
-
-      if (Objetivo is Unidad)
-      {
-        Unidad obj = (Unidad)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
-      }
-      else if (Objetivo is Obstaculo)
-      {
-        Obstaculo obj = (Obstaculo)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
-      }
+      vuelo.Configure(transform, ((Component)objetivo).transform, .3f, 6.2f);
+      await vuelo.EsperarImpactoAsync();
     }
-     
-   }
+    else await BattleManager.DelayCombateAsync(500);
+    if (PuedeResolverAccionIA() && (Component)objetivo != null) AplicarEfectosHabilidad(objetivo);
+  }
+
     public override void EjecutarEfectosHabilidad(object obj)
     {
       if(obj is Unidad)
@@ -127,7 +105,7 @@ public class IAArqueroVengador : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -140,7 +118,7 @@ public class IAArqueroVengador : IAHabilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio + 3, tipoDanio, false, scEstaUnidad);
@@ -152,7 +130,7 @@ public class IAArqueroVengador : IAHabilidad
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio + 3, tipoDanio, true, scEstaUnidad);
@@ -167,7 +145,7 @@ public class IAArqueroVengador : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

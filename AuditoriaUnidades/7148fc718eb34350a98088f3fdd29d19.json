@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La tinta fina de la ceja gana grosor en el borde quebrado de la barba como en Caballero 1.",
+    "sombras": "La sombra de la mandíbula se prolonga sobre la gola como en el cuello del Caballero 2.",
+    "textura": "Se distinguen la malla de anillas y los grandes planos del peto, igual que en Caballero 1.",
+    "luces": "Los puntos de luz de remaches y broche se aíslan como los del jubón de Duelista 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. El mechón claro, la nariz y la barba se separan del pelo de la gola en barra y hoja. Se conserva el borde de la placa bajo el broche ocre.",
+    "conjunto": "Caballero 1 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La escala del perfil es coherente con Caballero 2. La gola deja visible el cuello y evita confundir ambas variantes."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Caballero1.png y Correccion/V2/Unity.png.",
+  "observaciones": "Caballero 1 · Barra aprobada. Hoja sin cambios, usada para comparar. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Caballero/Caballero_Retrato1.png": "623fb7ddf95a0b8d0770795f3d3c2f381908b119"
+  }
+}

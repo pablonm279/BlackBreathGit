@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using System.Threading.Tasks;
 using System;
 
@@ -351,7 +350,7 @@ public class SifonArcano : Habilidad
     if (obj is Unidad uni) //Acá van los efectos a Unidades.
     {
       bool sifonado = uni.TiradaSalvacion(3, ObtenerDificultadSalvacionMental());
-      if (!sifonado) { CanalizadorVfx.SifonResistido(uni); }
+      if (!sifonado) { CanalizadorVfx.Pulso(uni, 0.58f, resistido: true); }
       if (sifonado)
       {
         //Agrega la reacción 
@@ -360,9 +359,9 @@ public class SifonArcano : Habilidad
         reaccion.NIVEL = NIVEL;
         reaccion.nombre = "Sifón Arcano";
         reaccion.variableUnidad = scEstaUnidad;
-        ReaccionSifonArcano reaccionPosturaDefensiva = ComponentCopier.CopyComponent(reaccion, uni.gameObject);
-        reaccionPosturaDefensiva.vfxSifon = VFXAplicar(uni.gameObject);
-        CanalizadorVfx.SifonCast(scEstaUnidad, uni);
+        ComponentCopier.CopyComponent(reaccion, uni.gameObject);
+        ReproducirSonidoSifon(uni.gameObject);
+        CanalizadorVfx.Pulso(uni);
       }
 
     }
@@ -389,18 +388,14 @@ public class SifonArcano : Habilidad
     return DificultadSalvacionMentalBase + Mathf.RoundToInt(scEstaUnidad != null ? scEstaUnidad.mod_CarPoder : 0);
   }
     
-       SifonArcanoObjetivoFx VFXAplicar(GameObject objetivo)
+  private void ReproducirSonidoSifon(GameObject objetivo)
   {
-   GameObject vfxPrefab = Resources.Load<GameObject>("VFX/VFX_SifonArcano");
-   if (vfxPrefab != null)
-   {
-    GameObject vfx = Instantiate(vfxPrefab, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-    VFXSoloSonido.OcultarVisuales(vfx);
-   }
-
-   return SifonArcanoObjetivoFx.Crear(objetivo.GetComponent<Unidad>());
-
+    GameObject prefab = Resources.Load<GameObject>("VFX/VFX_SifonArcano");
+    if (prefab != null)
+    {
+      GameObject vfx = AudioClases.Visual(prefab, objetivo.transform.position, objetivo.transform.rotation, objetivo.transform);
+      VFXSoloSonido.OcultarVisuales(vfx);
+    }
   }
 
     //Provisorio
@@ -483,314 +478,4 @@ public class SifonArcano : Habilidad
 
    
  
-}
-
-
-public class SifonArcanoObjetivoFx : MonoBehaviour
-{
-  private const float DuracionEntrada = 0.18f;
-  private const float DuracionSalida = 0.28f;
-  private const int CantidadHebras = 5;
-  private const float EscalaVisual = 0.75f;
-  private const float OpacidadVisual = 0.5f;
-  private const float VelocidadVisual = 0.72f;
-
-  private RectTransform root;
-  private CanvasGroup canvasGroup;
-  private RectTransform imagenUnidad;
-  private Image columna;
-  private Image nucleo;
-  private Image anilloSuperior;
-  private Image anilloInferior;
-  private readonly Image[] hebras = new Image[CantidadHebras];
-  private readonly float[] fasesHebra = new float[CantidadHebras];
-  private readonly float[] offsetHebraX = new float[CantidadHebras];
-  private readonly float[] velocidadHebra = new float[CantidadHebras];
-  private readonly float[] escalaHebra = new float[CantidadHebras];
-  private float tiempo;
-  private float tiempoSalida;
-  private bool deteniendo;
-  private Vector2 tamanoBase;
-  private Vector2 posicionBase;
-
-  private static Sprite spriteSuave;
-  private static Sprite spriteAnillo;
-  private static Sprite spriteHebra;
-  private static Texture2D texturaSuave;
-  private static Texture2D texturaAnillo;
-  private static Texture2D texturaHebra;
-
-  public static SifonArcanoObjetivoFx Crear(Unidad unidad)
-  {
-    if (unidad == null || unidad.uImage == null)
-    {
-      return null;
-    }
-
-    RectTransform imagen = unidad.uImage.rectTransform;
-    if (imagen == null || !(imagen.parent is RectTransform padre))
-    {
-      return null;
-    }
-
-    GameObject go = new GameObject("SifonArcanoObjetivoFx", typeof(RectTransform), typeof(CanvasGroup), typeof(SifonArcanoObjetivoFx));
-    SifonArcanoObjetivoFx fx = go.GetComponent<SifonArcanoObjetivoFx>();
-    fx.Inicializar(padre, imagen);
-
-    Canvas canvas = unidad.uImage.GetComponentInParent<Canvas>(true);
-    RenderOrderHelper.OrdenarCanvasEncima(canvas, unidad.transform, 8);
-    return fx;
-  }
-
-  private void Inicializar(RectTransform padre, RectTransform imagen)
-  {
-    root = GetComponent<RectTransform>();
-    canvasGroup = GetComponent<CanvasGroup>();
-    imagenUnidad = imagen;
-    root.SetParent(padre, false);
-    canvasGroup.interactable = false;
-    canvasGroup.blocksRaycasts = false;
-
-    tamanoBase = imagenUnidad.rect.size;
-    if (tamanoBase.x <= 0.01f || tamanoBase.y <= 0.01f)
-    {
-      tamanoBase = imagenUnidad.sizeDelta;
-    }
-    if (tamanoBase.x <= 0.01f || tamanoBase.y <= 0.01f)
-    {
-      tamanoBase = new Vector2(36f, 42f);
-    }
-
-    posicionBase = new Vector2(0f, tamanoBase.y * 0.08f);
-    root.anchorMin = new Vector2(0.5f, 0.5f);
-    root.anchorMax = new Vector2(0.5f, 0.5f);
-    root.pivot = new Vector2(0.5f, 0.5f);
-    root.anchoredPosition = imagenUnidad.anchoredPosition + posicionBase;
-    root.localScale = imagenUnidad.localScale * EscalaVisual;
-    root.sizeDelta = new Vector2(tamanoBase.x * 0.7f, tamanoBase.y * 1.55f);
-
-    int targetSibling = Mathf.Min(padre.childCount - 1, imagenUnidad.GetSiblingIndex() + 1);
-    root.SetSiblingIndex(targetSibling);
-
-    columna = CrearImagen("Columna", ObtenerSpriteSuave(), root);
-    nucleo = CrearImagen("Nucleo", ObtenerSpriteSuave(), root);
-    anilloSuperior = CrearImagen("AnilloSuperior", ObtenerSpriteAnillo(), root);
-    anilloInferior = CrearImagen("AnilloInferior", ObtenerSpriteAnillo(), root);
-
-    for (int i = 0; i < hebras.Length; i++)
-    {
-      hebras[i] = CrearImagen("Hebra" + i, ObtenerSpriteHebra(), root);
-      fasesHebra[i] = UnityEngine.Random.Range(0f, 1f);
-      offsetHebraX[i] = UnityEngine.Random.Range(-0.32f, 0.32f);
-      velocidadHebra[i] = UnityEngine.Random.Range(0.65f, 1.35f);
-      escalaHebra[i] = UnityEngine.Random.Range(0.68f, 1.08f);
-    }
-
-    ActualizarVisual(0f);
-  }
-
-  private Image CrearImagen(string nombre, Sprite sprite, RectTransform padre)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(padre, false);
-    rect.anchorMin = new Vector2(0.5f, 0.5f);
-    rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.pivot = new Vector2(0.5f, 0.5f);
-
-    Image image = go.GetComponent<Image>();
-    image.sprite = sprite;
-    image.raycastTarget = false;
-    image.maskable = false;
-    image.preserveAspect = false;
-    return image;
-  }
-
-  private void Update()
-  {
-    tiempo += Time.deltaTime;
-    float intensidad = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tiempo / DuracionEntrada));
-
-    if (deteniendo)
-    {
-      tiempoSalida += Time.deltaTime;
-      intensidad *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tiempoSalida / DuracionSalida));
-    }
-
-    ActualizarVisual(intensidad);
-
-    if (deteniendo && tiempoSalida >= DuracionSalida)
-    {
-      Destroy(gameObject);
-    }
-  }
-
-  public void Detener()
-  {
-    if (deteniendo)
-    {
-      return;
-    }
-
-    deteniendo = true;
-    tiempoSalida = 0f;
-  }
-
-  private void ActualizarVisual(float intensidad)
-  {
-    if (root == null || canvasGroup == null)
-    {
-      return;
-    }
-
-    float tiempoFx = Time.time * VelocidadVisual;
-    intensidad *= OpacidadVisual;
-    float pulso = 0.9f + (0.08f * Mathf.Sin(tiempoFx * 10f)) + (0.04f * Mathf.Sin(tiempoFx * 21f));
-    float giro = Mathf.Sin(tiempoFx * 7.5f) * 7f;
-    float deriva = Mathf.Sin(tiempoFx * 13f) * tamanoBase.x * 0.025f;
-
-    canvasGroup.alpha = intensidad;
-    root.anchoredPosition = imagenUnidad != null ? imagenUnidad.anchoredPosition + posicionBase + new Vector2(deriva, 0f) : root.anchoredPosition;
-    root.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(tiempoFx * 11f) * 2.5f * intensidad);
-
-    Configurar(columna, new Vector2(Mathf.Sin(tiempoFx * 18f) * tamanoBase.x * 0.018f, 0f), new Vector2(tamanoBase.x * 0.5f * pulso, tamanoBase.y * 1.48f), 0f, new Color(0.08f, 0.42f, 1f, 0.14f * intensidad));
-    Configurar(nucleo, new Vector2(Mathf.Sin(tiempoFx * 15f) * tamanoBase.x * 0.025f, tamanoBase.y * 0.02f), new Vector2(tamanoBase.x * 0.14f, tamanoBase.y * 1.22f), 0f, new Color(0.36f, 0.68f, 1f, 0.25f * intensidad));
-    Configurar(anilloSuperior, new Vector2(Mathf.Sin(tiempoFx * 9f) * tamanoBase.x * 0.03f, tamanoBase.y * 0.44f), new Vector2(tamanoBase.x * (0.5f + (0.08f * pulso)), tamanoBase.y * 0.15f), giro, new Color(0.24f, 0.56f, 1f, 0.32f * intensidad));
-    Configurar(anilloInferior, new Vector2(Mathf.Sin(tiempoFx * 8f + 1.3f) * tamanoBase.x * 0.025f, -tamanoBase.y * 0.38f), new Vector2(tamanoBase.x * (0.46f + (0.06f * pulso)), tamanoBase.y * 0.12f), -giro * 1.25f, new Color(0.12f, 0.44f, 1f, 0.22f * intensidad));
-
-    for (int i = 0; i < hebras.Length; i++)
-    {
-      float avance = Mathf.Repeat((tiempoFx * velocidadHebra[i] * 0.45f) + fasesHebra[i], 1f);
-      float alphaHebra = Mathf.Sin(avance * Mathf.PI) * intensidad;
-      float onda = Mathf.Sin((tiempoFx * (8f + i)) + (i * 1.9f)) * tamanoBase.x * 0.06f;
-      Vector2 posicion = new Vector2((tamanoBase.x * offsetHebraX[i]) + onda, Mathf.Lerp(-tamanoBase.y * 0.56f, tamanoBase.y * 0.6f, avance));
-      Vector2 tamano = new Vector2(tamanoBase.y * 0.5f * escalaHebra[i], Mathf.Max(1.3f, tamanoBase.x * 0.04f));
-      Configurar(hebras[i], posicion, tamano, 90f + (Mathf.Sin(tiempoFx * (7f + i) + fasesHebra[i]) * 10f), new Color(0.44f, 0.74f, 1f, 0.28f * alphaHebra));
-    }
-  }
-
-  private static void Configurar(Image image, Vector2 posicion, Vector2 tamano, float rotacionZ, Color color)
-  {
-    if (image == null)
-    {
-      return;
-    }
-
-    RectTransform rect = image.rectTransform;
-    rect.anchoredPosition = posicion;
-    rect.sizeDelta = tamano;
-    rect.localEulerAngles = new Vector3(0f, 0f, rotacionZ);
-    rect.localScale = Vector3.one;
-    image.color = color;
-  }
-
-  private static Sprite ObtenerSpriteSuave()
-  {
-    if (spriteSuave != null)
-    {
-      return spriteSuave;
-    }
-
-    const int size = 64;
-    texturaSuave = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaSuave.name = "SifonArcanoSoftRuntime";
-    texturaSuave.wrapMode = TextureWrapMode.Clamp;
-    texturaSuave.filterMode = FilterMode.Bilinear;
-    texturaSuave.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
-      {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - distancia), 2.1f);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaSuave.SetPixels(pixels);
-    texturaSuave.Apply(false, true);
-    spriteSuave = Sprite.Create(texturaSuave, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteSuave.name = "SifonArcanoSoftRuntime";
-    return spriteSuave;
-  }
-
-  private static Sprite ObtenerSpriteAnillo()
-  {
-    if (spriteAnillo != null)
-    {
-      return spriteAnillo;
-    }
-
-    const int size = 64;
-    texturaAnillo = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaAnillo.name = "SifonArcanoRingRuntime";
-    texturaAnillo.wrapMode = TextureWrapMode.Clamp;
-    texturaAnillo.filterMode = FilterMode.Bilinear;
-    texturaAnillo.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
-      {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float borde = Mathf.Abs(distancia - 0.58f);
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - (borde / 0.15f)), 1.75f) * Mathf.Clamp01(1f - distancia);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaAnillo.SetPixels(pixels);
-    texturaAnillo.Apply(false, true);
-    spriteAnillo = Sprite.Create(texturaAnillo, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteAnillo.name = "SifonArcanoRingRuntime";
-    return spriteAnillo;
-  }
-
-  private static Sprite ObtenerSpriteHebra()
-  {
-    if (spriteHebra != null)
-    {
-      return spriteHebra;
-    }
-
-    const int width = 72;
-    const int height = 12;
-    texturaHebra = new Texture2D(width, height, TextureFormat.ARGB32, false);
-    texturaHebra.name = "SifonArcanoStrandRuntime";
-    texturaHebra.wrapMode = TextureWrapMode.Clamp;
-    texturaHebra.filterMode = FilterMode.Bilinear;
-    texturaHebra.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[width * height];
-    float centroY = (height - 1) * 0.5f;
-    for (int y = 0; y < height; y++)
-    {
-      for (int x = 0; x < width; x++)
-      {
-        float nx = x / (width - 1f);
-        float distanciaY = Mathf.Abs(y - centroY);
-        float grosor = Mathf.Clamp01(1f - (distanciaY / 3.4f));
-        float extremos = Mathf.SmoothStep(0f, 0.2f, nx) * (1f - Mathf.SmoothStep(0.8f, 1f, nx));
-        float alpha = Mathf.Pow(grosor, 1.8f) * extremos;
-        pixels[(y * width) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaHebra.SetPixels(pixels);
-    texturaHebra.Apply(false, true);
-    spriteHebra = Sprite.Create(texturaHebra, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteHebra.name = "SifonArcanoStrandRuntime";
-    return spriteHebra;
-  }
 }

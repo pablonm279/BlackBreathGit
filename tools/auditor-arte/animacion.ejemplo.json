@@ -1,0 +1,21 @@
+{
+  "unidad": "<identificador de la unidad>",
+  "apariencia": "<variante y versión>",
+  "fuentes": "<prefab, controlador, habilidades o IA, alcance y exclusiones justificadas>",
+  "dictamen": "PENDIENTE",
+  "previstos": [
+    "<acción y situación>"
+  ],
+  "casos": [
+    {
+      "caso": "<acción y situación>",
+      "movimiento": "<secuencia o variante ejecutada y gesto corporal que la identifica>",
+      "duelista": "<acción de la Duelista y comparación visual concreta>",
+      "calidad": "<anticipación, peso, arcos, apoyo, fluidez y definición>",
+      "sincronia": "<momento comprobado frente al evento real o ritmo del ciclo>",
+      "transicion": "<entrada, salida, recuperación y cambios de estado probados>",
+      "prueba": "<escena y pasos reproducibles, captura o vídeo, con tiempo o cuadro>",
+      "dictamen": "PENDIENTE"
+    }
+  ]
+}

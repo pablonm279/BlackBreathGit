@@ -135,6 +135,15 @@ public class Sequito : MonoBehaviour
             GetComponent<SequitoCuranderos>()?.Actualizar();
             IndicadorCuranderosUI.Ocultar(); // ya vio el panel: apaga la marca del boton de Sequitos
         }
+        // La instancia de la lista sigue activa al pasar de ficha en ficha.
+        // Sus OnEnable no se repiten cuando cambian los recursos en otra tienda.
+        switch (ID)
+        {
+            case 5: GetComponent<SequitoHerboristas>().Actualizar(); break;
+            case 7: GetComponent<SequitoCronistas>().Actualizar(); break;
+            case 9: GetComponent<SequitoNobles>().Actualizar(); break;
+            case 10: GetComponent<SequitoClerigos>().Actualizar(); break;
+        }
         SequitoPanelVisual.ReiniciarScroll(contenidoPanel);
     }
 

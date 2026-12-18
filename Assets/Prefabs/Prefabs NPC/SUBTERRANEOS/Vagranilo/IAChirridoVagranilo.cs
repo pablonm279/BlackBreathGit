@@ -57,6 +57,7 @@ public class IAChirridoVagranilo : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
       scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Chirrido", 1.3f);
       EnemigoVfx.ChirridoCarga(scEstaUnidad);
 
       Objetivo = EstablecerObjetivoPrioritario();
@@ -80,31 +81,18 @@ public class IAChirridoVagranilo : IAHabilidad
      if(obj is Unidad)
      {
         Unidad objetivo = (Unidad)obj;
-        VFXAplicar(objetivo.gameObject);
         EnemigoVfx.Chirrido(scEstaUnidad, objetivo);
          if(objetivo.TiradaSalvacion(3, 11))
           {
             //Si falla, se aturde y hace 2d4 daño verdadero
             Estados.Aplicar_Aturdido(objetivo, 1, scEstaUnidad);
-            objetivo.RecibirDanio(TiradaDeDados.TirarDados(2,4), 10, false,scEstaUnidad);
+            objetivo.RecibirDanio(TiradaDeDados.TirarDanio(scEstaUnidad, 2,4), 10, false,scEstaUnidad);
 
           }
      }
          
     }
 
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Chirrido");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     public override object EstablecerObjetivoPrioritario() //Cuando hay 1 solo objetivo posible para la habilidad, determinar a cual prioritiza segun lógica
    {
     

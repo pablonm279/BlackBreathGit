@@ -1,25 +1,14 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 /// <summary>
-/// VFX procedural breve para Enredar y Caricia del Bosque.
+/// VFX de Caricia del Bosque.
 /// Complementa los prefabs existentes sin modificar sus recursos compartidos.
 /// </summary>
 public static class DriadaQuemadaVFX
 {
-  public static void CrearEnredar(Unidad objetivo)
-  {
-    if (objetivo == null)
-    {
-      return;
-    }
-
-    CrearMotor("VFX_DriadaQuemada_Enredar").IniciarEnredar(
-      ObtenerPuntoSuelo(objetivo),
-      objetivo.bGrande ? 1.25f : 1f);
-  }
-
   public static void CrearCuracion(Unidad objetivo)
   {
     if (objetivo == null)
@@ -53,66 +42,9 @@ public sealed class MotorVFXDriadaQuemada : MonoBehaviour
   private const int OrdenVFX = 380;
   private const int SegmentosAnillo = 36;
 
-  public void IniciarEnredar(Vector3 centro, float escala)
-  {
-    StartCoroutine(AnimarEnredar(centro, escala));
-  }
-
   public void IniciarCuracion(Vector3 centro, float escala)
   {
     StartCoroutine(AnimarCuracion(centro, escala));
-  }
-
-  private IEnumerator AnimarEnredar(Vector3 centro, float escala)
-  {
-    Color raiz = new Color(0.22f, 0.07f, 0.018f, 1f);
-    Color brasa = new Color(0.62f, 0.24f, 0.055f, 1f);
-    LineRenderer anillo = CrearLinea("AnilloSuelo", SegmentosAnillo, true, 0.010f);
-    LineRenderer[] raices = new LineRenderer[5];
-    float[] alturas = new float[raices.Length];
-    for (int i = 0; i < raices.Length; i++)
-    {
-      raices[i] = CrearLinea("Raiz_" + i, 5, false, 0.009f);
-      alturas[i] = Random.Range(0.15f, 0.24f) * escala;
-    }
-    CrearMotas(centro, raiz, brasa, 7, 0.22f * escala, 0.012f, 0.027f, 0.22f);
-
-    float tiempo = 0f;
-    const float duracion = 0.88f;
-    while (tiempo < duracion)
-    {
-      tiempo += Time.deltaTime;
-      float t = Mathf.Clamp01(tiempo / duracion);
-      float crecimiento = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.42f));
-      float salida = 1f - Mathf.SmoothStep(0.50f, 1f, t);
-      float radio = Mathf.Lerp(0.04f, 0.30f * escala, crecimiento);
-
-      ActualizarAnillo(anillo, centro, radio, tiempo, 0.005f);
-      AplicarColor(anillo, brasa, salida * 0.26f);
-
-      for (int i = 0; i < raices.Length; i++)
-      {
-        float angulo = i / (float)raices.Length * Mathf.PI * 2f + 0.28f;
-        Vector3 radial = new Vector3(Mathf.Cos(angulo), 0f, Mathf.Sin(angulo));
-        Vector3 lateral = Vector3.Cross(Vector3.up, radial);
-        Vector3 baseRaiz = centro + radial * (0.07f + (i % 2) * 0.035f) * escala;
-        for (int p = 0; p < raices[i].positionCount; p++)
-        {
-          float tramo = p / (float)(raices[i].positionCount - 1);
-          float serpenteo = Mathf.Sin(tramo * Mathf.PI * 2f + i) * 0.018f * crecimiento;
-          raices[i].SetPosition(
-            p,
-            baseRaiz
-              + radial * tramo * 0.10f * crecimiento * escala
-              + lateral * serpenteo
-              + Vector3.up * Mathf.Sin(tramo * Mathf.PI * 0.5f) * alturas[i] * crecimiento);
-        }
-        AplicarColor(raices[i], Color.Lerp(raiz, brasa, 0.28f), salida * 0.38f);
-      }
-      yield return null;
-    }
-
-    Destroy(gameObject);
   }
 
   private IEnumerator AnimarCuracion(Vector3 centro, float escala)
@@ -259,5 +191,184 @@ public sealed class MotorVFXDriadaQuemada : MonoBehaviour
     renderer.sortingLayerID = SortingLayer.NameToID("UI3D");
     renderer.sortingOrder = OrdenVFX + 2;
     particulas.Play();
+  }
+}
+
+// La Dríada y el Treant comparten el agarre. Ardiendo conserva su propio efecto.
+public sealed class EnredaderaBosqueFx : GraficoBosqueFx
+{
+  public static GameObject Crear(Unidad unidad, GameObject prefab)
+  {
+    // La resistencia al estado se resuelve después de la tirada de salvación.
+    if (!unidad || !unidad.gameObject.activeInHierarchy || unidad.estado_inmovil <= 0) return null;
+    var fx = SobreUnidad<EnredaderaBosqueFx>(unidad.transform, unidad, 5);
+    CopiarSonido(prefab, fx.canvas.gameObject);
+    return fx.canvas.gameObject;
+  }
+
+  protected override void Update()
+  {
+    if (!objetivo || objetivo.estado_inmovil <= 0)
+    {
+      Destroy(canvas.gameObject);
+      return;
+    }
+    base.Update();
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    float pulso = AccessibilitySettings.ReduceFlashes ? .5f : .5f + .5f * Mathf.Sin(tiempo * 2.75f);
+    float brote = Mathf.SmoothStep(0f, 1f, tiempo / .18f);
+    Vector2 suelo = Vector2.down * .48f;
+    Estampa(vh, Humo, suelo, Vector2.right * (.83f * brote), .18f, new Color(.38f,.30f,.22f,.85f));
+    // Terrones expulsados por las dos raíces al abrirse paso.
+    if (tiempo < .52f)
+    {
+      for (int i = 0; i < 14; i++)
+      {
+        float u = Mathf.Clamp01(tiempo / (.32f + .047f * (i % 5)));
+        float lado = (i % 2 == 0 ? 1 : -1);
+        Vector2 p = suelo + new Vector2(lado * (.19f + u * (.09f + .16f * Mathf.Abs(Mathf.Sin(i)))),
+          u * (1f - u) * (.38f + .37f * Mathf.Abs(Mathf.Cos(i * 3.7f))));
+        Vector2 d = new Vector2(Mathf.Sin(i + u * 8f), Mathf.Cos(i + u * 8f)) * .027f;
+        Astilla(vh, p, d * 1.46f, .015f, new Color(.68f,.60f,.51f,1f-u));
+      }
+    }
+
+    for (int lado = -1; lado <= 1; lado += 2)
+    {
+      float avance = Mathf.SmoothStep(0, 1, (tiempo - (lado < 0 ? 0f : .085f)) / .54f);
+      if (avance <= 0f) continue;
+      float cierre = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.37f, .71f, tiempo));
+      float radio = .315f - .068f * cierre - .009f * pulso;
+      Vector2 Posicion(float u)
+      {
+        float giro = u * 8.35f + lado * .19f;
+        float x = radio * Mathf.Cos(giro) * (1f - .28f * u) + .016f * Mathf.Sin(u * 23f + lado);
+        x += (.064f - .024f * lado) * (1f - Mathf.SmoothStep(0, 1, u * 6f));
+        float y = -.486f + (.526f + lado * .014f) * u - .015f * Mathf.Sin(giro) + .011f * Mathf.Sin(u * 18f);
+        return new Vector2(x * lado, y);
+      }
+
+      // Recorrer el tallo por su longitud para que las espinas no patinen al crecer.
+      const int tramos = 80;
+      Vector2 anterior = Posicion(0);
+      float longitud = 0f;
+      for (int j = 0; j <= tramos; j++)
+      {
+        float u = Mathf.Min(avance, j / (float)tramos);
+        Vector2 p = Posicion(u);
+        longitud += Vector2.Distance(anterior, p);
+        anterior = p;
+        Vector2 tangente = (Posicion(u + .015f) - Posicion(u - .015f)).normalized;
+        Vector2 normal = new Vector2(-tangente.y, tangente.x);
+        float curva = Vector2.Distance(tangente, (Posicion(u + .03f) - p).normalized);
+        float radioTallo = (.108f - .036f * u) * (1f + .048f * pulso) / (1f + curva * .84f);
+        Vector2 d = normal * radioTallo * Mathf.SmoothStep(0, 1, (avance - u) * 10f);
+        float s = Mathf.Clamp01(longitud / 1.33f);
+        float x = Mathf.Lerp(24f, 1230f, lado < 0 ? s : 1f - s);
+        float luz = .79f + .15f * pulso + .06f * Mathf.Cos(u * 13f - tiempo * 2f);
+        Color tono = new Color(luz, luz, luz * .9f, 1f);
+        int n = vh.currentVertCount;
+        vh.AddVert(p - d, tono, UV(x, 1068));
+        vh.AddVert(p + d, tono, UV(x, 858));
+        if (j > 0)
+        {
+          vh.AddTriangle(n-2, n-1, n);
+          vh.AddTriangle(n, n-1, n+1);
+        }
+        if (u >= avance) break;
+      }
+    }
+  }
+}
+
+// ArrowFlight sigue resolviendo el viaje, el contacto y la continuación de los fallos.
+public sealed class EspinasDriadaFx : GraficoBosqueFx
+{
+  ArrowFlight vuelo;
+  Vector2 rumbo;
+  float progreso, potencia;
+  Quaternion vista;
+
+  public static void Lanzar(ArrowFlight vuelo)
+  {
+    var fx = CrearMalla<EspinasDriadaFx>(vuelo.transform, VfxKit.Cas);
+    fx.vuelo = vuelo;
+    fx.vista = Camera.main ? Camera.main.transform.rotation : Quaternion.identity;
+    fx.Orientar();
+    RenderOrderHelper.ForzarProyectilAlFrente(vuelo.gameObject);
+  }
+
+  void LateUpdate()
+  {
+    if (vuelo) Orientar();
+  }
+
+  void Orientar()
+  {
+    canvas.transform.rotation = vista;
+    rumbo = ((Vector2)(Quaternion.Inverse(vista) * vuelo.transform.forward)).normalized;
+    if (!vuelo.startMarker || !vuelo.endMarker) return;
+    Vector3 origen = vuelo.startMarker.position;
+    Vector3 viaje = vuelo.endMarker.position - origen;
+    progreso = Mathf.Clamp01(Vector3.Dot(vuelo.transform.position - origen, viaje) / Mathf.Max(.0001f, viaje.sqrMagnitude));
+    SetVerticesDirty();
+  }
+
+  public static void Impacto(Unidad atacante, Vector3 punto, int resultado)
+  {
+    if (resultado <= 0) return;
+    var fx = CrearMalla<EspinasDriadaFx>(null, VfxKit.Cas);
+    fx.canvas.transform.position = punto;
+    fx.vista = Camera.main ? Camera.main.transform.rotation : Quaternion.identity;
+    fx.canvas.transform.rotation = fx.vista;
+    fx.rumbo = ((Vector2)(Quaternion.Inverse(fx.vista) * (punto - VfxKit.PuntoSalida(atacante)))).normalized;
+    fx.potencia = resultado == 3 ? 1.25f : resultado == 1 ? .67f : 1f;
+    RenderOrderHelper.ForzarProyectilAlFrente(fx.canvas.gameObject);
+  }
+
+  protected override void Update()
+  {
+    base.Update();
+    if (!vuelo && tiempo > .52f) Destroy(canvas.gameObject);
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    Vector2 normal = new Vector2(-rumbo.y, rumbo.x);
+    float t = Mathf.Clamp01(tiempo / .52f);
+    float alpha = vuelo ? 1f : 1f - Mathf.SmoothStep(0, 1, t);
+    float abanico = vuelo ? Mathf.Sin(Mathf.PI * progreso) : 0f;
+    if (!vuelo)
+    {
+      float salida = 1f - (1f - t) * (1f - t);
+      Estampa(vh, Humo, Vector2.zero, Vector2.right * (.38f + t * .46f), .54f, new Color(.83f,.62f,.45f,alpha * .63f));
+      for (int i = 0; i < 19; i++)
+      {
+        float a = i * 2.39996f;
+        Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+        Vector2 p = (dir * (.07f + salida * (.17f + (i % 5) * .07f)) + rumbo * (.13f * salida)
+          - Vector2.up * (.47f * t * t)) * potencia;
+        Astilla(vh, p, dir * (.093f * alpha), .021f * alpha, new Color(1f,.92f,.81f,alpha));
+      }
+    }
+    // Tres espinas de espino seco, abiertas en vuelo y clavadas en ángulos distintos.
+    for (int i = -1; i <= 1; i++)
+    {
+      float angulo = vuelo ? .33f - progreso * .69f : -.36f;
+      Vector2 dir = (rumbo + normal * (i * angulo)).normalized;
+      Vector2 punta = normal * (i * (.095f + abanico * .155f));
+      punta += rumbo * (vuelo ? -Mathf.Abs(i) * abanico * (.16f + .06f * i) : .074f + .15f * t);
+      float largo = (i == 0 ? .61f : .50f + .032f * i) * (vuelo ? 1f : .82f * potencia);
+      Vector2 eje = dir * largo;
+      Vector2 centro = punta - eje * .5f;
+      float alto = largo * (i == 1 ? -.205f : .205f);
+      Estampa(vh, Pua, centro - normal * .012f, eje, alto * 1.15f, new Color(.15f,.095f,.06f,alpha * .83f));
+      Estampa(vh, Pua, centro, eje, alto, new Color(1f,.98f,.90f,alpha));
+    }
   }
 }

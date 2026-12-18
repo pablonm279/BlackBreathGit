@@ -23,6 +23,8 @@ public static class VfxKit
   /// <summary>Punto a una fraccion de casilla sobre los pies (0,5 = pecho).</summary>
   public static Vector3 Pecho(Unidad u, float fraccion = 0.5f)
   {
+    var secuencia = SecuenciaNPC.De(u);
+    if (secuencia != null) return secuencia.PuntoIlustrado(fraccion);
     return Pies(u) + new Vector3(0f, Cas * fraccion * Esc(u), 0f);
   }
 

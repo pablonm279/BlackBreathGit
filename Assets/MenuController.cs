@@ -1,8 +1,10 @@
+#if UNITY_EDITOR
+using PlayerPrefs = PreferenciasPruebaTutorial;
+#endif
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class MenuController : MonoBehaviour
@@ -33,6 +35,7 @@ public class MenuController : MonoBehaviour
     private readonly List<Button> botonesNuevaPartida = new List<Button>();
     private readonly Dictionary<TMP_Text, Color> coloresTextoOriginales = new Dictionary<TMP_Text, Color>();
     private bool transicionPrePartidaEnCurso;
+    private AudioSource musicaMenu;
 
     void Awake()
     {
@@ -77,7 +80,14 @@ public class MenuController : MonoBehaviour
 
         if (Opciones != null)
         {
-            Opciones.GetComponent<OpcionesCargarPlayerPrefsUI>().AplicarEfectosEnUI();
+            var ajustes = Opciones.GetComponent<OpcionesCargarPlayerPrefsUI>();
+            musicaMenu = ajustes.musicaFondo;
+            if (musicaMenu != null)
+            {
+                musicaMenu.playOnAwake = false;
+                musicaMenu.Stop();
+            }
+            ajustes.AplicarEfectosEnUI();
         }
     }
 
@@ -97,7 +107,10 @@ public class MenuController : MonoBehaviour
 
         yield return null;
         AsegurarMenuListoAntesDeMostrar();
+        MenuAscua.Instalar(this, prePartidaManager, fader);
         yield return null;
+        if (musicaMenu != null && musicaMenu.isActiveAndEnabled)
+            musicaMenu.Play();
         yield return FadeTo(0f, fadeTime);
 
         if (fader != null)
@@ -172,6 +185,8 @@ public class MenuController : MonoBehaviour
 
     public void OnNuevaPartida()
     {
+        if (PantallaCargaCampania.EnCurso) return;
+
         if (!TutorialFueIniciado())
         {
             RefrescarBotonesNuevaPartida();
@@ -222,25 +237,30 @@ public class MenuController : MonoBehaviour
 
     private void IniciarNuevaPartida()
     {
+        if (PantallaCargaCampania.EnCurso) return;
+
         RuntimeAnalytics.SetDemoPath("standard");
         RuntimeAnalytics.TrackDesign("ui", "main_menu", "new_game");
         RuntimeAnalytics.TrackProgressionStart("campaign", "new_game");
         MarcarTutorialComoCompletado();
         SaveGameService.ClearPendingLoad();
-        StartCoroutine(CargarJuego());
+        PantallaCargaCampania.Cargar(escenaJuego);
     }
 
     public void OnNuevaPartidaTutorial()
     {
+        if (PantallaCargaCampania.EnCurso) return;
+
         PrePartidaManager.LimpiarZonaInicialPendiente();
         PrePartidaManager.LimpiarClaseLiderPendiente();
         PrePartidaManager.LimpiarPresagiosInicialesPendientes();
+        IdentidadCaravana.Pendiente = null;
         RuntimeAnalytics.SetDemoPath("tutorial");
         RuntimeAnalytics.TrackDesign("ui", "main_menu", "new_game_tutorial");
         RuntimeAnalytics.TrackProgressionStart("tutorial", "campaign", "intro");
         ReiniciarTutorial();
         SaveGameService.ClearPendingLoad();
-        StartCoroutine(CargarJuego());
+        PantallaCargaCampania.Cargar(escenaJuego);
     }
 
     // "Continuar": carga la partida guardada mas reciente de cualquier slot.
@@ -257,6 +277,12 @@ public class MenuController : MonoBehaviour
 
     public bool OnCargarSlot(int slot, out string error)
     {
+        if (PantallaCargaCampania.EnCurso)
+        {
+            error = "Ya se está cargando la campaña.";
+            return false;
+        }
+
         error = string.Empty;
         if (!SaveSlots.IsValidSlot(slot))
         {
@@ -276,9 +302,10 @@ public class MenuController : MonoBehaviour
             SaveSlots.ActiveManualSlot = slot;
         }
 
+        IdentidadCaravana.Pendiente = null;
         RuntimeAnalytics.SetDemoPath("continue");
         RuntimeAnalytics.TrackDesign("ui", "main_menu", "continue_game");
-        StartCoroutine(CargarJuego());
+        PantallaCargaCampania.Cargar(escenaJuego);
         return true;
     }
 
@@ -376,82 +403,6 @@ public class MenuController : MonoBehaviour
             boton.interactable = tutorialIniciado;
             AplicarEstadoVisualDeshabilitado(boton, !tutorialIniciado);
         }
-    }
-
-    IEnumerator CargarJuego()
-    {
-        OcultarInterfazExceptoFader();
-
-        if (fader != null)
-        {
-            fader.blocksRaycasts = true;
-            fader.interactable = false;
-        }
-
-        yield return FadeTo(1f, fadeTime);
-        AdministradorEscenas.SolicitarFaderNegroEnProximaCargaCampania();
-        SceneManager.LoadScene(escenaJuego, LoadSceneMode.Single);
-    }
-
-    void OcultarInterfazExceptoFader()
-    {
-        if (fader == null)
-        {
-            return;
-        }
-
-        Transform faderTransform = fader.transform;
-        Transform contenedorUI = faderTransform.parent;
-        if (contenedorUI == null)
-        {
-            faderTransform.gameObject.SetActive(true);
-            return;
-        }
-
-        faderTransform.gameObject.SetActive(true);
-        faderTransform.SetAsLastSibling();
-
-        for (int i = 0; i < contenedorUI.childCount; i++)
-        {
-            Transform hijo = contenedorUI.GetChild(i);
-            if (hijo == null || hijo == faderTransform)
-            {
-                continue;
-            }
-
-            if (OcultarPrePartidaExceptoFondo(hijo))
-            {
-                continue;
-            }
-
-            hijo.gameObject.SetActive(false);
-        }
-    }
-
-    bool OcultarPrePartidaExceptoFondo(Transform candidato)
-    {
-        if (prePartidaManager == null
-            || candidato != prePartidaManager.transform
-            || !candidato.gameObject.activeSelf)
-        {
-            return false;
-        }
-
-        candidato.gameObject.SetActive(true);
-
-        Transform fondoPrePartida = candidato.Find("FondoPrepartida");
-        if (fondoPrePartida != null)
-        {
-            fondoPrePartida.gameObject.SetActive(true);
-        }
-
-        Transform panelFondo = candidato.Find("Panelfondo");
-        if (panelFondo != null)
-        {
-            panelFondo.gameObject.SetActive(false);
-        }
-
-        return true;
     }
 
     IEnumerator FadeTo(float target, float time)

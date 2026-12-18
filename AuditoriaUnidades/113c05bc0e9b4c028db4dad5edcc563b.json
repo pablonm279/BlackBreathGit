@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Labio de línea fina y capucha de borde firme como el perfil bajo la boina de Duelista 1.",
+    "sombras": "El negro a la altura de los ojos se une al de mandíbula y cuello como la barba y la gola de Caballero 2.",
+    "textura": "El paño tramado se distingue de las correas de cuero como la capa y el tahalí de Caballero 1.",
+    "luces": "El reflejo de la hebilla queda aislado como los broches de Duelista 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. La barra recupera los rombos separados del borde de la capucha y el corte de nariz y labio. La marca azul se distingue del cuello en hoja.",
+    "conjunto": "Canalizador 2 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La nariz conserva la escala de Canalizador 1 y la capucha deja en sombra la mirada propia de esta apariencia."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Canalizador2.png y Correccion/V2/Unity.png.",
+  "observaciones": "Canalizador 2 · Barra aprobada. Hoja sin cambios, usada para comparar. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Canalizador/Aparienciasalternativas/Canalizador_Retrato1.png": "9fb10727fd5b70c2b887aa2827301641bbcccb8f"
+  }
+}

@@ -9,7 +9,6 @@ using System.Data.Common;
 public class IAPicotazoRompehielo : IAHabilidad
 {
     private bool bajarVueloTrasRetorno;
-    private bool terminarTurnoTrasRetorno;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
@@ -58,44 +57,22 @@ public class IAPicotazoRompehielo : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
       bajarVueloTrasRetorno = false;
-      terminarTurnoTrasRetorno = false;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
+
             object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-            PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+    await GolpearAlLlegarAsync(Objetivo, "Picotazo");
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
-
-      if (bajarVueloTrasRetorno || terminarTurnoTrasRetorno)
+      if (bajarVueloTrasRetorno)
       {
         await EsperarSecuenciaVisualAsync();
-
-        if (bajarVueloTrasRetorno)
+        if (PuedeResolverAccionIA())
         {
-          scEstaUnidad.BajarVuelo(false, 2);
-        }
-
-        if (terminarTurnoTrasRetorno)
-        {
-          scEstaUnidad.TerminaTurnoEstaUnidad();
+          await ForzarRetornoMeleeVisualAsync();
+          if (PuedeResolverAccionIA()) scEstaUnidad.BajarVuelo();
         }
       }
      
    }
    
-     void VFXAplicar(GameObject objetivo)
-    {
-     GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteVertical");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     
     public override void EjecutarEfectosHabilidad(object obj)
   {
@@ -105,6 +82,7 @@ public class IAPicotazoRompehielo : IAHabilidad
       float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
       int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo);
+      VfxKit.AnilloVertical(VfxKit.Pecho(objetivo.GetComponent<Unidad>(),.6f),new Color(.6f,.92f,1f),.31f,.06f,.19f,.33f);
       EnemigoVfx.Golpe(EnemigoVfx.Estilo.Picotazo, scEstaUnidad, objetivo, resultadoTirada);
 
 
@@ -116,7 +94,6 @@ public class IAPicotazoRompehielo : IAHabilidad
         //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
         scEstaUnidad.EstablecerAPActualA(0);
         bajarVueloTrasRetorno = true;
-        terminarTurnoTrasRetorno = true;
 
       }
       else if (resultadoTirada == 0)
@@ -125,19 +102,17 @@ public class IAPicotazoRompehielo : IAHabilidad
 
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
         bajarVueloTrasRetorno = true;
-        terminarTurnoTrasRetorno = true;
 
       }
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
 
 
       }
@@ -145,12 +120,11 @@ public class IAPicotazoRompehielo : IAHabilidad
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
         AplicarEfecto(objetivo, 2);
 
 
@@ -160,7 +134,7 @@ public class IAPicotazoRompehielo : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -168,7 +142,6 @@ public class IAPicotazoRompehielo : IAHabilidad
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
         AplicarEfecto(objetivo, 2);
-        VFXAplicar(objetivo.gameObject);
 
 
       }
@@ -180,7 +153,7 @@ public class IAPicotazoRompehielo : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }

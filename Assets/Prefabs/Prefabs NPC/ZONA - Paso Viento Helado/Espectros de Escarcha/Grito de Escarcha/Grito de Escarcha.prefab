@@ -235,8 +235,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1.805, y: -15.82}
-  m_SizeDelta: {x: 22.614, y: 20.53}
+  m_AnchoredPosition: {x: 1.95, y: -17.48}
+  m_SizeDelta: {x: 21.837, y: 18.81}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1678664685221969079
 CanvasRenderer:
@@ -831,8 +831,8 @@ MonoBehaviour:
   estado_inmovil: 0
   estado_armaduraModificador: 0
   estado_acido: 0
-  estado_sangrado: 0
-  estado_veneno: 0
+  estado_sangrado: -1
+  estado_veneno: -1
   estado_invulnerable: 0
   estado_regeneravida: 0
   estado_regeneraarmadura: 0
@@ -1392,7 +1392,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.25
+      value: -1.8
       objectReference: {fileID: 0}
     - target: {fileID: 3815856211717428791, guid: ad323613071b64040902f61f50b3ea82, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

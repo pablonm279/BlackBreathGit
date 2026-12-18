@@ -1,0 +1,26 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Las marcas del torso se quiebran antes de alcanzar el contorno, como las líneas interiores de la blusa de la Duelista azul.",
+    "sombras": "La sombra bajo los brazos se extiende a las membranas y las ingles quedan agrupadas como las piernas bajo el faldón del Alabardero original.",
+    "textura": "Se despejaron los paños del ala entre nervios, como el campo azul entre los bordados de la Duelista.",
+    "luces": "Los radios se ven mates hacia la axila y sólo aclaran en el borde superior, como el cuero frente a las hebillas del Alabardero veterano."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/Vagranilo_A-Idle.png y Secuencias/Vagranilo_A.png",
+  "observaciones": "En Mordida siguen separados los dedos alzados, las alas abiertas y las piernas suspendidas, a diferencia del Mayor. Mantener la ligereza de la pose, las orejas largas y las membranas rojizas despejadas. Idle y Turno vuelven a las alas altas con las piernas suspendidas. En Mordida y Chirrido las membranas rojizas mantienen los planos limpios y la sombra de la axila. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,05 y 0,07 sobre 255, respectivamente. Solo las 11 páginas de Salida verificadas por SHA-256 en Secuencias/Vagranilo_A.json. Muestreo de cinco momentos por cada uno de 8 clips, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/Vagranilo/A/p0.png": "7d6c780c398f18c143a4bcea53439f178a88a2d4",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p1.png": "f9c02938a3c8b71e742791bc3c397d2b8ba589b0",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p10.png": "593126655885b7afe16370bbb9b8aa1b9b414860",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p2.png": "6d9f48b350022ce81aa211d65427e555b854403b",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p3.png": "d65862a13dcb6dc89414a54589ae694524702af8",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p4.png": "4e342d05ed5369ea1597fd5b14f5a729a18b4c8e",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p5.png": "4845edb11eb481112f46d3b0e42bc185e7a6edca",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p6.png": "d6538025a4085f56f0669981247b7e6a92791fc6",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p7.png": "88703c9c8a1a7e946926fc6b6a091874bf304da7",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p8.png": "347c6dd6540a1ff52b830f110f74b2a6e7db04a1",
+    "Assets/Resources/Enemigos48/Vagranilo/A/p9.png": "6b39944241187678601cefdd084c7182ec6c476a"
+  }
+}

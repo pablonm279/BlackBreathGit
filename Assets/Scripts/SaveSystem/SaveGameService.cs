@@ -15,9 +15,23 @@ public static class SaveGameService
   private static SaveFileData pendingLoadData;
   private static string pendingLoadFailureMessage;
 
+#if UNITY_EDITOR
+  public static string DirectorioEnsayo { get; set; }
+#endif
+  internal static string DirectorioPartidas
+  {
+    get
+    {
+#if UNITY_EDITOR
+      if (Application.isPlaying && !string.IsNullOrEmpty(DirectorioEnsayo)) return DirectorioEnsayo;
+#endif
+      return Application.persistentDataPath;
+    }
+  }
+
   public static string GetDefaultSavePath()
   {
-    return Path.Combine(Application.persistentDataPath, DefaultFileName);
+    return Path.Combine(DirectorioPartidas, DefaultFileName);
   }
 
   public static bool HasPendingLoad()
@@ -62,6 +76,7 @@ public static class SaveGameService
   public static bool TryWriteSaveFile(SaveFileData saveFileData, out string error, string path = null)
   {
     error = string.Empty;
+    if (EstudioBatalla.ModoEstudio.Activo) { error = "Modo Estudio: no se guarda."; return false; } // Estudio de Batalla
     if (saveFileData == null)
     {
       error = "SaveFileData nulo.";

@@ -247,7 +247,7 @@ public static class DracoHieloVfx
   }
 
   /// <summary>Preparacion del aliento: nieve y aire frio que se concentran en la boca.</summary>
-  public static void CargaAliento(Vector3 boca, float duracion = 0.45f)
+  public static Transform CargaAliento(Vector3 boca, float duracion)
   {
     float cas = GulekGulVfx.TamanoCasilla();
     GameObject raiz = GulekGulVfx.CrearRaiz("Draco_CargaAliento", boca, duracion + 1f);
@@ -263,11 +263,12 @@ public static class DracoHieloVfx
     emision.rateOverTime = 80f;
     var shape = ps.shape;
     shape.shapeType = ParticleSystemShapeType.Sphere;
-    shape.radius = cas * 0.5f;
+    shape.radius = cas * 0.28f;
     GulekGulVfx.AplicarGradiente(ps, HieloClaro, 1f, 0.3f);
     ps.Play();
 
     GulekGulVfx.AlFrente(raiz);
+    return raiz.transform;
   }
 
   // ------------------------------------------------------------------ impactos y auras
@@ -360,13 +361,10 @@ public static class DracoHieloVfx
   }
 
   /// <summary>Estela de aire frio que acompaña un picado.</summary>
-  public static void EstelaPicado(Transform unidad, float duracion)
+  public static Transform EstelaPicado(Vector3 posicion, float duracion)
   {
-    if (unidad == null) { return; }
-
     float cas = GulekGulVfx.TamanoCasilla();
-    GameObject raiz = GulekGulVfx.CrearRaiz("Draco_EstelaPicado", unidad.position, duracion + 1.2f);
-    raiz.transform.SetParent(unidad, true);
+    GameObject raiz = GulekGulVfx.CrearRaiz("Draco_EstelaPicado", posicion, duracion + 1.2f);
 
     ParticleSystem ps = GulekGulVfx.CrearSistema(raiz.transform, "Estela", Mathf.Max(0.1f, duracion), 70);
     var main = ps.main;
@@ -379,11 +377,12 @@ public static class DracoHieloVfx
     emision.enabled = true;
     emision.rateOverTime = 90f;
     var shape = ps.shape;
-    shape.radius = cas * 0.25f;
+    shape.radius = cas * 0.14f;
     GulekGulVfx.AplicarGradiente(ps, HieloClaro, 0.5f, 0.12f);
     ps.Play();
 
     GulekGulVfx.AlFrente(raiz);
+    return raiz.transform;
   }
 
   // ------------------------------------------------------------------ movimiento
@@ -397,35 +396,31 @@ public static class DracoHieloVfx
       : 1f;
   }
 
-  /// <summary>Mueve un transform en linea recta respetando la pausa del combate. Termina si el objeto se destruye.</summary>
-  public static async Task MoverAsync(Transform t, Vector3 desde, Vector3 hasta, float duracion, bool suavizado = true)
+  // Desplaza la ilustración y su efecto sin mover la unidad ni su casilla.
+  internal static async Task<bool> MoverPoseAsync(UnidadAnimacionIlustrada animacion, Vector3 desde, Vector3 hasta,
+    float duracion, System.Func<bool> puedeContinuar, float arco = 0f, Transform efecto = null)
   {
-    if (t == null) { return; }
-
-    if (duracion <= 0f)
-    {
-      t.position = hasta;
-      return;
-    }
-
+    Vector3 baseEfecto = efecto != null ? efecto.position - desde : Vector3.zero;
     float tiempo = 0f;
-    while (tiempo < duracion)
+    while (puedeContinuar())
     {
-      if (t == null) { return; }
-
-      if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva)
+      if (!BattleManager.Instance.PausaCombateActiva)
       {
-        await Task.Yield();
-        continue;
+        float t = Mathf.Clamp01(tiempo / duracion);
+        Vector3 desplazamiento = Vector3.Lerp(desde, hasta, Mathf.SmoothStep(0f, 1f, t));
+        desplazamiento.y += 4f * arco * t * (1f - t);
+        if (animacion != null) { animacion.DesplazarPose(desplazamiento); }
+        if (efecto != null) { efecto.position = baseEfecto + desplazamiento; }
+        if (t >= 1f) { return true; }
       }
 
-      tiempo += Time.deltaTime;
-      float k = Mathf.Clamp01(tiempo / duracion);
-      if (suavizado) { k = k * k * (3f - 2f * k); }
-      t.position = Vector3.Lerp(desde, hasta, k);
       await Task.Yield();
+      if (BattleManager.Instance != null && !BattleManager.Instance.PausaCombateActiva)
+      {
+        tiempo += Time.unscaledDeltaTime;
+      }
     }
 
-    if (t != null) { t.position = hasta; }
+    return false;
   }
 }

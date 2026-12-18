@@ -160,9 +160,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(16, "Auras", 1, new[] { 1, 1, 2, 2 }, null,
                 "del Aura de Aliento", "of the Breath Aura", "da Aura de Fôlego",
-                "Aura (1 casilla): Al comienzo de su turno, quita {0} acumulación(es) de Esfuerzo.",
-                "Aura (1 tile): At the start of their turn, removes {0} Effort stack(s).",
-                "Aura (1 casa): No início do turno, remove {0} acúmulo(s) de Esforço.",
+                "Aura (1 casilla): Reduce el Esfuerzo en {0} al inicio del turno.",
+                "Aura (1 tile): Reduces Effort by {0} at the start of each turn.",
+                "Aura (1 casa): Reduz o Esforço em {0} no início do turno.",
                 AuraEf(Ef.RecuperaEsfuerzo), null, false);
         }
         {
@@ -248,9 +248,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(27, "Auras", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Aura de Santuario", "of the Sanctuary Aura", "da Aura de Santuário",
-                "Aura (1 casilla): +{0} de resistencia directa al daño Divino y Necrótico.",
-                "Aura (1 tile): +{0} direct resistance to Divine and Necrotic damage.",
-                "Aura (1 casa): +{0} de resistência direta a dano Divino e Necrótico.",
+                "Aura (1 casilla): +{5}% de resistencia al daño Divino y Necrótico.",
+                "Aura (1 tile): +{5}% Divine and Necrotic resistance.",
+                "Aura (1 casa): +{5}% de resistência a dano Divino e Necrótico.",
                 AuraEf(Ef.ResDirectaDivNecro), null, false);
         }
         {
@@ -328,17 +328,17 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(37, "Auras", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Aura de Cenizas", "of the Ashen Aura", "da Aura de Cinzas",
-                "Aura (1 casilla): Al recibir daño de un atacante cuerpo a cuerpo, este hace una salvación de Reflejos (DC 12) o recibe {0} de daño de Fuego.",
-                "Aura (1 tile): When hit by a melee attacker, they make a Reflex save (DC 12) or take {0} Fire damage.",
-                "Aura (1 casa): Ao receber dano de um atacante corpo a corpo, ele faz uma salvaguarda de Reflexos (DC 12) ou recebe {0} de dano de Fogo.",
+                "Aura (1 casilla): Si un atacante causa daño cuerpo a cuerpo y falla la TS de Reflejos (CD 12), recibe {0} de daño de Fuego.",
+                "Aura (1 tile): An attacker who deals melee damage takes {0} Fire damage if they fail a Reflex save (DC 12).",
+                "Aura (1 casa): Quem causa dano corpo a corpo sofre {0} de dano de Fogo se falhar no teste de Reflexos (CD 12).",
                 AuraEf(Ef.CenizasDano), null, false);
         }
         {
             var m = AddAccesorio(38, "Auras", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Aura de Escarcha", "of the Frost Aura", "da Aura de Geada",
-                "Aura (1 casilla): Al recibir daño de un atacante cuerpo a cuerpo, este hace una salvación de Reflejos (DC 12) o recibe {0} de daño de Hielo.",
-                "Aura (1 tile): When hit by a melee attacker, they make a Reflex save (DC 12) or take {0} Ice damage.",
-                "Aura (1 casa): Ao receber dano de um atacante corpo a corpo, ele faz uma salvaguarda de Reflexos (DC 12) ou recebe {0} de dano de Gelo.",
+                "Aura (1 casilla): Si un atacante causa daño cuerpo a cuerpo y falla la TS de Reflejos (CD 12), recibe {0} de daño de Hielo.",
+                "Aura (1 tile): An attacker who deals melee damage takes {0} Ice damage if they fail a Reflex save (DC 12).",
+                "Aura (1 casa): Quem causa dano corpo a corpo sofre {0} de dano de Gelo se falhar no teste de Reflexos (CD 12).",
                 AuraEf(Ef.EscarchaDano), null, false);
         }
         {
@@ -430,7 +430,7 @@ public static partial class CatalogoModificadoresArma
                 AuraEf(Ef.ResPctDivino), null, false);
         }
         {
-            var m = AddAccesorio(50, "Atributos", 1, new[] { 1, 2, 3, 4 }, null,
+            var m = AddAccesorio(50, "Atributos", 1, new[] { 1, 1, 2, 2 }, null,
                 "de la Fuerza", "of Strength", "da Força",
                 "+{0} de Fuerza.",
                 "+{0} Strength.",
@@ -438,7 +438,7 @@ public static partial class CatalogoModificadoresArma
                 (fx, a, b, c) => { fx.fuerzaPlana += a; }, null, false);
         }
         {
-            var m = AddAccesorio(51, "Atributos", 1, new[] { 1, 2, 3, 4 }, null,
+            var m = AddAccesorio(51, "Atributos", 1, new[] { 1, 1, 2, 2 }, null,
                 "de la Agilidad", "of Agility", "da Agilidade",
                 "+{0} de Agilidad.",
                 "+{0} Agility.",
@@ -446,7 +446,7 @@ public static partial class CatalogoModificadoresArma
                 (fx, a, b, c) => { fx.agilidadPlana += a; }, null, false);
         }
         {
-            var m = AddAccesorio(52, "Atributos", 1, new[] { 1, 2, 3, 4 }, null,
+            var m = AddAccesorio(52, "Atributos", 1, new[] { 1, 1, 2, 2 }, null,
                 "del Poder", "of Power", "do Poder",
                 "+{0} de Poder.",
                 "+{0} Power.",
@@ -558,11 +558,11 @@ public static partial class CatalogoModificadoresArma
                 (fx, a, b, c) => { fx.critDanioPct += a; }, null, false);
         }
         {
-            var m = AddAccesorio(66, "Ofensivos", 1, new[] { 1, 1, 2, 2 }, null,
+            var m = AddAccesorio(66, "Ofensivos", 1, new[] { 1, 1, 2, 2 }, new[] { 5, 5, 10, 10 }, // v2 = % mostrado (1 dado = 5%)
                 "del Ojo Letal", "of the Lethal Eye", "do Olho Letal",
-                "Amplía el rango de crítico en {0}.",
-                "Widens the critical range by {0}.",
-                "Amplia a faixa de crítico em {0}.",
+                "+{1}% de probabilidad de crítico.",
+                "+{1}% crit chance.",
+                "+{1}% de chance de crítico.",
                 (fx, a, b, c) => { fx.critDado += a; }, null, false);
         }
         {
@@ -664,9 +664,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(79, "Ofensivos", 1, new[] { 5, 10, 15, 20 }, null,
                 "del Rastreador", "of the Tracker", "do Rastreador",
-                "+{0}% de daño contra enemigos con el tag {4}.",
-                "+{0}% damage against enemies with the {4} tag.",
-                "+{0}% de dano contra inimigos com a tag {4}.",
+                "+{0}% de daño contra enemigos de tipo {4}.",
+                "+{0}% damage against enemies of type {4}.",
+                "+{0}% de dano contra inimigos do tipo {4}.",
                 null, null, false);
             m.compilarConTag = (fx, a, b, c, tag) => { fx.bonusContraTag.Add(new BonusContraTagFx { tag = tag, ataque = 0, danioPct = a }); };
         }
@@ -721,25 +721,25 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(86, "Ofensivos", 1, new[] { 2, 3, 4, 5 }, null,
                 "de lo Arcano", "of Arcana", "do Arcano",
-                "+1d{0} de daño de arcano por ataque.",
+                "+1d{0} de daño arcano por ataque.",
                 "+1d{0} arcane damage per attack.",
-                "+1d{0} de dano de arcano por ataque.",
+                "+1d{0} de dano arcano por ataque.",
                 (fx, a, b, c) => { fx.bonusDanioElemento[8] += a; fx.elementoCritico[8] = true; }, null, false);
         }
         {
             var m = AddAccesorio(87, "Ofensivos", 1, new[] { 2, 3, 4, 5 }, null,
                 "de la Muerte", "of Death", "da Morte",
-                "+1d{0} de daño de necrótico por ataque.",
+                "+1d{0} de daño necrótico por ataque.",
                 "+1d{0} necrotic damage per attack.",
-                "+1d{0} de dano de necrótico por ataque.",
+                "+1d{0} de dano necrótico por ataque.",
                 (fx, a, b, c) => { fx.bonusDanioElemento[9] += a; fx.elementoCritico[9] = true; }, null, false);
         }
         {
             var m = AddAccesorio(88, "Ofensivos", 1, new[] { 2, 3, 4, 5 }, null,
                 "de la Luz", "of Light", "da Luz",
-                "+1d{0} de daño de divino por ataque.",
+                "+1d{0} de daño divino por ataque.",
                 "+1d{0} divine damage per attack.",
-                "+1d{0} de dano de divino por ataque.",
+                "+1d{0} de dano divino por ataque.",
                 (fx, a, b, c) => { fx.bonusDanioElemento[11] += a; fx.elementoCritico[11] = true; }, null, false);
         }
         {
@@ -793,33 +793,33 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(95, "Defensivos", 1, new[] { 5, 10, 15, 20 }, null,
                 "de la Amortiguación", "of Cushioning", "do Amortecimento",
-                "{0}% de probabilidad de convertir un crítico recibido en un impacto normal.",
-                "{0}% chance to turn a critical hit taken into a normal hit.",
-                "{0}% de chance de converter um crítico recebido em um impacto normal.",
+                "{0}% de probabilidad de que un crítico recibido cuente como un golpe normal.",
+                "{0}% chance to take a normal hit instead of a critical hit.",
+                "{0}% de chance de receber um acerto normal em vez de um crítico.",
                 (fx, a, b, c) => { fx.protCriticoPct += a; }, null, false);
         }
         {
             var m = AddAccesorio(96, "Defensivos", 1, new[] { 10, 15, 20, 25 }, null,
                 "de la Cauterización", "of Cauterization", "da Cauterização",
-                "{0}% de probabilidad de evitar la aplicación de Sangrado.",
-                "{0}% chance to avoid being afflicted with Bleeding.",
-                "{0}% de chance de evitar a aplicação de Sangramento.",
+                "{0}% de probabilidad de evitar el Sangrado.",
+                "{0}% chance to resist Bleed.",
+                "{0}% de chance de evitar Sangramento.",
                 (fx, a, b, c) => { fx.protSangradoPct += a; }, null, false);
         }
         {
             var m = AddAccesorio(97, "Defensivos", 1, new[] { 10, 15, 20, 25 }, null,
                 "del Antídoto", "of the Antidote", "do Antídoto",
-                "{0}% de probabilidad de evitar la aplicación de Veneno.",
-                "{0}% chance to avoid being afflicted with Poison.",
-                "{0}% de chance de evitar a aplicação de Veneno.",
+                "{0}% de probabilidad de evitar el Veneno.",
+                "{0}% chance to resist Poison.",
+                "{0}% de chance de evitar Veneno.",
                 (fx, a, b, c) => { fx.protVenenoPct += a; }, null, false);
         }
         {
             var m = AddAccesorio(98, "Defensivos", 1, new[] { 5, 10, 15, 20 }, null,
                 "de la Pureza", "of Purity", "da Pureza",
-                "{0}% de probabilidad de evitar la aplicación de un estado negativo.",
-                "{0}% chance to avoid being afflicted with a negative status.",
-                "{0}% de chance de evitar a aplicação de um estado negativo.",
+                "{0}% de probabilidad de evitar un estado negativo.",
+                "{0}% chance to resist a negative status.",
+                "{0}% de chance de evitar um estado negativo.",
                 (fx, a, b, c) => { fx.resEstadosPct += a; }, null, false);
         }
         {
@@ -881,9 +881,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(106, "Defensivos", 1, new[] { 1, 2, 3, 4 }, new[] { 3, 6, 9, 12 },
                 "de la Adaptación", "of Adaptation", "da Adaptação",
-                "−{0}% de daño recibido por cada impacto que cause daño (máx. 3 acumulaciones, {1}%).",
-                "−{0}% damage taken for each damaging hit (max 3 stacks, {1}%).",
-                "−{0}% de dano recebido por cada impacto que cause dano (máx. 3 acúmulos, {1}%).",
+                "Cada golpe que te daña reduce un {0}% el daño que recibes el resto del combate (máx. 3 acumulaciones, {1}%).",
+                "Each hit that damages you reduces damage taken by {0}% for the rest of combat (max 3 stacks, {1}%).",
+                "Cada golpe que causa dano a você reduz o dano recebido em {0}% até o fim do combate (máx. 3 acúmulos, {1}%).",
                 (fx, a, b, c) => { fx.adaptativaPctPorAcumulacion += a; fx.adaptativaPctMax += b; }, null, false);
         }
         {
@@ -897,73 +897,73 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(108, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Fuego Domado", "of Tamed Fire", "do Fogo Domado",
-                "+{0} de resistencia a fuego.",
-                "+{0} fire resistance.",
-                "+{0} de resistência a fogo.",
+                "+{5}% de resistencia a fuego.",
+                "+{5}% fire resistance.",
+                "+{5}% de resistência a fogo.",
                 (fx, a, b, c) => { fx.resElemento[4] += a; }, null, false);
         }
         {
             var m = AddAccesorio(109, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Hielo Quieto", "of Still Ice", "do Gelo Quieto",
-                "+{0} de resistencia a hielo.",
-                "+{0} ice resistance.",
-                "+{0} de resistência a gelo.",
+                "+{5}% de resistencia a hielo.",
+                "+{5}% ice resistance.",
+                "+{5}% de resistência a gelo.",
                 (fx, a, b, c) => { fx.resElemento[5] += a; }, null, false);
         }
         {
             var m = AddAccesorio(110, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "de la Descarga Contenida", "of the Held Discharge", "da Descarga Contida",
-                "+{0} de resistencia a rayo.",
-                "+{0} lightning resistance.",
-                "+{0} de resistência a raio.",
+                "+{5}% de resistencia a rayo.",
+                "+{5}% lightning resistance.",
+                "+{5}% de resistência a raio.",
                 (fx, a, b, c) => { fx.resElemento[6] += a; }, null, false);
         }
         {
             var m = AddAccesorio(111, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "de la Base Neutra", "of the Neutral Base", "da Base Neutra",
-                "+{0} de resistencia a ácido.",
-                "+{0} acid resistance.",
-                "+{0} de resistência a ácido.",
+                "+{5}% de resistencia a ácido.",
+                "+{5}% acid resistance.",
+                "+{5}% de resistência a ácido.",
                 (fx, a, b, c) => { fx.resElemento[7] += a; }, null, false);
         }
         {
             var m = AddAccesorio(112, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "de la Trama Rota", "of the Broken Weave", "da Trama Rompida",
-                "+{0} de resistencia a arcano.",
-                "+{0} arcane resistance.",
-                "+{0} de resistência a arcano.",
+                "+{5}% de resistencia a arcano.",
+                "+{5}% arcane resistance.",
+                "+{5}% de resistência a arcano.",
                 (fx, a, b, c) => { fx.resElemento[8] += a; }, null, false);
         }
         {
             var m = AddAccesorio(113, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Último Aliento", "of the Last Breath", "do Último Fôlego",
-                "+{0} de resistencia a necrótico.",
-                "+{0} necrotic resistance.",
-                "+{0} de resistência a necrótico.",
+                "+{5}% de resistencia a necrótico.",
+                "+{5}% necrotic resistance.",
+                "+{5}% de resistência a necrótico.",
                 (fx, a, b, c) => { fx.resElemento[9] += a; }, null, false);
         }
         {
             var m = AddAccesorio(114, "Defensivos", 1, new[] { 1, 2, 3, 4 }, null,
                 "de la Fe Callada", "of Quiet Faith", "da Fé Calada",
-                "+{0} de resistencia a divino.",
-                "+{0} divine resistance.",
-                "+{0} de resistência a divino.",
+                "+{5}% de resistencia a divino.",
+                "+{5}% divine resistance.",
+                "+{5}% de resistência a divino.",
                 (fx, a, b, c) => { fx.resElemento[11] += a; }, null, false);
         }
         {
             var m = AddAccesorio(115, "Estados y control", 1, new[] { 10, 15, 20, 25 }, new[] { 1, 2, 3, 4 },
                 "de la Sangría", "of Bloodletting", "da Sangria",
-                "{0}% de aplicar {1} acumulación(es) de Sangrado al causar daño.",
-                "{0}% chance to apply {1} stack(s) of Bleeding when dealing damage.",
-                "{0}% de aplicar {1} acúmulo(s) de Sangramento ao causar dano.",
+                "Al causar daño, tienes un {0}% de probabilidad de aplicar Sangrado +{1}.",
+                "Dealing damage has a {0}% chance to apply Bleed +{1}.",
+                "Ao causar dano, há {0}% de chance de aplicar Sangramento +{1}.",
                 (fx, a, b, c) => { var d = Imp("Sangrado", a, 1, 0, 0); d.stacksSangrado = b; fx.impactos.Add(d); }, null, false);
         }
         {
             var m = AddAccesorio(116, "Estados y control", 1, new[] { 10, 15, 20, 25 }, new[] { 1, 2, 3, 4 },
                 "de la Víbora", "of the Viper", "da Víbora",
-                "{0}% de aplicar {1} acumulación(es) de Veneno al causar daño.",
-                "{0}% chance to apply {1} stack(s) of Poison when dealing damage.",
-                "{0}% de aplicar {1} acúmulo(s) de Veneno ao causar dano.",
+                "Al causar daño, tienes un {0}% de probabilidad de aplicar Veneno +{1}.",
+                "Dealing damage has a {0}% chance to apply Poison +{1}.",
+                "Ao causar dano, há {0}% de chance de aplicar Veneno +{1}.",
                 (fx, a, b, c) => { var d = Imp("Veneno", a, 1, 0, 0); d.stacksVeneno = b; fx.impactos.Add(d); }, null, false);
         }
         {
@@ -993,17 +993,17 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(120, "Estados y control", 1, new[] { 5, 10, 15, 20 }, null,
                 "del Desaliento", "of Dismay", "do Desânimo",
-                "{0}% de probabilidad de aplicar TS Mental (DC 12) o −2 a Mental durante 1 turno.",
-                "{0}% chance to apply a Mental save (DC 12) or −2 Mental for 1 turn.",
-                "{0}% de chance de aplicar TS Mental (DC 12) ou −2 em Mental por 1 turno.",
+                "{0}% de probabilidad de exigir al objetivo una TS Mental (CD 12). Si falla, pierde 2 de TS Mental durante 1 turno.",
+                "{0}% chance to force a Mental save (DC 12). On failure, the target loses 2 to Mental saves for 1 turn.",
+                "{0}% de chance de exigir um teste Mental (CD 12). Se falhar, o alvo perde 2 na salvaguarda Mental por 1 turno.",
                 (fx, a, b, c) => { var d = Imp(T("Desanimado", "Dismayed", "Desanimado"), a, 1, 3, 12); d.modTSMental = -2; fx.impactos.Add(d); }, null, false);
         }
         {
             var m = AddAccesorio(121, "Estados y control", 1, new[] { 5, 10, 15, 20 }, null,
                 "de la Concentración Rota", "of Broken Focus", "do Foco Quebrado",
-                "{0}% de probabilidad de aplicar −1 Ataque al enemigo durante 1 turno al causar daño.",
-                "{0}% chance to apply −1 Attack to the enemy for 1 turn when dealing damage.",
-                "{0}% de chance de aplicar −1 de Ataque ao inimigo por 1 turno ao causar dano.",
+                "Al causar daño, tienes un {0}% de probabilidad de reducir el Ataque del objetivo en 1 durante 1 turno.",
+                "Dealing damage has a {0}% chance to reduce the target's Attack by 1 for 1 turn.",
+                "Ao causar dano, há {0}% de chance de reduzir o Ataque do alvo em 1 por 1 turno.",
                 (fx, a, b, c) => { var d = Imp(T("Concentración rota", "Broken focus", "Foco quebrado"), a, 1, 0, 0); d.modAtaque = -1; fx.impactos.Add(d); }, null, false);
         }
         {
@@ -1041,9 +1041,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(126, "Raros y extraños", 1, new[] { 1, 2, 3, 4 }, null,
                 "del Corazón de Ceniza", "of the Ashen Heart", "do Coração de Cinza",
-                "Al caer por debajo del 25% de Vida, daña con {0} de Fuego a los enemigos adyacentes (una vez por combate).",
-                "On dropping below 25% HP, deals {0} Fire damage to adjacent enemies (once per combat).",
-                "Ao cair abaixo de 25% de Vida, causa {0} de dano de Fogo aos inimigos adjacentes (uma vez por combate).",
+                "Una vez por combate, si tu Vida baja del 25%, infliges {0} de daño de Fuego a los enemigos adyacentes.",
+                "Once per battle, when your HP drops below 25%, deal {0} Fire damage to adjacent enemies.",
+                "Uma vez por combate, quando sua Vida cai abaixo de 25%, você causa {0} de dano de Fogo aos inimigos adjacentes.",
                 PersEf(Ef.CorazonCenizaDano), null, false);
         }
         {
@@ -1081,9 +1081,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(131, "Raros y extraños", 1, new[] { 5, 10, 15, 20 }, null,
                 "de los Condenados", "of the Condemned", "dos Condenados",
-                "{0}% de probabilidad, al derrotar a un enemigo, de obtener un beneficio aleatorio (curación, PA, Valentía, evasión o barrera).",
-                "{0}% chance, on defeating an enemy, to gain a random benefit (heal, AP, Valour, evasion or barrier).",
-                "{0}% de chance, ao derrotar um inimigo, de obter um benefício aleatório (cura, PA, Valentia, evasão ou barreira).",
+                "Al derrotar a un enemigo, tienes un {0}% de probabilidad de obtener un beneficio aleatorio (curación, PA, Valentía, Evasión o Barrera).",
+                "Defeating an enemy gives you a {0}% chance to gain a random benefit (healing, AP, Valour, Evasion or Barrier).",
+                "Ao derrotar um inimigo, você tem {0}% de chance de ganhar um benefício aleatório (cura, PA, Valentia, Evasão ou Barreira).",
                 PersEf(Ef.MonedaCondenadosPct), null, false);
         }
         {
@@ -1113,9 +1113,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(135, "Raros y extraños", 1, new[] { 5, 10, 15, 20 }, null,
                 "de la Última Chispa", "of the Last Spark", "da Última Centelha",
-                "{0}% de probabilidad, ante un golpe letal, de infligir 2d6 de daño Arcano al atacante antes de caer.",
-                "{0}% chance, on a lethal blow, to deal 2d6 Arcane damage to the attacker before falling.",
-                "{0}% de chance, diante de um golpe letal, de causar 2d6 de dano Arcano ao atacante antes de cair.",
+                "Al recibir un golpe letal, tienes un {0}% de probabilidad de infligir 2d6 de daño Arcano al atacante antes de caer.",
+                "A lethal hit gives you a {0}% chance to deal 2d6 Arcane damage to the attacker before you fall.",
+                "Ao receber um golpe fatal, você tem {0}% de chance de causar 2d6 de dano Arcano ao atacante antes de cair.",
                 PersEf(Ef.UltimaChispaPct), null, false);
         }
         {
@@ -1185,9 +1185,9 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(144, "Raros y extraños", 1, new[] { 5, 10, 15, 20 }, null,
                 "de la Sombra que Sigue", "of the Following Shadow", "da Sombra que Segue",
-                "{0}% de probabilidad, al esquivar un ataque, de ganar +1 de Ataque hasta tu siguiente turno.",
-                "{0}% chance, on dodging an attack, to gain +1 Attack until your next turn.",
-                "{0}% de chance, ao esquivar de um ataque, de ganhar +1 de Ataque até o seu próximo turno.",
+                "Al esquivar un ataque, tienes un {0}% de probabilidad de ganar +1 de Ataque hasta tu próximo turno.",
+                "Dodging an attack gives you a {0}% chance to gain +1 Attack until your next turn.",
+                "Ao esquivar de um ataque, você tem {0}% de chance de ganhar +1 de Ataque até seu próximo turno.",
                 PersEf(Ef.SombraSigueePct), null, false);
         }
         {
@@ -1217,17 +1217,17 @@ public static partial class CatalogoModificadoresArma
         {
             var m = AddAccesorio(148, "Raros y extraños", 1, new[] { 5, 10, 15, 20 }, null,
                 "del Corazón Compartido", "of the Shared Heart", "do Coração Compartilhado",
-                "Cuando un aliado adyacente recibe daño, recupera el {0}% de ese daño.",
-                "When an adjacent ally takes damage, it recovers {0}% of that damage.",
-                "Quando um aliado adjacente recebe dano, ele recupera {0}% desse dano.",
+                "Si un aliado adyacente sobrevive a un golpe, recupera Vida equivalente al {0}% del daño recibido.",
+                "An adjacent ally who survives a hit heals for {0}% of the damage taken.",
+                "Se um aliado adjacente sobreviver a um golpe, ele recupera Vida equivalente a {0}% do dano recebido.",
                 PersEf(Ef.CorazonCompartidoPct), null, false);
         }
         {
             var m = AddAccesorio(149, "Raros y extraños", 1, new[] { 1, 2, 3, 4 }, null,
                 "de la Ceniza que Recuerda", "of Remembering Ash", "da Cinza que Lembra",
-                "Tras recibir daño de Fuego, +{0} de resistencia a Fuego durante 2 turnos.",
-                "After taking Fire damage, +{0} Fire resistance for 2 turns.",
-                "Após receber dano de Fogo, +{0} de resistência a Fogo por 2 turnos.",
+                "Tras recibir daño de Fuego, +{5}% de resistencia a Fuego durante 2 turnos.",
+                "After taking Fire damage, +{5}% Fire resistance for 2 turns.",
+                "Após receber dano de Fogo, +{5}% de resistência a Fogo por 2 turnos.",
                 PersEf(Ef.CenizaRecuerdaPct), null, false);
         }
         {

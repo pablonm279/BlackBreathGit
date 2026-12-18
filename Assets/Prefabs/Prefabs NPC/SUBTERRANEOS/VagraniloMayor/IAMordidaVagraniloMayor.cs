@@ -22,7 +22,7 @@ public class IAMordidaVagraniloMayor : IAHabilidad
       hAncho = 1;
       esMelee = true;
       hAlcance = 1;
-      hCooldownMax = 0;
+      hCooldownMax = 1; // Ataque básico: una vez por turno (balance Nedukazal 2026-12-13)
       esHostil = true;
       prioridad = 1;
       costoAP = 3;
@@ -30,7 +30,7 @@ public class IAMordidaVagraniloMayor : IAHabilidad
       
 
 
-      hActualCooldown = hCooldownMax;
+      hActualCooldown = 0;
 
       bonusAtaque = 0;
       XdDanio = 2;
@@ -52,28 +52,12 @@ public class IAMordidaVagraniloMayor : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-                           PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Mordida");
      
    }
 
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_DevorarSangre");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
 
     
     public override void EjecutarEfectosHabilidad(object obj)
@@ -106,7 +90,7 @@ public class IAMordidaVagraniloMayor : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -114,32 +98,29 @@ public class IAMordidaVagraniloMayor : IAHabilidad
         objetivo.RecibirDanio(danio + 2, tipoDanio, false, scEstaUnidad);
 
         AplicaSangradoTirada(objetivo, -2);
-        VFXAplicar(objetivo.gameObject);
       }
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
         objetivo.RecibirDanio(danio + 4, tipoDanio, false, scEstaUnidad);
 
         AplicaSangradoTirada(objetivo, 0);
-                VFXAplicar(objetivo.gameObject);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
 
-                VFXAplicar(objetivo.gameObject);
 
         objetivo.RecibirDanio(danio + 8, tipoDanio, true, scEstaUnidad);
 
@@ -152,7 +133,7 @@ public class IAMordidaVagraniloMayor : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }
@@ -226,7 +207,10 @@ public override object EstablecerObjetivoPrioritario()
       // Si hay al menos un buff de "Sangre Contaminada", se cura 5 por cada stack 
       if (cantidadSangreContaminada > 0)
       {
+        float vidaAntes = scEstaUnidad.HP_actual;
         scEstaUnidad.RecibirCuracion(5.0f * cantidadSangreContaminada, false);
+        if (scEstaUnidad.HP_actual > vidaAntes)
+          VfxKit.Destello(VfxKit.Pecho(scEstaUnidad, .52f), new Color(.39f, .47f, .29f), .06f, .32f, .21f, .37f);
       }
     }
 

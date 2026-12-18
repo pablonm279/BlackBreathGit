@@ -58,18 +58,6 @@ public class IAGarraDevorador : IAHabilidad
      
    }
 
-      void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GarraDevorador");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
@@ -100,23 +88,21 @@ public class IAGarraDevorador : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
 
             objetivo.RecibirDanio(danio+1, tipoDanio, false,  scEstaUnidad);
 
-            VFXAplicar(objetivo.gameObject);
           }
           else if (resultadoTirada == 2)
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
-            VFXAplicar(objetivo.gameObject);
             objetivo.RecibirDanio(danio+2, tipoDanio, false,  scEstaUnidad);
             
            
@@ -126,10 +112,9 @@ public class IAGarraDevorador : IAHabilidad
           {//CRITICO
           //  print("Critico");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
-            VFXAplicar(objetivo.gameObject);
             
             
             objetivo.RecibirDanio(danio+4, tipoDanio, true, scEstaUnidad);
@@ -143,7 +128,7 @@ public class IAGarraDevorador : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

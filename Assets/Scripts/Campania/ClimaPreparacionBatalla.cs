@@ -73,7 +73,7 @@ internal sealed class ClimaPreparacionBatalla
         etiqueta.text = nombre;
         icono.sprite = subterraneo
             ? NodoVisualRework.ObtenerSpriteMarcadorCampania(Nodo.CodigoMarcadorEntradaSubterranea)
-            : campaña?.widgetClima?.sprite ?? Resources.Load<Sprite>("Imagenes/" + RecursoClima(clima));
+            : campaña?.widgetClima?.sprite ?? IconoClima(clima);
         icono.enabled = icono.sprite != null;
         Ubicar(etiqueta.rectTransform, icono.enabled ? 50f : 8f, 4f, icono.enabled ? 97f : 138f, 49f);
         etiqueta.alignment = icono.enabled ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
@@ -91,13 +91,20 @@ internal sealed class ClimaPreparacionBatalla
         return rótulo;
     }
 
+    internal static Sprite IconoClima(int clima) => clima switch
+    {
+        ClimaZonaCatalog.ClimaAlmasDanzantes => ClimaZonaCatalog.IconoFantasma(),
+        ClimaZonaCatalog.ClimaFuegoFurioso => ClimaZonaCatalog.IconoFuegoFurioso(),
+        _ => Resources.Load<Sprite>("Imagenes/" + RecursoClima(clima))
+    };
+
     static string RecursoClima(int clima) => clima switch
     {
         2 => "clima_calor", 3 => "clima_lluvia", 4 => "clima_nieve", 5 => "clima_niebla",
-        8 or 9 => "clima_normal, nedukazal", 10 => "clima_tormenta_nieve", _ => "clima_soleado"
+        8 or 9 => "clima_normal, nedukazal", 11 => "clima_derrumbe", 10 => "clima_tormenta_nieve", _ => "clima_soleado"
     };
 
-    static string NombreClima(int clima, bool subterraneo) => subterraneo
+    internal static string NombreClima(int clima, bool subterraneo) => subterraneo
         ? L("Subterráneo", "Underground", "Subterrâneo", "地下")
         : clima switch
         {
@@ -110,19 +117,21 @@ internal sealed class ClimaPreparacionBatalla
             8 => L("Oscuridad", "Darkness", "Escuridão", "黑暗"),
             9 => L("Masacre", "Massacre", "Massacre", "屠杀"),
             10 => L("Tormenta de nieve", "Snowstorm", "Tempestade de neve", "暴风雪"),
+            ClimaZonaCatalog.ClimaFuegoFurioso => L("Fuego furioso", "Raging Fire", "Fogo furioso", "烈火狂燃"),
+            11 => L("Derrumbe", "Cave-in", "Desabamento", "塌方"),
             _ => L("Despejado", "Clear", "Céu limpo", "晴朗")
         };
 
-    static string EfectosClima(int clima, bool subterraneo, int zona, int encuentro)
+    internal static string EfectosClima(int clima, bool subterraneo, int zona, int encuentro)
     {
         string sinEfectos = L("Sin modificadores de clima en combate.", "No weather modifiers in battle.",
             "Sem modificadores climáticos em combate.", "战斗中没有天气修正。");
         string niebla = L("Los ataques a distancia sufren −1 al Ataque.", "Ranged attacks suffer −1 Attack.",
             "Ataques à distância sofrem −1 de Ataque.", "远程攻击获得 −1 攻击。");
-        string frio = L("Frío: −1 Agilidad, −3 resistencia al hielo y +2 al fuego. Las unidades adaptadas al frío son inmunes.",
-            "Cold: −1 Agility, −3 Ice Resistance and +2 Fire Resistance. Cold-adapted units are immune.",
-            "Frio: −1 Agilidade, −3 resistência ao gelo e +2 ao fogo. Unidades adaptadas ao frio são imunes.",
-            "寒冷：敏捷 −1，冰抗 −3，火抗 +2。适应严寒的单位免疫。");
+        string frio = L("Frío: −1 Agilidad, −15% resistencia al hielo y +10% al fuego. Las unidades adaptadas al frío son inmunes.",
+            "Cold: −1 Agility, −15% Ice Resistance and +10% Fire Resistance. Cold-adapted units are immune.",
+            "Frio: −1 Agilidade, −15% resistência ao gelo e +10% ao fogo. Unidades adaptadas ao frio são imunes.",
+            "寒冷：敏捷 −1，冰抗 −15%，火抗 +10%。适应严寒的单位免疫。");
         string efectos;
         if (subterraneo)
         {
@@ -132,14 +141,14 @@ internal sealed class ClimaPreparacionBatalla
         {
             efectos = clima switch
             {
-                2 => L("Acalorado: todas las unidades ganan +2 resistencia al hielo y pierden un 3 % de su resistencia al fuego.",
-                    "Heated: all units gain +2 Ice Resistance and lose 3% of their Fire Resistance.",
-                    "Calor: todas as unidades ganham +2 resistência ao gelo e perdem 3% da resistência ao fogo.",
-                    "炎热：所有单位冰抗 +2，火抗降低 3%。"),
-                3 => L("Mojado: todas las unidades tienen −2 resistencia al hielo, −4 al rayo y +3 al fuego.",
-                    "Wet: all units have −2 Ice Resistance, −4 Lightning Resistance and +3 Fire Resistance.",
-                    "Molhado: todas as unidades têm −2 resistência ao gelo, −4 ao raio e +3 ao fogo.",
-                    "潮湿：所有单位冰抗 −2，雷抗 −4，火抗 +3。"),
+                2 => L("Acalorado: todas las unidades ganan +10% resistencia al hielo y −10% al fuego.",
+                    "Heated: all units gain +10% Ice Resistance and −10% Fire Resistance.",
+                    "Calor: todas as unidades ganham +10% resistência ao gelo e −10% ao fogo.",
+                    "炎热：所有单位冰抗 +10%，火抗 −10%。"),
+                3 => L("Mojado: todas las unidades tienen −10% resistencia al hielo, −20% al rayo y +15% al fuego.",
+                    "Wet: all units have −10% Ice Resistance, −20% Lightning Resistance and +15% Fire Resistance.",
+                    "Molhado: todas as unidades têm −10% resistência ao gelo, −20% ao raio e +15% ao fogo.",
+                    "潮湿：所有单位冰抗 −10%，雷抗 −20%，火抗 +15%。"),
                 4 => frio,
                 5 => niebla,
                 10 => L("Todas las unidades sufren −2 TS de Reflejos y −2 al Ataque a distancia.",
@@ -150,10 +159,10 @@ internal sealed class ClimaPreparacionBatalla
             };
         }
         if (clima == 9 && zona == 3)
-            efectos = L("Las unidades Zúrkil, si aparecen, amplían su rango crítico en 2 y ganan un 20 % de daño crítico adicional.",
-                "Any Zarkil units gain 2 critical range and 20% more bonus critical damage.",
-                "Unidades Zarkil, se aparecerem, ganham 2 de faixa crítica e 20% a mais de dano crítico adicional.",
-                "若出现祖尔基尔单位，其暴击范围增加 2 点，额外暴击伤害增加 20%。");
+            efectos = L("Las unidades Zúrkil, si aparecen, ganan +10% de probabilidad de crítico y un 20 % de daño crítico adicional.",
+                "Any Zarkil units gain +10% crit chance and 20% more bonus critical damage.",
+                "Unidades Zarkil, se aparecerem, ganham +10% de chance de crítico e 20% a mais de dano crítico adicional.",
+                "若出现祖尔基尔单位，其暴击率 +10%，额外暴击伤害增加 20%。");
         if (zona == EscarchaUtil.ZonaPasoVientoHeladoId && EscarchaUtil.EsClimaEscarcha(clima)
             && encuentro != 60 && encuentro != 700 && encuentro != 701)
         {

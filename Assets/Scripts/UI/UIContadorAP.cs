@@ -6,12 +6,15 @@ using System;
 
 public class UIContadorAP : MonoBehaviour
 {
+    internal const string RutaAPUsado = "Imagenes/RecursosSprites/IconosTextoCombate/Iconos/ap_usado";
 
     public GameObject circuloAPprefab;
     public GameObject esfuerzoAPprefab;
     private Sprite spriteAPDisponible;
     private Sprite spriteAPUsado;
     private Sprite spriteEsforzar;
+    private Sprite spriteDisponibleHud;
+    private Sprite spriteMarcadoHud;
     [SerializeField] private float duracionVaciadoAP = 0.16f;
     [SerializeField] private float demoraEntreVaciadosAP = 0.035f;
     private Unidad unidadRepresentada;
@@ -27,6 +30,31 @@ public class UIContadorAP : MonoBehaviour
     private int esfuerzoIndicadorAPCasilla;
     private bool previewMovimientoActivo;
     private int ultimoFramePreviewMovimiento = -1;
+
+    internal void VestirPuntosDelHUD(Sprite disponible, Sprite marcado)
+    {
+        spriteDisponibleHud = disponible;
+        spriteMarcadoHud = marcado;
+        Sprite iconoOriginal = circuloAPprefab != null ? circuloAPprefab.GetComponent<Image>()?.sprite : null;
+        if (spriteDisponibleHud != null && iconoOriginal != null)
+        {
+            foreach (Transform hijo in transform)
+            {
+                if (hijo.TryGetComponent<Image>(out var imagen) && imagen.sprite == iconoOriginal)
+                {
+                    AplicarGemaDelHUD(imagen);
+                }
+            }
+        }
+    }
+
+    private void AplicarGemaDelHUD(Image imagen)
+    {
+        imagen.sprite = spriteDisponibleHud;
+        imagen.preserveAspect = true;
+        imagen.raycastTarget = false;
+        imagen.rectTransform.localScale = Vector3.one;
+    }
  
    
    
@@ -34,7 +62,7 @@ public class UIContadorAP : MonoBehaviour
     {
        Image imagenAPDisponible = circuloAPprefab != null ? circuloAPprefab.GetComponent<Image>() : null;
        spriteAPDisponible = imagenAPDisponible != null ? imagenAPDisponible.sprite : null;
-       spriteAPUsado = Resources.Load<Sprite>("Imagenes/RecursosSprites/IconosTextoCombate/Iconos/ap_usado");
+       spriteAPUsado = Resources.Load<Sprite>(RutaAPUsado);
        spriteEsforzar = Resources.Load<Sprite>("Imagenes/RecursosSprites/IconosTextoCombate/Iconos/esforzar");
        ActualizarAPCirculos();
 
@@ -215,7 +243,11 @@ public class UIContadorAP : MonoBehaviour
 
     for (int i = 0; i < cantidad; i++)
     {
-      Instantiate(circuloAPprefab, transform);
+      GameObject circulo = Instantiate(circuloAPprefab, transform);
+      if (spriteDisponibleHud != null && circulo.TryGetComponent<Image>(out var imagen))
+      {
+        AplicarGemaDelHUD(imagen);
+      }
     }
   }
 
@@ -249,9 +281,14 @@ public class UIContadorAP : MonoBehaviour
     n = Mathf.Clamp(n, 0, Mathf.Min(totalCirculos, apSinEsfuerzo));
     apMarcadosIndicadorAPCasilla = n;
     SincronizarIndicadorAPCasilla(unidadSeleccionada, apSinEsfuerzo);
+    PintarCirculosMarcados(n);
+  }
 
-    // Itera sobre los últimos N elementos y cambia su color a azul
-    for (int i = totalCirculos - n; i < totalCirculos; i++)
+  private void PintarCirculosMarcados(int cantidad)
+  {
+    Sprite marca = spriteMarcadoHud != null ? spriteMarcadoHud : spriteAPUsado;
+    int totalCirculos = transform.childCount;
+    for (int i = totalCirculos - cantidad; i < totalCirculos; i++)
     {
       Transform circuloTransform = transform.GetChild(i);
       Image circuloImage = circuloTransform.GetComponent<Image>();
@@ -262,12 +299,11 @@ public class UIContadorAP : MonoBehaviour
       }
 
       circuloImage.color = Color.white;
-      if (spriteAPUsado != null)
+      if (marca != null)
       {
-        circuloImage.sprite = spriteAPUsado;
+        circuloImage.sprite = marca;
       }
     }
-   
   }
 
 

@@ -90,13 +90,13 @@ public class Acechar : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "Hides and prepares the next attacks.",
+        "Hides and gains a bonus to Attack and damage. Ends the turn.",
         new[]
         {
           LineaDescripcion("Target", "Self"),
           LineaDescripcion("Effect", $"Gains {oculto}."),
           LineaDescripcion("Buff", $"{buff} ({duracionTurnos} turns)"),
-          LineaDescripcion("Ends", seRemueveAlDanar ? $"After {duracionTurnos} turns, or after dealing damage." : $"After {duracionTurnos} turns."),
+          LineaDescripcion("Ends", seRemueveAlDanar ? $"After {duracionTurnos} turns or when you deal damage, whichever comes first." : $"After {duracionTurnos} turns."),
           LineaDescripcion("On cast", "Ends the turn")
         },
         proximaMejora);
@@ -120,13 +120,13 @@ public class Acechar : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "潜伏隐匿，为接下来的攻击做准备。",
+        "进入隐匿状态，获得攻击和伤害加成，随后结束回合。",
         new[]
         {
           LineaDescripcion("目标", "自身"),
           LineaDescripcion("效果", $"获得{ocultoZh}。"),
           LineaDescripcion("增益", $"{buffZh}（持续 {duracionTurnos} 回合）"),
-          LineaDescripcion("结束条件", seRemueveAlDanar ? $"{duracionTurnos} 回合后，或造成伤害后。" : $"{duracionTurnos} 回合后。"),
+          LineaDescripcion("结束条件", seRemueveAlDanar ? $"持续{duracionTurnos}回合，若提前造成伤害则立即结束。" : $"持续{duracionTurnos}回合。"),
           LineaDescripcion("使用时", "结束本回合")
         },
         proximaMejoraZh);
@@ -136,7 +136,7 @@ public class Acechar : Habilidad
     if (esPortugues)
     {
       string oculto = TerminoDescripcion(TerminoDescripcionId.Oculto, "Escondido (1)", "Estado_oculto");
-      string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Critico", "critico");
+      string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
       string proximaMejora = null;
       if (DebeMostrarProximaMejoraDescripcion())
       {
@@ -145,18 +145,18 @@ public class Acechar : Habilidad
         else if (NIVEL == 3) { proximaMejora = "Opção A: +10% de Crítico.\nOpção B: o efeito persiste depois de causar dano."; }
       }
 
-      string buff = $"+15% Dano, +{buffAtaque} Ataque";
+      string buff = $"+15% de dano, +{buffAtaque} de Ataque";
       if (buffCritPorcentaje > 0) { buff += $", +{buffCritPorcentaje}% {critico}"; }
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloPt,
-        "Esconde e prepara os proximos ataques.",
+        "Entra em furtividade e recebe um bônus de Ataque e dano. Encerra o turno.",
         new[]
         {
           LineaDescripcion("Alvo", "Si mesmo"),
           LineaDescripcion("Efeito", $"Ganha {oculto}."),
           LineaDescripcion("Buff", $"{buff} ({duracionTurnos} turnos)"),
-          LineaDescripcion("Termina", seRemueveAlDanar ? $"Depois de {duracionTurnos} turnos, ou depois de causar dano." : $"Depois de {duracionTurnos} turnos."),
+          LineaDescripcion("Termina", seRemueveAlDanar ? $"Após {duracionTurnos} turnos ou ao causar dano, o que ocorrer primeiro." : $"Após {duracionTurnos} turnos."),
           LineaDescripcion("Ao usar", "Termina o turno")
         },
         proximaMejora);
@@ -165,7 +165,7 @@ public class Acechar : Habilidad
 
     {
       string oculto = TerminoDescripcion(TerminoDescripcionId.Oculto, "Escondido (1)", "Estado_oculto");
-      string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Critico", "critico");
+      string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
       string proximaMejora = null;
       if (DebeMostrarProximaMejoraDescripcion())
       {
@@ -174,18 +174,18 @@ public class Acechar : Habilidad
         else if (NIVEL == 3) { proximaMejora = "Opción A: +10% de Crítico.\nOpción B: el efecto persiste después de infligir daño."; }
       }
 
-      string buff = $"+15% Dano, +{buffAtaque} Ataque";
+      string buff = $"+15% de daño, +{buffAtaque} de Ataque";
       if (buffCritPorcentaje > 0) { buff += $", +{buffCritPorcentaje}% {critico}"; }
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloEs,
-        "Se esconde y prepara los proximos ataques.",
+        "Se oculta y obtiene una bonificación al Ataque y al daño. Termina el turno.",
         new[]
         {
           LineaDescripcion("Objetivo", "Uno mismo"),
           LineaDescripcion("Efecto", $"Gana {oculto}."),
           LineaDescripcion("Buff", $"{buff} ({duracionTurnos} turnos)"),
-          LineaDescripcion("Termina", seRemueveAlDanar ? $"Despues de {duracionTurnos} turnos, o despues de causar dano." : $"Despues de {duracionTurnos} turnos."),
+          LineaDescripcion("Termina", seRemueveAlDanar ? $"Tras {duracionTurnos} turnos o al infligir daño, lo que ocurra primero." : $"Tras {duracionTurnos} turnos."),
           LineaDescripcion("Al lanzar", "Termina el turno")
         },
         proximaMejora);
@@ -273,10 +273,10 @@ public class Acechar : Habilidad
       else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (+10% Crítico) u Opción B (el efecto persiste al danar).</color>"; }
     }
   }
-  public override async Task Resolver(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
+  protected override async Task ResolverInterno(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
     {
         // El log de uso ahora está centralizado en Habilidad.Resolver
-      await  base.Resolver(Objetivos);
+      await  base.ResolverInterno(Objetivos);
     }
 
 

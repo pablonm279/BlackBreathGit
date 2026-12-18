@@ -20,7 +20,8 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
     HeridaGrave = 10,
     Moribundo = 11,
     EnCamilla = 12,
-    Cicatrices = 13
+    Cicatrices = 13,
+    Resaca = 14
   }
 
   // Herido (= Herida Leve), Grave, Moribundo, Camilla y Cicatrices: si el campo queda vacio se carga de Resources/Imagenes/<id>, y si no existe, el de Herido.
@@ -45,7 +46,11 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
   [SerializeField] private Sprite spriteMalditoKaleTav; // si queda vacio usa Resources/Imagenes/camp_maldicion_kaletav, y si no, el de Baja Moral
   [SerializeField] private TipoEstadoCampania tipoEstado;
   [TextArea(2, 6)] [SerializeField] private string tooltipActual;
+  private Outline resplandorExterior;
+  private Outline resplandorInterior;
 
+  internal string TextoLibro => tooltipActual ?? string.Empty;
+  internal Sprite IconoLibro => iconoEstado ? iconoEstado.sprite : null;
   private void Awake()
   {
     AsegurarReferencias();
@@ -55,7 +60,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
   {
     AsegurarReferencias();
     tipoEstado = tipo;
-    tooltipActual = ConstruirTooltip(tipo, personaje);
+    tooltipActual = ConstruirTooltip(tipo, personaje, out _);
 
     if (iconoEstado != null)
     {
@@ -72,6 +77,29 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
   public void Hover()
   {
     MostrarTooltip();
+  }
+
+  internal void ResaltarHerida(bool resaltar)
+  {
+    if (resaltar && resplandorExterior == null && iconoEstado != null)
+    {
+      resplandorExterior = CrearResplandorHerida(new Color32(255, 76, 52, 55), 4f);
+      resplandorInterior = CrearResplandorHerida(new Color32(255, 154, 100, 155), 1.5f);
+    }
+
+    if (resplandorExterior != null)
+    {
+      resplandorExterior.enabled = resaltar;
+      resplandorInterior.enabled = resaltar;
+    }
+  }
+
+  private Outline CrearResplandorHerida(Color color, float distancia)
+  {
+    Outline efecto = iconoEstado.gameObject.AddComponent<Outline>();
+    efecto.effectColor = color;
+    efecto.effectDistance = new Vector2(distancia, distancia);
+    return efecto;
   }
 
   public void Hover(BaseEventData _eventData)
@@ -119,20 +147,19 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       return;
     }
 
-    TooltipStats.Instance.MostrarEstadoPersonaje(tooltipActual, Input.mousePosition);
+    TooltipStats.Instance.Mostrar(this, tooltipActual, EntradaPuntero.Posicion, estadoPersonaje: true);
   }
 
   private void OcultarTooltip()
   {
     if (TooltipStats.Instance != null)
     {
-      TooltipStats.Instance.HideTooltip();
+      TooltipStats.Instance.OcultarDe(this);
     }
   }
 
-  private string ConstruirTooltip(TipoEstadoCampania tipo, Personaje personaje)
+  internal static string ConstruirTooltip(TipoEstadoCampania tipo, Personaje personaje, out string nombre)
   {
-    string nombre;
     string descripcion;
     string detalle = string.Empty;
 
@@ -141,20 +168,20 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.Herido:
         nombre = TextoPorIdioma("Herida Leve", "Light Wound", "Ferida Leve", "轻伤");
         descripcion = TextoPorIdioma(
-          "-1 Atributos. Se cura sola con el tiempo; en una camilla de los Curanderos, al doble de velocidad.",
-          "-1 Attributes. Heals on its own over time; twice as fast on a Healers' stretcher.",
-          "-1 Atributos. Sara sozinha com o tempo; numa maca dos Curandeiros, duas vezes mais rápido.",
-          "-1 属性。会随时间自行痊愈；躺在医者的担架上时速度加倍。");
+          "-1 Atributos. Se cura con el tiempo, más rápido en camilla.",
+          "-1 Attributes. Heals over time, faster on a stretcher.",
+          "-1 Atributos. Sara com o tempo, mais rápido na maca.",
+          "-1 属性。会随时间痊愈，躺在担架上更快。");
         detalle = ConstruirDetalleHerida(personaje);
         break;
 
       case TipoEstadoCampania.HeridaGrave:
         nombre = TextoPorIdioma("Herida Grave", "Severe Wound", "Ferida Grave", "重伤");
         descripcion = TextoPorIdioma(
-          "-1 Atributos y Baja Moral mientras dure. Se cura con el tiempo; en una camilla de los Curanderos, al doble de velocidad.",
-          "-1 Attributes and Low Morale while it lasts. Heals over time; twice as fast on a Healers' stretcher.",
-          "-1 Atributos e Moral Baixa enquanto durar. Sara com o tempo; numa maca dos Curandeiros, duas vezes mais rápido.",
-          "持续期间 -1 属性并士气低落。会随时间痊愈；躺在医者的担架上时速度加倍。");
+          "-1 Atributos y Baja Moral. Se cura con el tiempo, más rápido en camilla.",
+          "-1 Attributes and Low Morale. Heals over time, faster on a stretcher.",
+          "-1 Atributos e Moral Baixa. Sara com o tempo, mais rápido na maca.",
+          "-1 属性并士气低落。会随时间痊愈，躺在担架上更快。");
         detalle = ConstruirDetalleHerida(personaje);
         break;
 
@@ -178,10 +205,25 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.EnCamilla:
         nombre = TextoPorIdioma("En camilla", "On a stretcher", "Na maca", "卧于担架");
         descripcion = TextoPorIdioma(
-          "Lo atienden los Curanderos. No combate ni hace actividades. Sus heridas se curan al doble de velocidad. Se lo acuesta o levanta desde el Séquito de Curanderos.",
-          "Tended by the Healers. Does not fight or do activities. Their wounds heal twice as fast. Laid down or taken off from the Healers' Retinue.",
-          "Cuidado pelos Curandeiros. Não luta nem faz atividades. Suas feridas saram duas vezes mais rápido. É deitado ou retirado pelo Séquito de Curandeiros.",
-          "由医者照料。不参与战斗或活动，伤势痊愈速度加倍。可在医者随从界面中安置或撤下。");
+          "Lo atiende el Séquito de Curanderos.",
+          "Tended by the Healers' Retinue.",
+          "Cuidado pelo Séquito de Curandeiros.",
+          "由医者随从照料。") + "\n";
+        if (personaje != null)
+        {
+          // Horas de reloj al ritmo actual (camilla x2 +5% por tier, cicatrices); si esta Moribundo, hasta estabilizarse.
+          string horasCamilla = FormatearHoras(SistemaHeridasCampania.HorasRealesRestantesHerida(personaje));
+          descripcion += personaje.EstaMoribundo
+            ? TextoPorIdioma("Se estabiliza en " + horasCamilla + ". ", "Stabilizes in " + horasCamilla + ". ",
+                "Estabiliza em " + horasCamilla + ". ", horasCamilla + "后稳定。")
+            : TextoPorIdioma("Faltan " + horasCamilla + ". ", horasCamilla + " left. ",
+                "Faltam " + horasCamilla + ". ", "剩余" + horasCamilla + "。");
+        }
+        descripcion += TextoPorIdioma(
+          "No puede actuar hasta curarse o ser retirado.",
+          "Can't act until healed or removed.",
+          "Não pode agir até sarar ou ser retirado.",
+          "痊愈或撤下前无法行动。");
         break;
 
       case TipoEstadoCampania.Cicatrices:
@@ -216,6 +258,15 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
         }
         break;
 
+      case TipoEstadoCampania.Resaca:
+        nombre = TextoPorIdioma("Resaca", "Hangover", "Ressaca", "宿醉");
+        descripcion = TextoPorIdioma(
+          "−2 Iniciativa, −1 Defensa y −3 TS Mental.",
+          "−2 Initiative, −1 Defense and −3 Mental Save.",
+          "−2 Iniciativa, −1 Defesa e −3 TR Mental.",
+          "先攻 −2，防御 −1，精神豁免 −3。");
+        if (personaje != null) detalle = ConstruirDetalleDuracion(personaje.horasResaca);
+        break;
       case TipoEstadoCampania.BajaMoral:
         nombre = TextoPorIdioma("Baja Moral", "Low Morale", "Moral Baixa", "士气低落");
         descripcion = TextoPorIdioma(
@@ -254,10 +305,10 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.Bendecido:
         nombre = TextoPorIdioma("Bendecido", "Blessed", "Abençoado", "祝福");
         descripcion = TextoPorIdioma(
-          "En batalla: +3 a todas las TS y +5 Resistencia Necrótica.",
-          "In battle: +3 to all Saves and +5 Necrotic Resistance.",
-          "Em batalha: +3 em todos os TS e +5 Resistência Necrótica.",
-          "战斗中：所有豁免 +3，死灵抗性 +5。");
+          "En batalla: +3 a todas las TS y +25% Resistencia Necrótica.",
+          "In battle: +3 to all Saves and +25% Necrotic Resistance.",
+          "Em batalha: +3 em todos os TS e +25% Resistência Necrótica.",
+          "战斗中：所有豁免 +3，死灵抗性 +25%。");
         if (personaje != null && personaje.EstaBendecido())
         {
           detalle = ConstruirDetalleDuracion(personaje.ObtenerHorasRestantesBendecido());
@@ -308,6 +359,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.Herido: return "camp_herido";
       case TipoEstadoCampania.Corrupto: return "camp_corrupto";
       case TipoEstadoCampania.Enfermo: return "camp_enfermo";
+      case TipoEstadoCampania.Resaca: return "camp_resaca";
       case TipoEstadoCampania.BajaMoral: return "camp_baja_moral";
       case TipoEstadoCampania.AltaMoral: return "camp_alta_moral";
       case TipoEstadoCampania.Fatigado: return "camp_fatigado";
@@ -367,6 +419,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.Cicatrices: return SpriteHerida(ref spriteCicatriz, "camp_cicatriz");
       case TipoEstadoCampania.Corrupto: return spriteCorrupto;
       case TipoEstadoCampania.Enfermo: return spriteEnfermo;
+      case TipoEstadoCampania.Resaca: return Resources.Load<Sprite>("Imagenes/Estadocamp_resaca");
       case TipoEstadoCampania.BajaMoral: return spriteBajaMoral;
       case TipoEstadoCampania.AltaMoral: return spriteAltaMoral;
       case TipoEstadoCampania.Fatigado: return spriteFatigado;

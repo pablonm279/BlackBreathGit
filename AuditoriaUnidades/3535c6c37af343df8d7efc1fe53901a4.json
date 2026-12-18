@@ -1,0 +1,30 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Las marcas entre mechones se interrumpen en la grupa y dejan el perfil más firme, como los rizos al borde de la cara de la Duelista azul.",
+    "sombras": "La sombra bajo el pecho continúa al vientre y al interior de las patas como la del manto sobre las placas del Alabardero veterano.",
+    "textura": "El rayado fino cedió a planos de pelo claro en hombro y muslo, con cortes de tinta como los de la pluma de la Duelista bordó.",
+    "luces": "La luz forma grupos en lomo y hombros y cae antes de las garras, con la separación de materiales de manga y brazal del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/Faagdan_A-Idle.png y Secuencias/Faagdan_A.png",
+  "observaciones": "Mantiene el apoyo al levantar la mano en Garra. El pelo agrupa el volumen como en el Oso espectral con otra paleta. Conservar cuernos oscuros, hocico abierto, melena marfil y peso sobre las patas. Los extremos de Idle y Turno coinciden en apoyos y silueta de la melena. Garra, Mordisco y Embestida mantienen el vientre en sombra y los grupos claros del pelo. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,05 y 0,02 sobre 255, respectivamente. Solo las 15 páginas de Salida verificadas por SHA-256 en Secuencias/Faagdan_A.json. Muestreo de cinco momentos por cada uno de 9 clips, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/Faagdan/A/p0.png": "c0dd5c1424d2c969a1b2c298538a58a7061cfde1",
+    "Assets/Resources/Enemigos48/Faagdan/A/p1.png": "48392a8694abd567e5d7073d1a45245997fc84c8",
+    "Assets/Resources/Enemigos48/Faagdan/A/p10.png": "abb60cc08d09699a8a8ed8f67df56ccf30ad4365",
+    "Assets/Resources/Enemigos48/Faagdan/A/p11.png": "82e665b652ed22b76bac70496737f3d3f375e8d9",
+    "Assets/Resources/Enemigos48/Faagdan/A/p12.png": "00487c64b7d320cea36b391a03864c914e673966",
+    "Assets/Resources/Enemigos48/Faagdan/A/p13.png": "e87775a51faedc27a451fa6c5da6668f72d728a4",
+    "Assets/Resources/Enemigos48/Faagdan/A/p14.png": "4f004f40861fbd934e52f834311ee6e8e17bdad3",
+    "Assets/Resources/Enemigos48/Faagdan/A/p2.png": "f0bde12ab1306791046947183436aface79a68d1",
+    "Assets/Resources/Enemigos48/Faagdan/A/p3.png": "81ef094fb5516aeb54f511cb5064b810deb466ca",
+    "Assets/Resources/Enemigos48/Faagdan/A/p4.png": "c593b80f142cd82c052d672b9cf11d7d333e96c9",
+    "Assets/Resources/Enemigos48/Faagdan/A/p5.png": "3b86ffb62427fa3ca3874aa3aef5d9a1fcd7aed0",
+    "Assets/Resources/Enemigos48/Faagdan/A/p6.png": "b12fcde65c119c2d0b249895596596e8400225d0",
+    "Assets/Resources/Enemigos48/Faagdan/A/p7.png": "6a0899bde4aad1153e66d5e5e114792152f05cbc",
+    "Assets/Resources/Enemigos48/Faagdan/A/p8.png": "e7b9408ad4920b6c07eaa7bbb0dd356ffc5ee572",
+    "Assets/Resources/Enemigos48/Faagdan/A/p9.png": "a4c729e7f640e1c81f74f77f1cdb1af402479359"
+  }
+}

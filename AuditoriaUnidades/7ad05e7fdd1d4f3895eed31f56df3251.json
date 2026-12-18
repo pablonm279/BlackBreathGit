@@ -1,0 +1,25 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Los dedos conservan el límite oscuro y las marcas internas del antebrazo se interrumpen como las del guante de la Duelista bordó.",
+    "sombras": "Ala y costado comparten una sombra desde la axila hacia el abdomen, como la del manto sobre el pecho del Alabardero veterano.",
+    "textura": "Hombro y muslo ganan planos amplios entre las marcas, como las mangas de la Duelista azul junto al jubón trabajado.",
+    "luces": "Desaparecieron las franjas claras de cada tendón. La luz recae sobre hombro y rodilla como los acentos selectivos de las grebas del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/VagraniloMayor_A-Idle.png y Secuencias/VagraniloMayor_A.png",
+  "observaciones": "El apoyo de los pies y la caída del ala lo distinguen del Vagranilo menor también en Mordida. Mantener la espalda alta, las alas plegadas y la longitud de las manos. Los extremos de Idle y Turno conservan los pies apoyados y alas plegadas. Mordida y Chirrido recuperan la postura sin perder la sombra entre ala y flanco. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,02 y 0,01 sobre 255, respectivamente. Solo las 10 páginas de Salida verificadas por SHA-256 en Secuencias/VagraniloMayor_A.json. Muestreo de cinco momentos por cada uno de 8 clips, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p0.png": "237cdc120b6eaa389296ffa9acb801a81a3b550b",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p1.png": "233514102e3f059afa3091294a57f7b62848c703",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p2.png": "95b4b3714c322588a1760fc4fac7acb7b2ddb4a5",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p3.png": "cea6f6a32a5b885224a6ee9ed2ac58d31094273a",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p4.png": "d3db311a7543e406cc198ea3f428f20e0951ac45",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p5.png": "d431485757895ce02bbf6b0444b15774893074a6",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p6.png": "76e0cd1cda076b725392fcb281a350e59b8a6a90",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p7.png": "11a3ed0d5afcb561f738f34253b9c13b9393854c",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p8.png": "9f80d9aae3399bbdde45beb6260d113cdf882952",
+    "Assets/Resources/Enemigos48/VagraniloMayor/A/p9.png": "56c16e1c7374637ac8a03324896a7f7afb63302e"
+  }
+}

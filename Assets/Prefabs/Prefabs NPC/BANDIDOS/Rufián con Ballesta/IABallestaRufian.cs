@@ -52,6 +52,17 @@ public class IABallestaRufian : IAHabilidad
     }
 
   object Objetivo;
+  ArrowFlight vueloBallesta;
+  float segundosAccionSinPausa;
+  bool midiendoDisparo;
+
+  void Update()
+  {
+      if (midiendoDisparo && BattleManager.Instance != null && !BattleManager.Instance.PausaCombateActiva)
+      {
+          segundosAccionSinPausa += Time.unscaledDeltaTime;
+      }
+  }
    public async override Task ActivarHabilidad()
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
@@ -62,41 +73,44 @@ public class IABallestaRufian : IAHabilidad
                   PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
     
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Tiro",.9f);
+      segundosAccionSinPausa = 0f;
+      midiendoDisparo = true;
+      vueloBallesta = null;
       Invoke("CrearProyectil", 0.9f);
 
      
     
       await BattleManager.DelayCombateAsync(1100);
+      midiendoDisparo = false;
       //Esto es cuando el objetivo es uno solo,
       AplicarEfectosHabilidad(Objetivo);
+
+      // Cancelación/objetivo inválido: no dejar que el proyectil espere un resultado que no va a llegar.
+      if (vueloBallesta) vueloBallesta.CerrarSiNoHayContactoProgramado();
      
    }
 
     void CrearProyectil()
    {
-      GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.Flecha;
-      GameObject Proyectil = Instantiate(flechaPrefab);
-      Proyectil.GetComponent<ArrowFlight>().startMarker = transform;
-      Proyectil.GetComponent<ArrowFlight>().velocidad = 5.9f;
-      Proyectil.GetComponent<ArrowFlight>().parabola = 0.3f;  
-    
-     
-      if (Objetivo != null)
-    {
-
-      if (Objetivo is Unidad)
+      var batalla = BattleManager.Instance;
+      if (!batalla || !this) return;
+      Transform destino = Objetivo is Unidad unidad && unidad ? unidad.transform
+        : Objetivo is Obstaculo obstaculo && obstaculo ? obstaculo.transform : null;
+      GameObject flechaPrefab = batalla.contenedorPrefabs.Flecha;
+      GameObject proyectil = AudioNPC.Proyectil(this, flechaPrefab);
+      if (!proyectil || !destino) return;
+      var vuelo = proyectil.GetComponent<ArrowFlight>();
+      if (!vuelo) return;
+      vuelo.Configure(transform, destino, 0.3f, 5.9f);
+      // Si el frame del Invoke cae tarde, queda el vuelo original y el mismo sonido.
+      if (midiendoDisparo)
       {
-        Unidad obj = (Unidad)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
+          vuelo.AjustarVentanaContactoReal(1.1f - segundosAccionSinPausa);
+          vueloBallesta = vuelo;
       }
-      else if (Objetivo is Obstaculo)
-      {
-        Obstaculo obj = (Obstaculo)Objetivo;
-        Proyectil.GetComponent<ArrowFlight>().endMarker = obj.transform;
-      }
-    }
-     
    }
+
     public override void EjecutarEfectosHabilidad(object obj)
     {
       if(obj is Unidad)
@@ -127,7 +141,7 @@ public class IABallestaRufian : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -140,7 +154,7 @@ public class IABallestaRufian : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio+3, tipoDanio, false,  scEstaUnidad);
@@ -151,7 +165,7 @@ public class IABallestaRufian : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio+6, tipoDanio, true,  scEstaUnidad);
@@ -163,8 +177,9 @@ public class IABallestaRufian : IAHabilidad
       else if(obj is Obstaculo)
      {
           Obstaculo objetivo = (Obstaculo)obj;
+          if (vueloBallesta) vueloBallesta.ConfirmarContactoVisual();
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

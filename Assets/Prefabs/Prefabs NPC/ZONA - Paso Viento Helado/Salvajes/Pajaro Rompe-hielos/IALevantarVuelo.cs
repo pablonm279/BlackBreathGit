@@ -59,7 +59,8 @@ public class IALevantarVuelo : IAHabilidad
     scEstaUnidad.ReproducirAnimacionAtaque();
 
     Objetivo = scEstaUnidad;
-    PrepararInicioAnimacion(null, Objetivo);//Despues de establecer objetivo
+    PrepararInicioAnimacion(null, Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("VueloAlto", 1.3f);//Despues de establecer objetivo
 
 
     hActualCooldown = hCooldownMax;
@@ -78,7 +79,7 @@ public class IALevantarVuelo : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_EnvenenarArmaAI");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
@@ -97,6 +98,7 @@ public class IALevantarVuelo : IAHabilidad
      
         Unidad objetivo = (Unidad)obj;
         EnemigoVfx.Vuelo(objetivo);
+        VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.33f),new Color(.67f,.86f,1f),.71f,.09f,.38f,.31f);
         
        // VFXAplicar(objetivo.gameObject);
      

@@ -57,6 +57,7 @@ public sealed class CampoVivoBatalla : MonoBehaviour
     batalla = BattleManager.Instance;
     fondo = rendererFondo;
     zona = tipoZona;
+    nieveOriginal = BattleAmbientLife.UsarNieveOriginal(tipoZona, bajoTierra);
     subterraneo = bajoTierra;
     // RNG exclusivo del arte: ninguna llamada a UnityEngine.Random.
     azar = new System.Random(197903 + (int)zona * 7919);
@@ -68,6 +69,12 @@ public sealed class CampoVivoBatalla : MonoBehaviour
 
   public void EstablecerNoche(bool activa) { noche = activa; ResolverPaleta(); }
 
+  private VidaGlain vidaGlain;
+  private VidaPaso vidaPaso;
+  private bool esPaso, esNedu, nieveOriginal;
+  private VidaNedukazal vidaNedu;
+  private bool esGlain, lluviaGlain;
+
   private void ResolverPaleta()
   {
     string nombre = fondo != null && fondo.sharedMaterial != null ? fondo.sharedMaterial.name.ToLowerInvariant() : "";
@@ -75,7 +82,22 @@ public sealed class CampoVivoBatalla : MonoBehaviour
     if (fondo != null && fondo.sharedMaterial != null && AjustesCampoVivo.Actual != null)
       foreach (Texture textura in AjustesCampoVivo.Actual.fondosQuemados)
         if (textura != null && textura == fondo.sharedMaterial.mainTexture) { quemado = true; break; }
-    paleta = PaletaCampoVivo.Resolver(zona, subterraneo, noche, quemado);
+    Material material = fondo != null ? fondo.sharedMaterial : null;
+    esPaso = !subterraneo && zona == EncounterZoneType.PasoVientoHelado && material != null
+      && material.shader.name == "BlackBreath/PasoHelado";
+    esNedu = !subterraneo && zona == EncounterZoneType.Nedukazal && material != null
+      && material.shader.name == "BlackBreath/Nedukazal";
+    esGlain = material != null && material.shader.name == "BlackBreath/Glain";
+    lluviaGlain = esGlain && material.GetFloat("_Lluvia") > .5f;
+    paleta = PaletaCampoVivo.Resolver(zona, subterraneo, noche, esGlain ? !lluviaGlain : quemado);
+    if (lluviaGlain)
+    {
+      paleta.aire = noche ? new Color(.23f,.31f,.4f) : new Color(.45f,.48f,.53f);
+      paleta.luz = noche ? new Color(.32f,.46f,.62f) : new Color(.68f,.74f,.8f);
+      paleta.motas = new Color(.43f,.74f,.72f);
+      paleta.polvo = new Color(.31f,.28f,.29f);
+      paleta.densidad = .36f;
+    }
   }
 
   private void LateUpdate() { Avanzar(Time.deltaTime); }
@@ -113,9 +135,29 @@ public sealed class CampoVivoBatalla : MonoBehaviour
     }
     AnimarSuelo(ajustes, viento);
     AnimarDiorama(ajustes, viento, dt, calidad);
-    if (ajustes.atmosfera)
+    if (esNedu && fondo != null)
     {
-      EmitirAmbiente(dt, ajustes.densidad * calidad, viento);
+      if (vidaNedu == null && ajustes.diorama)
+        vidaNedu = new VidaNedukazal(raiz.transform, fondo);
+      vidaNedu?.Dibujar(reloj, ajustes.diorama ? mezcla * ajustes.intensidad : 0f, calidad);
+    }
+    if (esPaso && !nieveOriginal && fondo != null && batalla.goCamara != null)
+    {
+      if (vidaPaso == null && ajustes.diorama)
+        vidaPaso = new VidaPaso(raiz.transform, fondo);
+      vidaPaso?.Dibujar(batalla.goCamara.GetComponent<Camera>(), reloj,
+        ajustes.diorama ? mezcla * ajustes.intensidad : 0f, calidad);
+    }
+    if (esGlain && fondo != null && batalla.goCamara != null)
+    {
+      if (vidaGlain == null && ajustes.diorama)
+        vidaGlain = new VidaGlain(raiz.transform, fondo);
+      vidaGlain?.Dibujar(batalla.goCamara.GetComponent<Camera>(), reloj,
+        ajustes.diorama ? mezcla * ajustes.intensidad : 0f);
+    }
+    if (ajustes.atmosfera && !nieveOriginal)
+    {
+      EmitirAmbiente(dt, ajustes.densidad * calidad * (esGlain ? .38f : 1f), viento);
       AdvectarMotas(motasLejanas, viento);
       AdvectarMotas(motasCercanas, viento);
     }
@@ -305,12 +347,25 @@ public sealed class CampoVivoBatalla : MonoBehaviour
   // Capas escenicas por zona (ver DioramaBatalla.Perfil). Apagar ajustes.diorama restaura el aspecto anterior.
   private void AnimarDiorama(AjustesCampoVivo ajustes, float viento, float dt, float calidad)
   {
-    if (!ajustes.diorama) { if (diorama != null) diorama.Activar(false); return; }
+    if (nieveOriginal || !ajustes.diorama) { if (diorama != null) diorama.Activar(false); return; }
     if (diorama == null)
     {
       Camera camara = batalla.goCamara != null ? batalla.goCamara.GetComponent<Camera>() : null;
       var area = new DioramaBatalla.Area { centro = centro, derecha = derecha, normal = normal, adelante = adelante, mitadTablero = extension, celda = celda };
       var perfil = DioramaBatalla.Perfil.Para(zona, subterraneo, paleta.brasas, paleta.aire, paleta.luz, paleta.polvo);
+      if (esGlain)
+      {
+        // El incendio ya esta pintado. Conservar solo las motas de ambiente.
+        perfil.alfaFuego = perfil.alfaCeniza = perfil.alfaEspectral = 0f;
+        perfil.alfaDeriva *= .55f;
+      }
+      if (lluviaGlain)
+      {
+        perfil.alfaRayos = .07f;
+        perfil.alfaNiebla = .29f;
+        perfil.alfaDeriva = .08f;
+        perfil.umbralBrillo = 2f;
+      }
       diorama = DioramaBatalla.Crear(raiz.transform, area, camara, fondo, BuscarSuelo(), perfil, calidad,
         TableroIntegradoBatalla.Soporta(zona, subterraneo));
       if (diorama == null) return;
@@ -335,6 +390,12 @@ public sealed class CampoVivoBatalla : MonoBehaviour
 
   private void LiberarDiorama()
   {
+    vidaNedu?.Liberar();
+    vidaNedu = null;
+    vidaPaso?.Liberar();
+    vidaPaso = null;
+    vidaGlain?.Liberar();
+    vidaGlain = null;
     if (diorama == null) return;
     diorama.Liberar();
     diorama = null;

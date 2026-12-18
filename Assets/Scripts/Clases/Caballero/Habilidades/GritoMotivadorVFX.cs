@@ -33,10 +33,10 @@ public static class GritoMotivadorVFX
 
     // Ondas verticales de voz desde el pecho, sin achatar.
     GameObject voz = new GameObject("Grito_OndasVoz");
-    voz.transform.position = pecho;
-    for (int i = 0; i < 1; i++)
+    voz.transform.position = pecho + Vector3.up * (.21f * cas * esc);
+    for (int i = 0; i < 2; i++)
     {
-      CrearAnillo(voz.transform, "Voz" + i, Brillo, 0.4f * cas * esc, 1.9f * cas * esc, 1f, 0.55f, 0.05f, 0.11f, 0);
+      CrearAnillo(voz.transform, "Voz" + i, Brillo, 0.4f * cas * esc, (1.9f - .34f*i) * cas * esc, 1f, .47f, .025f + .135f*i, .14f - .055f*i, 0);
     }
     GulekGulVfx.AlFrente(voz);
     Object.Destroy(voz, 1.4f);

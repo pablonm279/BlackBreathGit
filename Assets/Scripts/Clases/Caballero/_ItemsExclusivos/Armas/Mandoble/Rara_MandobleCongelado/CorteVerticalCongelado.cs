@@ -225,6 +225,7 @@ public class CorteVerticalCongelado : Habilidad
 
 
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaqueTotal, criticoRango, objetivo, 1); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Congelado", resultadoTirada);
        print("Resultado tirada "+resultadoTirada);
 
 
@@ -244,7 +245,7 @@ public class CorteVerticalCongelado : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -252,9 +253,9 @@ public class CorteVerticalCongelado : Habilidad
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
-        float danioFrio = TiradaDeDados.TirarDados(1, 5); //1d5 de daño frío
+        float danioFrio = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 5); //1d5 de daño frío
         objetivo.RecibirDanioSinBonusElemental(danioFrio, 5, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada);
 
 
 
@@ -267,15 +268,15 @@ public class CorteVerticalCongelado : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
 
-        float danioFrio = TiradaDeDados.TirarDados(1, 10); //1d10 de daño frío
+        float danioFrio = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 10); //1d10 de daño frío
         objetivo.RecibirDanioSinBonusElemental(danioFrio, 5, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada);
 
 
 
@@ -284,14 +285,14 @@ public class CorteVerticalCongelado : Habilidad
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
-        float danioFrio = TiradaDeDados.TirarDados(1, 10); //1d10 de daño frío
+        float danioFrio = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 10); //1d10 de daño frío
         objetivo.RecibirDanioSinBonusElemental(danioFrio, 5, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada);
 
         foreach (Casilla cas in objetivo.CasillaPosicion.ObtenerCasillasAlrededor(1))
         {
@@ -301,8 +302,10 @@ public class CorteVerticalCongelado : Habilidad
             {
               Unidad unidadAlrededor = cas.Presente.GetComponent<Unidad>();
 
-              float danioColateral = TiradaDeDados.TirarDados(1, 6);
+              float danioColateral = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 6);
+              Vector3 puntoColateral = VfxKit.Pecho(unidadAlrededor, .50f);
               unidadAlrededor.RecibirDanioSinBonusElemental(danioColateral, 5, false, scEstaUnidad);
+              VfxKit.Destello(puntoColateral, new Color(.60f, .73f, .79f), .035f, .20f, .16f, .27f);
             }
             
           }
@@ -322,23 +325,33 @@ public class CorteVerticalCongelado : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
     }
     
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(Unidad u, int resultado)
     {
+      if (u == null) return;
+      GameObject objetivo = u.gameObject;
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteVertical");
       if (VFXenObjetivo == null || objetivo == null) { return; }
 
-      GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+      GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
       vfx.transform.parent = objetivo.transform;
 
       Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
       RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, objetivo.transform, 500);
+
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.22f : 1f;
+      Vector3 punto = VfxKit.Pecho(u, .49f);
+      Color hielo = new Color(.60f, .73f, .79f);
+      VfxKit.Destello(punto, hielo, .055f, .29f * intensidad, .17f, .34f);
+      VfxKit.Rafaga(punto, hielo, new Color(.76f, .80f, .81f), resultado == 3 ? 5 : resultado == 1 ? 2 : 3,
+        new VfxKit.Particulas { radio = .05f, velMin = .18f, velMax = .48f, tamMin = .014f,
+          tamMax = .025f, vidaMin = .15f, vidaMax = .28f, gravedad = .55f, alphaPico = .49f });
     }
     bool ChequearTieneSiguesTu(Unidad obj)
     { 

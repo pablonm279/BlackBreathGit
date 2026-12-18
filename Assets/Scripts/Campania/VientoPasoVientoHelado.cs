@@ -14,7 +14,9 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
     Camera camara;
     GameObject raiz;
     ParticleSystem rasante, cristales;
-    Material matRasante, matCristales;
+    Material matRasante, matCristales, matHogares;
+    ParticleSystem hogares;
+    float intervaloHumo;
     readonly Dictionary<ParticleSystem, bool> emisiones = new Dictionary<ParticleSystem, bool>();
     readonly Dictionary<ParticleSystemRenderer, bool> renderers = new Dictionary<ParticleSystemRenderer, bool>();
     readonly Dictionary<Light, float> luces = new Dictionary<Light, float>();
@@ -27,7 +29,7 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
     public static bool Activo => estado.z > 0;
     public static Vector3 Direccion => Activo ? new Vector3(estado.x,0,estado.y) : new Vector3(-1,0,.22f).normalized;
     public static Vector4 Estado => estado;
-    public int ParticulasActivas => (rasante != null ? rasante.particleCount : 0) + (cristales != null ? cristales.particleCount : 0);
+    public int ParticulasActivas => (rasante != null ? rasante.particleCount : 0) + (cristales != null ? cristales.particleCount : 0) + (hogares != null ? hogares.particleCount : 0);
 
     public static float FuerzaEn(Vector3 p)
     {
@@ -89,6 +91,15 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         foreach (var l in GetComponentsInChildren<Light>(true))
             if (l.type == LightType.Point && l.transform.parent != null && l.transform.parent.name.Contains("Fuego"))
                 luces[l] = l.intensity;
+        if(luces.Count>0 && !GraphicsQuality.Current.IsLow)
+        {
+            matHogares=CrearMaterial(shader,"Humo de los hogares",0,new Color(.18f,.16f,.15f,.34f),.38f);
+            hogares=CrearSistema("Humo de los hogares",matHogares,72,3.1f,.34f,.69f,884);
+            var tam=hogares.sizeOverLifetime;
+            tam.enabled=true;
+            tam.size=new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.36f,1,2.5f));
+            hogares.Play(false);
+        }
         preparado = true;
         SustituirHeredados();
         rasante.Play(false); cristales.Play(false);
@@ -183,20 +194,34 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         float luz = Mathf.Lerp(.24f,1,dia); Color tinte = Shader.GetGlobalColor("_PasoTinteCielo");
         matRasante.SetFloat("_Luz",luz); matRasante.SetColor("_Tinte",tinte);
         matCristales.SetFloat("_Luz",luz); matCristales.SetColor("_Tinte",tinte);
+        intervaloHumo-=Time.unscaledDeltaTime;
+        bool emitir=hogares!=null && intervaloHumo<=0;
+        if(emitir)
+        {
+            intervaloHumo=.26f;
+            matHogares.SetFloat("_Luz",luz);
+            matHogares.SetColor("_Tinte",tinte);
+        }
         foreach (var par in luces)
         {
             if (par.Key == null) continue;
+            if(emitir && par.Key.isActiveAndEnabled)
+            {
+                var foco=par.Key.transform.position;
+                hogares.Emit(new ParticleSystem.EmitParams { position=foco+Vector3.up*.23f,
+                    velocity=dir*(.39f+FuerzaEn(foco)*.49f)+Vector3.up*.54f },1);
+            }
             float fase = par.Key.transform.position.x*.71f+par.Key.transform.position.z*.33f;
             float titilar = .95f+Mathf.Sin(Time.unscaledTime*6.2f+fase)*.035f
                 +Mathf.Sin(Time.unscaledTime*11.3f-fase)*FuerzaEn(par.Key.transform.position)*.045f;
-            par.Key.intensity = par.Value*Mathf.Lerp(1,.4f,dia)*titilar;
+            par.Key.intensity = par.Value*Mathf.Lerp(1.19f,.46f,dia)*titilar;
         }
     }
 
     void OnEnable()
     {
         if (!preparado) return;
-        raiz.SetActive(true); SustituirHeredados(); rasante.Play(false); cristales.Play(false);
+        raiz.SetActive(true); SustituirHeredados(); if(hogares!=null) hogares.Play(false); rasante.Play(false); cristales.Play(false);
     }
     void OnDisable()
     {
@@ -211,6 +236,6 @@ public sealed class VientoPasoVientoHelado : MonoBehaviour
         }
         foreach (var par in luces) if (par.Key != null) par.Key.intensity = par.Value;
     }
-    void OnDestroy() { Liberar(matRasante); Liberar(matCristales); Liberar(raiz); }
+    void OnDestroy() { Liberar(matHogares); Liberar(matRasante); Liberar(matCristales); Liberar(raiz); }
     static void Liberar(Object obj) { if (obj == null) return; if (Application.isPlaying) Destroy(obj); else DestroyImmediate(obj); }
 }

@@ -65,7 +65,7 @@ public class CampamentoEnCamino
   const int PrimerSequitoSorteable = 4;
   const int UltimoSequitoSorteable = 11;
   const int PrimeraClase = 1;
-  const int UltimaClase = 6;
+  const int UltimaClase = 7; // 7 = Alabardero
   const int NivelMaximoProtector = 3;
 
   // Se emite cuando cambia cualquier dato del encuentro (se genero, se resolvio, se reinicio).
@@ -75,6 +75,7 @@ public class CampamentoEnCamino
 
   public EstadoCampamentoEnCamino Estado { get; private set; }
   public ResultadoCampamentoEnCamino UltimoResultado { get; private set; }
+  List<string> diferenciasEsperaBitacora;
 
   // Faccion atacante sorteada al elegir "Advertirles del peligro".
   public string FaccionAtacanteId { get; private set; } = "";
@@ -183,6 +184,7 @@ public class CampamentoEnCamino
     EsperandoDefensa = false;
     Estado = EstadoCampamentoEnCamino.Inactivo;
     UltimoResultado = null;
+    diferenciasEsperaBitacora = null;
     SequitoId = 0;
     FaccionAtacanteId = "";
     FaccionAtacanteNombre = "";
@@ -209,14 +211,15 @@ public class CampamentoEnCamino
 
     CampaignManager campania = Campania;
     ResultadoCampamentoEnCamino resultado = NuevoResultado(AccionCampamentoEnCamino.Sobornar);
+    var antes = new EventosAdmin.SituacionBitacora(campania);
     campania.CambiarOroActual(-CostoSoborno);
     resultado.oroGastado = CostoSoborno;
-    campania.EscribirLog(Localizar("-La Caravana soborna a los del campamento. -500 Oro.",
+    campania.EscribirLogSinBitacora(Localizar("-La Caravana soborna a los del campamento. -500 Oro.",
         "-The caravan pays off the survivors at the camp. −500 Gold.",
         "-A caravana paga aos sobreviventes para que sigam viagem com ela. −500 de ouro."));
 
-    IncorporarGrupo(resultado, true);
-    return Cerrar(resultado);
+    campania.SinLineasDeBitacoraDeEvento(() => IncorporarGrupo(resultado, true));
+    return Cerrar(resultado, antes.Diferencias(campania));
   }
 
   public ResultadoCampamentoEnCamino Advertir()
@@ -242,7 +245,7 @@ public class CampamentoEnCamino
     }
 
     resultado.horasConsumidas = HorasAdvertir;
-    campania.EscribirLog(Localizar("-La Caravana pasa cinco horas intentando convencer a los del campamento del peligro.",
+    campania.EscribirLogSinBitacora(Localizar("-La Caravana pasa cinco horas intentando convencer a los del campamento del peligro.",
         "-The caravan spends five hours warning the survivors about the Black Breath.",
         "-A caravana passa cinco horas tentando alertar os sobreviventes sobre o Respiro Negro."));
 
@@ -294,11 +297,13 @@ public class CampamentoEnCamino
     CampaignManager campania = Campania;
     if (campania != null)
     {
+      var antes = new EventosAdmin.SituacionBitacora(campania);
       // Igual que las acciones de asentamiento: la interfaz de campaña se oculta mientras pasa el tiempo.
       Dictionary<GameObject, bool> estados = OcultarInterfazCampania(campania);
       campania.ComenzarBufferTextosFlotantesCampania();
       yield return campania.TranscurrirAccionCampania(HorasAdvertir, TipoAvanceTiempoCampania.Asentamiento);
       campania.FinalizarAccionTemporal();
+      diferenciasEsperaBitacora = antes.Diferencias(campania);
       campania.FinalizarBufferTextosFlotantesCampania();
       RestaurarInterfazCampania(estados);
       if (campania.goUIPersonajeSequito != null)
@@ -336,16 +341,17 @@ public class CampamentoEnCamino
     CampaignManager campania = Campania;
     ResultadoCampamentoEnCamino resultado = NuevoResultado(AccionCampamentoEnCamino.Forzar);
 
+    var antes = new EventosAdmin.SituacionBitacora(campania);
     int esperanzaAntes = campania.GetEsperanzaActual();
     campania.CambiarEsperanzaActual(-EsperanzaForzar);
     resultado.esperanzaPerdida = Mathf.Max(0, esperanzaAntes - campania.GetEsperanzaActual());
-    campania.EscribirLog(Localizar("-La Caravana somete al protector del campamento y se queda con su séquito. -20 Esperanza.",
+    campania.EscribirLogSinBitacora(Localizar("-La Caravana somete al protector del campamento y se queda con su séquito. -20 Esperanza.",
         "-The caravan overpowers the camp’s protector and forces the retinue to join. −20 Hope.",
         "-A caravana rende o protetor do acampamento e obriga o séquito a segui-la. −20 de Esperança."));
 
     // El protector queda fuera del reclutamiento; el sequito se une siempre.
-    IncorporarGrupo(resultado, false);
-    return Cerrar(resultado);
+    campania.SinLineasDeBitacoraDeEvento(() => IncorporarGrupo(resultado, false));
+    return Cerrar(resultado, antes.Diferencias(campania));
   }
 
   public ResultadoCampamentoEnCamino Irse()
@@ -357,7 +363,7 @@ public class CampamentoEnCamino
     }
 
     ResultadoCampamentoEnCamino resultado = NuevoResultado(AccionCampamentoEnCamino.Irse);
-    Campania.EscribirLog(Localizar("-La Caravana deja atrás el campamento sin intervenir.",
+    Campania.EscribirLogSinBitacora(Localizar("-La Caravana deja atrás el campamento sin intervenir.",
         "-The caravan leaves the camp behind without stopping.",
         "-A caravana deixa o acampamento para trás sem intervir."));
 
@@ -387,17 +393,19 @@ public class CampamentoEnCamino
     resultado.victoria = victoria;
     resultado.horasConsumidas = HorasAdvertir;
 
+    var campania = Campania;
+    var antes = new EventosAdmin.SituacionBitacora(campania);
     string texto;
     if (victoria)
     {
-      IncorporarGrupo(resultado, true);
+      campania.SinLineasDeBitacoraDeEvento(() => IncorporarGrupo(resultado, true));
       texto = ConstruirTextoResultado(resultado);
     }
     else
     {
       resultado.encuentroPerdido = true;
       LiberarProtector();
-      Campania.EscribirLog(Localizar("-La Caravana no logró proteger el campamento. Nadie se une a la Caravana.",
+      Campania.EscribirLogSinBitacora(Localizar("-La Caravana no logró proteger el campamento. Nadie se une a la Caravana.",
         "-The caravan couldn’t hold off the attackers. The survivors scatter.",
         "-A caravana não consegue repelir o ataque. Os sobreviventes se dispersam."));
       texto = Localizar("El campamento se perdió. Nadie se une a la Caravana.",
@@ -406,7 +414,10 @@ public class CampamentoEnCamino
     }
 
     UltimoResultado = resultado;
-    NotificarResuelto(resultado);
+    var cambios = diferenciasEsperaBitacora ?? new List<string>();
+    cambios.AddRange(antes.Diferencias(campania));
+    diferenciasEsperaBitacora = null;
+    NotificarResuelto(resultado, cambios);
     return texto;
   }
 
@@ -446,11 +457,11 @@ public class CampamentoEnCamino
   }
 
   // Sobornar y Forzar cierran el encuentro en el mismo momento.
-  ResultadoCampamentoEnCamino Cerrar(ResultadoCampamentoEnCamino resultado)
+  ResultadoCampamentoEnCamino Cerrar(ResultadoCampamentoEnCamino resultado, List<string> cambios = null)
   {
     Estado = EstadoCampamentoEnCamino.Resuelto;
     UltimoResultado = resultado;
-    NotificarResuelto(resultado);
+    NotificarResuelto(resultado, cambios);
     return resultado;
   }
 
@@ -462,7 +473,7 @@ public class CampamentoEnCamino
     if (campania.scMenuSequito.TieneSequito(SequitoId))
     {
       resultado.sequitoYaEstabaPresente = true;
-      campania.EscribirLog(Localizar("-El séquito del campamento ya formaba parte de la Caravana.",
+      campania.EscribirLogSinBitacora(Localizar("-El séquito del campamento ya formaba parte de la Caravana.",
         "-The camp’s retinue was already traveling with the caravan.",
         "-O séquito do acampamento já viajava com a caravana."));
     }
@@ -482,7 +493,7 @@ public class CampamentoEnCamino
       else
       {
         resultado.protectorSinPlaza = true;
-        campania.EscribirLog(Localizar("-No hay espacio suficiente en la Caravana: el protector del campamento no se une.",
+        campania.EscribirLogSinBitacora(Localizar("-No hay espacio suficiente en la Caravana: el protector del campamento no se une.",
         "-The camp’s protector stays behind. There’s no room in the caravan.",
         "-O protetor do acampamento fica para trás por falta de vaga na caravana."));
       }
@@ -602,7 +613,7 @@ public class CampamentoEnCamino
     }
   }
 
-  void NotificarResuelto(ResultadoCampamentoEnCamino resultado)
+  void NotificarResuelto(ResultadoCampamentoEnCamino resultado, List<string> cambios)
   {
     // El nodo recien se da por despejado cuando el encuentro se resolvio.
     if (Campania != null && Campania.scMapaManager != null && Campania.scMapaManager.nodoActual != null)
@@ -610,6 +621,7 @@ public class CampamentoEnCamino
       Campania.scMapaManager.nodoActual.nodoDespejado = true;
     }
 
+    RegistrarResultadoEnBitacora(resultado, cambios);
     try
     {
       AlResolverse?.Invoke(resultado);
@@ -620,6 +632,44 @@ public class CampamentoEnCamino
     }
 
     NotificarCambio();
+  }
+
+  void RegistrarResultadoEnBitacora(ResultadoCampamentoEnCamino r, List<string> cambios)
+  {
+    var campania = Campania;
+    if (campania == null || !r.ejecutada) return;
+    string T(string es, string en, string pt, string zh) => BitacoraTextos.T(es, en, pt, zh);
+    string accion = r.accion switch
+    {
+      AccionCampamentoEnCamino.Sobornar => T("Sobornar", "Bribe", "Subornar", "贿赂"),
+      AccionCampamentoEnCamino.Advertir => T("Advertir del peligro", "Warn them of the danger", "Avisar do perigo", "警告危险"),
+      AccionCampamentoEnCamino.Forzar => T("Forzar al protector", "Overpower the protector", "Render o protetor", "制服护卫"),
+      AccionCampamentoEnCamino.Irse => T("Irse", "Leave", "Ir embora", "离开"),
+      _ => ""
+    };
+    if (accion.Length == 0) return;
+
+    var partes = new List<string>();
+    if (r.encuentroPerdido)
+      partes.Add(T("El campamento se perdió. Nadie se unió", "The camp was lost. No one joined",
+                   "O acampamento foi perdido. Ninguém se juntou", "营地失守，无人加入"));
+    else if (r.huboCombate && r.victoria)
+      partes.Add(T("Campamento defendido", "Camp defended", "Acampamento defendido", "成功守住营地"));
+    if (r.sequitoIncorporado)
+      partes.Add(T("Séquito incorporado: ", "Retinue joined: ", "Séquito incorporado: ", "随从加入：") + r.nombreSequito);
+    else if (r.sequitoYaEstabaPresente)
+      partes.Add(T("El séquito ya viajaba con la caravana", "The retinue was already with the caravan",
+                   "O séquito já viajava com a caravana", "随从已在商队中"));
+    // La lista de deltas ya incluye el nombre del Protector cuando se incorpora.
+    if (r.protectorSinPlaza)
+      partes.Add(T("El protector no se unió: sin plaza", "The protector did not join: no room",
+                   "O protetor não se juntou: sem vaga", "护卫未加入：没有空位"));
+    if (r.accion == AccionCampamentoEnCamino.Irse)
+      partes.Add(T("Sin intervenir", "No intervention", "Sem intervir", "未介入"));
+    if (cambios != null) partes.AddRange(cambios);
+    string titulo = T("Campamento en el camino", "Roadside Camp", "Acampamento na estrada", "路边营地");
+    campania.EscribirLogEnBitacoraSinTextoFlotante(titulo + ": " + accion
+      + (partes.Count == 0 ? "" : " · " + string.Join(" · ", partes)));
   }
 
   static string Localizar(string español, string inglés, string portugués)
@@ -663,6 +713,7 @@ public class CampamentoEnCamino
       case 4: return Traducir("Acechador");
       case 5: return Traducir("Canalizador");
       case 6: return Traducir("Duelista");
+      case 7: return BitacoraTextos.NombreClase(7); // Alabardero: texto inline
       default: return "";
     }
   }

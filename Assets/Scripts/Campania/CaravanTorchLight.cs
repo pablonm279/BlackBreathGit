@@ -70,10 +70,12 @@ public class CaravanTorchLight : MonoBehaviour
         }
 
         float hora = campaignManager.ObtenerHoraActual();
-        float factorHorario = ObtenerFactorHorario(hora);
+        // Nedukazal: siempre es de noche, las antorchas no dependen de la hora.
+        bool siempreNoche = campaignManager.scAtributosZona != null && campaignManager.scAtributosZona.ID == 3;
+        float factorHorario = siempreNoche || campaignManager.LuzSagrada ? 1f : ObtenerFactorHorario(hora);
         bool carroActivo = transform.parent != null && transform.parent.gameObject.activeInHierarchy;
         bool debeEncender = carroActivo
-            && encendidaPorSecuencia
+            && (encendidaPorSecuencia || campaignManager.LuzSagrada)
             && factorHorario > 0.0001f;
 
         if (!debeEncender)
@@ -94,7 +96,7 @@ public class CaravanTorchLight : MonoBehaviour
 
         bool esPasoVientoHelado = campaignManager.scAtributosZona != null
             && campaignManager.scAtributosZona.ID == 2;
-        luz.color = esPasoVientoHelado
+        luz.color = campaignManager.LuzSagrada ? new Color(1f,.86f,.46f) : esPasoVientoHelado
             ? Color.Lerp(colorAntorcha, new Color(1f, .68f, .42f, 1f), .45f)
             : colorAntorcha;
         luz.spotAngle = Mathf.Clamp(
@@ -102,7 +104,7 @@ public class CaravanTorchLight : MonoBehaviour
             1f,
             179f);
         luz.range = mapaManager.ObtenerPasoMapa()
-            * campaignManager.ObtenerAlcanceVisionAntorchasEnPasos()
+            * (campaignManager.LuzSagrada ? campaignManager.RadioSagrado : campaignManager.ObtenerAlcanceVisionAntorchasEnPasos())
             * multiplicadorRango;
         luz.intensity = Mathf.Max(0f, intensidadBase * (esPasoVientoHelado ? .42f : 1f) * factorVisual * (1f + ruido * variacionTitileo));
         luz.enabled = luzHabilitadaOriginal && luz.intensity > 0.005f;

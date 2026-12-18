@@ -234,7 +234,7 @@ public class DisparoEnvenenado : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        $"Hand crossbow attack. Fires a {venenoResumen} bolt that can afflict the target.",
+        $"Fires a {venenoResumen} bolt from a hand crossbow.",
         lineas,
         proximaMejora);
       return;
@@ -262,16 +262,16 @@ public class DisparoEnvenenado : Habilidad
       {
         lZh.Add(LineaDescripcion("被动", $"手弩精通（等级 {nivelMaestria}）。"));
       }
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, $"手弩攻击。射出一支{venResZh}的箭矢，可使目标陷入异常状态。", lZh, proxZh);
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, $"用手弩射出一支{venResZh}的弩箭。", lZh, proxZh);
       return;
     }
 
     if (esPortugues)
     {
-      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Veneno em uma falha.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +2 Veneno. Opção B: -1 de recarga.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase}.",1),LineaDescripcion("Falha",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Besta de Mão (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,$"Ataque com besta de mão. Dispara um virote {venRes} que pode afligir o alvo.",l,prox); return;
+      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"dano Perfurante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 Veneno em uma falha.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +2 Veneno. Opção B: -1 de recarga.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase}.",1),LineaDescripcion("Falha",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Besta de Mão (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,$"Dispara um virote {venRes} com a besta de mão.",l,prox); return;
     }
     {
-      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Veneno con una salvación fallida.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +2 Veneno. Opción B: -1 de enfriamiento.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase}.",1),LineaDescripcion("Salvación fallida",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Ballesta de Mano (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,$"Ataque con ballesta de mano. Dispara un virote {venRes} que puede afectar al objetivo.",l,prox); return;
+      string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioPerforante,"daño Perforante","dano_perforante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string ven=TerminoDescripcion(TerminoDescripcionId.Veneno,"Veneno","veneno"); string venRes=TerminoDescripcion(TerminoDescripcionId.Veneno,"envenenado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 Veneno con una salvación fallida.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +2 Veneno. Opción B: -1 de enfriamiento.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase}.",1),LineaDescripcion("Salvación fallida",$"Aplica {venenoAplicado} {ven}.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Ballesta de Mano (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,$"Dispara un virote {venRes} con la ballesta de mano.",l,prox); return;
     }
 
     string cuerpo = "";
@@ -441,7 +441,7 @@ public class DisparoEnvenenado : Habilidad
       {//ROCE
         print("Roce");
         AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 1);
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -458,7 +458,7 @@ public class DisparoEnvenenado : Habilidad
         print("Golpe");
         AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 2);
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -471,7 +471,7 @@ public class DisparoEnvenenado : Habilidad
         print("Crítico");
         AcechadorVfx.DisparoEnvenenado(scEstaUnidad, objetivo, 3);
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -487,7 +487,7 @@ public class DisparoEnvenenado : Habilidad
       //---
 
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + damExtra + scEstaUnidad.mod_CarAgilidad;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -513,7 +513,7 @@ public class DisparoEnvenenado : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(proyPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(DisparoEnvenenado), proyPrefab);
         AcechadorVfx.AdornarVirote(proyectil);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 

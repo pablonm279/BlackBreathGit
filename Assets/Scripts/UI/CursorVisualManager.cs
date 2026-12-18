@@ -3,6 +3,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+// Después del hover de BattleManager y antes de replicar el cursor en CursorVirtualMando.
+[DefaultExecutionOrder(100)]
 public class CursorVisualManager : MonoBehaviour
 {
   private const string RutaConfiguracion = "CursorVisualConfig";
@@ -26,6 +28,14 @@ public class CursorVisualManager : MonoBehaviour
   private Camera camaraPrincipal;
 
   private const float IntervaloRevisionInteractuableSteamDeck = 0.1f;
+
+  // Textura y hotspot aplicados al cursor del sistema; el cursor virtual del mando los replica.
+  public static Texture2D TexturaActual { get; private set; }
+  public static Vector2 HotspotActual { get; private set; }
+
+  // Si lo que esta bajo el cursor tambien responde al clic derecho (X en el mando): nodos del mapa, items de
+  // tienda, ranuras de equipo, actividades. Lo usa el cursor virtual para mostrar la ayuda del boton X.
+  private static bool ultimoConClicDerecho;
 
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
   private static void CrearAntesDeCargarEscena()
@@ -106,6 +116,9 @@ public class CursorVisualManager : MonoBehaviour
 
     LimpiarOrigenesAlertaDestruidos();
     EstadoCursorVisual estado = ObtenerEstadoDeseado();
+    EntradaMando.CursorSobreInteractuable = estado == EstadoCursorVisual.Interactivo
+      || estado == EstadoCursorVisual.ObjetivoEnemigo;
+    EntradaMando.CursorSobreClicDerecho = estado == EstadoCursorVisual.Interactivo && ultimoConClicDerecho;
     Aplicar(estado);
   }
 
@@ -116,9 +129,14 @@ public class CursorVisualManager : MonoBehaviour
       return EstadoCursorVisual.Alerta;
     }
 
-    if (Input.GetMouseButton(0))
+    if (EntradaPuntero.GetMouseButton(0))
     {
       return EstadoCursorVisual.Presionado;
+    }
+
+    if (BattleManager.Instance != null && BattleManager.Instance.CursorSobreObjetivoEnemigo)
+    {
+      return EstadoCursorVisual.ObjetivoEnemigo;
     }
 
     return HayInteractuableBajoCursorConCacheSteamDeck()
@@ -133,7 +151,7 @@ public class CursorVisualManager : MonoBehaviour
       return HayInteractuableBajoCursor();
     }
 
-    Vector3 posicionPuntero = Input.mousePosition;
+    Vector3 posicionPuntero = EntradaPuntero.Posicion;
     bool punteroSeMovio = !estadoInteractuableCacheInicializado || posicionPuntero != ultimaPosicionPuntero;
     if (punteroSeMovio || Time.unscaledTime >= proximaRevisionInteractuable)
     {
@@ -148,6 +166,7 @@ public class CursorVisualManager : MonoBehaviour
 
   private bool HayInteractuableBajoCursor()
   {
+    ultimoConClicDerecho = false;
     if (TryEvaluarUI(out bool hayElementoUI))
     {
       return true;
@@ -168,7 +187,7 @@ public class CursorVisualManager : MonoBehaviour
       return false;
     }
 
-    Ray rayo = camaraPrincipal.ScreenPointToRay(Input.mousePosition);
+    Ray rayo = camaraPrincipal.ScreenPointToRay(EntradaPuntero.Posicion);
     if (Physics.Raycast(rayo, out RaycastHit hit3D, Mathf.Infinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
     {
       return EsInteractuableMundo(hit3D.transform);
@@ -195,7 +214,7 @@ public class CursorVisualManager : MonoBehaviour
     }
 
     datosPuntero.Reset();
-    datosPuntero.position = Input.mousePosition;
+    datosPuntero.position = EntradaPuntero.Posicion;
     resultadosUI.Clear();
     eventSystemActual.RaycastAll(datosPuntero, resultadosUI);
 
@@ -216,6 +235,10 @@ public class CursorVisualManager : MonoBehaviour
 
   private static bool EsInteractuableUI(GameObject objetivo)
   {
+    ultimoConClicDerecho = objetivo.GetComponentInParent<btnItemEnVenta>() != null
+      || objetivo.GetComponentInParent<MercaderesFila>() != null
+      || objetivo.GetComponentInParent<EquipoSlotPointerHandler>() != null
+      || objetivo.GetComponentInParent<btnActividad>() != null;
     CursorInteractuable marca = objetivo.GetComponentInParent<CursorInteractuable>();
     if (marca != null)
     {
@@ -262,6 +285,7 @@ public class CursorVisualManager : MonoBehaviour
     Nodo nodo = objetivo.GetComponentInParent<Nodo>();
     if (nodo != null)
     {
+      ultimoConClicDerecho = true;
       return nodo.isActiveAndEnabled && nodo.EstaVisiblePorVision();
     }
 
@@ -295,6 +319,8 @@ public class CursorVisualManager : MonoBehaviour
     hotspotAplicado = hotspot;
     modoAplicado = modo;
     cursorAplicado = true;
+    TexturaActual = textura;
+    HotspotActual = hotspot;
     Cursor.SetCursor(textura, hotspot, modo);
   }
 

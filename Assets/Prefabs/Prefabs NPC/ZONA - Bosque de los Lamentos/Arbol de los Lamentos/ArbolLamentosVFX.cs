@@ -26,6 +26,13 @@ public static class ArbolLamentosVFX
       return;
     }
 
+    Vector3 raiz=ObtenerPuntoSuelo(usuario.gameObject);
+    Color espectral=new Color(.24f,.86f,.77f);
+    if(tipo==TipoVFXArbolLamentos.Crecimiento)
+      VfxKit.AnilloSuelo(raiz,espectral,1.41f,.15f,.42f,.44f,.87f);
+    else if(tipo==TipoVFXArbolLamentos.Lamento){
+      for(int i=0;i<3;i++)VfxKit.AnilloVertical(VfxKit.Pecho(usuario,.68f),espectral,.17f,1.2f+i*.22f,.46f,.34f,1.54f+i*.22f);
+    }else VfxKit.Destello(VfxKit.Pecho(usuario,.62f),espectral,.08f,.58f,.21f,.36f,1.04f);
     CrearMotor("VFX_ArbolLamentos_Casteo").IniciarCasteo(
       ObtenerPuntoSuelo(usuario.gameObject),
       ObtenerEscala(usuario),

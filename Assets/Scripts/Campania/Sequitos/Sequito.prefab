@@ -67,8 +67,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Nombre Sequito
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 822a12aa4376d964a9e6dd4c8df3f332, type: 2}
+  m_sharedMaterial: {fileID: 3195128556652325720, guid: 822a12aa4376d964a9e6dd4c8df3f332, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -511,8 +511,8 @@ MonoBehaviour:
     Descr Descr Descr Descr Descr Descr Descr Descr Descr Descr Descr Descr Descr
     Descr Descr Descr Descr Descr '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 718ec3456ea5264448ce40f97536f1ef, type: 2}
+  m_sharedMaterial: {fileID: 8555870734634717145, guid: 718ec3456ea5264448ce40f97536f1ef, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

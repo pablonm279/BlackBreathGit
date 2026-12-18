@@ -9,6 +9,7 @@ public class Buff : MonoBehaviour
 
   public string buffNombre;
   public string buffDescr;
+  public bool exigeObjetivoProvocador; // variante que restringe el blanco primario hasta su salida o muerte
   // Si true, no genera texto flotante al aplicar/remover (útil para buffs iniciales de pelea, clima, etc.)
   public bool suprimeTextoFlotante = false;
   public bool suprimeLogCombate = false;
@@ -98,6 +99,7 @@ public class Buff : MonoBehaviour
   public float cantTsMental;
 
   public int DuracionBuffRondas; // -1 para permanentes
+  public bool omitirSiguienteReduccionDuracion;
 
   public GameObject goVFX;
 
@@ -515,6 +517,13 @@ Unidad scEstaUnidad =  gameObject.GetComponent<Unidad>();
       scEstaUnidad.RecibirDanio(4,4,false,unidadOrigen);
       scEstaUnidad.RecibirDanio(4,9,false,unidadOrigen);
       unidadOrigen.RecibirCuracion(4, false);
+    }
+    else if(CustomEffectInicioTurnoID == 2) //Dura hasta el inicio del turno posterior a uno ya jugado (Alabardero: Coordinar)
+    {
+      if (DuracionBuffRondas > 0 && DuracionBuffRondas <= 2 && scEstaUnidad != null)
+      {
+        RemoverBuff(scEstaUnidad);
+      }
     }
 }
 

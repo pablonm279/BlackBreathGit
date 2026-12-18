@@ -1,191 +1,127 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static VistaCampaniaUI;
 
 internal sealed class PanelClaroCampania : MonoBehaviour
 {
-    const float Ancho = 844;
-    const float Margen = 42;
-    const float AnchoContenido = Ancho - Margen * 2;
-    const float AnchoBoton = 176;
-    const float AltoBoton = 45;
-    static readonly Color Marfil = new Color32(239, 224, 193, 255);
-    static readonly Color Verde = new Color32(191, 207, 131, 255);
-
-    RectTransform marco;
-    RectTransform lienzo;
-    RectTransform recuadro;
-    RectTransform rellenoRecuadro;
-    RectTransform boton;
-    TextMeshProUGUI titulo;
-    TextMeshProUGUI relato;
-    TextMeshProUGUI esperanza;
-    TextMeshProUGUI encabezadoDescanso;
-    TextMeshProUGUI beneficios;
-    TextMeshProUGUI continuar;
-    TMP_FontAsset fuente;
-    Material materialTexto;
-    float alto;
+    const float Ancho = 1100, Alto = 530;
+    static readonly Color Crema = new Color32(248,236,213,255);
+    static readonly Color Oro = new Color32(229,189,128,255);
+    RectTransform marco, lienzo;
+    CanvasGroup grupo;
+    float inicio;
+    TextMeshProUGUI titulo, relato, llegada, esperanza, descanso, continuar;
+    readonly TextMeshProUGUI[] beneficios = new TextMeshProUGUI[4];
 
     internal static PanelClaroCampania Crear(EventosAdmin admin, TMP_FontAsset fuenteOriginal, TMP_SpriteAsset iconos)
     {
-        Canvas canvas = admin.GetComponentInParent<Canvas>();
-        Texture2D fondo = Resources.Load<Texture2D>("PanelEventosCampania/FondoClaro");
-        Texture2D placa = Resources.Load<Texture2D>("PanelEventosCampania/PlacaDecision");
-        if (canvas == null || fondo == null || placa == null)
-            return null;
-
-        RectTransform rect = CrearRect("Panel del claro", admin.transform);
+        var canvas = admin.GetComponentInParent<Canvas>();
+        var fondo = LibroUI.Arte("ClaroSantuario");
+        if (!canvas || !fondo) return null;
+        var rect = Rect(admin.transform, "Panel del claro");
         var panel = rect.gameObject.AddComponent<PanelClaroCampania>();
         panel.marco = rect;
         panel.lienzo = (RectTransform)canvas.rootCanvas.transform;
-        panel.fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
-        if (panel.fuente == null)
-            panel.fuente = fuenteOriginal;
-        if (panel.fuente != null && panel.fuente.material != null)
-        {
-            panel.materialTexto = new Material(panel.fuente.material) { name = "Cardo - Claro" };
-            panel.materialTexto.SetFloat("_WeightNormal", 0f);
-            panel.materialTexto.SetFloat("_WeightBold", 0.28f);
-            panel.materialTexto.SetFloat("_FaceDilate", 0.01f);
-        }
-
-        RectTransform soporte = CrearCapa(rect, "Base de pizarra", 5);
-        ColorSolido(soporte, new Color32(29, 35, 25, 255));
-        CrearCapa(rect, "Marco de bronce", 0).gameObject.AddComponent<RawImage>().texture = fondo;
-        panel.titulo = panel.CrearTexto(rect, "Título", 39, Marfil, FontStyles.Bold);
-        panel.relato = panel.CrearTexto(rect, "Relato", 25, Marfil);
-        panel.esperanza = panel.CrearTexto(rect, "Esperanza", 29, Verde, FontStyles.Bold);
-        panel.esperanza.spriteAsset = iconos;
-        panel.encabezadoDescanso = panel.CrearTexto(rect, "Descansar en el claro", 25, Marfil);
-
-        panel.recuadro = CrearRect("Recuadro de descanso", rect);
-        ColorSolido(panel.recuadro, new Color32(119, 126, 64, 215));
-        panel.rellenoRecuadro = CrearRect("Fondo de descanso", panel.recuadro);
-        ColorSolido(panel.rellenoRecuadro, new Color32(27, 35, 23, 255));
-        panel.beneficios = panel.CrearTexto(panel.recuadro, "Beneficios", 24, Marfil);
-
-        panel.boton = CrearRect("Continuar", rect);
-        var superficie = panel.boton.gameObject.AddComponent<RawImage>();
-        superficie.texture = placa;
-        superficie.uvRect = new Rect(0, 0.243f, 1, 0.521f);
-        panel.continuar = panel.CrearTexto(panel.boton, "Acción", 24, Marfil);
-        panel.continuar.alignment = TextAlignmentOptions.Center;
-        panel.continuar.enableAutoSizing = true;
-        panel.continuar.fontSizeMin = 15;
-        panel.continuar.fontSizeMax = 24;
-        Ubicar(panel.continuar.rectTransform, 10, 2, AnchoBoton - 20, AltoBoton - 4);
-        panel.boton.gameObject.AddComponent<BotonEventoCampania>().Configurar(superficie, panel.continuar, admin.ElegirOpcionB);
+        panel.grupo = rect.gameObject.AddComponent<CanvasGroup>();
+        panel.Construir(admin, fondo);
         return panel;
+    }
+
+    TextMeshProUGUI Linea(string nombre, float x, float y, float ancho, float alto, float tam,
+        TMP_FontAsset fuente, Color color, TextAlignmentOptions alineacion = TextAlignmentOptions.Center)
+    {
+        var t = Texto(marco, nombre, tam, color, alineacion);
+        TipografiaInterfaz.Asignar(t, fuente);
+        Ubicar(t.rectTransform, x, y, ancho, alto);
+        AjustarTexto(t, tam * .68f, tam);
+        t.textWrappingMode = alto > tam * 2.3f ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+        return t;
+    }
+
+    void Construir(EventosAdmin admin, Sprite fondo)
+    {
+        var velo = Rect(marco, "Velo");
+        Ubicar(velo, -5000, -5000, 11100, 10530);
+        Sólido(velo, new Color32(5,6,9,128), true);
+        var arte = Rect(marco, "El santuario");
+        Ubicar(arte, -10, -10, Ancho+20, Alto+20);
+        Sólido(arte, Color.white, true).sprite = fondo;
+        titulo = Linea("Título", 38, 276, 415, 76, 54, TipografiaInterfaz.Nombre, Crema);
+        relato = Linea("Relato", 46, 378, 399, 99, 22, TipografiaInterfaz.Relato, Crema);
+        llegada = Linea("Al llegar", 725, 42, 142, 33, 17, TipografiaInterfaz.Datos, Oro);
+        descanso = Linea("Al descansar", 680, 147, 232, 33, 17, TipografiaInterfaz.Datos, Oro);
+        llegada.characterSpacing = descanso.characterSpacing = 14;
+        esperanza = Linea("Esperanza", 729, 76, 300, 52, 29, TipografiaInterfaz.Nombre,
+            new Color32(192,218,170,255), TextAlignmentOptions.Left);
+        for (int i = 0; i < beneficios.Length; i++)
+            beneficios[i] = Linea("Beneficio " + i, 636, 193 + 49*i, 410, 46, 22,
+                TipografiaInterfaz.Relato, Crema, TextAlignmentOptions.Left);
+
+        var boton = Rect(marco, "Continuar");
+        Ubicar(boton, 646, 405, 300, 58);
+        var superficie = Textura(boton, Resources.Load<Texture2D>("Ascua/Luz"), true);
+        superficie.color = new Color32(217,146,65,65);
+        foreach (int y in new[]{0,57})
+        {
+            var borde = Rect(boton, "Filete");
+            Ubicar(borde, 10, y, 280, 1);
+            Sólido(borde, new Color32(194,153,96,115));
+        }
+        continuar = Texto(boton, "Acción", 23, new Color32(255,223,158,255), TextAlignmentOptions.Center);
+        continuar.fontStyle = FontStyles.UpperCase;
+        continuar.textWrappingMode = TextWrappingModes.NoWrap;
+        continuar.characterSpacing = 5;
+        AjustarTexto(continuar, 15, 23);
+        Ubicar(continuar.rectTransform, 27, 0, 178, 58);
+        boton.gameObject.AddComponent<BotonEventoCampania>().Configurar(superficie, continuar, admin.ElegirOpcionB);
     }
 
     internal bool Mostrar(string nombre, string introduccion, string efectos, string accion)
     {
-        string[] textoEfectos = efectos.Replace("<color=#a0e812>", "").Replace("</color>", "")
-            .Replace("<b>", "").Replace("</b>", "")
-            .Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
-        if (textoEfectos.Length < 3)
-            return false;
-
-        titulo.text = nombre;
-        relato.text = introduccion.Trim();
-        string icono = esperanza.spriteAsset != null ? "<size=135%><sprite name=\"esperanza\"></size>  " : "";
-        esperanza.text = icono + textoEfectos[0].Trim();
-        encabezadoDescanso.text = textoEfectos[1].Trim();
-        for (int i = 2; i < textoEfectos.Length; i++)
-            textoEfectos[i] = "•  " + textoEfectos[i].Trim().TrimStart('-', '—', '–').TrimStart();
-        beneficios.text = string.Join("\n", textoEfectos, 2, textoEfectos.Length - 2);
+        titulo.text = L("El claro", "The Glade", "A clareira", "林间空地");
+        relato.text = L("Ni la peste ni la corrupción han alcanzado este rincón del bosque. Aquí la caravana puede recuperar fuerzas.",
+            "Neither plague nor corruption has reached this corner of the forest. Here the caravan can regain its strength.",
+            "Nem a peste nem a corrupção chegaram a este canto da floresta. Aqui a caravana pode recuperar as forças.",
+            "瘟疫和腐化尚未侵袭这片林地。车队可以在这里休养生息。");
+        llegada.text = L("AL LLEGAR","ON ARRIVAL","AO CHEGAR","抵达时");
+        descanso.text = L("AL DESCANSAR AQUÍ","RESTING HERE","AO DESCANSAR AQUI","在此休整时");
+        esperanza.text = L("+5 de Esperanza", "+5 Hope", "+5 de Esperança", "+5 希望");
+        beneficios[0].text = L("El Aliento Negro avanza menos.", "The Black Breath advances less.",
+            "O Respiro Negro avança menos.", "黑息的推进距离缩短。");
+        beneficios[1].text = L("Recibís un 10% más de curación.", "Receive 10% more healing.",
+            "Você recebe 10% a mais de cura.", "受到的治疗效果提高 10%。")
+            .Replace("10%", "<color=#C0DAAA>10%</color>");
+        beneficios[2].text = L("El evento de descanso será positivo.", "The rest event will be positive.",
+            "O evento de descanso será positivo.", "休整时会发生有益事件。");
+        beneficios[3].text = L("Ganás 1 carga de ", "Gain 1 stack of ", "Você recebe 1 acúmulo de ", "获得1层")
+            + EnlacesEstadoEvento.TextoEstado(TipoEstadoCaravana.Presteza) + ".";
+        EnlacesEstadoEvento.VincularFueraDeEvento(beneficios[3]);
         continuar.text = accion;
-
-        float y = 23;
-        y += UbicarTexto(titulo, Margen, y, AnchoContenido) + 3;
-        y += UbicarTexto(relato, Margen, y, AnchoContenido) + 10;
-        y += UbicarTexto(esperanza, Margen, y, AnchoContenido) + 8;
-        y += UbicarTexto(encabezadoDescanso, Margen, y, AnchoContenido) + 6;
-        float altoBeneficios = UbicarTexto(beneficios, 15, 9, AnchoContenido - 30) + 18;
-        Ubicar(recuadro, Margen, y, AnchoContenido, altoBeneficios);
-        Ubicar(rellenoRecuadro, 2, 2, AnchoContenido - 4, altoBeneficios - 4);
-        y += altoBeneficios + 13;
-        Ubicar(boton, Ancho - Margen - AnchoBoton, y, AnchoBoton, AltoBoton);
-        alto = y + AltoBoton + 22;
+        inicio = Time.unscaledTime;
+        grupo.alpha = 0;
         AjustarMarco();
         return true;
     }
 
     void LateUpdate()
     {
-        if (marco != null && lienzo != null && alto > 0)
-            AjustarMarco();
-    }
-
-    void OnDestroy()
-    {
-        if (materialTexto != null)
-            Destroy(materialTexto);
+        if (!marco || !lienzo) return;
+        grupo.alpha = EscalaInterfazCanvas.Entrada(inicio);
+        AjustarMarco();
     }
 
     void AjustarMarco()
     {
-        Transform padre = marco.parent;
-        float escala = Mathf.Min(lienzo.rect.width * 0.47f / Ancho, lienzo.rect.height * 0.47f / alto);
-        Vector3 escalaLienzo = lienzo.lossyScale;
-        Vector3 escalaPadre = padre.lossyScale;
-        marco.anchorMin = marco.anchorMax = marco.pivot = new Vector2(0.5f, 0.5f);
-        marco.sizeDelta = new Vector2(Ancho, alto);
-        marco.localScale = new Vector3(escala * escalaLienzo.x / escalaPadre.x, escala * escalaLienzo.y / escalaPadre.y, 1);
-        marco.position = lienzo.TransformPoint(lienzo.rect.center);
-    }
-
-    TextMeshProUGUI CrearTexto(Transform padre, string nombre, float tamano, Color color, FontStyles estilo = FontStyles.Normal)
-    {
-        var texto = CrearRect(nombre, padre).gameObject.AddComponent<TextMeshProUGUI>();
-        if (fuente != null)
-            texto.font = fuente;
-        if (materialTexto != null)
-            texto.fontSharedMaterial = materialTexto;
-        texto.fontSize = tamano;
-        texto.fontStyle = estilo;
-        texto.lineSpacing = -12;
-        texto.color = color;
-        texto.raycastTarget = false;
-        return texto;
-    }
-
-    static float UbicarTexto(TextMeshProUGUI texto, float x, float y, float ancho)
-    {
-        float altura = Mathf.Ceil(texto.GetPreferredValues(texto.text, ancho, 0).y) + 1;
-        Ubicar(texto.rectTransform, x, y, ancho, altura);
-        return altura;
-    }
-
-    static void ColorSolido(RectTransform rect, Color color)
-    {
-        var imagen = rect.gameObject.AddComponent<Image>();
-        imagen.color = color;
-        imagen.raycastTarget = false;
-    }
-
-    static RectTransform CrearCapa(Transform padre, string nombre, float margen)
-    {
-        RectTransform capa = CrearRect(nombre, padre);
-        capa.anchorMin = Vector2.zero;
-        capa.anchorMax = Vector2.one;
-        capa.offsetMin = new Vector2(margen, margen);
-        capa.offsetMax = new Vector2(-margen, -margen);
-        return capa;
-    }
-
-    static RectTransform CrearRect(string nombre, Transform padre)
-    {
-        var rect = new GameObject(nombre, typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(padre, false);
-        return rect;
-    }
-
-    static void Ubicar(RectTransform rect, float x, float y, float ancho, float altura)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(ancho, altura);
+        var area = lienzo.rect;
+        float unidad = EscalaInterfazCanvas.AjustarPanel(area, Ancho, Alto);
+        float escala = .95f * unidad;
+        var padre = marco.parent.lossyScale;
+        var visual = lienzo.lossyScale;
+        marco.anchorMin = marco.anchorMax = marco.pivot = Vector2.one*.5f;
+        marco.sizeDelta = new Vector2(Ancho, Alto);
+        marco.localScale = new Vector3(escala*visual.x/padre.x, escala*visual.y/padre.y, 1);
+        float basePanel = area.yMin + HudAscuaCampania.AltoBarraInferior + 45f*unidad;
+        marco.position = lienzo.TransformPoint(new Vector2(area.center.x, basePanel + Alto*escala*.5f));
     }
 }

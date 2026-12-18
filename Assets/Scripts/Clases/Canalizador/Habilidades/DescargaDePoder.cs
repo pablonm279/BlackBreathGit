@@ -352,7 +352,7 @@ public class DescargaDePoder : Habilidad
         int danioExtra = 0;
         if (NIVEL > 1) { danioExtra += 3; }
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + danioExtra + scEstaUnidad.mod_CarPoder;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 2; }
 
@@ -362,18 +362,18 @@ public class DescargaDePoder : Habilidad
           danio *= 0.5f;
         }
 
-        DescargaArcanaImpactoFx.Crear(objetivo);
-        DescargaDePoderImpactoFx.Crear(objetivo.transform.position, fallaSalvacion ? 0.16f : 0.14f);
+        CanalizadorVfx.Poder(VfxKit.Pecho(objetivo), fallaSalvacion);
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
         objetivo.AplicarDebuffPorAtaquesreiterados(1);
        }   
      else if (obj is Obstaculo) //Acá van los efectos a Obstaculos
      {
        Obstaculo objetivo = (Obstaculo)obj;
+       CanalizadorVfx.Poder(objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position + Vector3.up * (.45f * VfxKit.Cas), true);
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder+2;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder+2;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -464,8 +464,12 @@ public class DescargaDePoder : Habilidad
         }
 
         Quaternion rotacion = dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) * Quaternion.Euler(0f, -90f, 0f) : Quaternion.Euler(0f, -90f, 0f);
-        GameObject vfx = Instantiate(vfxPrefab, spawnPos, rotacion);
-        vfx.transform.localScale *= 0.85f;
+        GameObject vfx = AudioClases.Proyectil(scEstaUnidad, nameof(DescargaDePoder), vfxPrefab, spawnPos, rotacion);
+        VFXSoloSonido.OcultarVisuales(vfx);
+        // El prefab conserva el sonido. La energía parte de la mano al terminar la carga.
+        Vector3 palma = SelloCanalizador.Salida(scEstaUnidad);
+        scEstaUnidad.GetComponent<SelloCanalizador>()?.Liberar();
+        CanalizadorVfx.Barrido(palma, startCas.transform.position, endCas.transform.position);
         FlechaPotenteVuelo vuelo = vfx.GetComponent<FlechaPotenteVuelo>();
         if (vuelo != null)
         {
@@ -474,7 +478,7 @@ public class DescargaDePoder : Habilidad
         }
         else
         {
-            await BattleManager.DelayCombateAsync(400);
+            await BattleManager.DelayCombateAsync(CanalizadorVfx.BarridoMs);
         }
     }
 
@@ -550,98 +554,3 @@ private void ObtenerObjetivos()
 
     
 }
-
-public class DescargaDePoderImpactoFx : MonoBehaviour
-{
-  private const float Duracion = 0.5f;
-
-  private SpriteRenderer spriteRenderer;
-  private Vector3 escalaBase;
-  private float tiempo;
-
-  private static Sprite spriteImpacto;
-  private static Material materialImpacto;
-
-  public static void Crear(Vector3 posicion, float escala)
-  {
-    Sprite sprite = ObtenerSpriteImpacto();
-    if (sprite == null)
-    {
-      return;
-    }
-
-    GameObject go = new GameObject("VFX_DescargaDePoder_Impacto");
-    go.transform.position = posicion + Vector3.up * 0.12f;
-    if (Camera.main != null)
-    {
-      go.transform.rotation = Camera.main.transform.rotation;
-    }
-
-    DescargaDePoderImpactoFx fx = go.AddComponent<DescargaDePoderImpactoFx>();
-    fx.spriteRenderer = go.AddComponent<SpriteRenderer>();
-    fx.spriteRenderer.sprite = sprite;
-    fx.spriteRenderer.material = ObtenerMaterialImpacto();
-    fx.spriteRenderer.sortingOrder = 190;
-    fx.spriteRenderer.color = new Color(0.5f, 0.88f, 1.35f, 0.82f);
-    fx.escalaBase = Vector3.one * escala;
-    go.transform.localScale = fx.escalaBase * 0.58f;
-  }
-
-  private void Update()
-  {
-    tiempo += Time.deltaTime;
-    float p = Mathf.Clamp01(tiempo / Duracion);
-    float entrada = Mathf.Clamp01(p / 0.12f);
-    float salida = 1f - Mathf.Clamp01((p - 0.42f) / 0.58f);
-    float alpha = entrada * salida;
-    float pulso = 0.92f + Mathf.Sin(tiempo * 24f) * 0.08f;
-
-    transform.localScale = Vector3.Lerp(escalaBase * 0.58f, escalaBase * 0.92f, p) * pulso;
-    if (spriteRenderer != null)
-    {
-      spriteRenderer.color = new Color(0.62f, 0.95f, 1.45f, 0.72f * alpha);
-    }
-
-    if (p >= 1f)
-    {
-      Destroy(gameObject);
-    }
-  }
-
-  private static Sprite ObtenerSpriteImpacto()
-  {
-    if (spriteImpacto == null)
-    {
-      spriteImpacto = Resources.Load<Sprite>("VFX/descargadesintegradora");
-    }
-
-    return spriteImpacto;
-  }
-
-  private static Material ObtenerMaterialImpacto()
-  {
-    if (materialImpacto == null)
-    {
-      Shader shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
-      if (shader == null)
-      {
-        shader = ShaderCache.Find("Sprites/Default");
-      }
-      materialImpacto = new Material(shader);
-      materialImpacto.hideFlags = HideFlags.HideAndDontSave;
-    }
-
-    return materialImpacto;
-  }
-}
-
-
-
-
-
-
-
-
-
-
-

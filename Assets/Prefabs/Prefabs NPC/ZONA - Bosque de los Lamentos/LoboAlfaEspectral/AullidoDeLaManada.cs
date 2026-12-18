@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 public class AullidoDeLaManada : IAHabilidad
 {
+    internal const int EnfriamientoAullido = 4;
+    internal const int BonusDanioCriticoAullido = 15;
     private const string NombreBuffAullido = "Aullido de la Manada";
 
     [SerializeField] public int pPrioridad;
@@ -24,7 +26,7 @@ public class AullidoDeLaManada : IAHabilidad
       hAncho = 1;
       esMelee = false;
       hAlcance = 10;
-      hCooldownMax = 3;
+      hCooldownMax = EnfriamientoAullido;
       esHostil = false;
       prioridad = 7;
       costoAP = 2;
@@ -62,7 +64,9 @@ public class AullidoDeLaManada : IAHabilidad
 
       List<Casilla> lCasillasafectadas2 = scEstaUnidad.CasillaPosicion.ObtenerCasillasMismoLado();
       List<object> unidadesEnZona = ObtenerUnidadesEnZona(lCasillasafectadas2);
-      PrepararInicioAnimacion(unidadesEnZona,null);//Despues de establecer objetivo
+      PrepararInicioAnimacion(unidadesEnZona,null);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Aullido", 1.5f);
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.73f),EnemigoSoporteVfx.ColorEspectro,.86f,.12f,.62f,.42f);//Despues de establecer objetivo
       EnemigoSoporteVfx.Grito(scEstaUnidad, EnemigoSoporteVfx.ColorEspectro);
 
       
@@ -86,18 +90,6 @@ public class AullidoDeLaManada : IAHabilidad
     private bool PuedeUsarAullido()
     {
       return scEstaUnidad != null && !scEstaUnidad.TieneBuffNombre(NombreBuffAullido);
-    }
-        void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AullidoManada");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
     }
 
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -196,7 +188,6 @@ public class AullidoDeLaManada : IAHabilidad
      if(obj is Unidad)
      {
        Unidad objetivo = (Unidad)obj;
-       VFXAplicar(objetivo.gameObject);
        EnemigoSoporteVfx.AuraBuff(objetivo, EnemigoSoporteVfx.ColorEspectro, 0.1f);
        /////////////////////////////////////////////
       //BUFF ---- Así se aplica un buff/debuff
@@ -205,7 +196,7 @@ public class AullidoDeLaManada : IAHabilidad
        buff.boolfDebufftBuff = true;
        buff.DuracionBuffRondas = 3;
        buff.cantTsMental += 2;
-       buff.percCritDaño += 10;
+       buff.percCritDaño += BonusDanioCriticoAullido;
        buff.cantAtaque += 1;
        buff.AplicarBuff(objetivo);
        // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff

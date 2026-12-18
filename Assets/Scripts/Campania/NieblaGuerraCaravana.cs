@@ -149,6 +149,14 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
             return;
         }
 
+        if (zonaShaderActual == IdsZonaCampania.Nedukazal)
+        {
+            materialNiebla.SetFloat("_AlturaVision", centro.y);
+            var raiz = CampaignManager.Instance.scAtributosZona.nedukazalContenedorGameObjects;
+            float intensidad = raiz && raiz.TryGetComponent(out AmbienteNedukazal ambiente)
+                ? ambiente.IntensidadMasacre : 0f;
+            materialNiebla.SetFloat("_Masacre", intensidad);
+        }
         materialNiebla.SetVector(IdVisionPantalla, visionPantalla);
         materialNiebla.SetFloat(
             IdSuavizadoBorde,
@@ -158,11 +166,22 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
             visionPantalla,
             Mathf.Clamp(suavizadoBorde / Mathf.Max(0.001f, radio), 0.04f, 0.22f));
 
+        // La intro de zona también usa la visión: el círculo sigue a la caravana
+        // desde el primer cuadro, sin fundido de entrada.
         bool introActiva = CampaignManager.Instance != null
             && CampaignManager.Instance.IntroCampaniaActivaOPendiente;
-        ActualizarOpacidad(introActiva ? 0f : 1f);
+        if (introActiva)
+        {
+            opacidadSuavizada = 1f;
+            velocidadOpacidad = 0f;
+        }
+        ActualizarOpacidad(1f);
 
-        ActualizarHuellaDeMovimiento(centro, radio, pasoMapa);
+        // Bajo tierra no se ve la superficie: no se marca como explorada.
+        if (!mapaManager.ViajeSubterraneoEnCurso)
+        {
+            ActualizarHuellaDeMovimiento(centro, radio, pasoMapa);
+        }
         if (Time.unscaledTime >= siguienteComprobacionHistorial)
         {
             siguienteComprobacionHistorial =
@@ -183,7 +202,8 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
     {
         int zonaShader = ObtenerZonaActual();
         if (zonaShader != IdsZonaCampania.BosqueAngustiante
-            && zonaShader != IdsZonaCampania.PasoVientoHelado)
+            && zonaShader != IdsZonaCampania.PasoVientoHelado
+            && zonaShader != IdsZonaCampania.Nedukazal)
         {
             zonaShader = 0;
         }
@@ -196,7 +216,7 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
             ? RutaShaderBosqueArdiente
             : zonaShader == IdsZonaCampania.PasoVientoHelado
                 ? RutaShaderPasoVientoHelado
-                : RutaShader;
+                : zonaShader == IdsZonaCampania.Nedukazal ? "Boveda/Umbria" : RutaShader;
         Shader shader = Resources.Load<Shader>(rutaShader);
         if (shader == null)
         {
@@ -456,8 +476,9 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
 
             foreach (CaminoConexion conexion in nodo.ConexionesSalientes)
             {
+                // El atajo subterraneo no deja ver la superficie que atraviesa.
                 if (conexion == null || !conexion.recorridoPorCaravana
-                    || conexion.linea == null)
+                    || conexion.linea == null || conexion.EsAtajoSubterraneo)
                 {
                     continue;
                 }

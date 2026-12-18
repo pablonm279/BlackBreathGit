@@ -65,7 +65,9 @@ public class FerenesiDeAsesinato : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
 
-                      PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+                      PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Frenesi", 1.3f);
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.65f),new Color(.72f,.25f,.95f),.6f,.11f,.77f,.45f);//Despues de establecer objetivo
 
     
      hActualCooldown = hCooldownMax;
@@ -88,7 +90,7 @@ public class FerenesiDeAsesinato : IAHabilidad
      
         Unidad objetivo = (Unidad)obj;
 
-        VFXAplicar(objetivo.gameObject);
+        RitualKaleTavFx.Frenesi(objetivo);
         EnemigoSoporteVfx.Frenesi(objetivo);
 
        // BUFF ---- Así se aplica un buff/debuff
@@ -107,18 +109,6 @@ public class FerenesiDeAsesinato : IAHabilidad
       
      }
          
-    }
-   void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_FrenesiAsesinato");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
     }
     
 

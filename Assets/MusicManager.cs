@@ -64,6 +64,18 @@ public class MusicManager : MonoBehaviour
     float duckingNarradorTutorialFactor = 0f;
     float volumenMaximoDuckingNarradorTutorial = 0.15f;
     Coroutine rutinaDuckingNarradorTutorial;
+    // Alt+Tab / minimizar: al perder el foco el audio se pausa (o se reinicia el dispositivo de audio) y la fuente
+    // deja de reportar isPlaying un momento. Sin esto el ciclo lo tomaba como fin del tema y pasaba a otro.
+    const float GraciaTrasCambioFoco = 3f;
+    float ultimoCambioFocoRealtime = -100f;
+
+    void OnApplicationFocus(bool tieneFoco) { ultimoCambioFocoRealtime = Time.realtimeSinceStartup; }
+    void OnApplicationPause(bool pausada) { ultimoCambioFocoRealtime = Time.realtimeSinceStartup; }
+
+    bool FocoInestable()
+    {
+        return !Application.isFocused || Time.realtimeSinceStartup - ultimoCambioFocoRealtime < GraciaTrasCambioFoco;
+    }
 
     bool EsSolicitudYaActiva(int idZona, ModoMusica modo, VarianteBatalla varianteBatalla = VarianteBatalla.Normal)
     {
@@ -381,8 +393,33 @@ public class MusicManager : MonoBehaviour
             // empezar después que el contador de tiempo, y medir por clip.length los cortaba.
             AudioSource temaEnCurso = activo;
             bool forzarCambio = false;
-            while (temaEnCurso != null && (pausado || temaEnCurso.isPlaying))
+            float posicionTema = 0f;
+            while (temaEnCurso != null)
             {
+                if (temaEnCurso.isPlaying)
+                {
+                    posicionTema = temaEnCurso.time;
+                }
+                else if (!pausado)
+                {
+                    // Corte por Alt+Tab / minimizar (no por fin del tema): se retoma donde iba, sin cambiar de tema.
+                    bool cercaDelFinal = temaEnCurso.clip == null || posicionTema >= temaEnCurso.clip.length - 1f;
+                    if (cercaDelFinal || !FocoInestable())
+                    {
+                        break;
+                    }
+
+                    if (Application.isFocused)
+                    {
+                        temaEnCurso.UnPause();
+                        if (!temaEnCurso.isPlaying)
+                        {
+                            temaEnCurso.Play();
+                            temaEnCurso.time = Mathf.Clamp(posicionTema, 0f, temaEnCurso.clip.length - 0.05f);
+                        }
+                    }
+                }
+
                 bool deseaAlientoNegro = modoActual == ModoMusica.Campania && DebeUsarMusicaAlientoNegro();
                 if (deseaAlientoNegro != usarAliento)
                 {
@@ -508,7 +545,7 @@ public class MusicManager : MonoBehaviour
 
     float ObtenerVolumenMusicaObjetivo(float volumen)
     {
-        float volumenClamped = Mathf.Clamp01(volumen);
+        float volumenClamped = AjustesAudio.EscalarVolumenMusica(volumen);
         float volumenDuckeado = Mathf.Min(volumenClamped, volumenMaximoDuckingNarradorTutorial);
         return Mathf.Lerp(volumenClamped, volumenDuckeado, duckingNarradorTutorialFactor);
     }

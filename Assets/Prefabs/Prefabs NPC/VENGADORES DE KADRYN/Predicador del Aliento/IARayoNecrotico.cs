@@ -13,9 +13,9 @@ public class IARayoNecrotico : IAHabilidad
   const int DadosCaras = 8;
  
   const float DuracionLinea = 0.42f;
-  const float AnchoLinea = 0.12f;
+  const float AnchoLinea = 0.15f; // Incluye el resplandor de ambos bordes.
   const int SegmentosLinea = 9;
-  const float DesvioMaximo = 0.22f;
+  const float DesvioMaximo = 0.095f;
 
   static Material materialRayo;
   static AnimationCurve curvaAncho;
@@ -58,6 +58,7 @@ public class IARayoNecrotico : IAHabilidad
 
     scEstaUnidad.CambiarAPActual(-costoAP);
     scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Rayo", .45f);
 
     PrepararInicioAnimacion(null, objetivo);
 
@@ -77,7 +78,7 @@ public class IARayoNecrotico : IAHabilidad
 
     DibujarRayo(unidadObjetivo);
 
-    float danio = TiradaDeDados.TirarDados(DadosCantidad, DadosCaras);
+    float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosCantidad, DadosCaras);
     danio = danio / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
     unidadObjetivo.RecibirDanio(danio, TipoDanioNecrotico, false, scEstaUnidad);
@@ -105,9 +106,8 @@ public class IARayoNecrotico : IAHabilidad
 
   void DibujarRayo(Unidad objetivo)
   {
-    Vector3 origen = scEstaUnidad.puntoSaliente.transform.position;
-
-    Vector3 destino = objetivo.puntoEntrante.transform.position;
+    Vector3 origen = VfxKit.PuntoSalida(scEstaUnidad);
+    Vector3 destino = VfxKit.PuntoEntrada(objetivo);
 
     GameObject lineaGO = new GameObject("VFX_RayoNecrotico");
     EnemigoSoporteVfx.RayoNecrotico(scEstaUnidad, objetivo);
@@ -119,12 +119,12 @@ public class IARayoNecrotico : IAHabilidad
     LineRenderer lineRenderer = lineaGO.AddComponent<LineRenderer>();
     lineRenderer.useWorldSpace = true;
     lineRenderer.alignment = LineAlignment.View;
-    lineRenderer.material = ObtenerMaterial();
+    lineRenderer.sharedMaterial = ObtenerMaterial();
     lineRenderer.widthCurve = ObtenerCurvaAncho();
     lineRenderer.widthMultiplier = AnchoLinea;
     lineRenderer.positionCount = SegmentosLinea;
     lineRenderer.textureMode = LineTextureMode.Stretch;
-    lineRenderer.numCapVertices = 6;
+    lineRenderer.numCapVertices = 0;
     lineRenderer.numCornerVertices = 4;
     lineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     lineRenderer.receiveShadows = false;
@@ -135,19 +135,25 @@ public class IARayoNecrotico : IAHabilidad
   IEnumerator AnimarLinea(LineRenderer lineRenderer, Vector3 origen, Vector3 destino)
   {
     float tiempo = 0f;
+    Vector3[] puntos = new Vector3[SegmentosLinea];
 
-    while (tiempo < DuracionLinea)
+    while (lineRenderer != null && tiempo < DuracionLinea)
     {
+      if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva)
+      {
+        yield return null;
+        continue;
+      }
       tiempo += Time.deltaTime;
       float progreso = Mathf.Clamp01(tiempo / DuracionLinea);
-      float alpha = Mathf.Lerp(1.25f, 0.2f, progreso);
+      float alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.24f, 1f, progreso));
 
-      Vector3[] puntos = GenerarPuntos(origen, destino);
-      lineRenderer.positionCount = puntos.Length;
+      GenerarPuntos(puntos, origen, destino, tiempo);
       lineRenderer.SetPositions(puntos);
+      lineRenderer.widthMultiplier = AnchoLinea * Mathf.Lerp(.68f, 1f, alpha);
 
-      Color inicio = new Color(0.25f, 1.45f, 0.95f, alpha);
-      Color fin = new Color(0.08f, 0.45f, 0.2f, alpha * 0.55f);
+      Color inicio = new Color(.8f, 1f, .94f, alpha);
+      Color fin = new Color(1f, 1f, .86f, alpha);
       lineRenderer.startColor = inicio;
       lineRenderer.endColor = fin;
 
@@ -173,9 +179,28 @@ public class IARayoNecrotico : IAHabilidad
       materialRayo = new Material(shader);
       materialRayo.name = "Mat_RayoNecrotico";
 
+      // Un solo trazo con filamento claro y bordes verdes que se apagan hacia afuera.
+      const int alto = 64;
+      Texture2D perfil = new Texture2D(1, alto, TextureFormat.RGBA32, false, true)
+      {
+        name = "Perfil_RayoNecrotico",
+        wrapMode = TextureWrapMode.Clamp,
+        filterMode = FilterMode.Bilinear
+      };
+      for (int y = 0; y < alto; y++)
+      {
+        float d = Mathf.Abs(2f * y / (alto - 1f) - 1f);
+        float nucleo = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.13f, .36f, d));
+        Color color = Color.Lerp(new Color(.015f, .8f, .28f), new Color(.56f, 1f, .76f), nucleo);
+        color.a = Mathf.Lerp(.62f * (1f - d) * (1f - d), 1f, nucleo);
+        perfil.SetPixel(0, y, color);
+      }
+      perfil.Apply(false, true);
+      materialRayo.mainTexture = perfil;
+
       if (materialRayo.HasProperty("_TintColor"))
       {
-        materialRayo.SetColor("_TintColor", new Color(0.25f, 1.2f, 0.8f, 0.85f));
+        materialRayo.SetColor("_TintColor", new Color(.78f, 1f, .8f, .9f));
       }
 
       if (materialRayo.HasProperty("_EmissionColor"))
@@ -194,17 +219,15 @@ public class IARayoNecrotico : IAHabilidad
       curvaAncho = new AnimationCurve(
         new Keyframe(0f, 1f, 0f, 0f),
         new Keyframe(0.2f, 1.1f, 0f, 0f),
-        new Keyframe(0.7f, 0.8f, 0f, 0f),
-        new Keyframe(1f, 0.3f, 0f, 0f));
+        new Keyframe(0.7f, 0.92f, 0f, 0f),
+        new Keyframe(1f, 0.72f, 0f, 0f));
     }
 
     return curvaAncho;
   }
 
-  Vector3[] GenerarPuntos(Vector3 origen, Vector3 destino)
+  static void GenerarPuntos(Vector3[] puntos, Vector3 origen, Vector3 destino, float tiempo)
   {
-    Vector3[] puntos = new Vector3[SegmentosLinea];
-
     Vector3 direccion = destino - origen;
     Vector3 normal = Vector3.Cross(direccion.normalized, Vector3.up);
     if (normal.sqrMagnitude < 0.001f)
@@ -214,20 +237,19 @@ public class IARayoNecrotico : IAHabilidad
     normal.Normalize();
     Vector3 binormal = Vector3.Cross(direccion.normalized, normal).normalized;
 
-    for (int i = 0; i < SegmentosLinea; i++)
+    puntos[0] = origen;
+    puntos[SegmentosLinea - 1] = destino;
+    for (int i = 1; i < SegmentosLinea - 1; i++)
     {
-      float t = SegmentosLinea == 1 ? 0f : i / (float)(SegmentosLinea - 1);
+      float t = i / (float)(SegmentosLinea - 1);
       Vector3 basePoint = Vector3.Lerp(origen, destino, t);
       float intensidad = Mathf.Sin(t * Mathf.PI) * DesvioMaximo;
 
-      Vector3 offset = normal * UnityEngine.Random.Range(-intensidad, intensidad);
-      offset += binormal * UnityEngine.Random.Range(-intensidad, intensidad) * 0.6f;
-      offset += Vector3.up * UnityEngine.Random.Range(-intensidad, intensidad) * 0.35f;
-
-      puntos[i] = basePoint + offset;
+      float fase = i * 2.4f + .85f * Mathf.Sin(i * 4f);
+      Vector3 offset = normal * (.55f * Mathf.Sin(fase + tiempo * 39f))
+        + binormal * (.72f * Mathf.Sin(fase - tiempo * 52f));
+      puntos[i] = basePoint + offset * intensidad;
     }
-
-    return puntos;
   }
 }
 

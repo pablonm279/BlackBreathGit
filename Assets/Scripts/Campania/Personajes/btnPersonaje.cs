@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,6 +8,9 @@ using TMPro;
 public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
 {
   private const float IntervaloAutoRefrescoRetratoCampania = 0.2f;
+  private const float DuracionBrilloBarra = 0.15f;
+  private Image marcoBarra;
+  private bool EnBarraCampania => transform.parent != null && transform.parent.parent != null && transform.parent.parent.name == "V2-BarraPersonajes";
   private const float EsperaCierreOpcionesActividad = 0.1f;
   private const float DuracionAnimacionOpcionesActividad = 0.12f;
   private const float EspaciadoOpcionesActividad = 21.5f;
@@ -22,6 +25,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
   public TextMeshProUGUI txtPersonajeRepresentado;
   [SerializeField] private Image retratoRepresenta;
+  internal RectTransform RectRetratoTutorial => retratoRepresenta != null ? retratoRepresenta.rectTransform : null;
   [SerializeField] private Image retratoSombraRepresenta;
   [SerializeField] private btnActividad actividadRetrato;
   private Image progresoActividadFill;
@@ -60,7 +64,6 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       return;
     }
 
-    TutorialEvents.Emit("ui.pjpostbat1_presionado", gameObject);
     
     if (Time.frameCount - ultimoFrameArrastre <= 1)
     {
@@ -85,6 +88,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       {
         if (CampaignManager.Instance.scMenuCaravana != null)
         {
+          TutorialEvents.Emit("ui.pjpostbat1_presionado", gameObject);
           CampaignManager.Instance.scMenuCaravana.AbrirMenuPersonajes(personajeRepresentado);
         }
         else
@@ -109,7 +113,12 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     }
     else if (CampaignManager.Instance.scMenuBatallas.UIEmpezarBatalla.activeInHierarchy || CampaignManager.Instance.scMenuBatallas.UIEmpezarBatallaACaravana.activeInHierarchy) //Si esta en la pantalla de batalla, se selecciona el personaje para la batalla
     {
-      CampaignManager.Instance.scMenuBatallas.Seleccionar(personajeRepresentado);
+      var preparacion = CampaignManager.Instance.scMenuBatallas;
+      bool guiado = tutorial && tutorial.IsRunning && tutorial.CurrentStepId == "prebatalla2";
+      int antes = guiado ? preparacion.ParticipantesTutorial : 0;
+      preparacion.Seleccionar(personajeRepresentado);
+      if (guiado && preparacion.ParticipantesTutorial > antes)
+        TutorialEvents.Emit("ui.pjpostbat1_presionado", gameObject);
     }
 
     representarVida();
@@ -212,6 +221,8 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
   public void OnPointerEnter(PointerEventData eventData)
   {
+    AjustarBrilloBarra(true, DuracionBrilloBarra);
+    if (EsBarraMarcha) SetSeleccionado(true);
     if (selectorActividadRetratoActivo
       || !abreMenuPersonajesAlHover
       || personajeRepresentado == null
@@ -226,6 +237,8 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
   public void OnPointerExit(PointerEventData eventData)
   {
+    AjustarBrilloBarra(false, DuracionBrilloBarra);
+    if (EsBarraMarcha) SetSeleccionado(false);
     if (!abreMenuPersonajesAlHover || personajeRepresentado == null || CampaignManager.Instance == null || CampaignManager.Instance.scMenuCaravana == null)
     {
       return;
@@ -278,7 +291,18 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
     if (indicadorSeleccionado != null)
     {
-      indicadorSeleccionado.SetActive(seleccionado);
+      if (EsBarraMarcha && indicadorSeleccionado.TryGetComponent<Image>(out var marco))
+      {
+        marco.raycastTarget = false;
+        if (!indicadorSeleccionado.activeSelf)
+        {
+          if (!seleccionado) return;
+          indicadorSeleccionado.SetActive(true);
+          marco.canvasRenderer.SetAlpha(0f);
+        }
+        marco.CrossFadeAlpha(seleccionado ? 1f : 0f, .13f, true);
+      }
+      else indicadorSeleccionado.SetActive(seleccionado);
     }
   }
 
@@ -288,7 +312,9 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
   }
 
   static readonly Color ColorRellenoMoribundo = new Color(0f, 0f, 0f, 0.92f);
-  static readonly Color ColorRellenoMoribundoCamilla = new Color(0.36f, 0.015f, 0.02f, 0.72f);
+  private AvisoMarcha avisoMarcha;
+  private bool EsBarraMarcha => abreMenuPersonajesAlHover && !EstaEnContenedorMenuBatallas() && !LibroUI.TutorialClasico;
+  private static readonly Color ColorRellenoMoribundoCamilla = new Color(0.36f, 0.015f, 0.02f, 0.72f);
   bool colorVidaOriginalGuardado;
   Color colorVidaOriginal;
   int origenVidaOriginal;
@@ -311,8 +337,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
       if (vidaRepresenta != null)
       {
-        // Moribundo: en vez de la vida, el relleno muestra el plazo. Sin camilla sube en negro hasta que muere;
-        // en camilla arranca lleno en rojo oscuro y se va limpiando de arriba hacia abajo hasta estabilizarse.
+      // La máscara negra disminuye desde el borde superior al estabilizarse.
         if (!colorVidaOriginalGuardado)
         {
           colorVidaOriginal = vidaRepresenta.color;
@@ -324,22 +349,39 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         {
           bool enCamilla = personajeRepresentado.EstaEnCamilla;
           vidaRepresenta.fillOrigin = (int)Image.OriginVertical.Bottom;
-          vidaRepresenta.color = enCamilla ? ColorRellenoMoribundoCamilla : ColorRellenoMoribundo;
+        vidaRepresenta.color = enCamilla ? (EsBarraMarcha ? Color.black : ColorRellenoMoribundoCamilla) : ColorRellenoMoribundo;
           valor = enCamilla
             ? personajeRepresentado.ProgresoRestanteEstabilizacion()
             : personajeRepresentado.ProgresoHaciaMuerte();
         }
         else
         {
-          vidaRepresenta.fillOrigin = origenVidaOriginal;
-          vidaRepresenta.color = colorVidaOriginal;
+        vidaRepresenta.fillOrigin = EsBarraMarcha ? (int)Image.OriginVertical.Bottom : origenVidaOriginal;
+        vidaRepresenta.color = EsBarraMarcha ? new Color32(103, 6, 10, 191) : colorVidaOriginal;
         }
 
-        vidaRepresenta.fillAmount = Mathf.Clamp01(valor);
+      if(EsBarraMarcha){vidaRepresenta.type=Image.Type.Filled;vidaRepresenta.fillMethod=Image.FillMethod.Vertical;}
+      vidaRepresenta.fillAmount = Mathf.Clamp01(valor);
       }
 
 
-      if (!CampaignManager.Instance.goMenuBatallas.activeInHierarchy) //Muestra efecto de subida pendiente
+    if (EsBarraMarcha)
+    {
+      bool pendiente = AvisoMarcha.Pendiente(personajeRepresentado) && !CampaignManager.Instance.goMenuBatallas.activeInHierarchy;
+      if (indicadorNivelPendiente) indicadorNivelPendiente.SetActive(false);
+      if (pendiente && !avisoMarcha)
+      {
+        avisoMarcha = AvisoMarcha.Acceso(transform, 1, 1, -13, -10, 23, () =>
+        {
+          var camp = CampaignManager.Instance;
+          if (EsBarraMarcha && AvisoMarcha.Pendiente(personajeRepresentado) && !camp.goMenuBatallas.activeInHierarchy &&
+              !camp.goSequitos.activeInHierarchy && camp.scMenuCaravana && Time.frameCount - ultimoFrameArrastre > 1)
+            camp.scMenuCaravana.AbrirMejoras(personajeRepresentado);
+        });
+      }
+      if (avisoMarcha) avisoMarcha.Mostrar(pendiente);
+    }
+    else if (!CampaignManager.Instance.goMenuBatallas.activeInHierarchy)
       {
         bool sube = false;
         if (personajeRepresentado != null)
@@ -379,14 +421,9 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       return;
     }
 
-    if (transform.parent != null && transform.parent.parent != null && transform.parent.parent.name == "V2-BarraPersonajes")
+    if (EnBarraCampania)
     {
       TipografiaMapaCampania.AplicarNombre(txtPersonajeRepresentado);
-      var marco = transform.Find("Marco");
-      if (marco != null && marco.TryGetComponent(out Image borde))
-      {
-        borde.color = new Color(.94f, .94f, .94f, borde.color.a);
-      }
     }
 
     if (EstaEnContenedorMenuBatallas())
@@ -451,10 +488,25 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
   }
   private void OnEnable()
   {
-
     RepresentarTodo();
+    if (EnBarraCampania)
+    {
+      marcoBarra = transform.Find("Marco")?.GetComponent<Image>();
+      AjustarBrilloBarra(false, 0f);
+    }
+  }
 
+  private void AjustarBrilloBarra(bool resaltado, float duracion)
+  {
+    if (!EnBarraCampania) return;
 
+    // El filtro ya aplica el 85 % de brillo. El tinte es individual y no altera el material compartido.
+    float retrato = resaltado || !LibroUI.TutorialClasico ? 1f : 0.70f / 0.85f;
+    float marco = resaltado || !LibroUI.TutorialClasico ? 1f : 0.75f;
+    if (retratoRepresenta != null)
+      retratoRepresenta.CrossFadeColor(new Color(retrato, retrato, retrato), duracion, true, false);
+    if (marcoBarra != null)
+      marcoBarra.CrossFadeColor(new Color(marco, marco, marco), duracion, true, false);
   }
 
   private void OnDisable()
@@ -520,6 +572,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       hash = hash * 31 + Mathf.RoundToInt(personajeRepresentado.fExperienciaActual * 100f);
       hash = hash * 31 + Mathf.RoundToInt(personajeRepresentado.fNivelActual * 100f);
       hash = hash * 31 + personajeRepresentado.NivelPuntoAtributo;
+      hash = hash * 31 + personajeRepresentado.NivelNuevaHabilidadBase;
       hash = hash * 31 + personajeRepresentado.NivelPuntoHabilidad;
       hash = hash * 31 + personajeRepresentado.NivelPuntoTS;
       hash = hash * 31 + personajeRepresentado.ActividadSeleccionada;
@@ -593,6 +646,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Enfermo);
       }
 
+      if (personajeRepresentado.TieneResaca) CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.Resaca);
       if (personajeRepresentado.TieneMoralBaja())
       {
         CrearEstadoCampania(UIEstadoPersonajeCamp.TipoEstadoCampania.BajaMoral);
@@ -644,12 +698,24 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (retratoRepresenta != null)
     {
       retratoRepresenta.sprite = spriteRetrato;
+      bool esMilicia = refuerzoCaravanaRepresentado?.esIconoMilicia == true;
+      if (EnBarraCampania && !LibroUI.TutorialClasico && !esMilicia)
+        retratoRepresenta.material = null;
+      else
+        FichaPersonajeCampania.AplicarFiltro(retratoRepresenta, esMilicia, EnBarraCampania);
     }
 
     if (retratoSombraRepresenta != null)
     {
       retratoSombraRepresenta.sprite = spriteRetrato;
     }
+  }
+
+  internal void ActualizarActividadLibro()
+  {
+    RepresentarActividad();
+    RepresentarIconos();
+    firmaVisualRetratoCampania = CalcularFirmaVisualRetratoCampania();
   }
 
   private void RepresentarActividad()
@@ -888,19 +954,21 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
     Canvas canvasRaiz = actividadRetrato.GetComponentInParent<Canvas>();
     int ordenOpciones = canvasRaiz != null ? canvasRaiz.sortingOrder : 0;
-    Canvas[] canvasesActivos = FindObjectsOfType<Canvas>();
+    Canvas[] canvasesActivos = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
     foreach (Canvas canvasActivo in canvasesActivos)
     {
+      // El cursor virtual del mando ya usa el orden maximo; contarlo haria desbordar el orden de las opciones.
       if (canvasActivo != null
         && canvasActivo.isActiveAndEnabled
+        && canvasActivo.GetComponent<CursorVirtualMando>() == null
         && (canvasRaiz == null || canvasActivo.sortingLayerID == canvasRaiz.sortingLayerID))
       {
         ordenOpciones = Mathf.Max(ordenOpciones, canvasActivo.sortingOrder);
       }
     }
-    ordenOpciones++;
+    ordenOpciones = Mathf.Min(ordenOpciones + 1, short.MaxValue - 1);
 
-    int cantidadOpciones = Mathf.Min(4, actividadesDisponibles.Count);
+    int cantidadOpciones = EsBarraMarcha ? actividadesDisponibles.Count : Mathf.Min(4, actividadesDisponibles.Count);
     for (int i = 0; i < cantidadOpciones; i++)
     {
       btnActividad opcion = Instantiate(actividadRetrato, actividadRetrato.transform.parent);
@@ -922,7 +990,16 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       }
 
       RectTransform rectOpcion = opcion.transform as RectTransform;
-      Vector2 posicionFinal = rectActividadActual.anchoredPosition + Vector2.up * EspaciadoOpcionesActividad * (i + 1);
+      float pasoIcono = Mathf.Max(EspaciadoOpcionesActividad, Mathf.Abs(rectActividadActual.rect.height * rectActividadActual.localScale.y) + 4f);
+      Vector2 posicionFinal = rectActividadActual.anchoredPosition + Vector2.up * pasoIcono * (i + 1);
+      if (EsBarraMarcha)
+      {
+        var respaldo = LibroUI.Imagen(rectOpcion,"Borde de actividad",0,0,1,1,AcabadoMarcha.Marco(),Color.white);
+        LibroUI.Cubrir(respaldo.rectTransform);
+        respaldo.rectTransform.sizeDelta = Vector2.one * 9;
+        respaldo.transform.SetAsFirstSibling();
+        respaldo.raycastTarget = false;
+      }
       rectOpcion.anchoredPosition = posicionFinal + Vector2.down * 4f;
       rectOpcion.localScale = rectActividadActual.localScale * 0.82f;
       opcion.transform.SetAsLastSibling();
@@ -1073,6 +1150,18 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     rectEstados.anchorMin = anchor;
     rectEstados.anchorMax = anchor;
     rectEstados.anchoredPosition = enMenuBatallas ? PosicionEstadosMenuBatallas : PosicionEstadosCampania;
+    if(EsBarraMarcha){
+      rectEstados.anchorMin=rectEstados.anchorMax=rectEstados.pivot=new Vector2(0,1);
+      rectEstados.anchoredPosition=new Vector2(-6,-6);
+      if(rectEstados.TryGetComponent<GridLayoutGroup>(out var cuadrícula)){
+        cuadrícula.constraint=GridLayoutGroup.Constraint.FixedRowCount;
+        cuadrícula.constraintCount=4;
+        cuadrícula.startAxis=GridLayoutGroup.Axis.Vertical;
+        cuadrícula.startCorner=GridLayoutGroup.Corner.UpperLeft;
+        cuadrícula.childAlignment=TextAnchor.UpperLeft;
+        cuadrícula.cellSize=Vector2.one*24;cuadrícula.spacing=new Vector2(0,3);
+      }
+    }
   }
 
   internal static string ObtenerNombreClaseTraducido(Personaje personaje)
@@ -1080,6 +1169,11 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (personaje == null)
     {
       return "";
+    }
+
+    if (personaje.IDClase == 7)
+    {
+      return BitacoraTextos.NombreClase(7); // Alabardero: texto inline, sin clave en TRADU
     }
 
     string nombreClase = ObtenerNombreClaseBase(personaje.IDClase);
@@ -1098,6 +1192,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       case 4: return "Acechador";
       case 5: return "Canalizador";
       case 6: return "Duelista";
+      case 7: return "Alabardero";
       default: return "";
     }
   }
@@ -1255,5 +1350,3 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     return goEstado;
   }
 }
-
-

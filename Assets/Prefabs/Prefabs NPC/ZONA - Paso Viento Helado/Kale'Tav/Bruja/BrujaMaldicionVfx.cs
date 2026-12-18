@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// VFX procedurales de la Descarga Maldita de la Bruja Kale'Tav: estilo ritual pagano en rojo.
@@ -192,6 +193,7 @@ public static class BrujaMaldicionVfx
     anim.Configurar(sr, cas * 1.5f * E, 0.46f, 0f, 1.4f);
 
     // Brasas rojas que convergen en las manos.
+    RitualKaleTavFx.Cargar(manos, duracion * (0.5f / 0.45f));
     GameObject raiz = GulekGulVfx.CrearRaiz("Bruja_CargaRitual", manos, duracion + 1f);
     ParticleSystem ps = GulekGulVfx.CrearSistema(raiz.transform, "Carga", duracion, 40);
     var main = ps.main;
@@ -212,48 +214,20 @@ public static class BrujaMaldicionVfx
 
   // ------------------------------------------------------------------ orbe
 
-  /// <summary>Orbe sangriento con estela de brasas y humo oscuro. Completa al llegar (true).</summary>
+  /// <summary>Orbe sangriento con estela de brasas. Completa al llegar (true).</summary>
   public static Task<bool> LanzarOrbe(Vector3 origen, Vector3 destino, float duracion)
   {
     float cas = GulekGulVfx.TamanoCasilla();
     GameObject go = new GameObject("Bruja_OrbeMaldito");
     go.transform.position = origen;
 
-    SpriteRenderer halo = new GameObject("Halo").AddComponent<SpriteRenderer>();
-    halo.transform.SetParent(go.transform, false);
-    halo.sprite = ObtenerCirculoSuave();
-    halo.color = new Color(Rojo.r, Rojo.g, Rojo.b, 1f);
-    float escHalo = cas * 0.75f * E * O / Mathf.Max(0.01f, halo.sprite.bounds.size.x);
-    halo.transform.localScale = new Vector3(escHalo, escHalo, 1f);
-
-    SpriteRenderer nucleo = new GameObject("Nucleo").AddComponent<SpriteRenderer>();
-    nucleo.transform.SetParent(go.transform, false);
-    nucleo.sprite = ObtenerCirculoSuave();
-    nucleo.color = new Color(0.8f, 0.1f, 0.12f, 1f);
-    float escNucleo = cas * 0.3f * E * O / Mathf.Max(0.01f, nucleo.sprite.bounds.size.x);
-    nucleo.transform.localScale = new Vector3(escNucleo, escNucleo, 1f);
-
-    // Resplandor exterior y punto incandescente al centro del orbe.
-    SpriteRenderer resplandor = new GameObject("Resplandor").AddComponent<SpriteRenderer>();
-    resplandor.transform.SetParent(go.transform, false);
-    resplandor.sprite = ObtenerCirculoSuave();
-    resplandor.color = new Color(Brasa.r, Brasa.g, Brasa.b, 0.45f);
-    float escResplandor = cas * 1.25f * E * O / Mathf.Max(0.01f, resplandor.sprite.bounds.size.x);
-    resplandor.transform.localScale = new Vector3(escResplandor, escResplandor, 1f);
-    resplandor.transform.SetAsFirstSibling();
-
-    SpriteRenderer chispa = new GameObject("Chispa").AddComponent<SpriteRenderer>();
-    chispa.transform.SetParent(go.transform, false);
-    chispa.sprite = ObtenerCirculoSuave();
-    chispa.color = new Color(1f, 0.9f, 0.75f, 1f);
-    float escChispa = cas * 0.16f * E * O / Mathf.Max(0.01f, chispa.sprite.bounds.size.x);
-    chispa.transform.localScale = new Vector3(escChispa, escChispa, 1f);
+    RitualKaleTavFx.Volar(go.transform);
 
     // Brasas.
     ParticleSystem brasas = GulekGulVfx.CrearSistema(go.transform, "Brasas", 3f, 90);
     var mb = brasas.main;
     mb.loop = true;
-    mb.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
+    mb.startLifetime = new ParticleSystem.MinMaxCurve(0.09f, 0.19f);
     mb.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.1f * E * P, cas * 0.5f * E * P);
     mb.startSize = new ParticleSystem.MinMaxCurve(cas * 0.03f * E * P, cas * 0.08f * E * P);
     mb.startColor = new ParticleSystem.MinMaxGradient(Brillo, Brasa);
@@ -265,30 +239,20 @@ public static class BrujaMaldicionVfx
     GulekGulVfx.AplicarGradiente(brasas, Brasa, 1f, 0.1f);
     brasas.Play();
 
-    // Humo oscuro rojizo.
-    ParticleSystem humo = GulekGulVfx.CrearSistema(go.transform, "Humo", 3f, 60);
-    var mh = humo.main;
-    mh.loop = true;
-    mh.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.75f);
-    mh.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f * E * P, cas * 0.25f * E * P);
-    mh.startSize = new ParticleSystem.MinMaxCurve(cas * 0.18f * E * P * O, cas * 0.34f * E * P * O);
-    mh.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-    mh.startColor = new Color(RojoOscuro.r, RojoOscuro.g, RojoOscuro.b, 0.5f);
-    var eh = humo.emission;
-    eh.enabled = true;
-    eh.rateOverTime = 36f * P;
-    var sh = humo.shape;
-    sh.radius = cas * 0.16f * E * O;
-    GulekGulVfx.AplicarGradiente(humo, RojoOscuro, 0.45f, 0.15f);
-    humo.Play();
 
     GulekGulVfx.AlFrente(go);
 
     BrujaOrbeMaldito vuelo = go.AddComponent<BrujaOrbeMaldito>();
-    return vuelo.Iniciar(halo, nucleo, origen, destino, duracion, cas * E);
+    return vuelo.Iniciar(origen, destino, duracion, cas * E);
   }
 
   // ------------------------------------------------------------------ impacto
+
+  public static void ImpactoDescarga(Vector3 pos, Vector3 pies, bool critico)
+  {
+    RitualKaleTavFx.Estallar(pos, critico);
+    ImpactoMaldicion(pos, pies, critico);
+  }
 
   /// <summary>Estallido rojo: brasas, onda y un sello runico que destella en los pies del objetivo.</summary>
   public static void ImpactoMaldicion(Vector3 pos, Vector3 pies, bool critico)
@@ -344,29 +308,30 @@ public static class BrujaMaldicionVfx
   }
 }
 
-/// <summary>Orbe maldito: vuelo con ondulacion, pulso y regreso a true al llegar.</summary>
+/// <summary>Orbe maldito con vuelo ondulante. Completa al llegar.</summary>
 public class BrujaOrbeMaldito : MonoBehaviour
 {
   private readonly TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-  private SpriteRenderer halo;
-  private SpriteRenderer nucleo;
   private Vector3 origen;
   private Vector3 destino;
   private float duracion;
   private float cas;
   private float t;
-  private float escalaHalo;
 
-  public Task<bool> Iniciar(SpriteRenderer haloRenderer, SpriteRenderer nucleoRenderer, Vector3 desde, Vector3 hasta, float duracionVuelo, float tamanoCasilla)
+  public Task<bool> Iniciar(Vector3 desde, Vector3 hasta, float duracionVuelo, float tamanoCasilla)
   {
-    halo = haloRenderer;
-    nucleo = nucleoRenderer;
     origen = desde;
     destino = hasta;
     duracion = Mathf.Max(0.1f, duracionVuelo);
     cas = tamanoCasilla;
-    escalaHalo = halo != null ? halo.transform.localScale.x : 1f;
+    Orientar(destino - origen);
     return tcs.Task;
+  }
+
+  private void Orientar(Vector3 avance)
+  {
+    if (avance.x * avance.x + avance.y * avance.y > .000001f)
+      transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(avance.y, avance.x) * Mathf.Rad2Deg);
   }
 
   private void Update()
@@ -383,14 +348,9 @@ public class BrujaOrbeMaldito : MonoBehaviour
     // Ondulacion serpenteante que se apaga al llegar.
     pos += perp * Mathf.Sin(k * Mathf.PI * 4f) * cas * 0.12f * (1f - k);
     pos.y += Mathf.Sin(k * Mathf.PI) * cas * 0.25f;
+    Orientar(pos - transform.position);
     transform.position = pos;
 
-    // Latido del halo.
-    if (halo != null)
-    {
-      float pulso = 1f + Mathf.Sin(t * 30f) * 0.12f;
-      halo.transform.localScale = new Vector3(escalaHalo * pulso, escalaHalo * pulso, 1f);
-    }
 
     if (k >= 1f)
     {
@@ -402,6 +362,335 @@ public class BrujaOrbeMaldito : MonoBehaviour
   private void OnDestroy()
   {
     tcs.TrySetResult(true);
+  }
+}
+
+/// <summary>Trazos de tinta del ritual. Frenesí sigue al aliado y el orbe sigue al proyectil.</summary>
+public sealed class RitualKaleTavFx : GraficoBosqueFx
+{
+  enum Fase { Frenesi, Carga, Vuelo, Impacto }
+  Fase fase;
+  float duracion;
+  static readonly Color Tinta = new Color(.085f, .012f, .037f);
+  static readonly Color Sangre = new Color(.51f, .015f, .052f);
+  static readonly Color Rojo = new Color(.93f, .055f, .05f);
+  static readonly Color Fuego = new Color(1f, .34f, .09f);
+  static readonly Color Luz = new Color(1f, .95f, .7f);
+  static readonly Color Frambuesa = new Color(.96f, .12f, .38f);
+  static readonly Color NucleoRitual = new Color(1f, .88f, .94f);
+  public override Texture mainTexture => Texture2D.whiteTexture;
+
+  public static void Frenesi(Unidad aliado)
+  {
+    if (!aliado || !aliado.gameObject.activeInHierarchy) return;
+    var fx = SobreUnidad<RitualKaleTavFx>(aliado.transform, aliado, 5);
+    fx.fase = Fase.Frenesi;
+    fx.duracion = 1.4f;
+  }
+
+  static void Crear(Fase fase, Vector3 posicion, Transform padre, float escala, float duracion)
+  {
+    var fx = CrearMalla<RitualKaleTavFx>(padre, VfxKit.Cas * escala);
+    fx.fase = fase;
+    fx.duracion = duracion;
+    fx.canvas.transform.position = posicion;
+    RenderOrderHelper.ForzarProyectilAlFrente(fx.canvas.gameObject);
+    LuzArcanaKaleTav.Crear(posicion, padre, escala, duracion, fase == Fase.Impacto);
+  }
+
+  public static void Cargar(Vector3 manos, float duracion) => Crear(Fase.Carga, manos, null, 1f, duracion);
+  public static void Volar(Transform orbe) => Crear(Fase.Vuelo, orbe.position, orbe, 1f, float.PositiveInfinity);
+  public static void Estallar(Vector3 centro, bool critico) =>
+    Crear(Fase.Impacto, centro, null, critico ? 1.24f : 1f, .48f);
+
+  protected override void Update()
+  {
+    base.Update();
+    if (tiempo >= duracion) Destroy(canvas.gameObject);
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    float t = Mathf.Clamp01(tiempo / duracion);
+    switch (fase)
+    {
+      case Fase.Frenesi: DibujarFrenesi(vh, t); break;
+      case Fase.Carga: DibujarOrbe(vh, Mathf.SmoothStep(0f, 1f, t), false); break;
+      case Fase.Vuelo: DibujarOrbe(vh, 1f, true); break;
+      case Fase.Impacto: DibujarImpacto(vh, t); break;
+    }
+  }
+
+  static Vector2 Polar(float a) => new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+  static Color Alfa(Color c, float a) { c.a = Mathf.Clamp01(a); return c; }
+
+  // Trazo afilado que quiebra en el punto de mayor anchura.
+  static void Trazo(VertexHelper vh, Vector2 a, Vector2 medio, Vector2 b, float ancho, Color baseTinta, Color punta)
+  {
+    Vector2 eje = b - a;
+    Vector2 n = new Vector2(-eje.y, eje.x).normalized * ancho;
+    int i = vh.currentVertCount;
+    vh.AddVert(a, baseTinta, Vector2.zero);
+    vh.AddVert(medio + n, baseTinta, Vector2.zero);
+    vh.AddVert(b, punta, Vector2.zero);
+    vh.AddVert(medio - n, punta, Vector2.zero);
+    vh.AddTriangle(i, i+1, i+2);
+    vh.AddTriangle(i, i+2, i+3);
+  }
+
+  static void Disco(VertexHelper vh, Vector2 p, float r, Color centro, Color borde)
+  {
+    int i = vh.currentVertCount;
+    vh.AddVert(p, centro, Vector2.zero);
+    for (int j = 0; j <= 24; j++)
+    {
+      vh.AddVert(p + Polar(j * Mathf.PI / 12f) * r, borde, Vector2.zero);
+      if (j > 0) vh.AddTriangle(i, i+j, i+j+1);
+    }
+  }
+
+  // Borde desgarrado, con muescas a distinta altura en cada pincelada.
+  static void Pluma(VertexHelper vh, Vector2 pie, Vector2 punta, float ancho, float curva, float a, int semilla)
+  {
+    Vector2 eje = punta - pie;
+    Vector2 n = new Vector2(-eje.y, eje.x).normalized;
+    int v = vh.currentVertCount;
+    for (int j = 0; j <= 16; j++)
+    {
+      float t = j / 16f;
+      float corte = (j + semilla) % 5 == 1 ? .36f : 1f;
+      float w = ancho * Mathf.Sin(t * Mathf.PI) * (1.46f - t);
+      Vector2 p = pie + eje * t + n * (curva * 4f * t * (1f - t));
+      Color fondo = Alfa(Tinta, a);
+      vh.AddVert(p - n * (w * 1.36f), fondo, Vector2.zero);
+      vh.AddVert(p - n * (w * .64f), Alfa(Sangre, a), Vector2.zero);
+      vh.AddVert(p + n * (w * .42f * corte), Alfa(Rojo, a), Vector2.zero);
+      vh.AddVert(p + n * (w * .67f * corte), Alfa(Fuego, a), Vector2.zero);
+      vh.AddVert(p + n * (w * 1.12f * corte), fondo, Vector2.zero);
+      if (j == 0) continue;
+      for (int k = v; k < v+4; k++)
+      {
+        vh.AddTriangle(k,k+1,k+5);
+        vh.AddTriangle(k+1,k+6,k+5);
+      }
+      v += 5;
+    }
+  }
+
+  // Pincelada curva con entrada y salida en punta.
+  static void Arco(VertexHelper vh, Vector2 p, float radio, float angulo, float giro, float ancho, Color c, Color fin)
+  {
+    int i = vh.currentVertCount;
+    for (int j = 0; j <= 16; j++)
+    {
+      float u = j / 16f;
+      Vector2 dir = Polar(angulo + giro * u);
+      float w = ancho * Mathf.Sin(u * Mathf.PI) * (1.35f - .7f * u);
+      vh.AddVert(p + dir * (radio + w), c, Vector2.zero);
+      vh.AddVert(p + dir * (radio - w), fin, Vector2.zero);
+      if (j > 0)
+      {
+        vh.AddTriangle(i, i+1, i+2);
+        vh.AddTriangle(i+1, i+3, i+2);
+        i += 2;
+      }
+    }
+  }
+
+  // Las púas ascienden por los costados y la mirada se abre sobre la frente.
+  static void DibujarFrenesi(VertexHelper vh, float t)
+  {
+    float entrada = Mathf.SmoothStep(0f, 1f, t / .14f);
+    float salida = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.66f, 1f, t));
+    float a = entrada * (1f - salida);
+    float alza = Mathf.SmoothStep(0f, 1f, t / .47f);
+    float escala = (.76f + .24f * entrada) * (1f - .23f * alza);
+    Vector2 centro = Vector2.up * (.11f + alza * .34f + salida * .09f);
+    Color negro = Alfa(Tinta, a), rojo = Alfa(Rojo, a), oro = Alfa(Fuego, a);
+    Disco(vh, centro, .24f * escala, Alfa(Tinta, a * .87f), Alfa(Tinta, 0f));
+    for (int lado = -1; lado <= 1; lado += 2)
+    {
+      for (int j = 0; j < 3; j++)
+      {
+        float u = Mathf.Clamp01((t - j * .054f) / .58f);
+        float alto = Mathf.SmoothStep(0f, 1f, u);
+        float opacidad = Mathf.Sin(u * Mathf.PI);
+        Vector2 raiz = new Vector2(lado * (.065f + j * .077f), -.41f + alto * .64f);
+        Vector2 pico = raiz + new Vector2(lado * (.20f - .013f * j), .49f - j * .085f);
+        Pluma(vh, raiz, pico, .028f - .004f*j, -lado * .069f, opacidad, j);
+        for (int k = 0; k < 3; k++)
+        {
+          Vector2 p = Vector2.Lerp(raiz, pico, .19f + k * .26f);
+          p.x += lado * (.09f + .042f * Mathf.Sin(j * 3f + k * 2f + alto * 4f));
+          Vector2 d = new Vector2(lado * .028f, .047f + .03f * Mathf.Sin(k + j));
+          Trazo(vh, p, p + .28f*d, p+d, .007f, Alfa(Rojo, opacidad), Alfa(Fuego, opacidad));
+        }
+      }
+
+      Vector2 x = Vector2.right * (lado * escala);
+      Vector2 y = Vector2.up * escala;
+      for (int j = 0; j < 3; j++)
+      {
+        Vector2 raiz = centro + x * (.025f + .043f*j) - y * (.067f + .028f*j);
+        Vector2 pliegue = centro + x * (.15f + .044f*j) + y * (.055f - .061f*j);
+        Vector2 punta = centro + x * (.25f + .047f*j) + y * (.25f - .103f*j);
+        Pluma(vh, raiz, punta, .066f * escala, -lado * .044f * escala, a, j);
+        Trazo(vh, pliegue, pliegue + x * .07f + y * .02f, punta, .008f * escala, rojo, oro);
+      }
+
+      Vector2 interior = centro + x * .021f - y * .035f;
+      Vector2 iris = centro + x * .105f;
+      Vector2 extremo = centro + x * .23f + y * .087f;
+      Trazo(vh, interior - y * .047f, iris, extremo + x * .028f, .07f * escala, negro, negro);
+      Trazo(vh, interior, iris, extremo, .034f * escala * entrada, oro, rojo);
+      Trazo(vh, interior, iris, extremo - x * .04f, .018f * escala * entrada, Alfa(Luz, a), oro);
+      Trazo(vh, iris - y * .027f, iris, iris + y * .032f, .01f * escala, negro, negro);
+    }
+    Trazo(vh, centro + Vector2.up * (.14f * escala), centro, centro - Vector2.up * (.19f * escala),
+      .036f * escala, negro, rojo);
+    Trazo(vh, centro + Vector2.up * (.08f * escala), centro, centro - Vector2.up * (.13f * escala),
+      .014f * escala, oro, rojo);
+  }
+
+  void DibujarOrbe(VertexHelper vh, float carga, bool vuelo)
+  {
+    float r = .103f * (.18f + .82f * carga);
+    Vector2 centro = Vector2.zero;
+    float giro = tiempo * 8f;
+    float luz = AccessibilitySettings.ReduceFlashes ? .54f : 1f;
+    if (vuelo)
+    {
+      // Filamentos eléctricos, con centro corto y puntas que se estiran y se apagan.
+      for (int i = -2; i <= 2; i++)
+      {
+        float onda = Mathf.Sin(tiempo * 21f + i * 1.8f);
+        float largo = .41f - .085f * Mathf.Abs(i) + .027f * onda;
+        Vector2 punta = new Vector2(-largo, .051f * i + onda * .024f);
+        Vector2 lomo = new Vector2(-.13f, .038f * i + .019f * onda);
+        Trazo(vh, centro, lomo, punta, .024f, Alfa(Frambuesa, .47f), Alfa(Sangre, .04f));
+        Trazo(vh, centro, lomo, punta * .84f, .008f,
+          Alfa(i == 0 ? NucleoRitual : Frambuesa, luz * .86f), Alfa(Rojo, .08f));
+        Vector2 chispa = punta * Mathf.Lerp(.31f, .93f, Mathf.Repeat(tiempo * 4.2f + (i+2)*.21f, 1f));
+        Trazo(vh, chispa, chispa + Vector2.left * .011f, chispa + Vector2.left * .028f,
+          .006f, Alfa(NucleoRitual, luz * .56f), Alfa(Frambuesa, 0f));
+      }
+    }
+
+    // Un núcleo compacto deja leer las tres runas rotas sin una placa oscura tapando la luz.
+    Disco(vh, centro, r * 1.38f, Alfa(Frambuesa, .35f * luz), Alfa(Sangre, 0f));
+    for (int i = 0; i < 3; i++)
+    {
+      float angulo = giro + i * Mathf.PI * 2f / 3f;
+      Vector2 d = Polar(angulo);
+      float radio = r * 1.34f + .24f * (1f - carga);
+      Arco(vh, centro, radio, angulo, 1.48f, .018f, Alfa(Sangre,.8f), Alfa(Tinta,.24f));
+      Arco(vh, centro, radio, angulo, 1.32f, .007f, Alfa(Frambuesa,.91f), Alfa(Rojo,.22f));
+      Trazo(vh, d * (radio * .88f), d * radio, d * (radio + .033f), .008f,
+        Alfa(NucleoRitual, .77f*luz), Alfa(Frambuesa, .4f));
+    }
+    Disco(vh, centro, r * .64f, Alfa(NucleoRitual,.91f*luz), Alfa(Frambuesa, .04f));
+    Disco(vh, centro, r * .26f, Alfa(NucleoRitual,luz), Alfa(NucleoRitual,.72f*luz));
+  }
+
+  static void DibujarImpacto(VertexHelper vh, float t)
+  {
+    float avance = 1f - Mathf.Pow(1f - t, 4f);
+    float a = 1f - Mathf.SmoothStep(0f, 1f, t);
+    float brillo = AccessibilitySettings.ReduceFlashes ? .36f : 1f;
+    float radio = .105f + .295f * avance;
+    Vector2 centro = Vector2.zero;
+    Disco(vh, centro, radio * 1.30f, Alfa(Frambuesa, a * brillo * .34f), Alfa(Sangre, 0f));
+    for (int i = 0; i < 11; i++)
+    {
+      float angulo = i * 2.4f + .17f * Mathf.Cos(i * 7.8f);
+      Vector2 dir = Polar(angulo);
+      Vector2 lateral = Polar(angulo + 1.57f);
+      float largo = .36f + .12f * Mathf.Sin(i * 4.6f) + (i % 3 == 0 ? .16f : 0f);
+      Vector2 punta = dir * largo * (.26f + .74f * avance);
+      Vector2 raiz = punta * (t * t);
+      Vector2 lomo = Vector2.Lerp(raiz, punta, .29f) + lateral * (.026f * a * Mathf.Sin(i));
+      Trazo(vh, raiz, lomo, punta, .019f * a, Alfa(Frambuesa, .62f*a), Alfa(Sangre,.10f*a));
+      Trazo(vh, raiz, lomo, punta * .86f, .007f * a, Alfa(NucleoRitual, a * brillo), Alfa(Frambuesa, .26f*a));
+      Vector2 chispa = punta + dir * t * (.17f + .09f * Mathf.Cos(i)) - Vector2.up * (.15f * t * t);
+      Trazo(vh, chispa, chispa + dir * .018f, chispa + dir * .036f, .008f * a,
+        Alfa(Frambuesa, a), Alfa(Rojo, 0f));
+    }
+    for (int i = 0; i < 3; i++)
+    {
+      float inicio = i * Mathf.PI * 2f / 3f + avance * .74f;
+      Arco(vh, centro, radio, inicio, 1.34f, .016f * a, Alfa(Sangre, a), Alfa(Frambuesa, a * .55f));
+      Arco(vh, centro, radio * .95f, inicio, 1.21f, .007f * a, Alfa(Frambuesa, a), Alfa(Rojo, 0f));
+    }
+    float golpe = Mathf.Clamp01(1f - t * 2.50f);
+    Disco(vh, centro, .19f * golpe, Alfa(NucleoRitual, golpe * brillo), Alfa(Frambuesa, 0f));
+    Vector2 eje = new Vector2(.26f, .10f) * golpe;
+    Trazo(vh, -eje, centro, eje, .024f * golpe, Alfa(Frambuesa, golpe * brillo), Alfa(NucleoRitual, golpe * brillo));
+  }
+}
+
+// Dos capas aditivas cortas; no luces de escena ni cambios a la trayectoria del proyectil.
+internal sealed class LuzArcanaKaleTav : MonoBehaviour
+{
+  static Material aditiva;
+  static readonly Color ColorHalo = new Color(.93f, .12f, .38f);
+  static readonly Color ColorNucleo = new Color(1f, .87f, .94f);
+  SpriteRenderer halo, nucleo;
+  float tiempo, duracion, escala;
+  bool impacto, vuelo;
+
+  internal static void Crear(Vector3 posicion, Transform padre, float fuerza, float duracion, bool impacto)
+  {
+    var raiz=new GameObject("Descarga maldita - luz arcana");
+    if(padre) raiz.transform.SetParent(padre,false);
+    raiz.transform.position=posicion;
+    var fx=raiz.AddComponent<LuzArcanaKaleTav>();
+    fx.duracion=duracion;
+    fx.impacto=impacto;
+    fx.vuelo=padre!=null;
+    fx.escala=VfxKit.Cas*fuerza;
+    fx.halo=fx.Capa("Halo frambuesa");
+    fx.nucleo=fx.Capa("Núcleo pálido");
+    GulekGulVfx.AlFrente(raiz);
+    fx.nucleo.sortingOrder=fx.halo.sortingOrder+1;
+    fx.Pintar();
+  }
+
+  SpriteRenderer Capa(string nombre)
+  {
+    var hijo=new GameObject(nombre);
+    hijo.transform.SetParent(transform,false);
+    var sr=hijo.AddComponent<SpriteRenderer>();
+    sr.sprite=BrujaMaldicionVfx.ObtenerCirculoSuave();
+    if(!aditiva)
+    {
+      var shader=ShaderCache.Find("Legacy Shaders/Particles/Additive");
+      if(shader)aditiva=new Material(shader){name="Luz aditiva Descarga Maldita"};
+    }
+    if(aditiva)sr.sharedMaterial=aditiva;
+    return sr;
+  }
+
+  void Update()
+  {
+    if(BattleManager.Instance && BattleManager.Instance.PausaCombateActiva)return;
+    tiempo+=Time.deltaTime;
+    if(tiempo>=duracion){Destroy(gameObject);return;}
+    Pintar();
+  }
+
+  void Pintar()
+  {
+    bool reducir=AccessibilitySettings.ReduceFlashes;
+    float t=vuelo?0f:Mathf.Clamp01(tiempo/Mathf.Max(.001f,duracion));
+    float intensidad=impacto?Mathf.Pow(1f-t,3f):vuelo?1f:Mathf.SmoothStep(.10f,.79f,t);
+    float variacion=reducir?1f:.96f+.04f*Mathf.Sin(tiempo*24f);
+    float alfa=intensidad*variacion*(reducir?.38f:1f);
+    float dilatacion=(impacto?Mathf.Lerp(.72f,1.26f,t):vuelo?1f:Mathf.Lerp(.58f,1f,t))*escala;
+    halo.transform.localScale=new Vector3(.43f*dilatacion,.36f*dilatacion,1f);
+    nucleo.transform.localScale=new Vector3(.19f*dilatacion,.16f*dilatacion,1f);
+    halo.color=new Color(ColorHalo.r,ColorHalo.g,ColorHalo.b,alfa*.55f);
+    nucleo.color=new Color(ColorNucleo.r,ColorNucleo.g,ColorNucleo.b,alfa*.93f);
   }
 }
 

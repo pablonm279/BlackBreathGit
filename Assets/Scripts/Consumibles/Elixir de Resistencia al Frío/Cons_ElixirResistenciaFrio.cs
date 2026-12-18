@@ -11,7 +11,7 @@ public class Cons_ElixirResistenciaFrio : Consumible
   void Awake()
   {
     sNombreItem = TRADU.i.Traducir("Elixir de Resistencia al Frío");
-    itemDescripcion = TRADU.i.Traducir("Aumenta la resistencia al frío en 5 por el combate.");
+    itemDescripcion = BitacoraTextos.T("Aumenta la resistencia al frío un 25% por el combate.", "Increases cold resistance by 25% for the combat.", "Aumenta a resistência ao frio em 25% durante o combate.", "本场战斗中冰霜抗性 +25%。");
     }
 
     public override void UsarConsumible(Unidad unidad)

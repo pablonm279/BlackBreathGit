@@ -73,6 +73,9 @@ public sealed class UnidadGroundShadowFx : MonoBehaviour
     imagenUnidad.GetWorldCorners(esquinas);
     Vector3 centroInferiorMundo = (esquinas[0] + esquinas[3]) * 0.5f;
     Vector3 centroInferiorLocal = padre.InverseTransformPoint(centroInferiorMundo);
+    var secuencia = SecuenciaNPC.De(unidad);
+    if (secuencia != null && !unidad.unidadVoladora)
+        centroInferiorLocal.y = padre.InverseTransformPoint(unidad.transform.position).y - OffsetHaciaHuella;
     if (unidad.unidadVoladora)
     {
       centroInferiorLocal.y -= OffsetVerticalUnidadVoladora;

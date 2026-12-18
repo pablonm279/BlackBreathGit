@@ -72,8 +72,11 @@ public class IALlamadaEspectral : IAHabilidad
     hActualCooldown = hCooldownMax;
 
     PrepararInicioAnimacion(null, null);
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Llamada",.45f);
+    VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.76f),EnemigoSoporteVfx.ColorEspectro,.72f,.06f,.45f,.39f);
+    VfxKit.AnilloSuelo(VfxKit.Pies(scEstaUnidad),EnemigoSoporteVfx.ColorEspectro,.12f,1.38f,.57f,.4f,.43f);
     VFXAplicar(scEstaUnidad.gameObject);
-    EnemigoSoporteVfx.Invocacion(scEstaUnidad, EnemigoSoporteVfx.ColorEspectro, new Color(0.35f, 0.55f, 1f));
+    TorbellinoEspectralFx.Lanzar(scEstaUnidad);
  //   scEstaUnidad?.ReproducirAnimacionHabilidadNoHostil();
     await BattleManager.DelayCombateAsync(450);
     
@@ -120,7 +123,7 @@ public class IALlamadaEspectral : IAHabilidad
   {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_RefuerzosLlamadaEspectral");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

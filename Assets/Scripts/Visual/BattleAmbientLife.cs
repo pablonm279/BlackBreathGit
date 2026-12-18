@@ -30,6 +30,14 @@ public class BattleAmbientLife : MonoBehaviour
   // Sin copia del material: el fondo usa el material compartido (editable en vivo) y el tinte, la pulsacion y el
   // desplazamiento de UV se aplican por renderer con un MaterialPropertyBlock. colorBaseFondo es un multiplicador.
   private MaterialPropertyBlock bloqueFondo;
+  private bool nieveOriginal;
+  // VFXNieve cubre la nevada comun y TormentaNieveBatalla refuerza la tormenta.
+  internal static bool UsarNieveOriginal(EncounterZoneType zona, bool subterraneo) =>
+    !subterraneo && zona == EncounterZoneType.PasoVientoHelado && CampaignManager.Instance != null
+    && EscarchaUtil.EsClimaEscarcha(CampaignManager.Instance.intTipoClima);
+  // Adorno de primer plano (hijo "FondoFrente" del fondo): recibe el mismo tinte de hora/noche que el fondo.
+  private MeshRenderer frenteRenderer;
+  private MaterialPropertyBlock bloqueFrente;
   private Color colorBaseFondo = Color.white;
   private Color colorDiurnoFondo = Color.white;
   private bool modoNocturno;
@@ -55,6 +63,7 @@ public class BattleAmbientLife : MonoBehaviour
   {
     fondoRenderer = fondo;
     zonaActual = zona;
+    nieveOriginal = UsarNieveOriginal(zona, subterraneo);
     subterraneoActual = subterraneo;
     horaBatalla = -1f;
     fasePulso = Random.Range(0f, Mathf.PI * 2f);
@@ -126,13 +135,13 @@ public class BattleAmbientLife : MonoBehaviour
       return;
     }
 
-    bool ambienteAnterior = !(GetComponent<CampoVivoBatalla>()?.SustituyeParticulas ?? false);
+    bool ambienteAnterior = !nieveOriginal && !(GetComponent<CampoVivoBatalla>()?.SustituyeParticulas ?? false);
     if (goAmbientRoot != null && goAmbientRoot.activeSelf != ambienteAnterior)
     {
       goAmbientRoot.SetActive(ambienteAnterior);
     }
 
-    AnimarFondo();
+
     AnimarLuces();
     SincronizarAreaParticulas();
   }
@@ -237,6 +246,80 @@ public class BattleAmbientLife : MonoBehaviour
     }
 
     fondoRenderer.SetPropertyBlock(null);
+
+    if (frenteRenderer != null) frenteRenderer.SetPropertyBlock(null);
+    Transform frente = fondoRenderer.transform.Find("FondoFrente");
+    frenteRenderer = frente != null ? frente.GetComponent<MeshRenderer>() : null;
+    bloqueFrente = bloqueFrente ?? new MaterialPropertyBlock();
+  }
+
+  // Despues de mover la camara y antes de dibujar las capas de CampoVivo (orden 720).
+  void LateUpdate()
+  {
+    if (EstaBatallaActiva()) AnimarFondo();
+  }
+
+  private float limiteSuelo;
+  private Material arteActual;
+
+  private float BordeTablero()
+  {
+    var batalla = BattleManager.Instance;
+    float borde = .37f; // Encuadre de reposo mientras se construye el tablero.
+    if (batalla == null || batalla.goCamara == null || batalla.lCasillasTotal == null) return borde;
+    var local = fondoRenderer.transform.worldToLocalMatrix;
+    Vector3 ojo = local.MultiplyPoint3x4(batalla.goCamara.transform.position);
+    foreach (var casilla in batalla.lCasillasTotal)
+    {
+      if (casilla == null) continue;
+      // Misma huella que TableroIntegradoBatalla, incluidas las casillas vacias.
+      var m = local * casilla.transform.localToWorldMatrix;
+      for (int i = 0; i < 4; i++)
+      {
+        var p = m.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? -1 : 1, 0, i < 2 ? -.76f : .76f));
+        borde = Mathf.Max(borde, ProyectarBorde(ojo, p));
+      }
+    }
+    return borde;
+  }
+
+  // El quad del paisaje ocupa [-.5,.5] en su plano local Z=0.
+  static float ProyectarBorde(Vector3 ojo, Vector3 p)
+  {
+    float dz = p.z - ojo.z;
+    if (Mathf.Abs(dz) < .0001f || dz * ojo.z >= 0) return 0;
+    return .5f + ojo.y - ojo.z * (p.y - ojo.y) / dz;
+  }
+
+  // Coordenada V inferior de las siluetas, incluida la orilla irregular y el paralaje.
+  static float LimiteSuelo(string nombre)
+  {
+    switch (nombre)
+    {
+      case "Camino": return .51f;
+      case "Santuario": return .593f;
+      case "Frente": return .596f;
+      case "Ciervo": return .585f;
+      case "Corazon": return .609f;
+      case "Puente": return .60f;
+      case "KaleTav": return .664f;
+      case "Glaciar": return .611f;
+      case "Caravana": return .6f;
+      case "Aurora": return .604f;
+      case "FondoSubterráneo1": return .354f;
+      case "FondoSubterráneo2": return .38f;
+      case "FondoSubterráneo3": return .34f;
+      default: return .61f; // Galerias de Nedukazal y fondos de reserva.
+    }
+  }
+
+  static void Encuadrar(float limite, float borde, ref Vector2 escala, ref Vector2 uv)
+  {
+    // Dejar suelo libre detras de la grilla. Agotar primero el margen de la
+    // ilustracion antes de variar la escala para evitar repetir el cielo abajo.
+    float objetivo = borde + .014f;
+    uv.y = Mathf.Max(0, Mathf.Min(uv.y, limite - objetivo * escala.y));
+    escala.y = Mathf.Min(escala.y, (limite - uv.y) / objetivo);
   }
 
   private void AnimarFondo()
@@ -249,8 +332,9 @@ public class BattleAmbientLife : MonoBehaviour
 
     float t = Time.time;
     bloqueFondo.Clear();
+    if (nieveOriginal) bloqueFondo.SetFloat("_NieveOriginal", 1f);
 
-    if (animarUVFondo && material.HasProperty("_MainTex"))
+    if (material.HasProperty("_MainTex"))
     {
       // Oscilacion minima y acotada para evitar desplazamiento visible hacia margenes.
       float fx = Mathf.Max(0.01f, frecuenciaUV);
@@ -258,6 +342,13 @@ public class BattleAmbientLife : MonoBehaviour
       uvBaseFondo.y = Mathf.Sin(t * fx * 0.79f + fasePulso * 0.73f) * amplitudUVy;
       Vector2 escala = material.mainTextureScale;
       Vector2 desplazamiento = material.mainTextureOffset + uvBaseFondo;
+      if (!animarUVFondo) desplazamiento = material.mainTextureOffset;
+      if (arteActual != material)
+      {
+        arteActual = material;
+        limiteSuelo = LimiteSuelo(material.name);
+      }
+      Encuadrar(limiteSuelo, BordeTablero(), ref escala, ref desplazamiento);
       bloqueFondo.SetVector("_MainTex_ST", new Vector4(escala.x, escala.y, desplazamiento.x, desplazamiento.y));
     }
 
@@ -271,11 +362,31 @@ public class BattleAmbientLife : MonoBehaviour
     }
 
     fondoRenderer.SetPropertyBlock(bloqueFondo);
+    TenirFrente(t);
+  }
+
+  // Solo color (sin mover UV): el frente usa su propio _Color de material como base.
+  private void TenirFrente(float t)
+  {
+    Material material = frenteRenderer != null && frenteRenderer.enabled ? frenteRenderer.sharedMaterial : null;
+    if (material == null || bloqueFrente == null || !material.HasProperty("_Color"))
+    {
+      return;
+    }
+
+    float pulso = 1f + Mathf.Sin(t * velocidadPulsoColor + fasePulso) * amplitudPulsoColor;
+    Color baseMaterial = material.color;
+    Color c = baseMaterial * (colorBaseFondo * pulso);
+    c.a = baseMaterial.a;
+    bloqueFrente.Clear();
+    bloqueFrente.SetColor("_Color", c);
+    frenteRenderer.SetPropertyBlock(bloqueFrente);
   }
 
   private void OnDisable()
   {
     if (fondoRenderer != null) fondoRenderer.SetPropertyBlock(null);
+    if (frenteRenderer != null) frenteRenderer.SetPropertyBlock(null);
   }
 
   private void RecalcularBoundsCampo()
@@ -610,7 +721,7 @@ public class BattleAmbientLife : MonoBehaviour
       case EncounterZoneType.PasoVientoHelado:
         return new Color(0.78f, 0.9f, 1f, 1f);
       case EncounterZoneType.Nedukazal:
-        return new Color(0.98f, 0.84f, 0.67f, 1f);
+        return new Color(0.78f, 0.86f, 0.94f, 1f);
       case EncounterZoneType.Subterraneo:
         return new Color(0.72f, 0.88f, 0.9f, 1f);
       case EncounterZoneType.BosqueAngustiante:

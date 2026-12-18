@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Línea fina del labio bajo el contorno firme de la capucha como el perfil de Duelista 1.",
+    "sombras": "El hueco de ojos y gola se suma a los negros bajo la esclavina como las capas de Caballero 2.",
+    "textura": "El rayado deja descansos en el paño claro como en el tabardo de Caballero 1.",
+    "luces": "El reflejo del medallón se limita al relieve como el broche de Caballero 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. Se recortan nuevamente en barra la nariz y la boca contra la sombra y se distingue la orla del cuello. En hoja se mantienen las líneas del pliegue y del medallón.",
+    "conjunto": "Purificadora 2 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La nariz y la boca mantienen la proporción de Purificadora 1 aunque la capucha cambie la silueta superior."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Purificadora2.png y Correccion/V2/Unity.png.",
+  "observaciones": "Purificadora 2 · Barra aprobada. Hoja sin cambios, usada para comparar. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Purificadora/Aparienciaalternativa/Purificadora_Retrato1.png": "57778ad59efe0157cb913e195c0b067281135642"
+  }
+}

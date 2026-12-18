@@ -7,24 +7,27 @@ using UnityEngine.UI;
 
 // Panel de informacion de unidad en batalla (aliados y enemigos), armado por codigo.
 // UIInfoChar decide QUE unidad se muestra (hover / fijada); este panel solo la dibuja.
-// - Pegado al borde de la pantalla (enemigos a la derecha, aliados a la izquierda) y escalado para que entre entero.
+// - Pegado al borde de la pantalla (enemigos a la derecha, aliados a la izquierda, salvo que tape a los actores)
+//   y escalado para que entre entero.
 // - Enemigos: respeta el nivel de conocimiento del Bestiario (lo no estudiado se ve como "?") y tiene un boton
-//   que abre el Bestiario en su pagina. En el tutorial se muestra todo, como antes.
+//   que abre el Bestiario en su pagina.
 // - Modo compacto / extendido con la tecla Y, el mismo modo que las descripciones de habilidades.
 public class InfoCharPanel : MonoBehaviour
 {
-    private const float Ancho = 340f;
-    private const float MargenBorde = 14f;
-    private const float MargenSuperior = 78f;
+    private const float Ancho = 368f;
+    private const float MargenBorde = 20f;
+    private const float MargenSuperior = 88f;
+    private const float MargenInferior = 24f;
     private const float ReservaInferior = 250f; // barra de habilidades
+    private const int OrdenDibujo = 51; // Sobre el icono del registro (50) y debajo de la bitácora abierta (60).
 
     private const int RellenoPanel = 16;
     private const int TamanoEstadoCompacto = 40;
     private const int TamanoEstadoExtendido = 34;
     private static readonly Color ColorFondo = new Color32(21, 19, 18, 255);
     private static readonly Color ColorTexto = ArteInfoBatalla.Marfil;
-    private static readonly Color ColorTenue = new Color(0.66f, 0.61f, 0.54f, 1f);
-    private static readonly Color ColorSeccion = new Color(0.85f, 0.70f, 0.42f, 1f);
+    private static readonly Color ColorTenue = new Color32(205, 188, 159, 255);
+    private static readonly Color ColorSeccion = new Color32(239, 202, 139, 255);
     private static readonly Color ColorEnemigo = new Color(0.66f, 0.16f, 0.14f, 1f);
     private static readonly Color ColorAliado = new Color(0.20f, 0.42f, 0.66f, 1f);
     private static readonly Color ColorVida = new Color32(58, 112, 36, 255);
@@ -44,13 +47,32 @@ public class InfoCharPanel : MonoBehaviour
     private TMP_FontAsset fuente;
     private Unidad unidad;
     private bool esEnemigo;
-    private bool ladoDerecho;
+    private UbicadorPanelesBatalla.Lugar lugar;
+    private (Unidad, Unidad, Habilidad, bool, Vector2Int, Vector2Int, Vector2Int) situacionUbicada;
+    private Unidad unidadUbicada;
+    private float altoUbicado;
     private bool compactoMostrado;
+    private bool mostrarValentia;
+    private bool DebeMostrarValentia => !esEnemigo && BattleManager.Instance?.VistaCombateCompacta != true;
+    private UIValentiaBatalla iconoValentia;
+    private Unidad unidadValentia;
+    private int ultimoValorValentia;
+    private float inicioPulsoValentia = float.NegativeInfinity;
 
     public static InfoCharPanel Crear(UIInfoChar info, Transform canvas)
     {
         var go = new GameObject("InfoCharPanel", typeof(RectTransform));
         go.transform.SetParent(canvas, false);
+
+        if (canvas != null && canvas.TryGetComponent<Canvas>(out var canvasPadre))
+        {
+            var capa = go.AddComponent<Canvas>();
+            capa.overrideSorting = true;
+            capa.sortingLayerID = canvasPadre.rootCanvas.sortingLayerID;
+            capa.sortingOrder = OrdenDibujo;
+            go.AddComponent<GraphicRaycaster>();
+        }
+
         var panel = go.AddComponent<InfoCharPanel>();
         panel.info = info;
         panel.Construir();
@@ -59,7 +81,6 @@ public class InfoCharPanel : MonoBehaviour
     }
 
     private static bool Compacto => ModoDescripcionHabilidad.Compacto;
-    private static bool EnTutorial => Hotkeys.TutorialBattle || Hotkeys.TutorialCampaign;
     private static string T(string es, string en, string pt, string zh) => BitacoraTextos.T(es, en, pt, zh);
 
     // ------------------------------------------------------------------ ciclo
@@ -82,6 +103,7 @@ public class InfoCharPanel : MonoBehaviour
     public void Ocultar()
     {
         unidad = null;
+        unidadValentia = null;
         if (gameObject.activeSelf)
             gameObject.SetActive(false);
     }
@@ -94,7 +116,7 @@ public class InfoCharPanel : MonoBehaviour
             return;
         }
 
-        if (LadoDerechoDeseado() != ladoDerecho)
+        if (!Situacion().Equals(situacionUbicada))
             Ubicar();
 
         // Y alterna compacto / extendido (mismo modo que las descripciones de habilidades).
@@ -104,8 +126,10 @@ public class InfoCharPanel : MonoBehaviour
             ModoDescripcionHabilidad.Alternar();
         }
 
-        if (compactoMostrado != Compacto)
+        if (compactoMostrado != Compacto || mostrarValentia != DebeMostrarValentia)
             Refrescar();
+        else if (iconoValentia != null)
+            ActualizarValentia();
     }
 
     public void Refrescar()
@@ -114,6 +138,10 @@ public class InfoCharPanel : MonoBehaviour
             return;
 
         compactoMostrado = Compacto;
+        iconoValentia = null;
+        mostrarValentia = DebeMostrarValentia;
+        if (!mostrarValentia)
+            unidadValentia = null;
         // Destroy es diferido: se saca del panel antes para que no se acumule si se refresca varias veces en un frame.
         for (int i = contenido.childCount - 1; i >= 0; i--)
         {
@@ -121,6 +149,18 @@ public class InfoCharPanel : MonoBehaviour
             viejo.SetActive(false);
             viejo.transform.SetParent(null, false);
             Destroy(viejo);
+        }
+
+        if (!esEnemigo && info.ConsultaHeroe(unidad) && CampaignManager.Instance)
+        {
+            var admin = CampaignManager.Instance.scAdministradorEscenas;
+            var personaje = admin ? admin.ObtenerPersonajeDesdeUnidad(unidad) : null;
+            if (personaje)
+            {
+                FichaPersonajeCampania.EnCombate(contenido, personaje, unidad);
+                Ubicar();
+                return;
+            }
         }
 
         int nivel = NivelConocimiento();
@@ -138,10 +178,10 @@ public class InfoCharPanel : MonoBehaviour
 
     // ------------------------------------------------------------------ datos
 
-    // 4 = todo visible. Aliados y tutorial: siempre 4.
+    // 4 = todo visible. Aliados siempre 4.
     private int NivelConocimiento()
     {
-        if (!esEnemigo || EnTutorial)
+        if (!esEnemigo)
             return BestiarioReglas.NivelMaximo;
         string id = BitacoraArchivo.ObtenerId(unidad);
         if (BestiarioReglas.DebugTodosAl100 && BestiarioCatalogo.Cargar()?.Buscar(id) != null)
@@ -175,6 +215,7 @@ public class InfoCharPanel : MonoBehaviour
         var columna = Columna(fila, 2);
         columna.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
         var nombre = Texto(columna, TRADU.i != null ? TRADU.i.Traducir(unidad.uNombre) : unidad.uNombre, 24, FontStyles.Bold, ColorTexto);
+        nombre.font = TipografiaInterfaz.Nombre;
         nombre.enableAutoSizing = true;
         nombre.fontSizeMin = 17;
         nombre.fontSizeMax = 24;
@@ -183,7 +224,7 @@ public class InfoCharPanel : MonoBehaviour
         if (!string.IsNullOrEmpty(etiquetas))
             Texto(columna, etiquetas, 16, FontStyles.Italic, ColorTenue);
 
-        if (esEnemigo && !EnTutorial)
+        if (esEnemigo)
         {
             string estudio = nivel >= BestiarioReglas.NivelMaximo
                 ? BitacoraTextos.Completo
@@ -257,12 +298,16 @@ public class InfoCharPanel : MonoBehaviour
         Estadistica(grilla, "IconoArmadura", BitacoraTextos.Armadura, Desconocido(BestiarioReglas.NivelResistencias, nivel, Cifra(unidad.ObtenerArmaduraActual())));
         Estadistica(grilla, "ap", T("PA", "AP", "PA", "行动点"),
             Desconocido(BestiarioReglas.NivelDefensas, nivel, Cifra(unidad.ObtenerAPActual()) + "/" + Cifra(unidad.mod_maxAccionP)));
-        if (!esEnemigo)
+        if (mostrarValentia)
         {
-            int valentia = Mathf.RoundToInt(unidad.ValentiaP_actual);
-            string estado = EstadoValentia(valentia);
-            Estadistica(grilla, "Valentía", T("Valentía", "Bravery", "Valentia", "勇气"),
-                valentia + (string.IsNullOrEmpty(estado) ? "" : " · " + estado));
+            var celda = CeldaEstadistica(grilla);
+            var imagen = Imagen("Valentía", celda, Color.white);
+            Fijo(imagen.rectTransform, 25, 25);
+            Texto(celda, UIValentiaBatalla.Etiqueta, 15, FontStyles.Normal, ColorTenue);
+            iconoValentia = imagen.gameObject.AddComponent<UIValentiaBatalla>();
+            iconoValentia.Configurar(imagen, unidad, false);
+            ActivarHoverDeFila(celda, iconoValentia.ActivarTooltip, iconoValentia.DesactivarTooltip);
+            ActualizarValentia();
         }
         else
         {
@@ -272,7 +317,7 @@ public class InfoCharPanel : MonoBehaviour
         if (compacto)
             return;
 
-        if (!esEnemigo)
+        if (mostrarValentia)
             Estadistica(grilla, IconoIniciativa, BitacoraTextos.Iniciativa, Cifra(unidad.mod_iniciativa));
         Estadistica(grilla, "ic_fortaleza", BitacoraTextos.Fortaleza, Desconocido(BestiarioReglas.NivelDefensas, nivel, Cifra(unidad.mod_TSFortaleza)));
         Estadistica(grilla, "ic_Reflejos", BitacoraTextos.Reflejos, Desconocido(BestiarioReglas.NivelDefensas, nivel, Cifra(unidad.mod_TSReflejos)));
@@ -314,7 +359,7 @@ public class InfoCharPanel : MonoBehaviour
                 icono.preserveAspect = true;
                 Fijo(icono.rectTransform, 20, 20);
             }
-            string texto = conocidas ? valor.ToString() : "?";
+            string texto = conocidas ? Unidad.TextoPorcentajeResistenciaElemental(valor, false) : "?";
             Color color = !conocidas ? ColorTenue : valor > 0 ? ColorBuff : valor < 0 ? ColorDebuff : ColorTexto;
             var t = Texto(celda, texto, 17, FontStyles.Bold, color);
             t.gameObject.AddComponent<LayoutElement>().minWidth = 20;
@@ -440,8 +485,7 @@ public class InfoCharPanel : MonoBehaviour
                 {
                     var numero = Texto(celda, efecto.detalle.Split(' ')[0].Replace("×", ""), 13, FontStyles.Bold, Color.white);
                     numero.alignment = TextAlignmentOptions.BottomRight;
-                    numero.outlineWidth = 0.25f;
-                    numero.outlineColor = Color.black;
+                    TipografiaInterfaz.Contorno(numero, Color.black, 0.25f);
                     Estirar(numero.rectTransform, -2);
                     numero.raycastTarget = false;
                 }
@@ -456,7 +500,7 @@ public class InfoCharPanel : MonoBehaviour
             UIEstadoCuadro cuadro = null;
             CuadroEstado(fila, efecto, TamanoEstadoExtendido, c => cuadro = c);
             if (cuadro != null)
-                ActivarHoverDeFila(fila, cuadro);
+                ActivarHoverDeFila(fila, cuadro.ActivarTooltip, cuadro.DesactivarTooltip);
             string nombre = efecto.nombre;
             if (string.IsNullOrEmpty(nombre) && cuadro != null)
                 nombre = NombreDesdeTooltip(cuadro.TextoTooltip);
@@ -512,7 +556,7 @@ public class InfoCharPanel : MonoBehaviour
         return celda;
     }
 
-    private static void ActivarHoverDeFila(RectTransform fila, UIEstadoCuadro cuadro)
+    private static void ActivarHoverDeFila(RectTransform fila, Action activar, Action desactivar)
     {
         var zona = fila.gameObject.AddComponent<Image>();
         zona.color = new Color32(0, 0, 0, 1);
@@ -520,10 +564,10 @@ public class InfoCharPanel : MonoBehaviour
 
         var eventos = fila.gameObject.AddComponent<EventTrigger>();
         var entrar = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-        entrar.callback.AddListener(_ => cuadro.ActivarTooltip());
+        entrar.callback.AddListener(_ => activar());
         eventos.triggers.Add(entrar);
         var salir = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-        salir.callback.AddListener(_ => cuadro.DesactivarTooltip());
+        salir.callback.AddListener(_ => desactivar());
         eventos.triggers.Add(salir);
     }
 
@@ -550,13 +594,13 @@ public class InfoCharPanel : MonoBehaviour
             }
         }
 
-        if (!EnTutorial && nivel < BestiarioReglas.NivelMaximo && !Compacto)
+        if (nivel < BestiarioReglas.NivelMaximo && !Compacto)
             Texto(contenido, T("Derrotá más enemigos de este tipo para conocer sus datos.",
                 "Defeat more of these enemies to learn their stats.",
                 "Derrote mais inimigos deste tipo para conhecer seus dados.",
                 "击败更多此类敌人以了解其数据。"), 14, FontStyles.Italic, ColorTenue);
 
-        if (EnTutorial || BitacoraPestanas.Instance == null)
+        if (BitacoraPestanas.Instance == null)
             return;
 
         var boton = Imagen("BotonBestiario", contenido, new Color32(60, 19, 21, 255));
@@ -582,47 +626,85 @@ public class InfoCharPanel : MonoBehaviour
     {
         if (!ModoDescripcionHabilidad.Activo)
             return;
-        var fila = Fila(contenido, 20, 7);
-        fila.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+        var fila = Fila(contenido, 31, 5);
+        fila.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
         var tecla = Imagen("Tecla", fila, ColorFondo);
         ArteInfoBatalla.Marco(tecla, "tecla", 7, ColorFondo);
-        Fijo(tecla.rectTransform, 23, 20);
+        Fijo(tecla.rectTransform, 24, 24);
         var letra = Texto(tecla.rectTransform, ModoDescripcionHabilidad.Tecla.ToString(), 14, FontStyles.Bold, ColorTexto);
         letra.alignment = TextAlignmentOptions.Center;
         Estirar(letra.rectTransform, 0);
-        string modo = Compacto
-            ? T("Modo extendido", "Extended mode", "Modo estendido", "详细模式")
-            : T("Modo compacto", "Compact mode", "Modo compacto", "简略模式");
-        Texto(fila, modo, 14, FontStyles.Italic, ColorTenue);
+        BotonModo(fila, true, T("Ficha resumida", "Summary sheet", "Ficha resumida", "简要面板"));
+        BotonModo(fila, false, T("Ficha detallada", "Detailed sheet", "Ficha detalhada", "详细面板"));
     }
 
-    private static string EstadoValentia(int valor)
+    private void BotonModo(RectTransform fila, bool resumida, string etiqueta)
     {
-        string clave = valor >= 5 ? "Euforia" : valor >= 3 ? "Motivado" : valor <= -5 ? "Desesperanzado" : valor <= -3 ? "Desmotivado" : null;
-        if (clave == null)
-            return string.Empty;
-        return TRADU.i != null ? TRADU.i.Traducir(clave) : clave;
+        bool actual = Compacto == resumida;
+        var fondo = Imagen(etiqueta, fila, ColorFondo);
+        ArteInfoBatalla.Marco(fondo, "tecla", 7, ColorFondo);
+        Fijo(fondo.rectTransform, (Ancho - RellenoPanel * 2f - 36f) / 2f, 31f);
+        fondo.raycastTarget = true;
+        var boton = fondo.gameObject.AddComponent<Button>();
+        boton.targetGraphic = fondo;
+        boton.interactable = !actual;
+        var colores = boton.colors;
+        colores.normalColor = new Color32(207, 192, 166, 255);
+        colores.disabledColor = Color.white;
+        boton.colors = colores;
+        boton.onClick.AddListener(() =>
+        {
+            if (!ModoDescripcionHabilidad.Activo || Compacto == resumida || Hotkeys.Capturing) return;
+            ModoDescripcionHabilidad.Alternar();
+            BattleManager.Instance?.RefrescarDescripcionFijada();
+        });
+        var texto = Texto(fondo.rectTransform, etiqueta, 15, actual ? FontStyles.Bold : FontStyles.Normal,
+            actual ? ColorSeccion : ColorTexto);
+        texto.alignment = TextAlignmentOptions.Center;
+        texto.enableAutoSizing = true;
+        texto.fontSizeMin = 12;
+        texto.fontSizeMax = 16;
+        Estirar(texto.rectTransform, 3);
+    }
+
+    private void ActualizarValentia()
+    {
+        int valor = Mathf.RoundToInt(unidad.ValentiaP_actual);
+        if (unidadValentia != unidad)
+            inicioPulsoValentia = float.NegativeInfinity;
+        else if (ultimoValorValentia != valor)
+            inicioPulsoValentia = Time.unscaledTime;
+
+        unidadValentia = unidad;
+        ultimoValorValentia = valor;
+        iconoValentia.Mostrar(valor, inicioPulsoValentia);
     }
 
     private static string Cifra(float valor) => Mathf.RoundToInt(valor).ToString();
 
     // ------------------------------------------------------------------ ubicacion
 
-    private bool LadoDerechoDeseado()
+    // Enemigos a la derecha y aliados a la izquierda, salvo que ahi tape a los actores o al panel de habilidad
+    // (ver UbicadorPanelesBatalla). Solo se vuelve a elegir si cambia la situacion, para que no se mueva
+    // mientras las unidades se animan.
+    private (Unidad, Unidad, Habilidad, bool, Vector2Int, Vector2Int, Vector2Int) Situacion()
     {
-        if (!esEnemigo)
-            return false;
-        // Con el panel de descripcion de habilidad a la derecha, el enemigo pasa a la izquierda (como antes).
-        return BattleManager.Instance == null || !BattleManager.Instance.PanelDescripcionHabilidadDerechoVisible;
+        BattleManager batalla = BattleManager.Instance;
+        if (batalla == null)
+            return default;
+        Vector2Int posicion = default, tamano = default;
+        GameObject panelHabilidad = batalla.PanelDescripcionHabilidadActual;
+        if (panelHabilidad != null && UbicadorPanelesBatalla.TryRectPantalla(panelHabilidad.transform as RectTransform, out Rect rect))
+        {
+            posicion = Vector2Int.RoundToInt(rect.position);
+            tamano = Vector2Int.RoundToInt(rect.size);
+        }
+        return (unidad, batalla.unidadActiva, batalla.HabilidadActiva, batalla.SeleccionandoObjetivo,
+            posicion, tamano, new Vector2Int(Screen.width, Screen.height));
     }
 
     private void Ubicar()
     {
-        ladoDerecho = LadoDerechoDeseado();
-        raiz.anchorMin = raiz.anchorMax = new Vector2(ladoDerecho ? 1 : 0, 1);
-        raiz.pivot = new Vector2(ladoDerecho ? 1 : 0, 1);
-        raiz.anchoredPosition = new Vector2(ladoDerecho ? -MargenBorde : MargenBorde, -MargenSuperior);
-
         // Que entre entero: si es mas alto que el espacio disponible, se achica.
         raiz.localScale = Vector3.one;
         LayoutRebuilder.ForceRebuildLayoutImmediate(raiz);
@@ -630,6 +712,27 @@ public class InfoCharPanel : MonoBehaviour
         float disponible = canvas != null && canvas.rect.height > 0 ? canvas.rect.height - MargenSuperior - ReservaInferior : 750f;
         float alto = raiz.rect.height;
         float escala = alto > disponible && alto > 0 ? Mathf.Max(0.6f, disponible / alto) : 1f;
+        float pixeles = canvas != null ? Mathf.Max(0.0001f, canvas.lossyScale.y) : 1f;
+
+        var situacion = Situacion();
+        if (BattleManager.Instance == null)
+        {
+            lugar = new UbicadorPanelesBatalla.Lugar { derecha = esEnemigo };
+        }
+        else if (!situacion.Equals(situacionUbicada) || Mathf.Abs(alto * escala - altoUbicado) > 1f)
+        {
+            UbicadorPanelesBatalla.PrepararParaFicha(BattleManager.Instance, unidad, unidad == info.unidadFijadaActual);
+            lugar = UbicadorPanelesBatalla.Elegir(new Vector2(Ancho, alto) * (escala * pixeles), MargenBorde * pixeles,
+                MargenSuperior * pixeles, MargenInferior * pixeles, esEnemigo,
+                unidadUbicada == unidad ? lugar : (UbicadorPanelesBatalla.Lugar?)null);
+        }
+        situacionUbicada = situacion;
+        altoUbicado = alto * escala;
+        unidadUbicada = unidad;
+
+        raiz.anchorMin = raiz.anchorMax = new Vector2(lugar.derecha ? 1 : 0, 1);
+        raiz.pivot = new Vector2(lugar.derecha ? 1 : 0, 1);
+        raiz.anchoredPosition = new Vector2(lugar.derecha ? -MargenBorde : MargenBorde, -MargenSuperior - lugar.bajada / pixeles);
         raiz.localScale = new Vector3(escala, escala, 1f);
     }
 
@@ -639,7 +742,7 @@ public class InfoCharPanel : MonoBehaviour
     {
         raiz = (RectTransform)transform;
         raiz.sizeDelta = new Vector2(Ancho, 100);
-        fuente = Resources.Load<TMP_FontAsset>(ArteInfoBatalla.Fuente);
+        fuente = TipografiaInterfaz.Detalle;
 
         var borde = gameObject.AddComponent<Image>();
         ArteInfoBatalla.Marco(borde, "ficha", 19, ColorFondo);
@@ -654,7 +757,7 @@ public class InfoCharPanel : MonoBehaviour
         contenido = NuevoRect("Contenido", raiz);
         var capas = contenido.gameObject.AddComponent<VerticalLayoutGroup>();
         capas.padding = new RectOffset(RellenoPanel, RellenoPanel, 15, 13);
-        capas.spacing = 7;
+        capas.spacing = 5;
         capas.childControlWidth = capas.childControlHeight = true;
         capas.childForceExpandWidth = true;
         capas.childForceExpandHeight = false;
@@ -668,7 +771,7 @@ public class InfoCharPanel : MonoBehaviour
         Alto(raya.gameObject, 1);
     }
 
-    private void Estadistica(RectTransform grilla, string icono, string etiqueta, string valor)
+    private RectTransform CeldaEstadistica(RectTransform grilla)
     {
         var celda = Fila(grilla, 27, 5);
         var linea = Imagen("Filete", celda, new Color32(108, 93, 69, 145));
@@ -677,6 +780,12 @@ public class InfoCharPanel : MonoBehaviour
         linea.rectTransform.anchorMax = Vector2.right;
         linea.rectTransform.offsetMin = Vector2.zero;
         linea.rectTransform.offsetMax = Vector2.up;
+        return celda;
+    }
+
+    private void Estadistica(RectTransform grilla, string icono, string etiqueta, string valor)
+    {
+        var celda = CeldaEstadistica(grilla);
         Sprite sprite = icono == IconoIniciativa ? ArteInfoBatalla.Sprite(IconoIniciativa)
             : string.IsNullOrEmpty(icono) ? null : Resources.Load<Sprite>(RutaIconos + icono);
         if (sprite != null)
@@ -739,7 +848,8 @@ public class InfoCharPanel : MonoBehaviour
         var rt = NuevoRect("Texto", padre);
         var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
         if (fuente != null)
-            t.font = fuente;
+            t.font = padre.TryGetComponent<Button>(out _) ? TipografiaInterfaz.Rotulo :
+                estilo == FontStyles.Bold ? TipografiaInterfaz.Datos : fuente;
         t.text = texto;
         t.fontSize = tamano;
         t.fontStyle = estilo;

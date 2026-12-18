@@ -70,6 +70,7 @@ public class UIInfoChar : MonoBehaviour
   private Unidad unidadFijadaInterna;
   private Unidad unidadMarcadaPrioritaria;
 
+  internal bool ConsultaHeroe(Unidad unidad) => unidadHover == unidad && unidadFijadaInterna != unidad;
   public Unidad unidadFijadaActual => unidadFijadaInterna;
   // Panel nuevo (armado por codigo): este componente sigue decidiendo QUE unidad se muestra,
   // el panel la dibuja pegada al borde de la pantalla. El prefab viejo queda invisible.
@@ -209,13 +210,13 @@ public class UIInfoChar : MonoBehaviour
    vFortaleza.text = ((int)scUnidadMostrada.mod_TSFortaleza) + "";
    vMental.text = ((int)scUnidadMostrada.mod_TSMental) + "";
    ActualizarResistenciaMagica(scUnidadMostrada);
-   vResFue.text = ((int)scUnidadMostrada.ObtenerResistenciaA(1)) + "";
-   vResHie.text = ((int)scUnidadMostrada.ObtenerResistenciaA(2)) + "";
-   vResRay.text = ((int)scUnidadMostrada.ObtenerResistenciaA(3)) + "";
-   vResAci.text = ((int)scUnidadMostrada.ObtenerResistenciaA(4)) + "";
-   vResArca.text = ((int)scUnidadMostrada.ObtenerResistenciaA(5)) + "";
-   vResNecro.text = ((int)scUnidadMostrada.ObtenerResistenciaA(6)) + "";
-   vResDivino.text = ((int)scUnidadMostrada.ObtenerResistenciaA(7)) + "";
+   vResFue.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(1), false);
+   vResHie.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(2), false);
+   vResRay.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(3), false);
+   vResAci.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(4), false);
+   vResArca.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(5), false);
+   vResNecro.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(6), false);
+   vResDivino.text = Unidad.TextoPorcentajeResistenciaElemental(scUnidadMostrada.ObtenerResistenciaA(7), false);
 
      bool esEnemigo = EsUnidadEnemiga(scUnidadMostrada);
      ActualizarPosicionPanel(esEnemigo);
@@ -985,11 +986,11 @@ public class UIInfoChar : MonoBehaviour
    }
    if(nombre == "Suspiro de Escarcha")
    {
-      desc = TRADU.i.Traducir("<i>El último aliento de quien murió de frío en el Paso, atrapado en el viento. Casi no tiene cuerpo, pero su roce quema como hielo.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Al deshacerse siembra el suelo de Picos de Escarcha.</color>\n<color=#EE0000>-Frágil. Vulnerable al fuego.</color>");
+      desc = TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado ? "<i>死于隘口严寒之人的最后一口气，被困在风中。它几乎没有形体，但被它拂过就像被寒冰灼伤。</i>\n\n<color=#199F10>-虚体，免疫寒冷。\n-消散时会在地面留下冰霜尖刺。</color>\n<color=#EE0000>-脆弱。易受火焰伤害。</color>" : TRADU.i.Traducir("<i>El último aliento de quien murió de frío en el Paso, atrapado en el viento. Casi no tiene cuerpo, pero su roce quema como hielo.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Al deshacerse siembra el suelo de Picos de Escarcha.</color>\n<color=#EE0000>-Frágil. Vulnerable al fuego.</color>");
    }
    if(nombre == "Grito de Escarcha")
    {
-      desc = TRADU.i.Traducir("<i>Se dice que el viento lleva hasta ella a cada Suspiro que muere en el Paso. Quien la oye gritar siente el frío en los huesos antes de verla, y quien la ve ya no siente nada. Cuando se detiene, la nieve a su alrededor se levanta en agujas, como si el Paso entero la reconociera.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Congela y deja trampas de hielo.\n-Devora Picos de Escarcha para curarse y golpear más fuerte.</color>\n<color=#EE0000>-Vulnerable al fuego.</color>");
+      desc = TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado ? "<i>据说，每一缕死在隘口的叹息都会被风带到她身边。听见她尖啸的人，还没看见她就已寒彻骨髓；而看见她的人，便再也感觉不到什么了。她停下时，周围的积雪会化作冰针竖起，仿佛整座隘口都认得她。</i>\n\n<color=#199F10>-虚体，免疫寒冷。\n-能冻结目标并留下冰霜陷阱。\n-吞噬冰霜尖刺来治疗自己并强化攻击。</color>\n<color=#EE0000>-易受火焰伤害。</color>" : TRADU.i.Traducir("<i>Se dice que el viento lleva hasta ella a cada Suspiro que muere en el Paso. Quien la oye gritar siente el frío en los huesos antes de verla, y quien la ve ya no siente nada. Cuando se detiene, la nieve a su alrededor se levanta en agujas, como si el Paso entero la reconociera.</i>\n\n<color=#199F10>-Etéreo e inmune al frío.\n-Congela y deja trampas de hielo.\n-Devora Picos de Escarcha para curarse y golpear más fuerte.</color>\n<color=#EE0000>-Vulnerable al fuego.</color>");
    }
    if(nombre == "Fuego Fatuo")
    {
@@ -1065,7 +1066,7 @@ public class UIInfoChar : MonoBehaviour
    }
    if (nombre == "Efigie Animada")
    {
-      desc = TRADU.i.Traducir("<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>");
+      desc = TRADU.i.Traducir("<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida, quien da el golpe final recibe Mala Suerte durante 1 turno.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>");
    }
    if (nombre == "Tótem Ritual")
    {
@@ -1101,7 +1102,7 @@ public class UIInfoChar : MonoBehaviour
    }
    if (nombre == "Faagdan")
    {
-      desc = TRADU.i.Traducir("<i>Esta bestia oriunda del Paso es material de varias leyendas y pesadillas entre los Kale'Tav. De cuerpo robusto y cuernos afilados, supone un peligro para los viajeros incautos.</i>\n\n<color=#199F10>-Ataques de carga en fila.\n-Regeneración leve.</color>");
+      desc = TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado ? "<i>这种原产于隘口的野兽，是凯尔塔夫人诸多传说与噩梦的主角。它身躯壮硕、犄角锋利，对粗心的旅人而言十分危险。</i>\n\n<color=#199F10>-可沿一排发动冲锋攻击。\n-轻微再生。</color>" : TRADU.i.Traducir("<i>Esta bestia oriunda del Paso es material de varias leyendas y pesadillas entre los Kale'Tav. De cuerpo robusto y cuernos afilados, supone un peligro para los viajeros incautos.</i>\n\n<color=#199F10>-Ataques de carga en fila.\n-Regeneración leve.</color>");
    }
    if (nombre == "Zarkil Acechador")
    {

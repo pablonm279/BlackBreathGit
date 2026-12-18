@@ -73,7 +73,11 @@ public class IASanarTotemBruja : IAHabilidad
 
         objetivo = EstablecerObjetivoPrioritario();
         PrepararInicioAnimacion(null, objetivo);
-        await BattleManager.DelayCombateAsync(Mathf.RoundToInt(900 * DracoHieloVfx.FactorTiempo()));
+        float factor = DracoHieloVfx.FactorTiempo();
+        var secuencia = SecuenciaNPC.De(scEstaUnidad);
+        int marca = secuencia?.PrepararContacto("Sanar", .9f * factor) ?? 0;
+        await BattleManager.DelayCombateAsync(Mathf.RoundToInt(900 * factor));
+        secuencia?.ResolverContacto(marca, objetivo != null && PuedeResolverAccionIA());
 
         if (objetivo != null && PuedeResolverAccionIA())
         {

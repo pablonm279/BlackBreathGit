@@ -1,0 +1,25 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El borde exterior de las plumas largas domina sobre los cortes interiores, como en la pluma del sombrero de la Duelista bordó.",
+    "sombras": "Una franja de sombra une las bases de las plumas de vuelo como el manto agrupa las placas del Alabardero veterano.",
+    "textura": "El pecho y la cabeza recuperaron planos claros entre trazos cortos, como la manga blanca junto al jubón de la Duelista azul.",
+    "luces": "El pico y unas pocas puntas concentran los acentos, con la selectividad del metal en las grebas del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/PajaroRompehielos_A-Idle.png y Secuencias/PajaroRompehielos_A.png",
+  "observaciones": "Al abrir las alas en Picotazo se reconoce el arco oscuro, comparable al despliegue del Draco de hielo aunque tenga plumas. Conservar cabeza clara, pico curvo, puntas separadas y sombra continua en ambas alas. Idle y Turno vuelven a la postura de alas altas. En Picotazo, VueloAlto y Dash 11–15 se mantiene la sombra en la base de las plumas y el contraste de la cabeza. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,09 y 0 sobre 255, respectivamente. Solo las 10 páginas de Salida verificadas por SHA-256 en Secuencias/PajaroRompehielos_A.json. Muestreo de cinco momentos por cada uno de 8 clips y detalle de cinco cuadros consecutivos, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p0.png": "a209b07d675ff88e7991633d6d662c552b1cd086",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p1.png": "696074ba257abdb28b05400b0242771b75406975",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p2.png": "24538653a4cdb0804be6e0716f4a0a757c6c0f7c",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p3.png": "30ecb066ddc6ecf7a23d2bd45d51304d7637fa7f",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p4.png": "7612f26202cdeafbcaca83f362d6a59118d64ebf",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p5.png": "c24dcf097127ed20869b3022021ae9c926ed0a9b",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p6.png": "829cb9fc0c42b4041594e0196c82631c7860dce2",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p7.png": "b6b88493a2b445054d64accadecc48977baa7267",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p8.png": "7f2f5a8fcc97786229b3b8363b4bc7de898b7aab",
+    "Assets/Resources/Enemigos48/PajaroRompehielos/A/p9.png": "88197119cc25811543b5c468ee0915411675ac3e"
+  }
+}

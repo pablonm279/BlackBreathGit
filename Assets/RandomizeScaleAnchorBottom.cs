@@ -41,7 +41,7 @@ public class RandomizeScaleAnchorBottom : MonoBehaviour
 #if UNITY_EDITOR
     // útil si duplicas en editor
     [ContextMenu("Reaplicar")]
-    void EditorReapply() { done = false; Apply(); }
+    void EditorReapply() { done = false; enabled = true; Apply(); }
 #endif
 
     void Apply()
@@ -77,6 +77,11 @@ public class RandomizeScaleAnchorBottom : MonoBehaviour
         foreach (var r in rends)
         {
             if (r == null) continue;
+            // En Awake los emisores sin partículas aún no tienen límites mundiales válidos.
+            // Comprobar antes de consultar bounds: el error se produce dentro del getter.
+            if (r is ParticleSystemRenderer &&
+                (!r.TryGetComponent<ParticleSystem>(out var sistema) || sistema.particleCount == 0))
+                continue;
             if (!has) { b = r.bounds; has = true; }
             else b.Encapsulate(r.bounds);
         }
@@ -102,6 +107,8 @@ public class RandomizeScaleAnchorBottom : MonoBehaviour
 
         if (rotationApplied) return;
         rotationApplied = true;
+        // Escala y giro ya quedaron aplicados: hay miles de adornos y no hace falta seguir llamando LateUpdate.
+        enabled = false;
 
         if (!randomizeY) return;
 

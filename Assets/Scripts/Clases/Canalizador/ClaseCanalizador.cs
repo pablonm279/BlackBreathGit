@@ -178,8 +178,10 @@ public class ClaseCanalizador : Unidad
     {
         if (TieneBuffNombre("Acumulando"))
         {
+            int anterior = TierEnergia;
             CambiarEnergia(1);
             RemoverBuffNombre("Acumulando");
+            if (TierEnergia > anterior) GetComponent<UnidadCanalizadorAuraFx>()?.CompletarCarga();
         }
 
 

@@ -336,7 +336,7 @@ public class TiroconArco : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -350,7 +350,7 @@ public class TiroconArco : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -361,7 +361,7 @@ public class TiroconArco : Habilidad
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -377,7 +377,7 @@ public class TiroconArco : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -396,7 +396,10 @@ public class TiroconArco : Habilidad
 
     private async Task LanzarProyectilAsync(object objetivo)
     {
+        var secuencia=SecuenciaExplorador.De(scEstaUnidad);
+        secuencia?.Preparar(false);
         await BattleManager.DelayCombateAsync(200);
+        secuencia?.rig.Soltar();
 
     GameObject flechaPrefab = null;
     if (scEstaUnidad.bonusdam_fuego > 0)
@@ -413,7 +416,7 @@ public class TiroconArco : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(TiroconArco), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -429,6 +432,7 @@ public class TiroconArco : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.45f, 5.8f);
+            flight.parabola *= 0.68f; // Arco 32% mas bajo
             await flight.EsperarImpactoAsync();
         }
         else

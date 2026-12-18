@@ -39,6 +39,11 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
 
    public void OnPointerEnter(PointerEventData eventData)
    {
+      if (usarComoIndicadorRetrato)
+      {
+        SonidoInterfaz.Pedir("Roce");
+      }
+
       MostrarDescripcionHover();
       propietarioRetrato?.NotificarEntradaActividadRetrato(this);
    }
@@ -51,6 +56,11 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
 
    public void OnClick()
    {
+      if (usarComoIndicadorRetrato)
+      {
+        SonidoInterfaz.Pedir("Pulso");
+      }
+
       if (usarComoOpcionRapidaRetrato)
       {
         SeleccionarOpcionRapidaRetrato();
@@ -90,7 +100,7 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       scActividades.ActualizarRecuadros();
       if (scActividades.scMenuPersonajes != null)
       {
-        scActividades.scMenuPersonajes.RefrescarListaVisual();
+        scActividades.scMenuPersonajes.RefrescarActividadLibro(personajeSeleccionado);
       }
       RuntimeAnalytics.TrackDesign(
         "campaign",
@@ -106,6 +116,7 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       {
         if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
         {
+          SonidoInterfaz.Pedir("Pulso");
           ToggleActividadFijadaDesdeRetrato();
         }
         return;
@@ -190,8 +201,10 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       if (actividadAnterior != actividadRepresentada.IDActividad
         && personaje.TieneRasgo(PersonajeTraitCatalog.TraitDesganado))
       {
-        personaje.AplicarMoralBajaHoras(48f);
+        personaje.AplicarMoralBajaHoras(48f, DiarioPersonal.Cambio);
       }
+
+      AlabarderoCampania.AlSeleccionarActividad(personaje, actividadAnterior); //Alabardero: Presuncion actua al elegirla
 
       CampaignManager.Instance?.EvaluarTooltipPersonajeDescansando();
    }
@@ -255,10 +268,10 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
       }
 
       int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-      string texto = idioma == TRADU.IdiomaIngles ? "The snowstorm only allows Rest or Guard."
-        : idioma == TRADU.IdiomaPortugues ? "A tempestade de neve só permite Descansar ou Vigiar."
-        : idioma == TRADU.IdiomaChinoSimplificado ? "暴风雪中只能休息或警戒。"
-        : "La tormenta de nieve impide realizar actividades que no sean Descansar o Guardia.";
+      string texto = idioma == TRADU.IdiomaIngles ? "The snowstorm only allows Rest, Guard or Weather Ward."
+        : idioma == TRADU.IdiomaPortugues ? "A tempestade de neve só permite Descansar, Vigiar ou a Barreira contra as Intempéries."
+        : idioma == TRADU.IdiomaChinoSimplificado ? "暴风雪中只能休息、警戒或维持风雨屏障。"
+        : "La tormenta de nieve impide realizar actividades que no sean Descansar, Guardia o la Barrera contra la Intemperie.";
       string mensaje = "<color=#FF6666>" + texto + "</color>";
       CampaignManager.Instance.EscribirAdvertenciaLog(mensaje, true);
    }
@@ -270,16 +283,20 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
         return;
       }
 
-      if (usarComoIndicadorRetrato)
+      if (usarComoIndicadorRetrato || usarComoOpcionRapidaRetrato)
       {
         string descripcionHoraria = actividadRepresentada.ObtenerDescripcion(personajeSeleccionado);
-        if (TooltipStats.Instance != null)
+        if (!LibroUI.TutorialClasico && GetComponentInParent<btnPersonaje>() != null)
         {
-          TooltipStats.Instance.ShowTooltipRaw(descripcionHoraria, Input.mousePosition);
+          LibroUI.Toque(gameObject, descripcionHoraria).MostrarActividad();
+        }
+        else if (TooltipStats.Instance != null)
+        {
+          TooltipStats.Instance.Mostrar(this, descripcionHoraria, EntradaPuntero.Posicion);
         }
         else if (TooltipItems.Instance != null)
         {
-          TooltipItems.Instance.ShowTooltip(descripcionHoraria, Input.mousePosition);
+          TooltipItems.Instance.ShowTooltip(descripcionHoraria, EntradaPuntero.Posicion);
         }
       }
 
@@ -294,9 +311,9 @@ public class btnActividad : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
 
    private void RestaurarDescripcionSeleccionada()
    {
-      if (usarComoIndicadorRetrato)
+      if (usarComoIndicadorRetrato || usarComoOpcionRapidaRetrato)
       {
-        TooltipStats.Instance?.HideTooltip();
+        TooltipStats.Instance?.OcultarDe(this);
         TooltipItems.Instance?.HideTooltip();
       }
 

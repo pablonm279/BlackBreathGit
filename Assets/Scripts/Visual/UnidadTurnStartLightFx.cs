@@ -416,6 +416,22 @@ public sealed class UnidadCanalizadorAuraFx : MonoBehaviour
   private float fasePulso;
   private float faseDeriva;
 
+  private AuraDeCarga auraCarga;
+  private SelloCanalizador preparando;
+  private float inicioCarga, intensidadCarga, finCarga = -10f;
+
+  internal void PrepararCarga(SelloCanalizador sello)
+  {
+    preparando = sello;
+    inicioCarga = Time.time;
+  }
+
+  internal void CompletarCarga()
+  {
+    preparando = null;
+    finCarga = Time.time;
+  }
+
   private static Sprite spriteAuraSuave;
   private static Texture2D texturaAuraSuave;
   private static Sprite spriteAuraHaz;
@@ -515,6 +531,10 @@ public sealed class UnidadCanalizadorAuraFx : MonoBehaviour
     overlayGroup.blocksRaycasts = false;
     overlayGroup.alpha = 0f;
 
+    auraCarga = new GameObject("Fulgor arcano", typeof(RectTransform)).AddComponent<AuraDeCarga>();
+    auraCarga.rectTransform.SetParent(overlayRoot, false);
+    auraCarga.raycastTarget = false;
+    auraCarga.enabled = false;
     hazExterior = CrearImagen("HazExterior", overlayRoot, ObtenerSpriteAuraHaz(), new Vector2(0.5f, 0f));
     hazInterior = CrearImagen("HazInterior", overlayRoot, ObtenerSpriteAuraHaz(), new Vector2(0.5f, 0f));
     resplandorBase = CrearImagen("ResplandorBase", overlayRoot, ObtenerSpriteAuraSuave(), new Vector2(0.5f, 0.5f));
@@ -546,7 +566,13 @@ public sealed class UnidadCanalizadorAuraFx : MonoBehaviour
 
     int energia = Mathf.Clamp(canalizador.ObtenerEnergia(), 0, 3);
     float progresoEnergia = energia / 3f;
-    float empujeAcumulando = unidad.TieneBuffNombre("Acumulando") ? 0.08f : 0f;
+    bool carga = preparando || unidad.TieneBuffNombre("Acumulando");
+    float objetivo = preparando ? Mathf.Lerp(.15f, 1f, Mathf.SmoothStep(0, 1, (Time.time-inicioCarga)/.86f)) : carga ? 1f : 0f;
+    intensidadCarga = Mathf.MoveTowards(intensidadCarga, objetivo, Time.deltaTime * (carga ? 5f : 7f));
+    float burst = (Time.time-finCarga)/.36f;
+    bool mostrar = intensidadCarga > 0 || burst < 1f;
+    auraCarga.enabled = mostrar;
+    float empujeAcumulando = carga ? .08f : 0f;
     float intensidad = Mathf.Lerp(intensidadMinima, intensidadMaxima, progresoEnergia) + empujeAcumulando;
     float pulsoBase = 0.94f + (0.06f * Mathf.Sin((Time.time * Mathf.Lerp(1.65f, 2.3f, progresoEnergia)) + fasePulso));
     float derivaY = Mathf.Sin((Time.time * 1.08f) + faseDeriva) * Mathf.Lerp(0.8f, 1.6f, progresoEnergia);
@@ -558,19 +584,31 @@ public sealed class UnidadCanalizadorAuraFx : MonoBehaviour
     overlayRoot.anchorMin = new Vector2(0.5f, 0.5f);
     overlayRoot.anchorMax = new Vector2(0.5f, 0.5f);
     overlayRoot.pivot = new Vector2(0.5f, 0.5f);
+    overlayRoot.anchorMin = imagenUnidad.anchorMin;
+    overlayRoot.anchorMax = imagenUnidad.anchorMax;
     overlayRoot.anchoredPosition = imagenUnidad.anchoredPosition + new Vector2(0f, desplazamientoY);
     overlayRoot.localEulerAngles = Vector3.zero;
     overlayRoot.localScale = imagenUnidad.localScale;
     overlayRoot.sizeDelta = new Vector2(ancho * 1.8f, alto * 1.7f);
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Max(0, sibling - 1);
-    if (overlayRoot.GetSiblingIndex() != targetSibling)
+    if (mostrar)
     {
-      overlayRoot.SetSiblingIndex(targetSibling);
+      var motor = imagenUnidad.GetComponent<UnidadAnimacionIlustrada>();
+      float apoyoX = motor != null && motor.canalizador != null ? motor.canalizador.ApoyoX : .5f;
+      auraCarga.rectTransform.position = imagenUnidad.TransformPoint(Rect.NormalizedToPoint(imagenUnidad.rect, new Vector2(apoyoX, .5f)));
+      auraCarga.rectTransform.sizeDelta = imagenUnidad.rect.size;
+      auraCarga.Dibujar(intensidadCarga, burst);
     }
 
-    overlayGroup.alpha = intensidad * (unidad != null ? unidad.ObtenerMultiplicadorAlphaVisual() : 1f);
+    int sibling = imagenUnidad.GetSiblingIndex();
+    // Al cruzar la imagen, su índice anterior deja el aura justo del lado elegido.
+    if ((overlayRoot.GetSiblingIndex() > sibling) != mostrar)
+    {
+      overlayRoot.SetSiblingIndex(sibling);
+    }
+
+    overlayGroup.alpha = (mostrar ? .62f : intensidad) * unidad.ObtenerMultiplicadorAlphaVisual();
+    hazExterior.enabled = hazInterior.enabled = resplandorBase.enabled = haloCentral.enabled = !mostrar;
+    if (mostrar) return;
 
     ConfigurarCapa(
       hazExterior,
@@ -1132,4 +1170,102 @@ public sealed class UnidadPurificadoraFervorAuraFx : MonoBehaviour
     spriteAuraHaz.name = "PurificadoraFervorAuraBeamRuntime";
     return spriteAuraHaz;
   }
+}
+
+// Coordenadas relativas al alto del personaje, con el origen entre los pies.
+internal sealed class AuraDeCarga : MaskableGraphic
+{
+    float fuerza, burst;
+    static readonly Color Borde = new Color(.13f,.36f,1f);
+    static readonly Color Fuego = new Color(.12f,.91f,1f);
+    static readonly Color Nucleo = new Color(.84f,1f,.98f);
+
+    internal void Dibujar(float carga, float pulso)
+    {
+        fuerza = carga;
+        burst = Mathf.Clamp01(pulso);
+        SetVerticesDirty();
+    }
+
+    protected override void OnPopulateMesh(VertexHelper vh)
+    {
+        vh.Clear();
+        float h = rectTransform.rect.height * .96f;
+        Vector2 basePie = new Vector2(0,-h*.5f);
+        float t = Time.time;
+        void Punto(Vector2 p, Color c, float a)
+        {
+            c.a = Mathf.Clamp01(a);
+            vh.AddVert(basePie + p*h, c, Vector2.zero);
+        }
+        void Banda(Vector2 a, Vector2 b, Color c, float alfa, float beta, bool primero)
+        {
+            int n = vh.currentVertCount;
+            Punto(a,c,alfa);
+            Punto(b,c,beta);
+            if (primero) return;
+            vh.AddTriangle(n-2,n-1,n);
+            vh.AddTriangle(n,n-1,n+1);
+        }
+
+        // Lenguas curvas de distinta altura, con un filo claro y una penumbra azul.
+        for (int lado=-1; lado<=1; lado+=2)
+        for (int i=0; i<8 && fuerza>0; i++)
+        {
+            float semilla = i*2.39f + lado*1.8f;
+            float fase = t*(5.3f+i*.32f)+semilla;
+            float altura = (.60f+.056f*i+.05f*Mathf.Sin(fase))*(.48f+.52f*fuerza);
+            float radio = .31f-.027f*i+.022f*Mathf.Sin(fase*.73f);
+            for (int capa=0; capa<3; capa++)
+            for (int j=0; j<=22; j++)
+            {
+                float u = j/22f;
+                float onda = Mathf.Sin(8*u-fase)*.022f+Mathf.Sin(17*u-fase*1.6f)*.009f;
+                float arco = Mathf.Sin(Mathf.PI*u);
+                float x = radio*(.42f+.58f*arco)+onda*u+.08f*u*u*Mathf.Cos(semilla);
+                float ancho = (.018f+.073f*arco)*(1-u*u);
+                float a = fuerza*.36f*(.72f+.22f*Mathf.Sin(fase+u*4))*Mathf.Clamp01(u*12);
+                Vector2 p = new Vector2(lado*x,u*altura);
+                Vector2 d = Vector2.right*lado*ancho;
+                if (capa==0) Banda(p-d*2,p+d*1.55f,Borde,a*.27f,0,j==0);
+                if (capa==1) Banda(p-d*1.6f,p,Fuego,0,a*.64f,j==0);
+                if (capa==2) Banda(p-d*.24f,p,Nucleo,0,a*.86f,j==0);
+            }
+        }
+        for (int i=0; i<18 && fuerza>0; i++)
+        {
+            // Caen desde los costados y se curvan hacia el torso. La estela sigue la tangente.
+            float u = Mathf.Repeat(t*(.72f+.11f*(i%5))+i*.618f,1);
+            float x = (i%2==0 ? 1 : -1)*(.19f+.26f*Mathf.Abs(Mathf.Sin(i*13f)));
+            float y = 1.06f+.11f*Mathf.Cos(i*7f);
+            float caida = y-(.47f+.08f*Mathf.Sin(i*5f));
+            Vector2 p = new Vector2(x*(1-.92f*u*u),y-caida*u);
+            Vector2 cola = new Vector2(1.84f*x*u,caida).normalized;
+            Vector2 ancho = new Vector2(-cola.y,cola.x)*.005f;
+            float a = fuerza*Mathf.Sin(u*Mathf.PI);
+            Banda(p,p,Nucleo,0,0,true);
+            Banda(p+cola*.014f-ancho,p+cola*.014f+ancho,Nucleo,a,a,false);
+            Banda(p+cola*.065f,p+cola*.065f,Nucleo,0,0,false);
+        }
+        if (burst>=1) return;
+        float k = 1-Mathf.Pow(1-burst,3);
+        Vector2 centro = Vector2.up*.48f;
+        for (int i=0;i<=72;i++)
+        {
+            float ang = i*Mathf.PI/36;
+            Vector2 dir = new Vector2(Mathf.Cos(ang),Mathf.Sin(ang)*.82f);
+            Vector2 p = centro+dir*(.16f+.47f*k);
+            Banda(p-dir*.105f*(1-k),p,Fuego,0,.88f*(1-burst),i==0);
+        }
+        for (int i=0;i<15;i++)
+        {
+            float ang = i*Mathf.PI*2/15+.14f;
+            Vector2 d = new Vector2(Mathf.Cos(ang),Mathf.Sin(ang));
+            Vector2 p = centro+d*(.14f+k*(.37f+.1f*Mathf.Sin(i*7)));
+            Vector2 w = new Vector2(-d.y,d.x)*.014f*(1-burst);
+            Banda(p-w,p+w,Nucleo,1-burst,1-burst,true);
+            Vector2 punta = p+d*(.24f*(1-burst));
+            Banda(punta,punta,Fuego,0,0,false);
+        }
+    }
 }

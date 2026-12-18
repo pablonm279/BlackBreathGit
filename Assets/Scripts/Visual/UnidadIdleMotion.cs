@@ -304,2696 +304,743 @@ public class UnidadIdleMotion : MonoBehaviour
 [DisallowMultipleComponent]
 public sealed class UnidadStatusVfxController : MonoBehaviour
 {
-  private const string SpriteArdiendoPrincipalPath = "VFX/llamadivina";
-  private const string SpriteArdiendoSecundarioPath = "VFX/llamadivina 1";
-  private const string SpriteArdiendoFallbackPath = "Imagenes/Estado_ardiendo";
-  private const string SpriteVenenoFallbackPath = "Imagenes/imagen_humo";
-
-  [Header("Ardiendo")]
-  [SerializeField] private Vector2 ardiendoOffset = new Vector2(0f, -6f);
-  [SerializeField] private Vector3 ardiendoOffsetMundo = new Vector3(0f, -0.158f, 0f);
-  [SerializeField] private float velocidadAparicion = 6.5f;
-  [SerializeField] private float velocidadDesaparicion = 9f;
-
-  [Header("Veneno")]
-  [SerializeField] private Vector2 venenoOffset = new Vector2(-4f, 16f);
-  [SerializeField] private Vector3 venenoOffsetMundo = new Vector3(-0.014f, 0.055f, 0f);
-  [SerializeField] private float velocidadAparicionVeneno = 5.4f;
-  [SerializeField] private float velocidadDesaparicionVeneno = 7.2f;
-
-  [Header("Acido")]
-  [SerializeField] private Vector2 acidoOffset = new Vector2(-2f, 14f);
-  [SerializeField] private Vector3 acidoOffsetMundo = new Vector3(-0.012f, 0.052f, 0f);
-  [SerializeField] private float velocidadAparicionAcido = 5.9f;
-  [SerializeField] private float velocidadDesaparicionAcido = 7.5f;
-
-  [Header("Sangrado")]
-  [SerializeField] private Vector2 sangradoOffset = new Vector2(-3.5f, 12f);
-  [SerializeField] private Vector3 sangradoOffsetMundo = new Vector3(-0.026f, 0.054f, 0f);
-  [SerializeField] private float velocidadAparicionSangrado = 4.8f;
-  [SerializeField] private float velocidadDesaparicionSangrado = 6.6f;
-
-  [Header("Escudado")]
-  [SerializeField] private Vector2 escudadoOffset = new Vector2(-8f, 6f);
-  [SerializeField] private Vector3 escudadoOffsetMundo = new Vector3(-0.02f, 0.022f, 0f);
-  [SerializeField] private float velocidadAparicionEscudado = 4.7f;
-  [SerializeField] private float velocidadDesaparicionEscudado = 6f;
-
-  [Header("Barrera")]
-  [SerializeField] private Vector2 barreraOffset = new Vector2(0f, 4f);
-  [SerializeField] private Vector3 barreraOffsetMundo = new Vector3(0f, 0.016f, 0f);
-  [SerializeField] private float velocidadAparicionBarrera = 5f;
-  [SerializeField] private float velocidadDesaparicionBarrera = 6.2f;
-
-  [Header("Condenado")]
-  [SerializeField] private Vector2 condenadoOffset = new Vector2(0f, 8f);
-  [SerializeField] private Vector3 condenadoOffsetMundo = new Vector3(0f, 0.024f, 0f);
-  [SerializeField] private float velocidadAparicionCondenado = 5.4f;
-  [SerializeField] private float velocidadDesaparicionCondenado = 6.8f;
-
-  [Header("Aturdido")]
-  [SerializeField] private Vector2 aturdidoOffset = new Vector2(0f, 110f);
-  [SerializeField] private Vector3 aturdidoOffsetMundo = new Vector3(0f, 0.292f, 0f);
-  [SerializeField] private float velocidadAparicionAturdido = 6.4f;
-  [SerializeField] private float velocidadDesaparicionAturdido = 8.2f;
-
-  [Header("Congelado")]
-  [SerializeField] private float velocidadAparicionCongelado = 5.1f;
-  [SerializeField] private float velocidadDesaparicionCongelado = 6.6f;
-
   private Unidad unidad;
-  private RectTransform imagenUnidad;
-  private RectTransform overlayArdiendoRoot;
-  private CanvasGroup overlayArdiendoGroup;
-  private Image overlayArdiendoGlow;
-  private Image overlayArdiendoLlamaA;
-  private Image overlayArdiendoLlamaB;
-  private Image overlayArdiendoLlamaC;
-  private Image overlayArdiendoLlamaD;
-  private RectTransform overlayVenenoRoot;
-  private CanvasGroup overlayVenenoGroup;
-  private Image overlayVenenoNubeA;
-  private Image overlayVenenoNubeB;
-  private Image overlayVenenoNubeC;
-  private Image overlayVenenoGotaA;
-  private Image overlayVenenoGotaB;
-  private RectTransform overlayAcidoRoot;
-  private CanvasGroup overlayAcidoGroup;
-  private Image overlayAcidoNubeA;
-  private Image overlayAcidoNubeB;
-  private Image overlayAcidoNubeC;
-  private Image overlayAcidoGotaA;
-  private Image overlayAcidoGotaB;
-  private Image overlayAcidoGotaC;
-  private RectTransform overlaySangradoRoot;
-  private CanvasGroup overlaySangradoGroup;
-  private Image overlaySangradoGotaA;
-  private Image overlaySangradoGotaB;
-  private Image overlaySangradoGotaC;
-  private RectTransform overlayEscudadoRoot;
-  private CanvasGroup overlayEscudadoGroup;
-  private Image overlayEscudadoHalo;
-  private Image overlayEscudadoArcoA;
-  private Image overlayEscudadoArcoB;
-  private Image overlayEscudadoBrillo;
-  private Text overlayEscudadoPorcentaje;
-  private RectTransform overlayBarreraRoot;
-  private CanvasGroup overlayBarreraGroup;
-  private Image overlayBarreraHalo;
-  private Image overlayBarreraAro;
-  private Image overlayBarreraShimmer;
-  private Image overlayBarreraRunaA;
-  private Image overlayBarreraRunaB;
-  private RectTransform overlayCondenadoRoot;
-  private CanvasGroup overlayCondenadoGroup;
-  private Image overlayCondenadoAura;
-  private Image overlayCondenadoSello;
-  private Image overlayCondenadoMarca;
-  private Image overlayCondenadoRunaA;
-  private Image overlayCondenadoRunaB;
-  private Image overlayCondenadoParticulaA;
-  private Image overlayCondenadoParticulaB;
-  private RectTransform overlayAturdidoRoot;
-  private CanvasGroup overlayAturdidoGroup;
-  private Image overlayAturdidoGlow;
-  private Image overlayAturdidoAro;
-  private Image overlayAturdidoOrbitaA;
-  private Image overlayAturdidoOrbitaB;
-  private Image overlayAturdidoOrbitaC;
-  private RectTransform overlayCongeladoRoot;
-  private CanvasGroup overlayCongeladoGroup;
-  private Image overlayCongeladoTint;
-  private Image overlayCongeladoGotaA;
-  private Image overlayCongeladoGotaB;
-
-  private Sprite spriteArdiendoPrincipal;
-  private Sprite spriteArdiendoSecundario;
-  private Sprite spriteVenenoNube;
-  private Sprite spriteVenenoGota;
-  private static Sprite spriteAturdidoAroGenerado;
-  private static Sprite spriteVenenoParticulaGenerada;
-  private static Texture2D texturaAturdidoAroGenerada;
-  private static Texture2D texturaVenenoParticulaGenerada;
-  private bool spritesCargados;
-  private bool spritesVenenoCargados;
-  private bool advirtioSpriteFaltante;
-  private bool advirtioSpriteVenenoFaltante;
-
-  private float visibilidadArdiendo;
-  private float visibilidadVeneno;
-  private float visibilidadAcido;
-  private float visibilidadSangrado;
-  private float visibilidadEscudado;
-  private float visibilidadBarrera;
-  private float visibilidadCondenado;
-  private float visibilidadAturdido;
-  private float visibilidadCongelado;
-  private bool pruebaCondenadoBrutalActiva;
-  private Color colorBasePruebaCondenado = Color.white;
-  private float faseGlow;
-  private float faseLlamaA;
-  private float faseLlamaB;
-  private float faseLlamaC;
-  private float faseLlamaD;
-  private float faseVenenoNubeA;
-  private float faseVenenoNubeB;
-  private float faseVenenoNubeC;
-  private float faseVenenoGotaA;
-  private float faseVenenoGotaB;
-  private float faseAcidoNubeA;
-  private float faseAcidoNubeB;
-  private float faseAcidoNubeC;
-  private float faseAcidoGotaA;
-  private float faseAcidoGotaB;
-  private float faseAcidoGotaC;
-  private float faseSangradoGotaA;
-  private float faseSangradoGotaB;
-  private float faseSangradoGotaC;
-  private float faseEscudadoHalo;
-  private float faseEscudadoArcoA;
-  private float faseEscudadoArcoB;
-  private float faseEscudadoBrillo;
-  private float faseBarreraHalo;
-  private float faseBarreraAro;
-  private float faseBarreraShimmer;
-  private float faseBarreraRunaA;
-  private float faseBarreraRunaB;
-  private float faseCondenadoAura;
-  private float faseCondenadoSello;
-  private float faseCondenadoMarca;
-  private float faseCondenadoRunaA;
-  private float faseCondenadoRunaB;
-  private float faseCondenadoParticulaA;
-  private float faseCondenadoParticulaB;
-  private float faseAturdidoBalanceo;
-  private float faseAturdidoOrbitaA;
-  private float faseAturdidoOrbitaB;
-  private float faseAturdidoOrbitaC;
-  private float faseCongeladoBrillo;
-  private float faseCongeladoGotaA;
-  private float faseCongeladoGotaB;
-
-  private float ObtenerMultiplicadorAlphaVisualUnidad()
-  {
-    return unidad != null ? unidad.ObtenerMultiplicadorAlphaVisual() : 1f;
-  }
+  private Image imagen;
+  private UnidadAnimacionIlustrada motor;
+  private TintaEstados grafico;
+  private LlamaEstado llama;
+  private Image tinte;
+  private EspejoMallaUnidad espejo;
+  private EscudoCanalizadorGrafico escudoCanalizador;
+  private float visibilidadEscudo;
 
   private void Awake()
   {
     unidad = GetComponent<Unidad>();
-    faseGlow = Random.Range(0f, Mathf.PI * 2f);
-    faseLlamaA = Random.Range(0f, Mathf.PI * 2f);
-    faseLlamaB = Random.Range(0f, Mathf.PI * 2f);
-    faseLlamaC = Random.Range(0f, Mathf.PI * 2f);
-    faseLlamaD = Random.Range(0f, Mathf.PI * 2f);
-    faseVenenoNubeA = Random.Range(0f, Mathf.PI * 2f);
-    faseVenenoNubeB = Random.Range(0f, Mathf.PI * 2f);
-    faseVenenoNubeC = Random.Range(0f, Mathf.PI * 2f);
-    faseVenenoGotaA = Random.Range(0f, Mathf.PI * 2f);
-    faseVenenoGotaB = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoNubeA = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoNubeB = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoNubeC = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoGotaA = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoGotaB = Random.Range(0f, Mathf.PI * 2f);
-    faseAcidoGotaC = Random.Range(0f, Mathf.PI * 2f);
-    faseSangradoGotaA = Random.Range(0f, Mathf.PI * 2f);
-    faseSangradoGotaB = Random.Range(0f, Mathf.PI * 2f);
-    faseSangradoGotaC = Random.Range(0f, Mathf.PI * 2f);
-    faseEscudadoHalo = Random.Range(0f, Mathf.PI * 2f);
-    faseEscudadoArcoA = Random.Range(0f, Mathf.PI * 2f);
-    faseEscudadoArcoB = Random.Range(0f, Mathf.PI * 2f);
-    faseEscudadoBrillo = Random.Range(0f, Mathf.PI * 2f);
-    faseBarreraHalo = Random.Range(0f, Mathf.PI * 2f);
-    faseBarreraAro = Random.Range(0f, Mathf.PI * 2f);
-    faseBarreraShimmer = Random.Range(0f, Mathf.PI * 2f);
-    faseBarreraRunaA = Random.Range(0f, Mathf.PI * 2f);
-    faseBarreraRunaB = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoAura = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoSello = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoMarca = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoRunaA = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoRunaB = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoParticulaA = Random.Range(0f, Mathf.PI * 2f);
-    faseCondenadoParticulaB = Random.Range(0f, Mathf.PI * 2f);
-    faseAturdidoBalanceo = Random.Range(0f, Mathf.PI * 2f);
-    faseAturdidoOrbitaA = Random.Range(0f, Mathf.PI * 2f);
-    faseAturdidoOrbitaB = Random.Range(0f, Mathf.PI * 2f);
-    faseAturdidoOrbitaC = Random.Range(0f, Mathf.PI * 2f);
-    faseCongeladoBrillo = Random.Range(0f, Mathf.PI * 2f);
-    faseCongeladoGotaA = Random.Range(0f, Mathf.PI * 2f);
-    faseCongeladoGotaB = Random.Range(0f, Mathf.PI * 2f);
-  }
-
-  private void LateUpdate()
-  {
-    if (!VincularImagenUnidad())
-    {
-      return;
-    }
-
-    bool mostrarArdiendo = DebeMostrarArdiendo();
-    bool mostrarVeneno = DebeMostrarVeneno();
-    bool mostrarAcido = DebeMostrarAcido();
-    bool mostrarSangrado = DebeMostrarSangrado();
-    bool mostrarEscudado = DebeMostrarEscudado();
-    bool mostrarBarrera = DebeMostrarBarrera();
-    bool mostrarCondenado = DebeMostrarCondenado();
-    bool mostrarAturdido = DebeMostrarAturdido();
-    bool mostrarCongelado = DebeMostrarCongelado();
-    if (mostrarArdiendo)
-    {
-      AsegurarOverlayArdiendo();
-    }
-    if (mostrarVeneno)
-    {
-      AsegurarOverlayVeneno();
-    }
-    if (mostrarAcido)
-    {
-      AsegurarOverlayAcido();
-    }
-    if (mostrarSangrado)
-    {
-      AsegurarOverlaySangrado();
-    }
-    if (mostrarEscudado)
-    {
-      AsegurarOverlayEscudado();
-    }
-    if (mostrarBarrera)
-    {
-      AsegurarOverlayBarrera();
-    }
-    if (mostrarCondenado)
-    {
-      AsegurarOverlayCondenado();
-    }
-    if (mostrarAturdido)
-    {
-      AsegurarOverlayAturdido();
-    }
-    if (mostrarCongelado)
-    {
-      AsegurarOverlayCongelado();
-    }
-
-    ActualizarOverlayArdiendo(mostrarArdiendo);
-    ActualizarOverlayVeneno(mostrarVeneno);
-    ActualizarOverlayAcido(mostrarAcido);
-    ActualizarOverlaySangrado(mostrarSangrado);
-    ActualizarOverlayEscudado(mostrarEscudado);
-    ActualizarOverlayBarrera(mostrarBarrera);
-    ActualizarOverlayCondenado(mostrarCondenado);
-    ActualizarOverlayAturdido(mostrarAturdido);
-    ActualizarOverlayCongelado(mostrarCongelado);
-    ActualizarPruebaCondenadoBrutal(
-      mostrarCondenado,
-      mostrarCondenado ? Mathf.Max(1, unidad.estado_Condenado) : 0,
-      mostrarCondenado ? Mathf.Max(1, unidad.estado_CondenadoTurnosSeguidos + 1) : 0);
-  }
-
-  private void OnDisable()
-  {
-    visibilidadArdiendo = 0f;
-    if (overlayArdiendoRoot != null)
-    {
-      overlayArdiendoRoot.gameObject.SetActive(false);
-    }
-    visibilidadVeneno = 0f;
-    if (overlayVenenoRoot != null)
-    {
-      overlayVenenoRoot.gameObject.SetActive(false);
-    }
-    visibilidadAcido = 0f;
-    if (overlayAcidoRoot != null)
-    {
-      overlayAcidoRoot.gameObject.SetActive(false);
-    }
-    visibilidadSangrado = 0f;
-    if (overlaySangradoRoot != null)
-    {
-      overlaySangradoRoot.gameObject.SetActive(false);
-    }
-    visibilidadEscudado = 0f;
-    if (overlayEscudadoRoot != null)
-    {
-      overlayEscudadoRoot.gameObject.SetActive(false);
-    }
-    visibilidadBarrera = 0f;
-    if (overlayBarreraRoot != null)
-    {
-      overlayBarreraRoot.gameObject.SetActive(false);
-    }
-    visibilidadCondenado = 0f;
-    if (overlayCondenadoRoot != null)
-    {
-      overlayCondenadoRoot.gameObject.SetActive(false);
-    }
-    RestaurarPruebaCondenadoBrutal();
-    visibilidadAturdido = 0f;
-    if (overlayAturdidoRoot != null)
-    {
-      overlayAturdidoRoot.gameObject.SetActive(false);
-    }
-    visibilidadCongelado = 0f;
-    if (overlayCongeladoRoot != null)
-    {
-      overlayCongeladoRoot.gameObject.SetActive(false);
-    }
-  }
-
-  private void OnDestroy()
-  {
-    DestruirOverlayArdiendo();
-    DestruirOverlayVeneno();
-    DestruirOverlayAcido();
-    DestruirOverlaySangrado();
-    DestruirOverlayEscudado();
-    DestruirOverlayBarrera();
-    DestruirOverlayCondenado();
-    DestruirOverlayAturdido();
-    DestruirOverlayCongelado();
-  }
-
-  private bool DebeMostrarArdiendo()
-  {
-    return unidad != null
-      && unidad.estado_ardiendo > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarVeneno()
-  {
-    return unidad != null
-      && unidad.estado_veneno > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarAcido()
-  {
-    return unidad != null
-      && unidad.estado_acido > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarSangrado()
-  {
-    return unidad != null
-      && unidad.estado_sangrado > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarEscudado()
-  {
-    return false;
-  }
-
-  private bool DebeMostrarBarrera()
-  {
-    return unidad != null
-      && (unidad.barreraDeDanio > 0.01f || EsEscudoEnergeticoCanalizadorActivo())
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
   }
 
   private bool EsEscudoEnergeticoCanalizadorActivo()
   {
-    if (!(unidad is ClaseCanalizador) || unidad.HP_actual <= 0f)
+    return unidad is ClaseCanalizador && (unidad.TieneBuffNombre("Escudo Energ\u00e9tico")
+      || GetComponent<ReaccionEscudoEnergetico>() != null);
+  }
+
+  private void LateUpdate()
+  {
+    if (!unidad || !unidad.uImage || !unidad.uImage.isActiveAndEnabled || unidad.HP_actual <= 0f
+      || unidad.EstaOcultoVisualmenteParaJugador())
     {
-      return false;
+      Ocultar();
+      return;
     }
 
-    return unidad.TieneBuffNombre("Escudo Energ\u00e9tico")
-      || GetComponent<ReaccionEscudoEnergetico>() != null;
-  }
-
-  private bool DebeMostrarCondenado()
-  {
-    return unidad != null
-      && unidad.estado_Condenado > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarAturdido()
-  {
-    return unidad != null
-      && unidad.estado_aturdido > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool DebeMostrarCongelado()
-  {
-    return unidad != null
-      && unidad.estado_congelado > 0
-      && unidad.HP_actual > 0f
-      && gameObject.activeInHierarchy;
-  }
-
-  private bool VincularImagenUnidad()
-  {
-    if (unidad == null)
+    bool especial = EsEscudoEnergeticoCanalizadorActivo();
+    if (!grafico && !especial && !TintaEstados.HayEstado(unidad)) return;
+    if (imagen != unidad.uImage || !grafico)
     {
-      unidad = GetComponent<Unidad>();
-      if (unidad == null)
+      Desvincular();
+      imagen = unidad.uImage;
+      motor = imagen.GetComponent<UnidadAnimacionIlustrada>();
+      grafico = Capa<TintaEstados>("StatusVfx_Tinta");
+      // Desfasar las unidades sin consumir el generador aleatorio de combate.
+      grafico.reloj = (GetInstanceID() & 1023) * .03125f;
+    }
+    if (!motor && (grafico.enabled || especial || TintaEstados.HayEstado(unidad))) imagen.TryGetComponent(out motor);
+    float dt = BattleManager.Instance && BattleManager.Instance.PausaCombateActiva ? 0f : Time.deltaTime;
+    float alpha = unidad.ObtenerMultiplicadorAlphaVisual();
+    grafico.Actualizar(unidad, motor, especial, alpha, dt);
+    if (grafico.fuego > 0)
+    {
+      if (!llama) llama = Capa<LlamaEstado>("StatusVfx_Llama");
+      llama.enabled = true;
+      llama.Animar(grafico);
+    }
+    else if (llama) llama.enabled = false;
+
+    // El tinte va detrás de las trazas y copia solo la ilustración. Nunca escribe el color base.
+    float hielo = grafico.hielo, condena = grafico.condena;
+    if (hielo > 0 || condena > 0)
+    {
+      if (!tinte)
       {
-        return false;
+        tinte = Capa<Image>("StatusVfx_Patina");
+        espejo = tinte.gameObject.AddComponent<EspejoMallaUnidad>();
+        tinte.transform.SetSiblingIndex(grafico.transform.GetSiblingIndex());
+      }
+      tinte.enabled = true;
+      tinte.sprite = imagen.overrideSprite;
+      tinte.type = imagen.type;
+      tinte.preserveAspect = imagen.preserveAspect;
+      tinte.rectTransform.pivot = imagen.rectTransform.pivot;
+      espejo.fuente = motor;
+      Color tono = Color.Lerp(new Color(.51f,.29f,.38f), new Color(.51f,.73f,.81f), hielo / (hielo + condena));
+      tono.a = alpha * Mathf.Min(.58f, hielo * .51f + condena * .32f);
+      tinte.color = tono;
+      tinte.SetVerticesDirty();
+    }
+    else if (tinte) tinte.enabled = false;
+
+    // Conservar la silueta y el apoyo propios del Canalizador también durante la salida.
+    if (especial || visibilidadEscudo > 0)
+    {
+      if (!escudoCanalizador)
+      {
+        escudoCanalizador = Capa<EscudoCanalizadorGrafico>("EscudoEnergetico");
+        var rt = escudoCanalizador.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(.5f,.5f);
+        rt.pivot = new Vector2(.5f,.5f);
+      }
+      visibilidadEscudo = Mathf.MoveTowards(visibilidadEscudo, especial ? 1 : 0, dt * (especial ? 5f : 6.2f));
+      escudoCanalizador.enabled = visibilidadEscudo > 0;
+      float apoyoX = motor != null && motor.canalizador != null ? motor.canalizador.ApoyoX : .5f;
+      Vector2 tamano = imagen.rectTransform.rect.size;
+      escudoCanalizador.rectTransform.anchoredPosition = Vector2.Scale(tamano, new Vector2(apoyoX - .72f,.01f));
+      escudoCanalizador.rectTransform.sizeDelta = Vector2.Scale(tamano, new Vector2(.36f,.68f));
+      if (unidad.estado_congelado > 0 || unidad.estado_aturdido > 0) dt = 0;
+      escudoCanalizador.Animar(dt, visibilidadEscudo, unidad.barreraDeDanio, alpha);
+    }
+  }
+
+  private T Capa<T>(string nombre) where T : MaskableGraphic
+  {
+    var go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer));
+    var rt = (RectTransform)go.transform;
+    rt.SetParent(imagen.transform, false);
+    rt.anchorMin = Vector2.zero;
+    rt.anchorMax = Vector2.one;
+    rt.offsetMin = rt.offsetMax = Vector2.zero;
+    T capa = go.AddComponent<T>();
+    capa.raycastTarget = false;
+    capa.maskable = false;
+    return capa;
+  }
+
+  private void Ocultar()
+  {
+    if (grafico && grafico.enabled) grafico.Limpiar();
+    if (tinte) tinte.enabled = false;
+    if (llama) llama.enabled = false;
+    if (escudoCanalizador) escudoCanalizador.enabled = false;
+    visibilidadEscudo = 0;
+  }
+
+  private void OnDisable() => Ocultar();
+  private void OnDestroy() => Desvincular();
+
+  private void Desvincular()
+  {
+    Ocultar();
+    if (grafico) Destroy(grafico.gameObject);
+    if (llama) Destroy(llama.gameObject);
+    if (tinte) Destroy(tinte.gameObject);
+    if (escudoCanalizador) Destroy(escudoCanalizador.gameObject);
+    grafico = null;
+    llama = null;
+    tinte = null;
+    espejo = null;
+    escudoCanalizador = null;
+  }
+}
+
+// La llama vertical original comparte el anclaje del impacto. La raíz se mantiene
+// sobre el cuerpo y los pliegues se propagan hacia la punta.
+internal sealed class LlamaEstado : MaskableGraphic
+{
+  private static Texture2D textura;
+  private TintaEstados estado;
+  public override Texture mainTexture => textura;
+
+  internal void Animar(TintaEstados actual)
+  {
+    if (!textura && !estado)
+    {
+      textura = Resources.Load<Texture2D>("VFX/llamadivina 1");
+      SetMaterialDirty();
+    }
+    estado = actual;
+    SetVerticesDirty();
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    if (!estado || !textura || estado.fuego <= 0) return;
+    float t = estado.TiempoLlama;
+    float a = estado.fuego * estado.opacidad;
+    // Dos lenguas laterales más cortas y una central, con ritmos distintos.
+    for (int j=0; j<3; ++j)
+    {
+      int lado = j==0 ? -1 : j==1 ? 1 : 0;
+      float fase = t*(5.6f+.75f*j)+j*2.4f;
+      float h = (lado==0 ? .46f : .31f) * (.84f+.16f*estado.fuego)
+        * (1f+.085f*Mathf.Sin(fase)+.054f*Mathf.Sin(fase*1.7f));
+      float ancho = lado==0 ? .174f : .125f;
+      Vector2 baseLlama = estado.entrada + Vector2.Scale(estado.escala,
+        new Vector2(.075f*lado,-.125f+.019f*lado));
+      const int pasos = 16;
+      for (int i=0; i<=pasos; ++i)
+      {
+        float f = i/(float)pasos;
+        float pliegue = Mathf.Sin(fase-7f*f)+.5f*Mathf.Sin(fase*1.74f-11f*f);
+        float x = f*(.027f*pliegue+.03f*lado);
+        float w = ancho*(1f+.09f*pliegue);
+        Color color = Color.Lerp(new Color(.98f,.55f,.19f),new Color(.77f,.21f,.065f),f);
+        color.a = a * (lado==0 ? .94f : .71f) * Mathf.SmoothStep(0,1,f*7f) * (1f-f*f*.67f);
+        int n = vh.currentVertCount;
+        for (int k=0; k<2; ++k)
+        {
+          Vector2 p = baseLlama + Vector2.Scale(estado.escala,new Vector2(x+(2*k-1)*w,h*f));
+          vh.AddVert(p,color,new Vector2(lado==1 ? 1-k : k, f));
+        }
+        if (i==0) continue;
+        vh.AddTriangle(n-2,n,n+1);
+        vh.AddTriangle(n-2,n+1,n-1);
+      }
+
+      // La misma veta de la textura dibuja el centro más caliente. Se afila
+      // mientras asciende y cambia de dirección con el resto de la llama.
+      for (int i=0; i<=pasos; i++)
+      {
+        float f = i/(float)pasos;
+        float y = .13f+.65f*f;
+        float x = y*(.027f*(Mathf.Sin(fase-7f*y)+.5f*Mathf.Sin(fase*1.74f-11f*y))+.03f*lado)
+          + .009f*Mathf.Sin(fase*1.21f-f*8);
+        float w = ancho*.216f*(1-f*f)*Mathf.SmoothStep(0,1,4*f);
+        Color centro = Color.Lerp(new Color(1f,.71f,.28f),new Color(1f,.31f,.075f),f);
+        centro.a = a*(lado==0 ? .97f : .8f)*(1f-f*f*.38f);
+        Color borde = new Color(.86f,.21f,.04f,.09f*a);
+        int n = vh.currentVertCount;
+        for (int k=-1; k<=1; ++k)
+        {
+          Vector2 p = baseLlama + Vector2.Scale(estado.escala,new Vector2(x+k*w,h*y));
+          vh.AddVert(p,k==0 ? centro : borde,new Vector2(.5f+.07f*k,.102f+.14f*f));
+        }
+        if (i>0) TintaEstados.UnirFila(vh,n,3);
+      }
+    }
+  }
+}
+
+// Coordenadas desde el apoyo, en alturas de cuerpo.
+// La mezcla normal conserva negros incluso en nieve y evita iluminar el fondo.
+internal sealed class TintaEstados : MaskableGraphic
+{
+  internal float reloj, hielo, condena, fuego, opacidad;
+  internal Vector2 entrada, escala;
+  internal float TiempoLlama => reloj * (reducido ? .52f : 1f);
+  private float veneno, acido, sangre, barrera, aturdido, inmovil;
+  private float carga, absorcion, barreraAnterior, urgencia;
+  private Vector2 pies;
+  private bool reducido, sinSuelo;
+  private int detalle;
+  private static Texture2D atlas;
+
+  internal static bool HayEstado(Unidad u) =>
+    u.estado_ardiendo > 0 || u.estado_congelado > 0 || u.estado_sangrado > 0 || u.estado_veneno > 0
+    || u.estado_acido > 0 || u.estado_aturdido > 0 || u.estado_Condenado > 0 || u.estado_inmovil > 0
+    || u.barreraDeDanio > .01f;
+
+  internal void Limpiar()
+  {
+    hielo = condena = fuego = veneno = acido = sangre = barrera = aturdido = inmovil = 0;
+    absorcion = barreraAnterior = 0;
+    enabled = false;
+  }
+
+  internal void Actualizar(Unidad u, UnidadAnimacionIlustrada motor, bool especial, float alpha, float dt)
+  {
+    if (!enabled && !HayEstado(u)) return;
+    reducido = AccessibilitySettings.ReduceFlashes;
+    detalle = (int)GraphicsQuality.GetParticles();
+    reloj += dt;
+    // Un solo stack ya tiene silueta. Los siguientes acentúan el material sin multiplicar emisores.
+    float Paso(float actual, int n) => Mathf.MoveTowards(actual,
+      n > 0 ? .82f + .06f * Mathf.Min(n - 1, 3) : 0f, dt * (n > 0 ? 4.8f : 6f));
+    fuego = Paso(fuego, u.estado_ardiendo);
+    hielo = Paso(hielo, u.estado_congelado);
+    veneno = Paso(veneno, u.estado_veneno);
+    acido = Paso(acido, u.estado_acido);
+    sangre = Paso(sangre, u.estado_sangrado);
+    aturdido = Paso(aturdido, u.estado_aturdido);
+    inmovil = Paso(inmovil, u.estado_inmovil);
+    condena = Paso(condena, u.estado_Condenado);
+    if (condena > 0 && u.estado_Condenado > 0)
+      urgencia = Mathf.Clamp01(.1f * u.estado_CondenadoTurnosSeguidos + .12f * (3 - u.estado_Condenado));
+
+    bool hayBarrera = !especial && u.barreraDeDanio > .01f;
+    barrera = Paso(barrera, hayBarrera ? 4 : 0);
+    // Opacidad según los puntos restantes. Con 1 punto queda el 9,5 % del brillo máximo.
+    if (hayBarrera) carga = 1f - Mathf.Exp(-u.barreraDeDanio / 10f);
+    absorcion = !reducido && barreraAnterior > u.barreraDeDanio ? 1f : Mathf.Max(0, absorcion - 4f * dt);
+    barreraAnterior = hayBarrera ? u.barreraDeDanio : 0;
+    float densidad = fuego + hielo + veneno + sangre + acido + inmovil + condena;
+    enabled = densidad + barrera + aturdido > 0;
+    if (!enabled) return;
+    opacidad = alpha * Mathf.Lerp(1f,.76f,Mathf.InverseLerp(1f,4f,densidad));
+    sinSuelo = u.unidadVoladora || u.estado_Volando;
+
+    Rect r = rectTransform.rect;
+    float alto = r.height * .89f;
+    pies = new Vector2(r.center.x, r.yMin + r.height * .025f);
+    if (motor && motor.npc != null)
+    {
+      pies = rectTransform.InverseTransformPoint(motor.npc.PuntoIlustrado(0f));
+      alto = rectTransform.InverseTransformPoint(motor.npc.PuntoIlustrado(1f)).y - pies.y;
+    }
+    else if (motor && motor.PerfilActivo != null)
+    {
+      var perfil = motor.PerfilActivo;
+      float x = motor.canalizador != null ? motor.canalizador.ApoyoX : perfil.apoyo.x + perfil.desplazamientoHorizontal;
+      pies = Rect.NormalizedToPoint(r, new Vector2(x, perfil.apoyo.y + .015f));
+    }
+    Vector3 s = rectTransform.lossyScale;
+    escala = new Vector2(alto * Mathf.Abs(s.y) / Mathf.Max(.00001f,Mathf.Abs(s.x)), alto);
+    if (fuego > 0)
+    {
+      entrada = u.puntoEntrante ? (Vector2)rectTransform.InverseTransformPoint(u.puntoEntrante.position)
+        : pies + Vector2.up*(alto*.5f);
+    }
+    SetVerticesDirty();
+  }
+
+  // Una mancha de humo compartida y una esquina opaca para cortes a tinta.
+  public override Texture mainTexture
+  {
+    get
+    {
+      if (atlas) return atlas;
+      const int lado = 128;
+      atlas = new Texture2D(lado, lado, TextureFormat.RGBA32, false)
+        { name = "HollinEstados", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+      var pixeles = new Color32[lado * lado];
+      for (int y=0; y<lado; ++y)
+      for (int x=0; x<lado; ++x)
+      {
+        float u = (x-64)/58f, v = (y-64)/58f;
+        float ruido = .65f * Mathf.PerlinNoise(x*.055f,y*.055f) + .35f * Mathf.PerlinNoise(x*.18f,y*.18f);
+        float a = Mathf.Clamp01((1f-u*u-v*v) * (ruido*2.4f-.47f));
+        pixeles[x+y*lado] = new Color(1,1,1,x<4 && y<4 ? 1f : a*a);
+      }
+      atlas.SetPixels32(pixeles);
+      atlas.Apply(false,true);
+      return atlas;
+    }
+  }
+
+  private static Color Tono(int rgb, float a = 1f) =>
+    new Color((rgb >> 16)/255f, ((rgb >> 8) & 255)/255f, (rgb & 255)/255f, a);
+
+  private void Punto(VertexHelper vh, Vector2 p, Color c, Vector2 uv = default)
+  {
+    c.a *= opacidad;
+    vh.AddVert(pies + Vector2.Scale(p,escala), c, uv);
+  }
+
+  private void Faceta(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Color baseA, Color baseB, Color punta)
+  {
+    int i = vh.currentVertCount;
+    Punto(vh,a,baseA);
+    Punto(vh,b,baseB);
+    Punto(vh,c,punta);
+    vh.AddTriangle(i,i+1,i+2);
+  }
+
+  private void Trazo(VertexHelper vh, Vector2 a, Vector2 b, float ancho, Color sombra, Color filo)
+  {
+    Vector2 eje = b-a;
+    float largo = eje.magnitude;
+    if (largo < .0001f) return;
+    Vector2 n = new Vector2(-eje.y,eje.x) * (ancho/largo);
+    Vector2 centro = a + eje*.44f;
+    int i = vh.currentVertCount;
+    Punto(vh,a,sombra);
+    Punto(vh,centro+n,filo);
+    Punto(vh,b,filo);
+    Punto(vh,centro-n,sombra);
+    vh.AddTriangle(i,i+1,i+2);
+    vh.AddTriangle(i,i+2,i+3);
+  }
+
+  private void Humo(VertexHelper vh, Vector2 p, float ancho, float alto, float giro, Color c)
+  {
+    Vector2 d = new Vector2(Mathf.Cos(giro), Mathf.Sin(giro));
+    Vector2 n = new Vector2(-d.y,d.x)*alto;
+    d *= ancho;
+    int i = vh.currentVertCount;
+    Punto(vh,p-d-n,c,new Vector2(.04f,.04f));
+    Punto(vh,p-d+n,c,new Vector2(.04f,.96f));
+    Punto(vh,p+d+n,c,new Vector2(.96f,.96f));
+    Punto(vh,p+d-n,c,new Vector2(.96f,.04f));
+    vh.AddTriangle(i,i+1,i+2);
+    vh.AddTriangle(i,i+2,i+3);
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    if (escala.y <= 0 || opacidad <= 0) return;
+    if (veneno > 0) Vaho(vh);
+    if (fuego > 0) Brasas(vh);
+    if (hielo > 0) Escarcha(vh);
+    if (inmovil > 0) CruzInmovil(vh);
+    if (acido > 0) Goteo(vh,true);
+    if (sangre > 0)
+    {
+      // Comprimir solo el eje horizontal del sangrado, incluidas las manchas rotadas.
+      float anchoOriginal = escala.x;
+      escala.x *= .78f;
+      Goteo(vh,false);
+      escala.x = anchoOriginal;
+    }
+    if (condena > 0) Sello(vh);
+    if (aturdido > 0) AureolaAturdido(vh);
+    if (barrera > 0) Defensa(vh);
+  }
+
+  private void Brasas(VertexHelper vh)
+  {
+    if (escala.x <= 0) return;
+    Vector2 centro = new Vector2((entrada.x-pies.x)/escala.x,(entrada.y-pies.y)/escala.y);
+    float t = TiempoLlama;
+    Humo(vh,centro,.19f,.17f,t*.37f,Tono(0x9b3615,.54f*fuego));
+    for (int i=0; i<4+detalle; i++)
+    {
+      float f = Mathf.Repeat(t*.81f+i*.382f,1f);
+      float x = .083f*Mathf.Sin(i*4.5f)+.038f*Mathf.Sin(t*4f+i*2f);
+      Vector2 p = centro + new Vector2(x,.025f+.31f*f);
+      float a = fuego*Mathf.Sin(f*Mathf.PI);
+      Humo(vh,p,.089f,.106f,t*.42f+i,Tono(0x251714,.35f*a));
+      Trazo(vh,p,p+new Vector2(.006f,.023f),.006f,Tono(0x963214,a),Tono(0xea9747,a));
+    }
+  }
+
+  private void Escarcha(VertexHelper vh)
+  {
+    // Caras opacas en la base y fisuras claras solo en una arista.
+    for (int i=0; i<11; i++)
+    {
+      float x = (i-5)*.05f+.012f*Mathf.Sin(i*5f);
+      float h = (.046f+.15f*Mathf.Repeat(i*.73f,1)+.44f*Mathf.Abs(x))*hielo;
+      if (i==1 || i==8) h *= 1.48f;
+      if (i==4 || i==6) h *= .52f;
+      Vector2 baseHielo = new Vector2(x,-.005f+.009f*(i%3));
+      Humo(vh,baseHielo+Vector2.up*.037f,.118f,.074f,i,Tono(0x344957,.74f*hielo));
+      Vector2 punta = baseHielo + new Vector2(x*.31f+.056f*Mathf.Sin(i*5),h);
+      Vector2 a = baseHielo + new Vector2(-.051f,h*.23f);
+      Vector2 b = baseHielo + new Vector2(.043f,h*.42f);
+      Vector2 c = baseHielo + new Vector2(-.008f,h*.6f);
+      Color fondo = Tono(0x182833,.86f*hielo), plano = Tono(0x527383,.84f*hielo);
+      Color canto = Tono(0xb2c8c7,.92f*hielo);
+      Faceta(vh,a,punta,c,plano,canto,plano);
+      Faceta(vh,c,punta,b,fondo,plano,fondo);
+      Faceta(vh,a,baseHielo,c,plano,fondo,fondo);
+      Faceta(vh,c,baseHielo,b,plano,fondo,plano);
+      Trazo(vh,a,punta,.0055f,plano,canto);
+      Trazo(vh,a,c,.003f,canto,plano);
+      Trazo(vh,baseHielo-Vector2.right*.048f,baseHielo+Vector2.right*.071f,.012f,fondo,plano);
+    }
+    for (int i=0; i<6+detalle; i++)
+    {
+      float f = Mathf.Repeat(reloj*.32f+i*.618f,1);
+      Vector2 p = new Vector2(.22f*Mathf.Sin(i*4.2f)+.02f*f,.47f-.32f*f);
+      Trazo(vh,p,p+new Vector2(.012f,.036f),.007f,Tono(0x485e69,hielo),Tono(0xb7ced1,hielo*Mathf.Sin(f*3.14f)));
+    }
+  }
+
+  private void Vaho(VertexHelper vh)
+  {
+    // Vapor alrededor del torso, por debajo del rostro.
+    for (int i=0; i<10+detalle*3; i++)
+    {
+      float lado = i%2==0 ? -1 : 1;
+      float f = Mathf.Repeat(reloj*(.32f+.027f*(i%3))+i*.382f,1);
+      float a = veneno*Mathf.Sin(f*Mathf.PI);
+      float x = lado*(.122f+.067f*Mathf.Sin(5f*f+i)+.042f*f);
+      Vector2 p = new Vector2(x,.34f+.34f*f+.03f*Mathf.Sin(i*2f));
+      float giro = lado*(f*2.4f+i);
+      Humo(vh,p,.165f,.097f+f*.077f,giro,Tono(0x1a2819,.72f*a));
+      Humo(vh,p+new Vector2(.02f*lado,.022f),.108f,.053f+f*.032f,giro,Tono(0x849748,.69f*a));
+      if (i%3!=0) continue;
+      Vector2 anterior = p;
+      for (int j=1; j<=12; j++)
+      {
+        float u = j/12f;
+        Vector2 actual = p+new Vector2(lado*.046f*Mathf.Sin(6*u+giro)*u,u*.11f);
+        Color c = Tono(0xa2ae67,.52f*a*Mathf.Sin(u*Mathf.PI));
+        Trazo(vh,anterior,actual,.007f,c,c);
+        anterior = actual;
+      }
+    }
+  }
+
+  internal const float EscalaSangrado = .9f;
+  internal const float DesplazamientoSangrado = .045f;
+
+  private void Goteo(VertexHelper vh, bool corrosivo)
+  {
+    float a = corrosivo ? acido : sangre;
+    float tam = corrosivo ? 1f : EscalaSangrado;
+    // Desplazar en pantalla aunque la imagen esté invertida. Mantener el centro
+    // de la herida a la misma altura y el final de la caída en el suelo.
+    float dx = corrosivo ? 0f : DesplazamientoSangrado * Mathf.Sign(rectTransform.TransformVector(Vector3.right).x);
+    Color borde = Tono(corrosivo ? 0x382710 : 0x240105,a);
+    Color cuerpo = Tono(corrosivo ? 0xb79930 : 0x850509,a);
+    Color reflejo = Tono(corrosivo ? 0xcfba64 : 0xb91416,a);
+    int regueros = corrosivo ? 4 : 3;
+    for (int i=0; i<regueros; i++)
+    {
+      float lado = corrosivo ? 1 : -1;
+      float x = lado*(.037f+i*.042f+.014f*Mathf.Sin(i*4f));
+      float y = .48f+.115f*Mathf.Sin(i*4.1f)+(corrosivo ? .12f : 0);
+      if (!corrosivo)
+      {
+        x = -.10f + (x+.10f)*tam + dx;
+        y = .48f + (y-.48f)*tam;
+      }
+      float f = Mathf.Repeat(reloj*(corrosivo ? .54f : .76f)+.257f*i,1);
+      Vector2 origen = new Vector2(x,y);
+      if (corrosivo)
+      {
+        Humo(vh,origen,.101f,.082f,i,Tono(0x38280c,.9f*a));
+        for (int j=0; j<3; j++)
+        {
+          Vector2 picadura = origen + new Vector2(.033f*Mathf.Sin(j*2+i),.039f*Mathf.Cos(j*3+i));
+          Humo(vh,picadura,.027f,.022f,j,borde);
+          Trazo(vh,picadura,picadura+new Vector2(.008f,-.026f),.009f,cuerpo,reflejo);
+        }
+        Humo(vh,origen+new Vector2(.026f*f,.16f*f),.053f,.085f,f+i,Tono(0xc4af64,.56f*a*Mathf.Sin(f*3.14f)));
+      }
+      else
+      {
+        Humo(vh,origen,.082f*tam,.051f*tam,i,Tono(0x500207,.81f*a));
+        Vector2 corte = new Vector2(.037f+.014f*Mathf.Cos(i),.024f*Mathf.Sin(i+1f))*tam;
+        Trazo(vh,origen-corte,origen+corte,.017f*tam,borde,cuerpo);
+      }
+      // Primero se adhiere, se estira y luego se desprende con aceleración.
+      float largo = tam*(.064f+.037f*(i%3))*(.72f+.28f*Mathf.Clamp01(f*4));
+      Vector2 raiz = origen+new Vector2(.006f*lado*tam,-largo);
+      Trazo(vh,origen+Vector2.up*(.02f*tam),raiz,corrosivo ? .021f : .016f*tam,borde,cuerpo);
+      Trazo(vh,origen,raiz,.006f*tam,cuerpo,reflejo);
+      float caida = Mathf.Clamp01((f-.35f)/.43f);
+      Vector2 p = raiz + new Vector2(lado*caida*.018f*tam,-(raiz.y-.016f*tam)*caida*caida);
+      if (f<.78f)
+      {
+        float r = .017f*tam*Mathf.Clamp01(f*5);
+        Vector2 cola = p+Vector2.up*(r*(1.55f+3f*caida));
+        Vector2 bajo = p-Vector2.up*r;
+        Trazo(vh,cola,bajo,r*.71f,borde,cuerpo);
+        Humo(vh,p,r*1.9f,r*2.2f,i,cuerpo);
+        Trazo(vh,p+Vector2.up*r,bajo,r*.7f,cuerpo,reflejo);
+      }
+      if (sinSuelo) continue;
+      float impacto = Mathf.Clamp01((f-.78f)/.22f);
+      Vector2 suelo = new Vector2(x+.024f*lado*tam,.008f*(i%2)*tam);
+      Humo(vh,suelo,.101f*tam,.026f*tam,.13f*i,borde);
+      Trazo(vh,suelo-Vector2.right*(.067f*tam),suelo+Vector2.right*(.061f*tam),.009f*tam,borde,cuerpo);
+      if (impacto>0)
+      {
+        Vector2 salto = new Vector2(.057f*lado*impacto,.14f*impacto*(1-impacto))*tam;
+        Trazo(vh,suelo+salto,suelo+salto*1.45f,.009f*tam*(1-impacto),cuerpo,reflejo);
+      }
+    }
+  }
+
+  private void CruzInmovil(VertexHelper vh)
+  {
+    // Aspa en perspectiva, bajo las botas. El halo cae a cero a ambos lados.
+    float a = inmovil * (reducido ? .7f : .7f+.05f*Mathf.Sin(reloj*2.2f));
+    Vector2 centro = new Vector2(0,-.023f);
+    for (int lado=-1; lado<=1; lado+=2)
+    {
+      Vector2 eje = new Vector2(.229f,.064f*lado);
+      Vector2 n = new Vector2(-eje.y,eje.x).normalized;
+      for (int i=0; i<=12; i++)
+      {
+        float f = i/6f-1f;
+        Vector2 p = centro + eje*f;
+        float fuerza = a*Mathf.Clamp01((1-Mathf.Abs(f))*2.6f);
+        int k = vh.currentVertCount;
+        Punto(vh,p-n*.046f,Tono(0x821114,0));
+        Punto(vh,p-n*.014f,Tono(0x961117,.32f*fuerza));
+        Punto(vh,p-n*.008f,Tono(0x751114,.86f*fuerza));
+        Punto(vh,p,Tono(0xdf3d2b,fuerza));
+        Punto(vh,p+n*.008f,Tono(0x971416,.87f*fuerza));
+        Punto(vh,p+n*.014f,Tono(0xb12219,.32f*fuerza));
+        Punto(vh,p+n*.046f,Tono(0x821114,0));
+        if (i>0) UnirFila(vh,k,7);
+      }
+    }
+  }
+
+  private void Sello(VertexHelper vh)
+  {
+    float t = reducido ? 0 : reloj*(2f+urgencia*1.5f);
+    float pulso = .5f+.5f*Mathf.Sin(t);
+    float a = condena*(.82f+.18f*pulso);
+    Color negro = Tono(0x1a0e17,a), vino = Tono(0x873447,a), hueso = Tono(0xc59283,a);
+    Vector2 centro = new Vector2(0,.57f);
+    Humo(vh,centro,.255f,.24f,0,negro);
+    for (int i=0; i<12; i++)
+    {
+      float ang = i*Mathf.PI/6;
+      Vector2 d = new Vector2(Mathf.Cos(ang),Mathf.Sin(ang));
+      Vector2 n = new Vector2(-d.y,d.x);
+      Vector2 p = centro+d*(.124f-.012f*pulso);
+      Trazo(vh,p-n*.051f,p+n*.052f,.018f,negro,vino);
+      Trazo(vh,p,p+d*(.026f+.026f*(i%3)+.036f*urgencia),.012f,vino,hueso);
+    }
+    for (int lado=-1; lado<=1; lado+=2)
+    {
+      Vector2 nodo = centro+new Vector2(.045f*lado,0);
+      Trazo(vh,centro+Vector2.up*.1f,nodo,.016f,vino,hueso);
+      Trazo(vh,nodo,centro-Vector2.up*.137f,.014f,hueso,vino);
+    }
+    Trazo(vh,centro+Vector2.up*.039f,centro-Vector2.up*.064f,.012f,negro,hueso);
+  }
+
+  private void AureolaAturdido(VertexHelper vh)
+  {
+    const int segmentos = 40;
+    const float radioX = .098f, radioY = .019f;
+    float fase = reloj * (reducido ? 1.4f : 3.2f);
+    float movimiento = reducido ? .25f : 1f;
+    Vector2 centro = new Vector2(.012f * Mathf.Sin(fase), .005f * Mathf.Cos(fase)) * movimiento;
+    centro.y += 1.04f;
+    float giro = .095f * movimiento * Mathf.Sin(fase + .8f);
+    Vector2 eje = new Vector2(Mathf.Cos(giro), Mathf.Sin(giro));
+    Vector2 vertical = new Vector2(-eje.y, eje.x);
+    Color borde = Tono(0x583600, aturdido);
+    Color amarillo = Tono(0xffdf19, aturdido);
+    for (int i = 0; i <= segmentos; ++i)
+    {
+      float angulo = i * (2f * Mathf.PI / segmentos);
+      float x = Mathf.Cos(angulo), y = Mathf.Sin(angulo);
+      Vector2 p = centro + eje * (radioX * x) + vertical * (radioY * y);
+      // La normal de la elipse mantiene el grosor también en los extremos.
+      Vector2 normal = (eje * (radioY * x) + vertical * (radioX * y)).normalized;
+      int inicio = vh.currentVertCount;
+      Punto(vh, p + normal * .009f, borde);
+      Punto(vh, p + normal * .005f, amarillo);
+      Punto(vh, p - normal * .005f, amarillo);
+      Punto(vh, p - normal * .009f, borde);
+      if (i > 0) UnirFila(vh, inicio, 4);
+    }
+  }
+
+  internal static void UnirFila(VertexHelper vh, int inicio, int columnas)
+  {
+    for (int j=inicio; j<inicio+columnas-1; ++j)
+    {
+      vh.AddTriangle(j-columnas,j,j+1);
+      vh.AddTriangle(j-columnas,j+1,j+1-columnas);
+    }
+  }
+
+  private void Defensa(VertexHelper vh)
+  {
+    // Membrana fina. Un reflejo recorre el filo y se disipa en los extremos.
+    float fase = reloj*1.62f;
+    for (int lado=-1; lado<=1; lado+=2)
+    {
+      float onda = reducido ? 0f : Mathf.Sin(fase+.46f*lado);
+      const int pasos = 40;
+      for (int i=0; i<=pasos; i++)
+      {
+        float y = i/(float)pasos-.5f;
+        float curva = 1-4*y*y;
+        float golpe = absorcion*Mathf.Clamp01(1-6*Mathf.Abs(Mathf.Abs(y)-.38f*(1-absorcion)));
+        float reflejo = reducido ? 0f : Mathf.Max(0,1f-5f*Mathf.Abs(y-onda*.39f));
+        float a = barrera*carga*Mathf.SmoothStep(0,1,curva*1.7f)*(.67f+.24f*reflejo+.09f*golpe);
+        Vector2 p = new Vector2(lado*(.087f+(.221f+.005f*onda)*curva-.012f*golpe),
+          .49f+y*(.65f+.23f*barrera));
+        Vector2 d = new Vector2(lado,2f*y).normalized * .79f;
+        int n = vh.currentVertCount;
+        Punto(vh,p+d*.041f,Tono(0x709da6,0));
+        Punto(vh,p+d*.014f,Tono(0x709da6,.16f*a));
+        Punto(vh,p+d*.006f,Tono(0x365964,.47f*a));
+        Punto(vh,p,Tono(0xb8d2cd,a));
+        Punto(vh,p-d*.008f,Tono(0x74a0ae,.57f*a));
+        Punto(vh,p-d*.019f,Tono(0x608d9f,(.19f+.14f*reflejo)*a));
+        Punto(vh,p-d*.05f,Tono(0x527d90,0));
+        if (i>0) UnirFila(vh,n,7);
+      }
+    }
+  }
+}
+
+// Escudo persistente. El lanzamiento hexagonal se dibuja aparte en CanalizadorVfx.
+internal sealed class EscudoCanalizadorGrafico : MaskableGraphic
+{
+  private float tiempo;
+  private float apertura;
+  private float intensidad;
+
+  internal void Animar(float dt, float visibilidad, float barrera, float alpha)
+  {
+    tiempo += dt;
+    apertura = Mathf.SmoothStep(0f, 1f, visibilidad);
+    intensidad = alpha * visibilidad * Mathf.Lerp(0.76f, 1f, Mathf.Clamp01(barrera / 24f));
+    SetVerticesDirty();
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    vh.Clear();
+    Rect rect = rectTransform.rect;
+    float pulso = 0.5f + 0.5f * Mathf.Sin(tiempo * 1.6f);
+    float recorrido = Mathf.Repeat(tiempo * 0.24f, 1f) * 1.6f - 0.3f;
+    float alto = rect.height * (0.46f + 0.54f * apertura);
+    float avance = 0.12f * (1f - apertura) - 0.012f * pulso;
+    Color azul = new Color(0.12f, 0.22f, 0.30f);
+    Color turquesa = new Color(0.24f, 0.48f, 0.51f);
+    Color luz = new Color(0.64f, 0.76f, 0.74f);
+
+    void Punto(float x, float y, Color tono, float alfa)
+    {
+      tono.a = alfa * intensidad;
+      vh.AddVert(new Vector2((x + avance) * rect.width, y * alto), tono, Vector2.zero);
+    }
+
+    // Secciones horizontales de un velo convexo, con el brillo concentrado en el filo.
+    const int pasos = 48;
+    const int columnas = 9;
+    for (int i = 0; i <= pasos; ++i)
+    {
+      float u = i / (float)pasos;
+      float y = u - 0.5f;
+      float arco = 1f - 4f * y * y;
+      float x = 0.16f - 0.54f * arco;
+      float extremos = Mathf.Clamp01(arco * 2.6f);
+      float onda = AccessibilitySettings.ReduceFlashes ? 0f : Mathf.Max(0f, 1f - Mathf.Abs(u - recorrido) * 5f);
+      onda *= onda;
+      float brillo = extremos * (0.59f + 0.12f * pulso + 0.29f * onda);
+      float filo = 0.014f + 0.009f * onda;
+      int n = vh.currentVertCount;
+      Punto(x - 0.10f, y, azul, 0f);
+      Punto(x - filo, y, turquesa, 0.39f * brillo);
+      Punto(x, y, luz, brillo);
+      Punto(x + filo, y, turquesa, 0.63f * brillo);
+      Punto(x + 0.08f, y, azul, 0.22f * brillo);
+      Punto(x + 0.12f, y, turquesa, 0.12f * brillo);
+      Punto(x + 0.14f, y, luz, (0.24f + 0.56f * onda) * brillo);
+      Punto(x + 0.16f, y, turquesa, 0.13f * brillo);
+      Punto(x + 0.24f + 0.52f * arco, y, azul, 0f);
+      if (i == 0) continue;
+      for (int j = n; j < n + columnas - 1; ++j)
+      {
+        vh.AddTriangle(j - columnas, j, j + 1);
+        vh.AddTriangle(j - columnas, j + 1, j + 1 - columnas);
       }
     }
 
-    if (unidad.uImage == null)
-    {
-      return false;
-    }
-
-    RectTransform rect = unidad.uImage.rectTransform;
-    if (rect == null || rect.parent == null)
-    {
-      return false;
-    }
-
-    if (imagenUnidad != rect)
-    {
-      imagenUnidad = rect;
-
-      if (overlayArdiendoRoot != null && overlayArdiendoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayArdiendo();
-      }
-      if (overlayVenenoRoot != null && overlayVenenoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayVeneno();
-      }
-      if (overlayAcidoRoot != null && overlayAcidoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayAcido();
-      }
-      if (overlaySangradoRoot != null && overlaySangradoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlaySangrado();
-      }
-      if (overlayEscudadoRoot != null && overlayEscudadoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayEscudado();
-      }
-      if (overlayBarreraRoot != null && overlayBarreraRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayBarrera();
-      }
-      if (overlayCondenadoRoot != null && overlayCondenadoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayCondenado();
-      }
-      if (overlayAturdidoRoot != null && overlayAturdidoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayAturdido();
-      }
-      if (overlayCongeladoRoot != null && overlayCongeladoRoot.parent != imagenUnidad.parent)
-      {
-        DestruirOverlayCongelado();
-      }
-    }
-
-    return imagenUnidad != null;
-  }
-
-  private void ActualizarPruebaCondenadoBrutal(bool mostrarCondenado, int turnosRestantes, int turnosAcumulados)
-  {
-    if (unidad == null || unidad.uImage == null)
-    {
-      return;
-    }
-
-    if (mostrarCondenado)
-    {
-      if (!pruebaCondenadoBrutalActiva)
-      {
-        colorBasePruebaCondenado = unidad.ObtenerColorBaseImagenUnidad();
-        pruebaCondenadoBrutalActiva = true;
-      }
-
-      float progresoRestante = 1f - Mathf.InverseLerp(1f, 5f, Mathf.Max(1, turnosRestantes));
-      float progresoAcumulado = Mathf.InverseLerp(1f, 6f, Mathf.Max(1, turnosAcumulados));
-      float velocidadPulso = Mathf.Lerp(3.36f, 5.76f, progresoRestante);
-      float pulso = 0.5f + (0.5f * Mathf.Sin((Time.time * velocidadPulso) + faseCondenadoAura));
-      Color colorCondenadoBase = Color.Lerp(
-        new Color(0.28f, 0.04f, 0.42f, 1f),
-        new Color(0.5f, 0.06f, 0.74f, 1f),
-        progresoAcumulado);
-      Color colorCondenadoPico = Color.Lerp(
-        new Color(0.56f, 0.12f, 0.7f, 1f),
-        new Color(0.82f, 0.18f, 0.9f, 1f),
-        progresoAcumulado);
-      Color colorCondenado = Color.Lerp(colorCondenadoBase, colorCondenadoPico, pulso);
-      float fuerzaColor = Mathf.Lerp(0.5f, 0.82f, progresoAcumulado);
-      unidad.EstablecerColorBaseImagenUnidad(Color.Lerp(colorBasePruebaCondenado, colorCondenado, fuerzaColor));
-      return;
-    }
-
-    RestaurarPruebaCondenadoBrutal();
-  }
-
-  private void RestaurarPruebaCondenadoBrutal()
-  {
-    if (!pruebaCondenadoBrutalActiva)
-    {
-      return;
-    }
-
-    if (unidad != null && unidad.uImage != null)
-    {
-      unidad.EstablecerColorBaseImagenUnidad(colorBasePruebaCondenado);
-    }
-
-    pruebaCondenadoBrutalActiva = false;
-  }
-
-  private void CargarSpritesArdiendo()
-  {
-    if (spritesCargados)
-    {
-      return;
-    }
-
-    spritesCargados = true;
-    spriteArdiendoPrincipal = Resources.Load<Sprite>(SpriteArdiendoPrincipalPath);
-    spriteArdiendoSecundario = Resources.Load<Sprite>(SpriteArdiendoSecundarioPath);
-
-    if (spriteArdiendoPrincipal == null)
-    {
-      spriteArdiendoPrincipal = Resources.Load<Sprite>(SpriteArdiendoFallbackPath);
-    }
-
-    if (spriteArdiendoSecundario == null)
-    {
-      spriteArdiendoSecundario = spriteArdiendoPrincipal;
-    }
-  }
-
-  private void CargarSpritesVeneno()
-  {
-    if (spritesVenenoCargados)
-    {
-      return;
-    }
-
-    spritesVenenoCargados = true;
-    spriteVenenoNube = ObtenerSpriteParticulaVeneno();
-    spriteVenenoGota = spriteVenenoNube;
-
-    if (spriteVenenoNube == null)
-    {
-      spriteVenenoNube = Resources.Load<Sprite>(SpriteVenenoFallbackPath);
-    }
-
-    if (spriteVenenoGota == null)
-    {
-      spriteVenenoGota = spriteVenenoNube;
-    }
-  }
-
-  private static Sprite ObtenerSpriteParticulaVeneno()
-  {
-    if (spriteVenenoParticulaGenerada != null)
-    {
-      return spriteVenenoParticulaGenerada;
-    }
-
-    const int size = 64;
-    texturaVenenoParticulaGenerada = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaVenenoParticulaGenerada.name = "VenenoParticulaSuaveRuntime";
-    texturaVenenoParticulaGenerada.wrapMode = TextureWrapMode.Clamp;
-    texturaVenenoParticulaGenerada.filterMode = FilterMode.Bilinear;
-    texturaVenenoParticulaGenerada.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
-      {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float borde = Mathf.Clamp01(1f - distancia);
-        float alpha = Mathf.Pow(borde, 2.35f);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaVenenoParticulaGenerada.SetPixels(pixels);
-    texturaVenenoParticulaGenerada.Apply(false, true);
-    spriteVenenoParticulaGenerada = Sprite.Create(
-      texturaVenenoParticulaGenerada,
-      new Rect(0f, 0f, size, size),
-      new Vector2(0.5f, 0.5f),
-      size);
-    spriteVenenoParticulaGenerada.name = "VenenoParticulaSuaveRuntime";
-    return spriteVenenoParticulaGenerada;
-  }
-
-  private static Sprite ObtenerSpriteAroAturdido()
-  {
-    if (spriteAturdidoAroGenerado != null)
-    {
-      return spriteAturdidoAroGenerado;
-    }
-
-    const int size = 96;
-    texturaAturdidoAroGenerada = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaAturdidoAroGenerada.name = "AturdidoAroRuntime";
-    texturaAturdidoAroGenerada.wrapMode = TextureWrapMode.Clamp;
-    texturaAturdidoAroGenerada.filterMode = FilterMode.Bilinear;
-    texturaAturdidoAroGenerada.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    const float radioAro = 0.67f;
-    const float grosorAro = 0.17f;
-
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
-      {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float delta = Mathf.Abs(distancia - radioAro);
-        float alpha = Mathf.Clamp01(1f - (delta / grosorAro));
-        alpha = Mathf.Pow(alpha, 1.85f);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaAturdidoAroGenerada.SetPixels(pixels);
-    texturaAturdidoAroGenerada.Apply(false, true);
-    spriteAturdidoAroGenerado = Sprite.Create(
-      texturaAturdidoAroGenerada,
-      new Rect(0f, 0f, size, size),
-      new Vector2(0.5f, 0.5f),
-      size);
-    spriteAturdidoAroGenerado.name = "AturdidoAroRuntime";
-    return spriteAturdidoAroGenerado;
-  }
-
-  private void AsegurarOverlayArdiendo()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesArdiendo();
-    if (spriteArdiendoPrincipal == null)
-    {
-      if (!advirtioSpriteFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontro sprite para el efecto Ardiendo.");
-        advirtioSpriteFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayArdiendoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Ardiendo", typeof(RectTransform), typeof(CanvasGroup));
-    overlayArdiendoRoot = rootGo.GetComponent<RectTransform>();
-    overlayArdiendoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayArdiendoRoot.SetParent(imagenUnidad.parent, false);
-    overlayArdiendoGroup.interactable = false;
-    overlayArdiendoGroup.blocksRaycasts = false;
-    overlayArdiendoGroup.alpha = 0f;
-
-    Sprite spriteVertical = spriteArdiendoSecundario != null ? spriteArdiendoSecundario : spriteArdiendoPrincipal;
-    overlayArdiendoGlow = CrearCapaArdiendo("Glow", spriteVertical);
-    overlayArdiendoLlamaA = CrearCapaArdiendo("LlamaA", spriteVertical);
-    overlayArdiendoLlamaB = CrearCapaArdiendo("LlamaB", spriteVertical);
-    overlayArdiendoLlamaC = CrearCapaArdiendo("LlamaC", spriteVertical);
-    overlayArdiendoLlamaD = CrearCapaArdiendo("LlamaD", spriteVertical);
-
-    SincronizarRootConUnidad();
-    overlayArdiendoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayVeneno()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    if (spriteVenenoNube == null || spriteVenenoGota == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Veneno.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayVenenoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Veneno", typeof(RectTransform), typeof(CanvasGroup));
-    overlayVenenoRoot = rootGo.GetComponent<RectTransform>();
-    overlayVenenoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayVenenoRoot.SetParent(imagenUnidad.parent, false);
-    overlayVenenoGroup.interactable = false;
-    overlayVenenoGroup.blocksRaycasts = false;
-    overlayVenenoGroup.alpha = 0f;
-
-    overlayVenenoNubeA = CrearCapaParticula(overlayVenenoRoot, "NubeA", spriteVenenoNube);
-    overlayVenenoNubeB = CrearCapaParticula(overlayVenenoRoot, "NubeB", spriteVenenoNube);
-    overlayVenenoNubeC = CrearCapaParticula(overlayVenenoRoot, "NubeC", spriteVenenoNube);
-    overlayVenenoGotaA = CrearCapaParticula(overlayVenenoRoot, "GotaA", spriteVenenoGota);
-    overlayVenenoGotaB = CrearCapaParticula(overlayVenenoRoot, "GotaB", spriteVenenoGota);
-
-    SincronizarRootVeneno();
-    overlayVenenoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayAcido()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    if (spriteVenenoNube == null || spriteVenenoGota == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Acido.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayAcidoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Acido", typeof(RectTransform), typeof(CanvasGroup));
-    overlayAcidoRoot = rootGo.GetComponent<RectTransform>();
-    overlayAcidoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayAcidoRoot.SetParent(imagenUnidad.parent, false);
-    overlayAcidoGroup.interactable = false;
-    overlayAcidoGroup.blocksRaycasts = false;
-    overlayAcidoGroup.alpha = 0f;
-
-    overlayAcidoNubeA = CrearCapaParticula(overlayAcidoRoot, "NubeA", spriteVenenoNube);
-    overlayAcidoNubeB = CrearCapaParticula(overlayAcidoRoot, "NubeB", spriteVenenoNube);
-    overlayAcidoNubeC = CrearCapaParticula(overlayAcidoRoot, "NubeC", spriteVenenoNube);
-    overlayAcidoGotaA = CrearCapaParticula(overlayAcidoRoot, "GotaA", spriteVenenoGota);
-    overlayAcidoGotaB = CrearCapaParticula(overlayAcidoRoot, "GotaB", spriteVenenoGota);
-    overlayAcidoGotaC = CrearCapaParticula(overlayAcidoRoot, "GotaC", spriteVenenoGota);
-
-    SincronizarRootAcido();
-    overlayAcidoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlaySangrado()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    if (spriteVenenoGota == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Sangrado.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlaySangradoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Sangrado", typeof(RectTransform), typeof(CanvasGroup));
-    overlaySangradoRoot = rootGo.GetComponent<RectTransform>();
-    overlaySangradoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlaySangradoRoot.SetParent(imagenUnidad.parent, false);
-    overlaySangradoGroup.interactable = false;
-    overlaySangradoGroup.blocksRaycasts = false;
-    overlaySangradoGroup.alpha = 0f;
-
-    overlaySangradoGotaA = CrearCapaParticula(overlaySangradoRoot, "GotaA", spriteVenenoGota);
-    overlaySangradoGotaB = CrearCapaParticula(overlaySangradoRoot, "GotaB", spriteVenenoGota);
-    overlaySangradoGotaC = CrearCapaParticula(overlaySangradoRoot, "GotaC", spriteVenenoGota);
-
-    SincronizarRootSangrado();
-    overlaySangradoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayEscudado()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    Sprite spriteAro = ObtenerSpriteAroAturdido();
-    if (spriteVenenoNube == null || spriteAro == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Escudado.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayEscudadoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Escudado", typeof(RectTransform), typeof(CanvasGroup));
-    overlayEscudadoRoot = rootGo.GetComponent<RectTransform>();
-    overlayEscudadoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayEscudadoRoot.SetParent(imagenUnidad.parent, false);
-    overlayEscudadoGroup.interactable = false;
-    overlayEscudadoGroup.blocksRaycasts = false;
-    overlayEscudadoGroup.alpha = 0f;
-
-    overlayEscudadoHalo = CrearCapaParticula(overlayEscudadoRoot, "Halo", spriteVenenoNube);
-    overlayEscudadoArcoA = CrearCapaParticula(overlayEscudadoRoot, "ArcoA", spriteAro);
-    overlayEscudadoArcoB = CrearCapaParticula(overlayEscudadoRoot, "ArcoB", spriteAro);
-    overlayEscudadoBrillo = CrearCapaParticula(overlayEscudadoRoot, "Brillo", spriteVenenoNube);
-    overlayEscudadoHalo.preserveAspect = false;
-    overlayEscudadoArcoA.preserveAspect = false;
-    overlayEscudadoArcoB.preserveAspect = false;
-    overlayEscudadoBrillo.preserveAspect = true;
-    overlayEscudadoPorcentaje = CrearTextoEstado(overlayEscudadoRoot, "PorcentajeEscudado");
-    overlayEscudadoPorcentaje.fontStyle = FontStyle.Normal;
-    Outline outlinePorcentaje = overlayEscudadoPorcentaje.GetComponent<Outline>();
-    if (outlinePorcentaje != null)
-    {
-      outlinePorcentaje.effectColor = new Color(0.08f, 0.11f, 0.16f, 0.46f);
-      outlinePorcentaje.effectDistance = new Vector2(0.45f, -0.45f);
-    }
-
-    SincronizarRootEscudado();
-    overlayEscudadoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayBarrera()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    Sprite spriteAro = ObtenerSpriteAroAturdido();
-    if (spriteVenenoNube == null || spriteAro == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Barrera.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayBarreraRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Barrera", typeof(RectTransform), typeof(CanvasGroup));
-    overlayBarreraRoot = rootGo.GetComponent<RectTransform>();
-    overlayBarreraGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayBarreraRoot.SetParent(imagenUnidad.parent, false);
-    overlayBarreraGroup.interactable = false;
-    overlayBarreraGroup.blocksRaycasts = false;
-    overlayBarreraGroup.alpha = 0f;
-
-    overlayBarreraHalo = CrearCapaParticula(overlayBarreraRoot, "Halo", spriteVenenoNube);
-    overlayBarreraAro = CrearCapaParticula(overlayBarreraRoot, "Aro", spriteAro);
-    overlayBarreraShimmer = CrearCapaParticula(overlayBarreraRoot, "Shimmer", spriteVenenoNube);
-    overlayBarreraRunaA = CrearCapaParticula(overlayBarreraRoot, "RunaA", spriteAro);
-    overlayBarreraRunaB = CrearCapaParticula(overlayBarreraRoot, "RunaB", spriteAro);
-
-    overlayBarreraHalo.preserveAspect = false;
-    overlayBarreraAro.preserveAspect = false;
-    overlayBarreraShimmer.preserveAspect = false;
-    overlayBarreraRunaA.preserveAspect = false;
-    overlayBarreraRunaB.preserveAspect = false;
-
-    SincronizarRootBarrera();
-    overlayBarreraRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayCondenado()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    Sprite spriteAro = ObtenerSpriteAroAturdido();
-    if (spriteVenenoNube == null || spriteAro == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Condenado.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayCondenadoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Condenado", typeof(RectTransform), typeof(CanvasGroup));
-    overlayCondenadoRoot = rootGo.GetComponent<RectTransform>();
-    overlayCondenadoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayCondenadoRoot.SetParent(imagenUnidad.parent, false);
-    overlayCondenadoGroup.interactable = false;
-    overlayCondenadoGroup.blocksRaycasts = false;
-    overlayCondenadoGroup.alpha = 0f;
-
-    overlayCondenadoAura = CrearCapaParticula(overlayCondenadoRoot, "Aura", spriteVenenoNube);
-    overlayCondenadoSello = CrearCapaParticula(overlayCondenadoRoot, "Sello", spriteAro);
-    overlayCondenadoMarca = CrearCapaParticula(overlayCondenadoRoot, "Marca", spriteVenenoNube);
-    overlayCondenadoRunaA = CrearCapaParticula(overlayCondenadoRoot, "RunaA", spriteVenenoNube);
-    overlayCondenadoRunaB = CrearCapaParticula(overlayCondenadoRoot, "RunaB", spriteVenenoNube);
-    overlayCondenadoParticulaA = CrearCapaParticula(overlayCondenadoRoot, "ParticulaA", spriteVenenoNube);
-    overlayCondenadoParticulaB = CrearCapaParticula(overlayCondenadoRoot, "ParticulaB", spriteVenenoNube);
-    overlayCondenadoAura.preserveAspect = true;
-    overlayCondenadoSello.preserveAspect = true;
-    overlayCondenadoMarca.preserveAspect = true;
-    overlayCondenadoRunaA.preserveAspect = true;
-    overlayCondenadoRunaB.preserveAspect = true;
-    overlayCondenadoParticulaA.preserveAspect = true;
-    overlayCondenadoParticulaB.preserveAspect = true;
-    SincronizarRootCondenado();
-    overlayCondenadoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayAturdido()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    Sprite spriteAro = ObtenerSpriteAroAturdido();
-    if (spriteAro == null || spriteVenenoNube == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Aturdido.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayAturdidoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Aturdido", typeof(RectTransform), typeof(CanvasGroup));
-    overlayAturdidoRoot = rootGo.GetComponent<RectTransform>();
-    overlayAturdidoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayAturdidoRoot.SetParent(imagenUnidad.parent, false);
-    overlayAturdidoGroup.interactable = false;
-    overlayAturdidoGroup.blocksRaycasts = false;
-    overlayAturdidoGroup.alpha = 0f;
-
-    overlayAturdidoGlow = CrearCapaParticula(overlayAturdidoRoot, "Glow", spriteVenenoNube);
-    overlayAturdidoAro = CrearCapaParticula(overlayAturdidoRoot, "Aro", spriteAro);
-    overlayAturdidoOrbitaA = CrearCapaParticula(overlayAturdidoRoot, "OrbitaA", spriteVenenoNube);
-    overlayAturdidoOrbitaB = CrearCapaParticula(overlayAturdidoRoot, "OrbitaB", spriteVenenoNube);
-    overlayAturdidoOrbitaC = CrearCapaParticula(overlayAturdidoRoot, "OrbitaC", spriteVenenoNube);
-
-    SincronizarRootAturdido();
-    overlayAturdidoRoot.gameObject.SetActive(false);
-  }
-
-  private void AsegurarOverlayCongelado()
-  {
-    if (imagenUnidad == null)
-    {
-      return;
-    }
-
-    CargarSpritesVeneno();
-    if (spriteVenenoGota == null)
-    {
-      if (!advirtioSpriteVenenoFaltante)
-      {
-        Debug.LogWarning("[UnidadStatusVfxController] No se encontraron sprites para el efecto Congelado.");
-        advirtioSpriteVenenoFaltante = true;
-      }
-      return;
-    }
-
-    if (overlayCongeladoRoot != null)
-    {
-      return;
-    }
-
-    GameObject rootGo = new GameObject("StatusVfx_Congelado", typeof(RectTransform), typeof(CanvasGroup));
-    overlayCongeladoRoot = rootGo.GetComponent<RectTransform>();
-    overlayCongeladoGroup = rootGo.GetComponent<CanvasGroup>();
-    overlayCongeladoRoot.SetParent(imagenUnidad.parent, false);
-    overlayCongeladoGroup.interactable = false;
-    overlayCongeladoGroup.blocksRaycasts = false;
-    overlayCongeladoGroup.alpha = 0f;
-
-    overlayCongeladoTint = CrearCapaCongeladoTint();
-    overlayCongeladoGotaA = CrearCapaParticula(overlayCongeladoRoot, "GotaA", spriteVenenoGota);
-    overlayCongeladoGotaB = CrearCapaParticula(overlayCongeladoRoot, "GotaB", spriteVenenoGota);
-
-    SincronizarRootCongelado();
-    overlayCongeladoRoot.gameObject.SetActive(false);
-  }
-
-  private Image CrearCapaArdiendo(string nombre, Sprite sprite)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(overlayArdiendoRoot, false);
-    rect.anchorMin = new Vector2(0.5f, 0.5f);
-    rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.pivot = new Vector2(0.5f, 0f);
-
-    Image image = go.GetComponent<Image>();
-    image.sprite = sprite;
-    image.raycastTarget = false;
-    image.maskable = false;
-    image.preserveAspect = false;
-    return image;
-  }
-
-  private Image CrearCapaParticula(RectTransform root, string nombre, Sprite sprite)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(root, false);
-    rect.anchorMin = new Vector2(0.5f, 0.5f);
-    rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.pivot = new Vector2(0.5f, 0.5f);
-
-    Image image = go.GetComponent<Image>();
-    image.sprite = sprite;
-    image.raycastTarget = false;
-    image.maskable = false;
-    image.preserveAspect = true;
-    return image;
-  }
-
-  private Text CrearTextoEstado(RectTransform root, string nombre)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Outline));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(root, false);
-    rect.anchorMin = new Vector2(0.5f, 0.5f);
-    rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.pivot = new Vector2(0.5f, 0.5f);
-
-    Text text = go.GetComponent<Text>();
-    text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-    text.fontStyle = FontStyle.Bold;
-    text.alignment = TextAnchor.MiddleCenter;
-    text.horizontalOverflow = HorizontalWrapMode.Overflow;
-    text.verticalOverflow = VerticalWrapMode.Overflow;
-    text.supportRichText = false;
-    text.raycastTarget = false;
-
-    Outline outline = go.GetComponent<Outline>();
-    outline.effectColor = new Color(0.08f, 0.01f, 0.01f, 0.9f);
-    outline.effectDistance = new Vector2(1f, -1f);
-    return text;
-  }
-
-  private Image CrearCapaCongeladoTint()
-  {
-    GameObject go = new GameObject("Tint", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(overlayCongeladoRoot, false);
-    rect.anchorMin = Vector2.zero;
-    rect.anchorMax = Vector2.one;
-    rect.offsetMin = Vector2.zero;
-    rect.offsetMax = Vector2.zero;
-    rect.pivot = new Vector2(0.5f, 0.5f);
-
-    Image image = go.GetComponent<Image>();
-    image.raycastTarget = false;
-    image.maskable = false;
-    image.preserveAspect = false;
-    return image;
-  }
-
-  private void ActualizarOverlayArdiendo(bool mostrarArdiendo)
-  {
-    if (overlayArdiendoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarArdiendo ? velocidadAparicion : velocidadDesaparicion;
-    visibilidadArdiendo = Mathf.MoveTowards(visibilidadArdiendo, mostrarArdiendo ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarArdiendo || visibilidadArdiendo > 0.001f;
-    if (overlayArdiendoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayArdiendoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootConUnidad();
-    ActualizarVisualArdiendo(mostrarArdiendo ? Mathf.Max(1, unidad.estado_ardiendo) : 1);
-  }
-
-  private void ActualizarOverlayVeneno(bool mostrarVeneno)
-  {
-    if (overlayVenenoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarVeneno ? velocidadAparicionVeneno : velocidadDesaparicionVeneno;
-    visibilidadVeneno = Mathf.MoveTowards(visibilidadVeneno, mostrarVeneno ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarVeneno || visibilidadVeneno > 0.001f;
-    if (overlayVenenoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayVenenoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootVeneno();
-    ActualizarVisualVeneno(mostrarVeneno ? Mathf.Max(1, unidad.estado_veneno) : 1);
-  }
-
-  private void ActualizarOverlayAcido(bool mostrarAcido)
-  {
-    if (overlayAcidoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarAcido ? velocidadAparicionAcido : velocidadDesaparicionAcido;
-    visibilidadAcido = Mathf.MoveTowards(visibilidadAcido, mostrarAcido ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarAcido || visibilidadAcido > 0.001f;
-    if (overlayAcidoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayAcidoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootAcido();
-    ActualizarVisualAcido(mostrarAcido ? Mathf.Max(1, unidad.estado_acido) : 1);
-  }
-
-  private void ActualizarOverlaySangrado(bool mostrarSangrado)
-  {
-    if (overlaySangradoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarSangrado ? velocidadAparicionSangrado : velocidadDesaparicionSangrado;
-    visibilidadSangrado = Mathf.MoveTowards(visibilidadSangrado, mostrarSangrado ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarSangrado || visibilidadSangrado > 0.001f;
-    if (overlaySangradoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlaySangradoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootSangrado();
-    ActualizarVisualSangrado(mostrarSangrado ? Mathf.Max(1, unidad.estado_sangrado) : 1);
-  }
-
-  private void ActualizarOverlayEscudado(bool mostrarEscudado)
-  {
-    if (overlayEscudadoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarEscudado ? velocidadAparicionEscudado : velocidadDesaparicionEscudado;
-    visibilidadEscudado = Mathf.MoveTowards(visibilidadEscudado, mostrarEscudado ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarEscudado || visibilidadEscudado > 0.001f;
-    if (overlayEscudadoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayEscudadoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootEscudado();
-    ActualizarVisualEscudado(mostrarEscudado ? Mathf.Max(1, unidad.estado_Escudado) : 1);
-  }
-
-  private void ActualizarOverlayBarrera(bool mostrarBarrera)
-  {
-    if (overlayBarreraRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarBarrera ? velocidadAparicionBarrera : velocidadDesaparicionBarrera;
-    visibilidadBarrera = Mathf.MoveTowards(visibilidadBarrera, mostrarBarrera ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarBarrera || visibilidadBarrera > 0.001f;
-    if (overlayBarreraRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayBarreraRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootBarrera();
-    ActualizarVisualBarrera(mostrarBarrera ? Mathf.Max(1f, unidad.barreraDeDanio) : 1f);
-  }
-
-  private void ActualizarOverlayCondenado(bool mostrarCondenado)
-  {
-    if (overlayCondenadoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarCondenado ? velocidadAparicionCondenado : velocidadDesaparicionCondenado;
-    visibilidadCondenado = Mathf.MoveTowards(visibilidadCondenado, mostrarCondenado ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarCondenado || visibilidadCondenado > 0.001f;
-    if (overlayCondenadoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayCondenadoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootCondenado();
-    int turnosRestantes = mostrarCondenado ? Mathf.Max(1, unidad.estado_Condenado) : 1;
-    int turnosAcumulados = mostrarCondenado ? Mathf.Max(1, unidad.estado_CondenadoTurnosSeguidos + 1) : 1;
-    ActualizarVisualCondenado(turnosRestantes, turnosAcumulados);
-  }
-
-  private void ActualizarOverlayAturdido(bool mostrarAturdido)
-  {
-    if (overlayAturdidoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarAturdido ? velocidadAparicionAturdido : velocidadDesaparicionAturdido;
-    visibilidadAturdido = Mathf.MoveTowards(visibilidadAturdido, mostrarAturdido ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarAturdido || visibilidadAturdido > 0.001f;
-    if (overlayAturdidoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayAturdidoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootAturdido();
-    ActualizarVisualAturdido(mostrarAturdido ? Mathf.Max(1, unidad.estado_aturdido) : 1);
-  }
-
-  private void ActualizarOverlayCongelado(bool mostrarCongelado)
-  {
-    if (overlayCongeladoRoot == null)
-    {
-      return;
-    }
-
-    float dt = Mathf.Max(0.0001f, Time.deltaTime);
-    float velocidad = mostrarCongelado ? velocidadAparicionCongelado : velocidadDesaparicionCongelado;
-    visibilidadCongelado = Mathf.MoveTowards(visibilidadCongelado, mostrarCongelado ? 1f : 0f, dt * Mathf.Max(0.1f, velocidad));
-
-    bool debeSeguirActivo = mostrarCongelado || visibilidadCongelado > 0.001f;
-    if (overlayCongeladoRoot.gameObject.activeSelf != debeSeguirActivo)
-    {
-      overlayCongeladoRoot.gameObject.SetActive(debeSeguirActivo);
-    }
-
-    if (!debeSeguirActivo)
-    {
-      return;
-    }
-
-    SincronizarRootCongelado();
-    ActualizarVisualCongelado(mostrarCongelado ? Mathf.Max(1, unidad.estado_congelado) : 1);
-  }
-
-  private void SincronizarRootConUnidad()
-  {
-    if (imagenUnidad == null || overlayArdiendoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayArdiendoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayArdiendoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayArdiendoRoot.pivot = new Vector2(0.5f, 0f);
-    overlayArdiendoRoot.sizeDelta = new Vector2(
-      Mathf.Max(14f, tamanoUnidad.x * 0.38f),
-      Mathf.Max(18f, tamanoUnidad.y * 0.62f));
-
-    Canvas canvasPadre = overlayArdiendoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace
-      && unidad != null
-      && unidad.puntoEntrante != null)
-    {
-      overlayArdiendoRoot.position = unidad.puntoEntrante.position + ardiendoOffsetMundo;
-    }
-    else if (TryObtenerPosicionBaseEstado(out Vector2 posicionBase))
-    {
-      overlayArdiendoRoot.anchoredPosition = posicionBase + ardiendoOffset;
-    }
-    else
-    {
-      overlayArdiendoRoot.anchoredPosition = imagenUnidad.anchoredPosition + ardiendoOffset;
-    }
-
-    overlayArdiendoRoot.localEulerAngles = Vector3.zero;
-    overlayArdiendoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayArdiendoRoot.parent.childCount - 1);
-    if (overlayArdiendoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayArdiendoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootVeneno()
-  {
-    if (imagenUnidad == null || overlayVenenoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayVenenoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayVenenoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayVenenoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayVenenoRoot.sizeDelta = new Vector2(
-      Mathf.Max(20f, tamanoUnidad.x * 0.56f),
-      Mathf.Max(18f, tamanoUnidad.y * 0.46f));
-
-    Canvas canvasPadre = overlayVenenoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayVenenoRoot.position = imagenUnidad.position + venenoOffsetMundo;
-    }
-    else
-    {
-      overlayVenenoRoot.anchoredPosition = imagenUnidad.anchoredPosition + venenoOffset;
-    }
-
-    overlayVenenoRoot.localEulerAngles = Vector3.zero;
-    overlayVenenoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayVenenoRoot.parent.childCount - 1);
-    if (overlayVenenoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayVenenoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootAcido()
-  {
-    if (imagenUnidad == null || overlayAcidoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayAcidoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayAcidoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayAcidoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayAcidoRoot.sizeDelta = new Vector2(
-      Mathf.Max(18f, tamanoUnidad.x * 0.48f),
-      Mathf.Max(16f, tamanoUnidad.y * 0.4f));
-
-    Canvas canvasPadre = overlayAcidoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayAcidoRoot.position = imagenUnidad.position + acidoOffsetMundo;
-    }
-    else
-    {
-      overlayAcidoRoot.anchoredPosition = imagenUnidad.anchoredPosition + acidoOffset;
-    }
-
-    overlayAcidoRoot.localEulerAngles = Vector3.zero;
-    overlayAcidoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayAcidoRoot.parent.childCount - 1);
-    if (overlayAcidoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayAcidoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootSangrado()
-  {
-    if (imagenUnidad == null || overlaySangradoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlaySangradoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlaySangradoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlaySangradoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlaySangradoRoot.sizeDelta = new Vector2(
-      Mathf.Max(24f, tamanoUnidad.x * 0.46f),
-      Mathf.Max(24f, tamanoUnidad.y * 0.46f));
-
-    Canvas canvasPadre = overlaySangradoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlaySangradoRoot.position = imagenUnidad.position + sangradoOffsetMundo;
-    }
-    else
-    {
-      overlaySangradoRoot.anchoredPosition = imagenUnidad.anchoredPosition + sangradoOffset;
-    }
-
-    overlaySangradoRoot.localEulerAngles = Vector3.zero;
-    overlaySangradoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlaySangradoRoot.parent.childCount - 1);
-    if (overlaySangradoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlaySangradoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootEscudado()
-  {
-    if (imagenUnidad == null || overlayEscudadoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayEscudadoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayEscudadoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayEscudadoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayEscudadoRoot.sizeDelta = new Vector2(
-      Mathf.Max(24f, tamanoUnidad.x * 0.62f),
-      Mathf.Max(26f, tamanoUnidad.y * 0.72f));
-
-    Canvas canvasPadre = overlayEscudadoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayEscudadoRoot.position = imagenUnidad.position + escudadoOffsetMundo;
-    }
-    else
-    {
-      overlayEscudadoRoot.anchoredPosition = imagenUnidad.anchoredPosition + escudadoOffset;
-    }
-
-    overlayEscudadoRoot.localEulerAngles = Vector3.zero;
-    overlayEscudadoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayEscudadoRoot.parent.childCount - 1);
-    if (overlayEscudadoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayEscudadoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootBarrera()
-  {
-    if (imagenUnidad == null || overlayBarreraRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayBarreraRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayBarreraRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayBarreraRoot.pivot = new Vector2(0.5f, 0.5f);
-    bool escudoEnergetico = EsEscudoEnergeticoCanalizadorActivo();
-    overlayBarreraRoot.sizeDelta = escudoEnergetico
-      ? new Vector2(
-        Mathf.Max(22f, tamanoUnidad.x * 0.72f),
-        Mathf.Max(30f, tamanoUnidad.y * 1.06f))
-      : new Vector2(
-        Mathf.Max(26f, tamanoUnidad.x * 1.04f),
-        Mathf.Max(30f, tamanoUnidad.y * 1.1f));
-
-    Canvas canvasPadre = overlayBarreraRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayBarreraRoot.position = imagenUnidad.position + barreraOffsetMundo;
-    }
-    else
-    {
-      overlayBarreraRoot.anchoredPosition = imagenUnidad.anchoredPosition + barreraOffset;
-    }
-
-    overlayBarreraRoot.localEulerAngles = Vector3.zero;
-    overlayBarreraRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayBarreraRoot.parent.childCount - 1);
-    if (overlayBarreraRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayBarreraRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootCondenado()
-  {
-    if (imagenUnidad == null || overlayCondenadoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayCondenadoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayCondenadoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayCondenadoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayCondenadoRoot.sizeDelta = new Vector2(
-      Mathf.Max(28f, tamanoUnidad.x * 0.82f),
-      Mathf.Max(32f, tamanoUnidad.y * 0.92f));
-
-    Canvas canvasPadre = overlayCondenadoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayCondenadoRoot.position = imagenUnidad.position + condenadoOffsetMundo;
-    }
-    else
-    {
-      overlayCondenadoRoot.anchoredPosition = imagenUnidad.anchoredPosition + condenadoOffset;
-    }
-
-    overlayCondenadoRoot.localEulerAngles = Vector3.zero;
-    overlayCondenadoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayCondenadoRoot.parent.childCount - 1);
-    if (overlayCondenadoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayCondenadoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootAturdido()
-  {
-    if (imagenUnidad == null || overlayAturdidoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayAturdidoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayAturdidoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayAturdidoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayAturdidoRoot.sizeDelta = new Vector2(
-      Mathf.Max(24f, tamanoUnidad.x * 0.72f),
-      Mathf.Max(16f, tamanoUnidad.y * 0.34f));
-
-    Canvas canvasPadre = overlayAturdidoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayAturdidoRoot.position = imagenUnidad.position + aturdidoOffsetMundo;
-    }
-    else
-    {
-      overlayAturdidoRoot.anchoredPosition = imagenUnidad.anchoredPosition + aturdidoOffset;
-    }
-
-    overlayAturdidoRoot.localEulerAngles = Vector3.zero;
-    overlayAturdidoRoot.localScale = Vector3.one;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayAturdidoRoot.parent.childCount - 1);
-    if (overlayAturdidoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayAturdidoRoot.SetSiblingIndex(targetSibling);
-    }
-  }
-
-  private void SincronizarRootCongelado()
-  {
-    if (imagenUnidad == null || overlayCongeladoRoot == null)
-    {
-      return;
-    }
-
-    Vector2 tamanoUnidad = ObtenerTamanoUnidad();
-    overlayCongeladoRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayCongeladoRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayCongeladoRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayCongeladoRoot.sizeDelta = tamanoUnidad;
-
-    Canvas canvasPadre = overlayCongeladoRoot.GetComponentInParent<Canvas>();
-    if (canvasPadre != null
-      && canvasPadre.renderMode == RenderMode.WorldSpace)
-    {
-      overlayCongeladoRoot.position = imagenUnidad.position;
-    }
-    else
-    {
-      overlayCongeladoRoot.anchoredPosition = imagenUnidad.anchoredPosition;
-    }
-
-    overlayCongeladoRoot.localEulerAngles = imagenUnidad.localEulerAngles;
-    overlayCongeladoRoot.localScale = imagenUnidad.localScale;
-
-    int sibling = imagenUnidad.GetSiblingIndex();
-    int targetSibling = Mathf.Min(sibling + 1, overlayCongeladoRoot.parent.childCount - 1);
-    if (overlayCongeladoRoot.GetSiblingIndex() != targetSibling)
-    {
-      overlayCongeladoRoot.SetSiblingIndex(targetSibling);
-    }
-
-    if (overlayCongeladoTint != null)
-    {
-      Image imagenBase = unidad != null ? unidad.uImage : null;
-      if (imagenBase != null)
-      {
-        overlayCongeladoTint.sprite = imagenBase.sprite;
-        overlayCongeladoTint.overrideSprite = imagenBase.overrideSprite;
-        overlayCongeladoTint.type = imagenBase.type;
-        overlayCongeladoTint.preserveAspect = imagenBase.preserveAspect;
-      }
-
-      // Mismo escalado y misma deformacion de malla que la ilustracion, para que el tinte coincida exactamente.
-      overlayCongeladoTint.rectTransform.localScale = Vector3.one;
-      EspejoMallaUnidad espejo = overlayCongeladoTint.GetComponent<EspejoMallaUnidad>();
-      if (espejo == null)
-      {
-        espejo = overlayCongeladoTint.gameObject.AddComponent<EspejoMallaUnidad>();
-      }
-
-      espejo.fuente = imagenBase != null ? imagenBase.GetComponent<UnidadAnimacionIlustrada>() : null;
-      overlayCongeladoTint.SetVerticesDirty();
-    }
-  }
-
-  private Vector2 ObtenerTamanoUnidad()
-  {
-    if (imagenUnidad == null)
-    {
-      return new Vector2(32f, 32f);
-    }
-
-    Vector2 tamano = imagenUnidad.rect.size;
-    if (tamano.x <= 0.01f || tamano.y <= 0.01f)
-    {
-      tamano = imagenUnidad.sizeDelta;
-    }
-
-    if (tamano.x <= 0.01f || tamano.y <= 0.01f)
-    {
-      tamano = new Vector2(32f, 32f);
-    }
-
-    return tamano;
-  }
-
-  private void ActualizarVisualArdiendo(int stacks)
-  {
-    if (overlayArdiendoGroup == null
-      || overlayArdiendoGlow == null
-      || overlayArdiendoLlamaA == null
-      || overlayArdiendoLlamaB == null
-      || overlayArdiendoLlamaC == null
-      || overlayArdiendoLlamaD == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(0.88f, 1.16f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(12f, tamano.x * 0.33f);
-    float alto = Mathf.Max(18f, tamano.y * 0.62f);
-
-    float caosGlow = OscilacionFuego(faseGlow, t, 4.8f);
-    float caosA = OscilacionFuego(faseLlamaA, t, 6.1f);
-    float caosB = OscilacionFuego(faseLlamaB, t, 6.9f);
-    float caosC = OscilacionFuego(faseLlamaC, t, 5.7f);
-    float caosD = OscilacionFuego(faseLlamaD, t, 5.35f);
-    float ascensoGlow = Mathf.Abs(OscilacionFuego(faseGlow + 2.7f, t, 3.9f));
-    float ascensoA = Mathf.Abs(OscilacionFuego(faseLlamaA + 4.3f, t, 5.4f));
-    float ascensoB = Mathf.Abs(OscilacionFuego(faseLlamaB + 5.1f, t, 5.9f));
-    float ascensoC = Mathf.Abs(OscilacionFuego(faseLlamaC + 1.6f, t, 5.1f));
-    float ascensoD = Mathf.Abs(OscilacionFuego(faseLlamaD + 3.2f, t, 4.8f));
-
-    overlayArdiendoGroup.alpha = visibilidadArdiendo * 0.88f * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayArdiendoGlow,
-      new Vector2(caosGlow * 0.48f, -alto * 0.31f + ascensoGlow * 0.42f),
-      new Vector2(ancho * 1.62f, alto * 0.56f) * (0.94f + ascensoGlow * 0.08f) * intensidad,
-      new Color(1f, 0.42f, 0.08f, Mathf.Lerp(0.08f, 0.145f, ascensoGlow)));
-
-    ConfigurarCapa(
-      overlayArdiendoLlamaA,
-      new Vector2(caosA * 0.6f, -alto * 0.42f + ascensoA * 1.02f),
-      new Vector2(ancho * 0.72f, alto * 0.94f) * (0.92f + ascensoA * 0.12f) * intensidad,
-      new Color(1f, 0.57f, 0.18f, Mathf.Lerp(0.16f, 0.25f, ascensoA)));
-
-    ConfigurarCapa(
-      overlayArdiendoLlamaB,
-      new Vector2((ancho * 0.04f) + (caosB * 0.5f), -alto * 0.37f + ascensoB * 0.9f),
-      new Vector2(ancho * 0.56f, alto * 0.76f) * (0.9f + ascensoB * 0.14f) * intensidad,
-      new Color(1f, 0.75f, 0.31f, Mathf.Lerp(0.13f, 0.2f, ascensoB)));
-
-    ConfigurarCapa(
-      overlayArdiendoLlamaC,
-      new Vector2(-ancho * 0.28f + (caosC * 0.4f), -alto * 0.4f + ascensoC * 0.8f),
-      new Vector2(ancho * 0.46f, alto * 0.67f) * (0.9f + ascensoC * 0.12f) * intensidad,
-      new Color(1f, 0.61f, 0.2f, Mathf.Lerp(0.1f, 0.16f, ascensoC)));
-
-    ConfigurarCapa(
-      overlayArdiendoLlamaD,
-      new Vector2(ancho * 0.19f + (caosD * 0.28f), -alto * 0.35f + ascensoD * 0.72f),
-      new Vector2(ancho * 0.38f, alto * 0.58f) * (0.9f + ascensoD * 0.12f) * intensidad,
-      new Color(1f, 0.66f, 0.22f, Mathf.Lerp(0.1f, 0.16f, ascensoD)));
-  }
-
-  private void ActualizarVisualVeneno(int stacks)
-  {
-    if (overlayVenenoGroup == null
-      || overlayVenenoNubeA == null
-      || overlayVenenoNubeB == null
-      || overlayVenenoNubeC == null
-      || overlayVenenoGotaA == null
-      || overlayVenenoGotaB == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(0.86f, 1.04f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(16f, tamano.x * 0.32f);
-    float alto = Mathf.Max(16f, tamano.y * 0.28f);
-    float diametroBase = Mathf.Max(10f, tamano.x * 0.16f);
-
-    float nubeA = OscilacionFuego(faseVenenoNubeA, t, 1.25f);
-    float nubeB = OscilacionFuego(faseVenenoNubeB, t, 1.48f);
-    float nubeC = OscilacionFuego(faseVenenoNubeC, t, 1.14f);
-    float pulsoA = Mathf.Abs(OscilacionFuego(faseVenenoNubeA + 2.1f, t, 1.18f));
-    float pulsoB = Mathf.Abs(OscilacionFuego(faseVenenoNubeB + 3.4f, t, 1.34f));
-    float pulsoC = Mathf.Abs(OscilacionFuego(faseVenenoNubeC + 4.2f, t, 1.06f));
-    float derivaA = OscilacionFuego(faseVenenoGotaA + 1.7f, t, 1.55f);
-    float derivaB = OscilacionFuego(faseVenenoGotaB + 3.1f, t, 1.34f);
-    float bamboleoA = OscilacionFuego(faseVenenoGotaA + 5.3f, t, 2.8f);
-    float bamboleoB = OscilacionFuego(faseVenenoGotaB + 6.1f, t, 2.45f);
-    EvaluarGoteoEstado(t, 0.62f + (stacks * 0.02f), faseVenenoGotaA, 0.36f, out float progresoGotaA, out float visGotaA);
-    EvaluarGoteoEstado(t, 0.54f + (stacks * 0.018f), faseVenenoGotaB + 0.37f, 0.32f, out float progresoGotaB, out float visGotaB);
-
-    overlayVenenoGroup.alpha = visibilidadVeneno * 0.86f * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayVenenoNubeA,
-      new Vector2(nubeA * 1.1f, alto * 0.26f + (pulsoA * 0.48f)),
-      Vector2.one * (diametroBase * 1.46f * (0.98f + (pulsoA * 0.1f)) * intensidad),
-      new Color(0.2f, 0.72f, 0.16f, Mathf.Lerp(0.22f, 0.32f, pulsoA)),
-      nubeA * 2.5f);
-
-    ConfigurarCapa(
-      overlayVenenoNubeB,
-      new Vector2((-ancho * 0.18f) + (nubeB * 0.92f), alto * 0.15f + (pulsoB * 0.42f)),
-      Vector2.one * (diametroBase * 1.18f * (0.96f + (pulsoB * 0.1f)) * intensidad),
-      new Color(0.24f, 0.68f, 0.16f, Mathf.Lerp(0.18f, 0.28f, pulsoB)),
-      -4f + (nubeB * 3.4f));
-
-    ConfigurarCapa(
-      overlayVenenoNubeC,
-      new Vector2((ancho * 0.2f) + (nubeC * 0.86f), alto * 0.12f + (pulsoC * 0.38f)),
-      Vector2.one * (diametroBase * 1.02f * (0.95f + (pulsoC * 0.1f)) * intensidad),
-      new Color(0.14f, 0.58f, 0.12f, Mathf.Lerp(0.14f, 0.22f, pulsoC)),
-      5f + (nubeC * 3f));
-
-    ConfigurarCapa(
-      overlayVenenoGotaA,
-      new Vector2((-ancho * 0.07f) + (derivaA * 0.72f), Mathf.Lerp(alto * 0.12f, -alto * 0.8f, progresoGotaA) + (bamboleoA * 0.32f)),
-      Vector2.one * (diametroBase * Mathf.Lerp(0.12f, 0.18f, progresoGotaA) * intensidad),
-      new Color(0.38f, 0.82f, 0.28f, Mathf.Lerp(0f, 0.24f, visGotaA)));
-
-    ConfigurarCapa(
-      overlayVenenoGotaB,
-      new Vector2((ancho * 0.16f) + (derivaB * 0.64f), Mathf.Lerp(alto * 0.06f, -alto * 0.74f, progresoGotaB) + (bamboleoB * 0.28f)),
-      Vector2.one * (diametroBase * Mathf.Lerp(0.1f, 0.16f, progresoGotaB) * intensidad),
-      new Color(0.42f, 0.78f, 0.3f, Mathf.Lerp(0f, 0.2f, visGotaB)));
-  }
-
-  private void ActualizarVisualAcido(int stacks)
-  {
-    if (overlayAcidoGroup == null
-      || overlayAcidoNubeA == null
-      || overlayAcidoNubeB == null
-      || overlayAcidoNubeC == null
-      || overlayAcidoGotaA == null
-      || overlayAcidoGotaB == null
-      || overlayAcidoGotaC == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(0.92f, 1.12f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(14f, tamano.x * 0.26f);
-    float alto = Mathf.Max(14f, tamano.y * 0.22f);
-    float diametroBase = Mathf.Max(8f, tamano.x * 0.12f);
-
-    float nubeA = OscilacionFuego(faseAcidoNubeA, t, 1.42f);
-    float nubeB = OscilacionFuego(faseAcidoNubeB, t, 1.56f);
-    float nubeC = OscilacionFuego(faseAcidoNubeC, t, 1.28f);
-    float pulsoA = Mathf.Abs(OscilacionFuego(faseAcidoNubeA + 1.8f, t, 1.36f));
-    float pulsoB = Mathf.Abs(OscilacionFuego(faseAcidoNubeB + 3.1f, t, 1.42f));
-    float pulsoC = Mathf.Abs(OscilacionFuego(faseAcidoNubeC + 4.4f, t, 1.22f));
-    float derivaA = OscilacionFuego(faseAcidoGotaA + 1.2f, t, 1.74f);
-    float derivaB = OscilacionFuego(faseAcidoGotaB + 2.7f, t, 1.66f);
-    float derivaC = OscilacionFuego(faseAcidoGotaC + 4.2f, t, 1.82f);
-    float bamboleoA = OscilacionFuego(faseAcidoGotaA + 5.4f, t, 3.05f);
-    float bamboleoB = OscilacionFuego(faseAcidoGotaB + 6.3f, t, 2.88f);
-    float bamboleoC = OscilacionFuego(faseAcidoGotaC + 2.9f, t, 3.18f);
-    EvaluarGoteoEstado(t, 0.82f + (stacks * 0.026f), faseAcidoGotaA, 0.44f, out float progresoGotaA, out float visGotaA);
-    EvaluarGoteoEstado(t, 0.71f + (stacks * 0.022f), faseAcidoGotaB + 0.31f, 0.4f, out float progresoGotaB, out float visGotaB);
-    EvaluarGoteoEstado(t, 0.94f + (stacks * 0.03f), faseAcidoGotaC + 0.58f, 0.34f, out float progresoGotaC, out float visGotaC);
-
-    overlayAcidoGroup.alpha = visibilidadAcido * 0.92f * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayAcidoNubeA,
-      new Vector2(nubeA * 0.96f, alto * 0.22f + (pulsoA * 0.34f)),
-      Vector2.one * (diametroBase * 1.18f * (0.98f + (pulsoA * 0.08f)) * intensidad),
-      new Color(0.76f, 0.86f, 0.12f, Mathf.Lerp(0.18f, 0.28f, pulsoA)),
-      nubeA * 2.4f);
-
-    ConfigurarCapa(
-      overlayAcidoNubeB,
-      new Vector2((-ancho * 0.16f) + (nubeB * 0.82f), alto * 0.12f + (pulsoB * 0.28f)),
-      Vector2.one * (diametroBase * 0.98f * (0.96f + (pulsoB * 0.08f)) * intensidad),
-      new Color(0.64f, 0.83f, 0.1f, Mathf.Lerp(0.14f, 0.22f, pulsoB)),
-      -3f + (nubeB * 3f));
-
-    ConfigurarCapa(
-      overlayAcidoNubeC,
-      new Vector2((ancho * 0.18f) + (nubeC * 0.76f), alto * 0.1f + (pulsoC * 0.26f)),
-      Vector2.one * (diametroBase * 0.9f * (0.95f + (pulsoC * 0.08f)) * intensidad),
-      new Color(0.86f, 0.91f, 0.19f, Mathf.Lerp(0.12f, 0.2f, pulsoC)),
-      4f + (nubeC * 2.8f));
-
-    ConfigurarCapa(
-      overlayAcidoGotaA,
-      new Vector2((-ancho * 0.09f) + (derivaA * 0.64f), Mathf.Lerp(alto * 0.08f, -alto * 0.94f, progresoGotaA) + (bamboleoA * 0.28f)),
-      Vector2.one * (diametroBase * Mathf.Lerp(0.12f, 0.18f, progresoGotaA) * intensidad),
-      new Color(0.92f, 0.96f, 0.24f, Mathf.Lerp(0f, 0.28f, visGotaA)));
-
-    ConfigurarCapa(
-      overlayAcidoGotaB,
-      new Vector2((ancho * 0.1f) + (derivaB * 0.58f), Mathf.Lerp(alto * 0.04f, -alto * 0.88f, progresoGotaB) + (bamboleoB * 0.24f)),
-      Vector2.one * (diametroBase * Mathf.Lerp(0.11f, 0.16f, progresoGotaB) * intensidad),
-      new Color(0.85f, 0.93f, 0.19f, Mathf.Lerp(0f, 0.24f, visGotaB)));
-
-    ConfigurarCapa(
-      overlayAcidoGotaC,
-      new Vector2((ancho * 0.02f) + (derivaC * 0.5f), Mathf.Lerp(alto * 0.14f, -alto * 0.82f, progresoGotaC) + (bamboleoC * 0.22f)),
-      Vector2.one * (diametroBase * Mathf.Lerp(0.1f, 0.15f, progresoGotaC) * intensidad),
-      new Color(0.97f, 0.98f, 0.31f, Mathf.Lerp(0f, 0.2f, visGotaC)));
-  }
-
-  private void ActualizarVisualSangrado(int stacks)
-  {
-    if (overlaySangradoGroup == null
-      || overlaySangradoGotaA == null
-      || overlaySangradoGotaB == null
-      || overlaySangradoGotaC == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(1.08f, 1.34f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(16f, tamano.x * 0.28f);
-    float alto = Mathf.Max(18f, tamano.y * 0.3f);
-    float diametroBase = Mathf.Max(10f, tamano.x * 0.14f);
-    float derivaA = OscilacionFuego(faseSangradoGotaA + 1.6f, t, 0.96f);
-    float derivaB = OscilacionFuego(faseSangradoGotaB + 3.2f, t, 0.84f);
-    float derivaC = OscilacionFuego(faseSangradoGotaC + 5.1f, t, 1.03f);
-    float bamboleoA = OscilacionFuego(faseSangradoGotaA + 4.8f, t, 1.58f);
-    float bamboleoB = OscilacionFuego(faseSangradoGotaB + 6.1f, t, 1.47f);
-    float bamboleoC = OscilacionFuego(faseSangradoGotaC + 2.7f, t, 1.69f);
-    EvaluarGoteoEstado(t, 0.74f + (stacks * 0.032f), faseSangradoGotaA, 0.38f, out float progresoGotaA, out float visGotaA);
-    EvaluarGoteoEstado(t, 0.67f + (stacks * 0.03f), faseSangradoGotaB + 0.26f, 0.34f, out float progresoGotaB, out float visGotaB);
-    EvaluarGoteoEstado(t, 0.81f + (stacks * 0.035f), faseSangradoGotaC + 0.49f, 0.3f, out float progresoGotaC, out float visGotaC);
-
-    overlaySangradoGroup.alpha = visibilidadSangrado * 0.76f * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlaySangradoGotaA,
-      new Vector2((-ancho * 0.18f) + (derivaA * 0.66f), Mathf.Lerp(alto * 0.18f, -alto * 0.92f, progresoGotaA) + (bamboleoA * 0.24f)),
-      new Vector2(diametroBase * Mathf.Lerp(0.315f, 0.465f, progresoGotaA), diametroBase * Mathf.Lerp(0.39f, 0.675f, progresoGotaA)) * intensidad,
-      new Color(0.6f, 0.025f, 0.025f, Mathf.Lerp(0.03f, 0.44f, visGotaA)));
-
-    ConfigurarCapa(
-      overlaySangradoGotaB,
-      new Vector2((ancho * 0.12f) + (derivaB * 0.58f), Mathf.Lerp(alto * 0.08f, -alto * 0.86f, progresoGotaB) + (bamboleoB * 0.22f)),
-      new Vector2(diametroBase * Mathf.Lerp(0.27f, 0.405f, progresoGotaB), diametroBase * Mathf.Lerp(0.345f, 0.585f, progresoGotaB)) * intensidad,
-      new Color(0.48f, 0.015f, 0.015f, Mathf.Lerp(0.02f, 0.36f, visGotaB)));
-
-    ConfigurarCapa(
-      overlaySangradoGotaC,
-      new Vector2((-ancho * 0.01f) + (derivaC * 0.52f), Mathf.Lerp(alto * 0.22f, -alto * 0.78f, progresoGotaC) + (bamboleoC * 0.18f)),
-      new Vector2(diametroBase * Mathf.Lerp(0.225f, 0.345f, progresoGotaC), diametroBase * Mathf.Lerp(0.285f, 0.51f, progresoGotaC)) * intensidad,
-      new Color(0.66f, 0.04f, 0.03f, Mathf.Lerp(0.015f, 0.28f, visGotaC)));
-  }
-
-  private void ActualizarVisualEscudado(int stacks)
-  {
-    if (overlayEscudadoGroup == null
-      || overlayEscudadoHalo == null
-      || overlayEscudadoArcoA == null
-      || overlayEscudadoArcoB == null
-      || overlayEscudadoBrillo == null
-      || overlayEscudadoPorcentaje == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    int porcentajeParada = Mathf.Clamp(stacks * 10, 10, 100);
-    float carga = Mathf.InverseLerp(10f, 60f, porcentajeParada);
-    float intensidad = Mathf.Lerp(0.82f, 0.96f, carga);
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(18f, tamano.x * 0.42f);
-    float alto = Mathf.Max(22f, tamano.y * 0.58f);
-    float pulsoHalo = Mathf.Abs(OscilacionFuego(faseEscudadoHalo, t, 0.18f));
-    float pulsoArcoA = Mathf.Abs(OscilacionFuego(faseEscudadoArcoA + 1.9f, t, 0.16f));
-    float pulsoArcoB = Mathf.Abs(OscilacionFuego(faseEscudadoArcoB + 3.6f, t, 0.14f));
-    float derivaX = OscilacionFuego(faseEscudadoHalo + 2.8f, t, 0.12f);
-    float derivaY = OscilacionFuego(faseEscudadoArcoA + 4.1f, t, 0.1f);
-    float barrido = Mathf.Repeat((t * 0.11f) + (faseEscudadoBrillo * 0.08f), 1f);
-    float brilloX = Mathf.Lerp(-ancho * 0.18f, ancho * 0.02f, barrido) + (derivaX * 0.4f);
-    float brilloY = Mathf.Lerp(alto * 0.22f, -alto * 0.16f, barrido) + (derivaY * 0.32f);
-
-    float multiplicadorAlphaVisual = ObtenerMultiplicadorAlphaVisualUnidad();
-    overlayEscudadoGroup.alpha = visibilidadEscudado * Mathf.Lerp(0.3f, 0.42f, carga) * multiplicadorAlphaVisual;
-
-    ConfigurarCapa(
-      overlayEscudadoHalo,
-      new Vector2((-ancho * 0.08f) + (derivaX * 0.5f), derivaY * 0.44f),
-      new Vector2(ancho * 0.88f, alto * 0.94f) * (0.97f + (pulsoHalo * 0.025f)) * intensidad,
-      new Color(0.66f, 0.75f, 0.88f, Mathf.Lerp(0.018f, 0.05f, pulsoHalo) * (0.82f + (carga * 0.08f))));
-
-    ConfigurarCapa(
-      overlayEscudadoArcoA,
-      new Vector2((-ancho * 0.08f) + (derivaX * 0.26f), alto * 0.02f + (derivaY * 0.18f)),
-      new Vector2(ancho * 0.63f, alto * 0.8f) * (0.98f + (pulsoArcoA * 0.02f)) * intensidad,
-      new Color(0.8f, 0.86f, 0.95f, Mathf.Lerp(0.05f, 0.12f, pulsoArcoA) * (0.82f + (carga * 0.12f))),
-      -18f);
-
-    ConfigurarCapa(
-      overlayEscudadoArcoB,
-      new Vector2((-ancho * 0.03f) + (derivaX * 0.18f), -alto * 0.04f + (derivaY * 0.12f)),
-      new Vector2(ancho * 0.47f, alto * 0.62f) * (0.98f + (pulsoArcoB * 0.018f)) * intensidad,
-      new Color(0.72f, 0.79f, 0.91f, Mathf.Lerp(0.03f, 0.09f, pulsoArcoB) * (0.8f + (carga * 0.1f))),
-      14f);
-
-    ConfigurarCapa(
-      overlayEscudadoBrillo,
-      new Vector2(brilloX, brilloY),
-      Vector2.one * (Mathf.Max(3.4f, tamano.x * 0.041f) * (0.88f + (pulsoHalo * 0.04f)) * intensidad),
-      new Color(0.9f, 0.95f, 1f, Mathf.Lerp(0.01f, 0.04f, carga)),
-      -10f);
-
-    RectTransform contadorRect = overlayEscudadoPorcentaje.rectTransform;
-    contadorRect.anchoredPosition = new Vector2(0f, alto * 0.1f);
-    contadorRect.sizeDelta = new Vector2(Mathf.Max(12f, ancho * 0.28f), Mathf.Max(8f, alto * 0.11f));
-    contadorRect.localEulerAngles = Vector3.zero;
-    contadorRect.localScale = Vector3.one;
-    overlayEscudadoPorcentaje.fontSize = Mathf.Clamp(Mathf.RoundToInt(ancho * 0.085f), 4, 6);
-    overlayEscudadoPorcentaje.color = new Color(0.86f, 0.91f, 0.97f, visibilidadEscudado * Mathf.Lerp(0.26f, 0.42f, carga) * multiplicadorAlphaVisual);
-    overlayEscudadoPorcentaje.text = porcentajeParada.ToString() + "%";
-  }
-
-  private void ActualizarVisualBarrera(float valorBarrera)
-  {
-    if (overlayBarreraGroup == null
-      || overlayBarreraHalo == null
-      || overlayBarreraAro == null
-      || overlayBarreraShimmer == null
-      || overlayBarreraRunaA == null
-      || overlayBarreraRunaB == null)
-    {
-      return;
-    }
-
-    if (EsEscudoEnergeticoCanalizadorActivo())
-    {
-      ActualizarVisualEscudoEnergeticoCanalizador(valorBarrera);
-      return;
-    }
-
-    float t = Time.time;
-    float maxReferencia = unidad != null ? Mathf.Max(8f, unidad.mod_maxHP * 0.18f) : 12f;
-    float carga = Mathf.Clamp01(valorBarrera / maxReferencia);
-    float cargaVisual = Mathf.Pow(carga, 0.72f);
-    float intensidad = Mathf.Lerp(0.92f, 1.2f, cargaVisual);
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(22f, tamano.x * 0.84f);
-    float alto = Mathf.Max(26f, tamano.y * 0.97f);
-    float pulsoHalo = Mathf.Abs(OscilacionFuego(faseBarreraHalo, t, 0.34f));
-    float pulsoAro = Mathf.Abs(OscilacionFuego(faseBarreraAro + 1.9f, t, 0.26f));
-    float derivaX = OscilacionFuego(faseBarreraHalo + 2.8f, t, 0.22f);
-    float derivaY = OscilacionFuego(faseBarreraAro + 4.1f, t, 0.18f);
-    float barrido = Mathf.Repeat((t * 0.16f) + (faseBarreraShimmer * 0.09f), 1f);
-    float shimmerX = Mathf.Lerp(-ancho * 0.22f, ancho * 0.18f, barrido) + (derivaX * 0.78f);
-    float shimmerY = Mathf.Lerp(alto * 0.16f, -alto * 0.08f, barrido) + (derivaY * 0.62f);
-    float anguloRunaA = (t * 0.24f) + faseBarreraRunaA;
-    float anguloRunaB = (t * 0.2f) + faseBarreraRunaB + 2.4f;
-    float brilloRunaA = Mathf.Abs(Mathf.Sin((t * 0.42f) + faseBarreraRunaA));
-    float brilloRunaB = Mathf.Abs(Mathf.Sin((t * 0.38f) + faseBarreraRunaB));
-
-    overlayBarreraGroup.alpha = visibilidadBarrera * Mathf.Lerp(0.48f, 0.8f, cargaVisual) * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayBarreraHalo,
-      new Vector2(derivaX * 0.88f, derivaY * 0.94f),
-      new Vector2(ancho * 1.1f, alto * 1.18f) * (0.98f + (pulsoHalo * 0.04f) + (cargaVisual * 0.04f)) * intensidad,
-      new Color(0.54f, 0.9f, 0.98f, Mathf.Lerp(0.02f, 0.072f, pulsoHalo) * (0.82f + (cargaVisual * 0.42f))));
-
-    ConfigurarCapa(
-      overlayBarreraAro,
-      new Vector2(derivaX * 0.58f, derivaY * 0.54f),
-      new Vector2(ancho * 0.94f, alto * 1.02f) * (0.985f + (pulsoAro * 0.038f) + (cargaVisual * 0.05f)) * intensidad,
-      new Color(0.65f, 0.92f, 0.98f, Mathf.Lerp(0.1f, 0.24f, pulsoAro) * (0.94f + (cargaVisual * 0.36f)) * intensidad),
-      0f);
-
-    ConfigurarCapa(
-      overlayBarreraShimmer,
-      new Vector2(shimmerX, shimmerY),
-      new Vector2(ancho * 0.12f, alto * 0.36f) * (0.94f + (pulsoHalo * 0.05f) + (cargaVisual * 0.08f)) * intensidad,
-      new Color(0.88f, 0.97f, 1f, Mathf.Lerp(0.025f, 0.09f, cargaVisual)),
-      -18f);
-
-    ConfigurarCapa(
-      overlayBarreraRunaA,
-      new Vector2(Mathf.Cos(anguloRunaA) * ancho * 0.26f, Mathf.Sin(anguloRunaA) * alto * 0.22f),
-      new Vector2(ancho * 0.18f, alto * 0.1f) * (0.95f + (brilloRunaA * 0.06f) + (cargaVisual * 0.06f)) * intensidad,
-      new Color(0.66f, 0.91f, 0.98f, Mathf.Lerp(0.035f, 0.13f, brilloRunaA) * (0.86f + (cargaVisual * 0.42f))),
-      12f + (Mathf.Sin(anguloRunaA) * 14f));
-
-    ConfigurarCapa(
-      overlayBarreraRunaB,
-      new Vector2(Mathf.Cos(anguloRunaB) * ancho * 0.22f, Mathf.Sin(anguloRunaB) * alto * 0.18f),
-      new Vector2(ancho * 0.15f, alto * 0.085f) * (0.93f + (brilloRunaB * 0.05f) + (cargaVisual * 0.05f)) * intensidad,
-      new Color(0.58f, 0.86f, 0.96f, Mathf.Lerp(0.03f, 0.11f, brilloRunaB) * (0.84f + (cargaVisual * 0.4f))),
-      -10f + (Mathf.Sin(anguloRunaB * 0.9f) * 12f));
-  }
-
-  private void ActualizarVisualEscudoEnergeticoCanalizador(float valorBarrera)
-  {
-    float t = Time.time;
-    int energia = unidad is ClaseCanalizador canalizador ? Mathf.Clamp(canalizador.ObtenerEnergia(), 0, 3) : 0;
-    float carga = Mathf.Clamp01(Mathf.Max(valorBarrera, 4f + (energia * 3f)) / 16f);
-    float cargaVisual = Mathf.Lerp(0.62f, 1f, carga);
-    float intensidad = Mathf.Lerp(0.88f, 1.06f, cargaVisual);
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(18f, tamano.x * 0.48f);
-    float alto = Mathf.Max(28f, tamano.y * 0.98f);
-    float pulsoHalo = Mathf.Abs(OscilacionFuego(faseBarreraHalo, t, 0.54f));
-    float pulsoAro = Mathf.Abs(OscilacionFuego(faseBarreraAro + 1.9f, t, 0.42f));
-    float derivaX = OscilacionFuego(faseBarreraHalo + 2.8f, t, 0.44f);
-    float derivaY = OscilacionFuego(faseBarreraAro + 4.1f, t, 0.38f);
-    float barridoA = Mathf.Repeat((t * 0.3f) + (faseBarreraShimmer * 0.09f), 1f);
-    float cicloSigiloA = Mathf.Repeat((t * 0.68f) + (faseBarreraRunaA * 0.11f), 1f);
-    float cicloSigiloB = Mathf.Repeat((t * 0.52f) + (faseBarreraRunaB * 0.13f) + 0.38f, 1f);
-    float shimmerAX = Mathf.Lerp(-ancho * 0.18f, ancho * 0.12f, barridoA) + (derivaX * 0.62f);
-    float shimmerAY = Mathf.Lerp(alto * 0.32f, -alto * 0.22f, barridoA) + (derivaY * 0.52f);
-    float brilloRunaA = Mathf.Sin(cicloSigiloA * Mathf.PI);
-    float brilloRunaB = Mathf.Sin(cicloSigiloB * Mathf.PI);
-    float alphaVisual = ObtenerMultiplicadorAlphaVisualUnidad();
-
-    overlayBarreraGroup.alpha = visibilidadBarrera * Mathf.Lerp(0.48f, 0.66f, cargaVisual) * alphaVisual;
-
-    ConfigurarCapa(
-      overlayBarreraHalo,
-      new Vector2(derivaX * 0.58f, derivaY * 0.72f),
-      new Vector2(ancho * 1.42f, alto * 1.08f) * (0.97f + (pulsoHalo * 0.07f)) * intensidad,
-      new Color(0.04f, 0.3f, 0.9f, Mathf.Lerp(0.045f, 0.095f, pulsoHalo) * (0.86f + (cargaVisual * 0.16f))));
-
-    ConfigurarCapa(
-      overlayBarreraAro,
-      new Vector2(derivaX * 0.38f, derivaY * 0.34f),
-      new Vector2(ancho * 0.78f, alto * 0.98f) * (0.985f + (pulsoAro * 0.025f)) * intensidad,
-      new Color(0.12f, 0.46f, 0.9f, Mathf.Lerp(0.13f, 0.24f, pulsoAro) * (0.9f + (cargaVisual * 0.12f))),
-      Mathf.Sin((t * 0.75f) + faseBarreraAro) * 1.2f);
-
-    ConfigurarCapa(
-      overlayBarreraShimmer,
-      new Vector2(shimmerAX, shimmerAY),
-      new Vector2(ancho * 0.1f, alto * 0.46f) * (0.94f + (pulsoHalo * 0.08f)) * intensidad,
-      new Color(0.42f, 0.74f, 1f, Mathf.Lerp(0.06f, 0.13f, cargaVisual)),
-      -14f + (derivaX * 4f));
-
-    ConfigurarCapa(
-      overlayBarreraRunaA,
-      new Vector2((-ancho * 0.16f) + (derivaX * 0.28f), Mathf.Lerp(-alto * 0.24f, alto * 0.22f, cicloSigiloA) + (derivaY * 0.18f)),
-      new Vector2(ancho * 0.075f, alto * 0.34f) * (0.86f + (brilloRunaA * 0.08f)) * intensidad,
-      new Color(0.22f, 0.66f, 1f, Mathf.Lerp(0f, 0.24f, brilloRunaA) * (0.86f + (cargaVisual * 0.08f))),
-      -18f + (derivaX * 5f));
-
-    ConfigurarCapa(
-      overlayBarreraRunaB,
-      new Vector2((ancho * 0.13f) - (derivaX * 0.22f), Mathf.Lerp(alto * 0.2f, -alto * 0.2f, cicloSigiloB) - (derivaY * 0.14f)),
-      new Vector2(ancho * 0.065f, alto * 0.28f) * (0.82f + (brilloRunaB * 0.07f)) * intensidad,
-      new Color(0.5f, 0.86f, 1f, Mathf.Lerp(0f, 0.18f, brilloRunaB) * (0.84f + (cargaVisual * 0.08f))),
-      18f - (derivaX * 4f));
-  }
-
-  private void ActualizarVisualCondenado(int turnosRestantes, int turnosAcumulados)
-  {
-    if (overlayCondenadoGroup == null
-      || overlayCondenadoAura == null
-      || overlayCondenadoSello == null
-      || overlayCondenadoMarca == null
-      || overlayCondenadoRunaA == null
-      || overlayCondenadoRunaB == null
-      || overlayCondenadoParticulaA == null
-      || overlayCondenadoParticulaB == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float acumuladoVisual = Mathf.Max(1f, turnosAcumulados);
-    float progresoCondena = Mathf.InverseLerp(1f, 6f, acumuladoVisual);
-    float progresoCuentaRegresiva = 1f - Mathf.InverseLerp(1f, 5f, Mathf.Max(1, turnosRestantes));
-    float intensidad = Mathf.Lerp(0.82f, 1.02f, progresoCondena);
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(22f, tamano.x * 0.74f);
-    float alto = Mathf.Max(26f, tamano.y * 0.82f);
-    float diametroBase = Mathf.Max(12f, tamano.x * 0.2f);
-    float nubeA = OscilacionFuego(faseCondenadoAura, t, 0.944f);
-    float nubeB = OscilacionFuego(faseCondenadoSello + 0.6f, t, 1.088f);
-    float pulsoA = Mathf.Abs(OscilacionFuego(faseCondenadoAura + 2.1f, t, 0.88f));
-    float pulsoB = Mathf.Abs(OscilacionFuego(faseCondenadoSello + 3.2f, t, 1.008f));
-    float chispa = Mathf.Abs(OscilacionFuego(faseCondenadoMarca + 5.1f, t, 1.184f));
-    float derivaChispaX = OscilacionFuego(faseCondenadoMarca + 1.7f, t, 1.296f);
-    float derivaChispaY = OscilacionFuego(faseCondenadoMarca + 2.9f, t, 1.088f);
-    float velocidadOrbita = Mathf.Lerp(0.448f, 0.72f, progresoCuentaRegresiva);
-    float anguloRunaA = (t * velocidadOrbita) + faseCondenadoRunaA;
-    float anguloRunaB = (t * (velocidadOrbita * 0.9f)) + faseCondenadoRunaB + 2.15f;
-    float orbitaX = ancho * 0.4f;
-    float orbitaY = alto * 0.34f;
-    float tamParticula = Mathf.Max(5.8f, tamano.x * 0.09f);
-    float brilloRunaA = Mathf.Abs(Mathf.Sin((t * 0.416f) + faseCondenadoRunaA));
-    float brilloRunaB = Mathf.Abs(Mathf.Sin((t * 0.384f) + faseCondenadoRunaB));
-    float cicloParticulaA = Mathf.Repeat((t * Mathf.Lerp(0.18f, 0.26f, progresoCuentaRegresiva)) + (faseCondenadoParticulaA * 0.12f), 1f);
-    float cicloParticulaB = Mathf.Repeat((t * Mathf.Lerp(0.15f, 0.22f, progresoCuentaRegresiva)) + (faseCondenadoParticulaB * 0.14f), 1f);
-    float visParticulaA = Mathf.Sin(cicloParticulaA * Mathf.PI);
-    float visParticulaB = Mathf.Sin(cicloParticulaB * Mathf.PI);
-    float derivaParticulaAX = OscilacionFuego(faseCondenadoParticulaA + 1.4f, t, 0.54f);
-    float derivaParticulaAY = OscilacionFuego(faseCondenadoParticulaA + 3.1f, t, 0.46f);
-    float derivaParticulaBX = OscilacionFuego(faseCondenadoParticulaB + 2.2f, t, 0.5f);
-    float derivaParticulaBY = OscilacionFuego(faseCondenadoParticulaB + 4.4f, t, 0.42f);
-
-    overlayCondenadoGroup.alpha = visibilidadCondenado * Mathf.Lerp(0.42f, 0.58f, progresoCondena) * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayCondenadoAura,
-      new Vector2(nubeA * 1.2f, alto * 0.08f + (pulsoA * 0.42f)),
-      new Vector2(ancho * 0.94f, alto * 0.9f) * (0.96f + (pulsoA * 0.05f) + (progresoCondena * 0.03f)) * intensidad,
-      new Color(0.18f, 0.04f, 0.3f, Mathf.Lerp(0.07f, 0.14f, pulsoA) * (0.84f + (progresoCondena * 0.12f))),
-      nubeA * 2.2f);
-
-    ConfigurarCapa(
-      overlayCondenadoSello,
-      new Vector2(0f, alto * 0.02f),
-      new Vector2(ancho * 0.8f, alto * 0.82f) * (0.97f + (pulsoB * 0.03f) + (progresoCondena * 0.03f)) * intensidad,
-      new Color(0.36f, 0.12f, 0.5f, Mathf.Lerp(0.1f, 0.2f, pulsoB) * (0.84f + (progresoCondena * 0.12f)) * intensidad),
-      0f);
-
-    ConfigurarCapa(
-      overlayCondenadoMarca,
-      new Vector2(derivaChispaX * 0.92f, (alto * 0.18f) + (derivaChispaY * 0.58f)),
-      Vector2.one * (diametroBase * 0.5f * (0.92f + (chispa * 0.12f)) * intensidad),
-      new Color(0.56f, 0.42f, 0.68f, Mathf.Lerp(0.08f, 0.16f, chispa) * (0.82f + (progresoCondena * 0.1f))),
-      -4f + (derivaChispaX * 5f));
-
-    ConfigurarCapa(
-      overlayCondenadoRunaA,
-      new Vector2(Mathf.Cos(anguloRunaA) * orbitaX, Mathf.Sin(anguloRunaA) * orbitaY),
-      Vector2.one * (tamParticula * 0.82f * (0.92f + (brilloRunaA * 0.08f) + (progresoCondena * 0.04f)) * intensidad),
-      new Color(0.48f, 0.2f, 0.62f, Mathf.Lerp(0.1f, 0.22f, brilloRunaA) * (0.82f + (progresoCondena * 0.12f))));
-
-    ConfigurarCapa(
-      overlayCondenadoRunaB,
-      new Vector2(Mathf.Cos(anguloRunaB) * (orbitaX * 0.84f), Mathf.Sin(anguloRunaB) * (orbitaY * 0.88f)),
-      Vector2.one * (tamParticula * 0.74f * (0.9f + (brilloRunaB * 0.08f) + (progresoCondena * 0.04f)) * intensidad),
-      new Color(0.42f, 0.16f, 0.58f, Mathf.Lerp(0.08f, 0.18f, brilloRunaB) * (0.8f + (progresoCondena * 0.1f))));
-
-    ConfigurarCapa(
-      overlayCondenadoParticulaA,
-      new Vector2(
-        (-ancho * 0.16f) + (derivaParticulaAX * 1.3f),
-        Mathf.Lerp(-alto * 0.06f, alto * 0.32f, cicloParticulaA) + (derivaParticulaAY * 0.72f)),
-      Vector2.one * (tamParticula * 0.78f * Mathf.Lerp(0.52f, 0.78f, visParticulaA) * intensidad),
-      new Color(0.54f, 0.22f, 0.68f, Mathf.Lerp(0f, 0.12f, visParticulaA) * (0.84f + (progresoCondena * 0.1f))));
-
-    ConfigurarCapa(
-      overlayCondenadoParticulaB,
-      new Vector2(
-        (ancho * 0.18f) + (derivaParticulaBX * 1.1f),
-        Mathf.Lerp(alto * 0.02f, alto * 0.38f, cicloParticulaB) + (derivaParticulaBY * 0.64f)),
-      Vector2.one * (tamParticula * 0.72f * Mathf.Lerp(0.44f, 0.72f, visParticulaB) * intensidad),
-      new Color(0.46f, 0.18f, 0.62f, Mathf.Lerp(0f, 0.1f, visParticulaB) * (0.82f + (progresoCondena * 0.08f))));
-
-  }
-
-  private void ActualizarVisualAturdido(int stacks)
-  {
-    if (overlayAturdidoGroup == null
-      || overlayAturdidoGlow == null
-      || overlayAturdidoAro == null
-      || overlayAturdidoOrbitaA == null
-      || overlayAturdidoOrbitaB == null
-      || overlayAturdidoOrbitaC == null
-      || imagenUnidad == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(1f, 1.14f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(19f, tamano.x * 0.64f);
-    float alto = Mathf.Max(7f, tamano.y * 0.16f);
-    float pulso = Mathf.Abs(OscilacionFuego(faseAturdidoBalanceo, t, 0.48f));
-    float bamboleoX = OscilacionFuego(faseAturdidoBalanceo + 2.7f, t, 0.38f);
-    float bamboleoY = OscilacionFuego(faseAturdidoBalanceo + 4.9f, t, 0.44f);
-    Vector2 centro = new Vector2(bamboleoX * 0.65f, bamboleoY * 0.85f);
-    float orbitaX = ancho * 0.24f;
-    float orbitaY = alto * 0.55f;
-    float anguloA = (t * 0.68f) + faseAturdidoOrbitaA;
-    float anguloB = (t * 0.58f) + faseAturdidoOrbitaB + 2.1f;
-    float anguloC = (t * 0.74f) + faseAturdidoOrbitaC + 4.2f;
-    float tamOrbitaBase = Mathf.Max(3.8f, tamano.x * 0.052f);
-
-    overlayAturdidoGroup.alpha = visibilidadAturdido * 0.66f * ObtenerMultiplicadorAlphaVisualUnidad();
-
-    ConfigurarCapa(
-      overlayAturdidoGlow,
-      centro + new Vector2(0f, 0.6f),
-      new Vector2(ancho * 1.22f, alto * 1.62f) * (0.97f + (pulso * 0.06f)) * intensidad,
-      new Color(1f, 0.94f, 0.58f, Mathf.Lerp(0.06f, 0.11f, pulso)));
-
-    ConfigurarCapa(
-      overlayAturdidoAro,
-      centro,
-      new Vector2(ancho, alto) * (0.98f + (pulso * 0.05f)) * intensidad,
-      new Color(1f, 0.92f, 0.48f, Mathf.Lerp(0.32f, 0.45f, pulso) * intensidad),
-      0f);
-
-    ConfigurarCapa(
-      overlayAturdidoOrbitaA,
-      centro + new Vector2(Mathf.Cos(anguloA) * orbitaX, Mathf.Sin(anguloA) * orbitaY),
-      Vector2.one * (tamOrbitaBase * (0.92f + (Mathf.Abs(Mathf.Sin(anguloA * 0.5f)) * 0.16f)) * intensidad),
-      new Color(1f, 0.96f, 0.74f, 0.5f));
-
-    ConfigurarCapa(
-      overlayAturdidoOrbitaB,
-      centro + new Vector2(Mathf.Cos(anguloB) * (orbitaX * 0.88f), Mathf.Sin(anguloB) * (orbitaY * 0.92f)),
-      Vector2.one * (tamOrbitaBase * 0.84f * (0.9f + (Mathf.Abs(Mathf.Sin(anguloB * 0.56f)) * 0.14f)) * intensidad),
-      new Color(1f, 0.93f, 0.66f, 0.42f));
-
-    ConfigurarCapa(
-      overlayAturdidoOrbitaC,
-      centro + new Vector2(Mathf.Cos(anguloC) * (orbitaX * 0.8f), Mathf.Sin(anguloC) * (orbitaY * 0.82f)),
-      Vector2.one * (tamOrbitaBase * 0.72f * (0.88f + (Mathf.Abs(Mathf.Sin(anguloC * 0.48f)) * 0.12f)) * intensidad),
-      new Color(1f, 0.9f, 0.55f, 0.35f));
-  }
-
-  private void ActualizarVisualCongelado(int stacks)
-  {
-    if (overlayCongeladoGroup == null
-      || overlayCongeladoTint == null
-      || overlayCongeladoGotaA == null
-      || overlayCongeladoGotaB == null
-      || imagenUnidad == null)
-    {
-      return;
-    }
-
-    float t = Time.time;
-    float intensidad = Mathf.Lerp(1f, 1.12f, Mathf.InverseLerp(1f, 4f, stacks));
-    Vector2 tamano = ObtenerTamanoUnidad();
-    float ancho = Mathf.Max(12f, tamano.x * 0.24f);
-    float alto = Mathf.Max(16f, tamano.y * 0.3f);
-    float brillo = Mathf.Abs(OscilacionFuego(faseCongeladoBrillo, t, 0.78f));
-    float derivaA = OscilacionFuego(faseCongeladoGotaA + 2.3f, t, 0.94f);
-    float derivaB = OscilacionFuego(faseCongeladoGotaB + 4.7f, t, 0.86f);
-    float bamboleoA = OscilacionFuego(faseCongeladoGotaA + 5.8f, t, 1.44f);
-    float bamboleoB = OscilacionFuego(faseCongeladoGotaB + 1.9f, t, 1.28f);
-    float desplazamientoIzquierda = -ancho * 0.15f;
-    EvaluarGoteoEstado(t, 0.34f + (stacks * 0.012f), faseCongeladoGotaA, 0.24f, out float progresoGotaA, out float visGotaA);
-    EvaluarGoteoEstado(t, 0.27f + (stacks * 0.01f), faseCongeladoGotaB + 0.41f, 0.2f, out float progresoGotaB, out float visGotaB);
-
-    overlayCongeladoGroup.alpha = visibilidadCongelado * ObtenerMultiplicadorAlphaVisualUnidad();
-    overlayCongeladoTint.color = new Color(0.76f, 0.92f, 1f, Mathf.Lerp(0.58f, 0.74f, brillo) * intensidad);
-
-    ConfigurarCapa(
-      overlayCongeladoGotaA,
-      new Vector2(desplazamientoIzquierda + (-ancho * 0.16f) + (derivaA * 0.42f), Mathf.Lerp(-alto * 0.22f, -alto * 0.72f, progresoGotaA) + (bamboleoA * 0.12f)),
-      Vector2.one * (Mathf.Max(3f, tamano.x * 0.03f) * 0.85f * Mathf.Lerp(0.82f, 1f, progresoGotaA) * intensidad),
-      new Color(0.9f, 0.97f, 1f, Mathf.Lerp(0f, 0.28f, visGotaA)));
-
-    ConfigurarCapa(
-      overlayCongeladoGotaB,
-      new Vector2(desplazamientoIzquierda + (ancho * 0.12f) + (derivaB * 0.34f), Mathf.Lerp(-alto * 0.16f, -alto * 0.66f, progresoGotaB) + (bamboleoB * 0.1f)),
-      Vector2.one * (Mathf.Max(2.5f, tamano.x * 0.024f) * 0.85f * Mathf.Lerp(0.8f, 0.96f, progresoGotaB) * intensidad),
-      new Color(0.84f, 0.94f, 1f, Mathf.Lerp(0f, 0.22f, visGotaB)));
-  }
-
-  private bool TryObtenerPosicionBaseEstado(out Vector2 posicionLocal)
-  {
-    posicionLocal = imagenUnidad != null ? imagenUnidad.anchoredPosition : Vector2.zero;
-
-    if (overlayArdiendoRoot == null)
-    {
-      return imagenUnidad != null;
-    }
-
-    RectTransform parent = overlayArdiendoRoot.parent as RectTransform;
-    if (parent == null)
-    {
-      return imagenUnidad != null;
-    }
-
-    Transform puntoBase = unidad != null ? unidad.puntoEntrante : null;
-    if (puntoBase == null)
-    {
-      return imagenUnidad != null;
-    }
-
-    Canvas canvas = parent.GetComponentInParent<Canvas>();
-    Camera eventCamera = ObtenerCanvasCamera(canvas);
-    Vector2 screenPosition = RectTransformUtility.WorldToScreenPoint(eventCamera, puntoBase.position);
-    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPosition, eventCamera, out Vector2 localPoint))
-    {
-      posicionLocal = localPoint;
-      return true;
-    }
-
-    return imagenUnidad != null;
-  }
-
-  private static Camera ObtenerCanvasCamera(Canvas canvas)
-  {
-    if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-    {
-      return null;
-    }
-
-    if (canvas.worldCamera != null)
-    {
-      return canvas.worldCamera;
-    }
-
-    return Camera.main;
-  }
-
-  private static float OscilacionFuego(float semilla, float tiempo, float velocidad)
-  {
-    float ruidoBase = (Mathf.PerlinNoise((semilla * 0.37f) + 1.13f, tiempo * velocidad) - 0.5f) * 2f;
-    float ruidoRapido = (Mathf.PerlinNoise((semilla * 0.19f) + 7.41f, tiempo * (velocidad * 1.65f)) - 0.5f) * 2f;
-    float aleteo = Mathf.Sin((tiempo * (velocidad * 1.42f)) + (semilla * 5.17f));
-    return Mathf.Clamp((ruidoBase * 0.55f) + (ruidoRapido * 0.25f) + (aleteo * 0.2f), -1f, 1f);
-  }
-
-  private static void EvaluarGoteoEstado(float tiempo, float velocidad, float fase, float duracionVisible, out float progreso, out float visibilidad)
-  {
-    float ciclo = Mathf.Repeat((tiempo * velocidad) + (fase * 0.137f), 1f);
-    if (ciclo >= duracionVisible)
-    {
-      progreso = 1f;
-      visibilidad = 0f;
-      return;
-    }
-
-    progreso = Mathf.Clamp01(ciclo / Mathf.Max(0.08f, duracionVisible));
-    visibilidad = Mathf.Sin(progreso * Mathf.PI);
-  }
-
-  private static void ConfigurarCapa(Image image, Vector2 posicion, Vector2 tamano, Color color, float rotacionZ = 0f)
-  {
-    if (image == null)
-    {
-      return;
-    }
-
-    RectTransform rect = image.rectTransform;
-    rect.anchoredPosition = posicion;
-    rect.sizeDelta = tamano;
-    rect.localEulerAngles = new Vector3(0f, 0f, rotacionZ);
-    rect.localScale = Vector3.one;
-    image.color = color;
-  }
-
-  private void DestruirOverlayArdiendo()
-  {
-    if (overlayArdiendoRoot != null)
-    {
-      Destroy(overlayArdiendoRoot.gameObject);
-    }
-
-    overlayArdiendoRoot = null;
-    overlayArdiendoGroup = null;
-    overlayArdiendoGlow = null;
-    overlayArdiendoLlamaA = null;
-    overlayArdiendoLlamaB = null;
-    overlayArdiendoLlamaC = null;
-    overlayArdiendoLlamaD = null;
-    visibilidadArdiendo = 0f;
-  }
-
-  private void DestruirOverlayVeneno()
-  {
-    if (overlayVenenoRoot != null)
-    {
-      Destroy(overlayVenenoRoot.gameObject);
-    }
-
-    overlayVenenoRoot = null;
-    overlayVenenoGroup = null;
-    overlayVenenoNubeA = null;
-    overlayVenenoNubeB = null;
-    overlayVenenoNubeC = null;
-    overlayVenenoGotaA = null;
-    overlayVenenoGotaB = null;
-    visibilidadVeneno = 0f;
-  }
-
-  private void DestruirOverlayAcido()
-  {
-    if (overlayAcidoRoot != null)
-    {
-      Destroy(overlayAcidoRoot.gameObject);
-    }
-
-    overlayAcidoRoot = null;
-    overlayAcidoGroup = null;
-    overlayAcidoNubeA = null;
-    overlayAcidoNubeB = null;
-    overlayAcidoNubeC = null;
-    overlayAcidoGotaA = null;
-    overlayAcidoGotaB = null;
-    overlayAcidoGotaC = null;
-    visibilidadAcido = 0f;
-  }
-
-  private void DestruirOverlaySangrado()
-  {
-    if (overlaySangradoRoot != null)
-    {
-      Destroy(overlaySangradoRoot.gameObject);
-    }
-
-    overlaySangradoRoot = null;
-    overlaySangradoGroup = null;
-    overlaySangradoGotaA = null;
-    overlaySangradoGotaB = null;
-    overlaySangradoGotaC = null;
-    visibilidadSangrado = 0f;
-  }
-
-  private void DestruirOverlayEscudado()
-  {
-    if (overlayEscudadoRoot != null)
-    {
-      Destroy(overlayEscudadoRoot.gameObject);
-    }
-
-    overlayEscudadoRoot = null;
-    overlayEscudadoGroup = null;
-    overlayEscudadoHalo = null;
-    overlayEscudadoArcoA = null;
-    overlayEscudadoArcoB = null;
-    overlayEscudadoBrillo = null;
-    overlayEscudadoPorcentaje = null;
-    visibilidadEscudado = 0f;
-  }
-
-  private void DestruirOverlayBarrera()
-  {
-    if (overlayBarreraRoot != null)
-    {
-      Destroy(overlayBarreraRoot.gameObject);
-    }
-
-    overlayBarreraRoot = null;
-    overlayBarreraGroup = null;
-    overlayBarreraHalo = null;
-    overlayBarreraAro = null;
-    overlayBarreraShimmer = null;
-    overlayBarreraRunaA = null;
-    overlayBarreraRunaB = null;
-    visibilidadBarrera = 0f;
-  }
-
-  private void DestruirOverlayCondenado()
-  {
-    if (overlayCondenadoRoot != null)
-    {
-      Destroy(overlayCondenadoRoot.gameObject);
-    }
-
-    overlayCondenadoRoot = null;
-    overlayCondenadoGroup = null;
-    overlayCondenadoAura = null;
-    overlayCondenadoSello = null;
-    overlayCondenadoMarca = null;
-    overlayCondenadoRunaA = null;
-    overlayCondenadoRunaB = null;
-    overlayCondenadoParticulaA = null;
-    overlayCondenadoParticulaB = null;
-    visibilidadCondenado = 0f;
-  }
-
-  private void DestruirOverlayAturdido()
-  {
-    if (overlayAturdidoRoot != null)
-    {
-      Destroy(overlayAturdidoRoot.gameObject);
-    }
-
-    overlayAturdidoRoot = null;
-    overlayAturdidoGroup = null;
-    overlayAturdidoGlow = null;
-    overlayAturdidoAro = null;
-    overlayAturdidoOrbitaA = null;
-    overlayAturdidoOrbitaB = null;
-    overlayAturdidoOrbitaC = null;
-    visibilidadAturdido = 0f;
-  }
-
-  private void DestruirOverlayCongelado()
-  {
-    if (overlayCongeladoRoot != null)
-    {
-      Destroy(overlayCongeladoRoot.gameObject);
-    }
-
-    overlayCongeladoRoot = null;
-    overlayCongeladoGroup = null;
-    overlayCongeladoTint = null;
-    overlayCongeladoGotaA = null;
-    overlayCongeladoGotaB = null;
-    visibilidadCongelado = 0f;
+    // Pequeño rombo de luz en el centro del arco interior.
+    int centro = vh.currentVertCount;
+    Punto(-0.24f, 0f, luz, 0.75f + 0.24f * pulso);
+    Punto(-0.24f, 0.075f, turquesa, 0f);
+    Punto(-0.15f, 0f, turquesa, 0.32f);
+    Punto(-0.24f, -0.075f, turquesa, 0f);
+    Punto(-0.33f, 0f, turquesa, 0.32f);
+    for (int j = 0; j < 4; ++j)
+      vh.AddTriangle(centro, centro + 1 + j, centro + 1 + (j + 1) % 4);
   }
 }

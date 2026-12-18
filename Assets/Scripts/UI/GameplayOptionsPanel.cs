@@ -34,6 +34,8 @@ public class GameplayOptionsPanel : MonoBehaviour
   private TMP_Dropdown ddCombate;
   private Toggle tgSoloEnemigos;
   private Toggle tgTelemetria;
+  private Toggle tgConsejos;
+  private bool confirmarResetConsejos;
   private TMP_Dropdown ddCaravana;
   private TextMeshProUGUI txtNota;
 
@@ -120,6 +122,31 @@ public class GameplayOptionsPanel : MonoBehaviour
     }
 
     tgTelemetria = CrearToggle(opciones.fullscreenToggle, () => T("Enviar datos anónimos de uso", "Send anonymous usage data", "Enviar dados anônimos de uso"), OnTelemetria);
+
+    tgConsejos = CrearToggle(opciones.fullscreenToggle,
+      () => BitacoraTextos.T("Consejos contextuales", "Contextual tips", "Dicas contextuais", "情境提示"),
+      mostrar => { if (refrescando) return; TutorialTooltipProgress.SetMostrarAyudas(mostrar); if (!mostrar) ContextualTips.Clear(); });
+    RectTransform filaReset = (RectTransform)tgConsejos.transform.parent;
+    var fondoReset = new GameObject("Reset seen tips", typeof(RectTransform), typeof(Image), typeof(Button));
+    var imagenReset = fondoReset.GetComponent<Image>();
+    imagenReset.color = new Color32(177,197,209,255);
+    Colocar(imagenReset.rectTransform, filaReset, 111f, AltoDropdown);
+    imagenReset.rectTransform.anchoredPosition += Vector2.left*30f;
+    var botonReset = fondoReset.GetComponent<Button>();
+    botonReset.targetGraphic = imagenReset;
+    var textoReset = CrearTexto(fondoReset.transform, "Reset label", 11f, TextAlignmentOptions.Center, new Color32(20,28,34,255));
+    textoReset.raycastTarget = false;
+    textoReset.rectTransform.anchorMin = Vector2.zero;
+    textoReset.rectTransform.anchorMax = Vector2.one;
+    textoReset.rectTransform.offsetMin = textoReset.rectTransform.offsetMax = Vector2.zero;
+    etiquetas.Add(new Etiqueta { texto = textoReset, contenido = () => confirmarResetConsejos
+      ? BitacoraTextos.T("Confirmar", "Confirm reset", "Confirmar", "确认重置")
+      : BitacoraTextos.T("Reiniciar vistos", "Reset seen tips", "Redefinir vistas", "重置已读提示") });
+    botonReset.onClick.AddListener(() =>
+    {
+      if (confirmarResetConsejos) { TutorialTooltipProgress.ResetearVistos(); ContextualTips.Clear(); }
+      confirmarResetConsejos = !confirmarResetConsejos;
+    });
 
     // Nota al pie
     txtNota =CrearTexto(transform, "txtNota", 10f, TextAlignmentOptions.TopLeft, ColorTenue);
@@ -276,11 +303,11 @@ public class GameplayOptionsPanel : MonoBehaviour
     texto.alignment = alineacion;
     texto.color = color;
     texto.textWrappingMode = TextWrappingModes.NoWrap;
-    float escala = Mathf.Max(0.5f, EscaladoFuentesGlobal.EscalaTextoActual);
     texto.enableAutoSizing = true;
-    texto.fontSizeMax = tamano * escala;
+    texto.fontSizeMax = tamano;
     texto.fontSizeMin = Mathf.Max(5f, tamano * 0.55f);
-    texto.fontSize = tamano * escala;
+    texto.fontSize = tamano;
+    EscaladoFuentesGlobal.RegistrarTamanoBase(texto);
     return texto;
   }
 
@@ -288,11 +315,19 @@ public class GameplayOptionsPanel : MonoBehaviour
 
   private void OnEnable()
   {
+    confirmarResetConsejos = false;
     Refrescar();
   }
 
   private void OnAjustesCambiados()
   {
+    // Un panel que nunca llego a activarse no recibe OnDestroy: si ya fue destruido, se desuscribe aca.
+    if (this == null)
+    {
+      GameSpeedSettings.Changed -= OnAjustesCambiados;
+      return;
+    }
+
     if (isActiveAndEnabled) { Refrescar(); }
   }
 
@@ -327,6 +362,7 @@ public class GameplayOptionsPanel : MonoBehaviour
       // Sin velocidad de combate elevada no hay nada que limitar a los turnos enemigos.
       tgSoloEnemigos.interactable = GameSpeedSettings.CombatSpeedIndex > 0;
       tgTelemetria.SetIsOnWithoutNotify(RuntimeAnalytics.IsTelemetryEnabled);
+      tgConsejos?.SetIsOnWithoutNotify(TutorialTooltipProgress.MostrarAyudas);
 
       RefrescarEtiquetas();
 

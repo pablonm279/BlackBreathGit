@@ -1,4 +1,7 @@
-﻿using System.Collections;
+﻿#if UNITY_EDITOR
+using PlayerPrefs = PreferenciasPruebaTutorial;
+#endif
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -228,7 +231,7 @@ public class TutorialManager : MonoBehaviour
         ForzarEleccionInicialVisible();
     }
 
-    public bool DebeForzarEventoDesaparicionesMisteriosas(Nodo nodo)
+    public bool DebeForzarEventoDelTutorial(Nodo nodo)
     {
         return CampaignManager.Instance != null
             && CampaignManager.Instance.DebeUsarConfiguracionTutorial()
@@ -249,7 +252,7 @@ public class TutorialManager : MonoBehaviour
     public void RevelarEmboscadaMov3AlLlegar(Nodo nodoLlegada)
     {
         CampaignManager campaignManager = CampaignManager.Instance;
-        if (!tutorialActivo || campaignManager == null || !campaignManager.DebeUsarConfiguracionTutorial())
+        if (!campaignManager || !campaignManager.DebeUsarConfiguracionTutorial())
         {
             return;
         }
@@ -267,9 +270,10 @@ public class TutorialManager : MonoBehaviour
             return;
         }
 
+        if (Nodotut5.posXNodo != TutorialEmboscadaX || Nodotut5.posYNodo != TutorialEmboscadaY) return;
         Nodotut5.LimpiarEstadosEspecialesTutorial();
         Nodotut5.tipoNodo = 11;
-        Nodotut5.Revelar(false);
+        Nodotut5.RevelarCompletamente();
         nodoLlegada.MostrarCaminoPorVisionHacia(Nodotut5);
     }
 

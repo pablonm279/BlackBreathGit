@@ -20,7 +20,7 @@ public class Highlightdesapareceonhover : MonoBehaviour, IPointerEnterHandler
       return;
     }
 
-    if (RectTransformUtility.RectangleContainsScreenPoint(rectTransform, Input.mousePosition, ObtenerCamara()))
+    if (RectTransformUtility.RectangleContainsScreenPoint(rectTransform, EntradaPuntero.Posicion, ObtenerCamara()))
     {
       Ocultar();
     }

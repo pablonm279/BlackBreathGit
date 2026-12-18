@@ -151,6 +151,7 @@ public static class ItemSaveCatalog
       HerreriaMejoras.Reaplicar(item, mejorasHerrero);
     }
 
+    Item.AplicarTopeAtributos(item); // items guardados con +3 o mas quedan en +2
     return item;
   }
 

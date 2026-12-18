@@ -29,7 +29,7 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
   private static Texture2D texturaTrazo;
   private static Texture2D texturaAro;
 
-  public static void Crear(GameObject objetivo)
+  public static void Crear(GameObject objetivo, bool soloAudio = false)
   {
     if (objetivo == null)
     {
@@ -65,15 +65,31 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
       rect.SetSiblingIndex(Mathf.Min(imagenUnidad.GetSiblingIndex() + 3, padre.childCount - 1));
     }
 
-    go.GetComponent<LamentoBosqueVFX>().Inicializar();
+    go.GetComponent<LamentoBosqueVFX>().Inicializar(soloAudio);
   }
 
-  private void Inicializar()
+  private void Inicializar(bool soloAudio)
   {
     raiz = GetComponent<RectTransform>();
     grupoCanvas = GetComponent<CanvasGroup>();
     grupoCanvas.interactable = false;
     grupoCanvas.blocksRaycasts = false;
+
+    AudioSource audio = GetComponent<AudioSource>();
+    audio.playOnAwake = false;
+    AjustesAudio.AplicarVolumenSfx(audio, 0.841f);
+    AudioClip clip = Resources.Load<AudioClip>(RutaSfx);
+    if (clip != null)
+    {
+      audio.clip = clip;
+      audio.PlayDelayed(0.05f);
+    }
+    if (soloAudio)
+    {
+      enabled = false;
+      Destroy(gameObject, clip ? clip.length + .1f : .1f);
+      return;
+    }
 
     sombra = CrearCapa("SombraEspectral", ObtenerSpriteSuave());
     aro = CrearCapa("AroDeTemor", ObtenerSpriteAro());
@@ -95,15 +111,7 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
       brumas[i] = CrearCapa("Bruma" + i, ObtenerSpriteSuave());
     }
 
-    AudioSource audio = GetComponent<AudioSource>();
-    audio.playOnAwake = false;
-    AjustesAudio.AplicarVolumenSfx(audio, 0.841f);
-    AudioClip clip = Resources.Load<AudioClip>(RutaSfx);
-    if (clip != null)
-    {
-      audio.clip = clip;
-      audio.PlayDelayed(0.05f);
-    }
+
   }
 
   private void Update()

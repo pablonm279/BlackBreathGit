@@ -172,7 +172,7 @@ public partial class BitacoraPestanas
         Canvas canvas = raiz.GetComponent<Canvas>();
         Canvas principal = canvas != null ? canvas.rootCanvas : null;
         Camera camara = principal != null && principal.renderMode != RenderMode.ScreenSpaceOverlay ? principal.worldCamera : null;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(raiz, Input.mousePosition, camara, out Vector2 cursor))
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(raiz, EntradaPuntero.Posicion, camara, out Vector2 cursor))
             return;
 
         Vector2 tamano = Vector2.Scale(ayuda.rect.size, ayuda.localScale);

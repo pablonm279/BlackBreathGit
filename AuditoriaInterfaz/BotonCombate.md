@@ -1,0 +1,9 @@
+# Botón de combate de campaña
+
+**CORREGIR en la captura original.** En ES-Campaña, V2-PanelViaje/RellenoCirculoFondoBatalla, detener la caravana con combate pendiente. En el recorte aportado de 182 × 192 px, el día dorado y las espadas cruzan el rótulo «Resolve Combat» sobre un cuadrado rojo. El botón conservaba la composición de escena dentro del HUD renovado. Separar el día, la acción y el emblema, conservar el clic y evitar que reaparezca el fondo rojo.
+
+**PENDIENTE en la revisión posterior.** Inspección de HudAscuaCampania.Marcha.cs, HudAscuaCampania.cs, LibroUI.Lugar y ES-Campaña.unity. El botón sale de la lista de focos genéricos. PrepararBatalla conserva el botón de escena y su evento, transparenta el fondo y dirige la transición de color de 130 ms a la insignia o las espadas de reserva.
+
+En unidades de lienzo, la zona interactiva mide 256 × 132 y su centro es (ancho − 136, 82). Abarca desde 264 hasta 8 unidades del borde derecho y de 16 a 148 desde abajo. El rótulo ocupa de 136 a 10 desde la derecha y de 30 a 86 desde abajo. La banda del día comienza en 89,5, con 3,5 unidades de separación. La insignia de 78 × 78 termina a 186 unidades de la derecha. Los rectángulos quedan separados y dentro del botón. Estas medidas no acreditan el tamaño visible de los glifos.
+
+El coordinador informó que Unity MCP encontró ES-MenuPrincipal en edición. Sin Play de campaña ni lote comparable, falta comprobar en Unity la transición viaje → combate → menú → regreso y acampar, el tutorial, el foco y la activación con ratón, teclado y mando, el bloqueo por modales, el contraste y la ausencia de recortes o elipsis. Repetir a igual escala e idioma de la captura y cubrir ES, EN, PT-BR y chino, escalas y resoluciones de la guía, cambios rápidos y rendimiento. Sin aprobación visual ni de movimiento.

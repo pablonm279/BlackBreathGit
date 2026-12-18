@@ -54,19 +54,13 @@ public class IAGarraGuerreroCorrompido : IAHabilidad
   {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
-    tiradaDeAtaqueGeneralparaZona = UnityEngine.Random.Range(1, 21); //la tirada es la misma para toda la habilidad, no para cada objetivo
+    tiradaDeAtaqueGeneralparaZona = SuerteCombate.TirarD20(scEstaUnidad); //la tirada es la misma para toda la habilidad, no para cada objetivo
 
-    scEstaUnidad.ReproducirAnimacionAtaque();
 
      object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
      List<object> unidadesEnZona = ObtenerUnidadesEnZona(ObtenerAfectadosZonaObjetivo(Objetivo));
-     unidadesEnZona.Add(Objetivo);
-     PrepararInicioAnimacion(unidadesEnZona,null);//Despues de establecer objetivo
-
-    await BattleManager.DelayCombateAsync(450);
-
-    AplicarEfectosHabilidad(Objetivo);
-    AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(Objetivo)); //aca se determina la zona del Ataque relativo al objetivo
+    await GolpearAlLlegarAsync(Objetivo, "Barrido", zona: unidadesEnZona,
+      efectoEnZona: () => AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(Objetivo)));
 
    }
     public List<object> ObtenerUnidadesEnZona(List<Casilla> casillas)
@@ -110,18 +104,6 @@ public class IAGarraGuerreroCorrompido : IAHabilidad
      }
        
     }
-
-    }
-         void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GarraDevorador");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
 
     }
      private List<Casilla> ObtenerAfectadosZonaObjetivo(object obj) //Obtiene las casillas a una determinada distancia del objetivo en X o/y en Y
@@ -179,23 +161,21 @@ public class IAGarraGuerreroCorrompido : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio + 3, tipoDanio, false, scEstaUnidad);
 
-        VFXAplicar(objetivo.gameObject);
       }
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
-        VFXAplicar(objetivo.gameObject);
 
         objetivo.RecibirDanio(danio + 5, tipoDanio, false, scEstaUnidad);
 
@@ -204,10 +184,9 @@ public class IAGarraGuerreroCorrompido : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         
-        VFXAplicar(objetivo.gameObject);
 
 
         objetivo.RecibirDanio(danio + 10, tipoDanio, true, scEstaUnidad);
@@ -220,7 +199,7 @@ public class IAGarraGuerreroCorrompido : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }

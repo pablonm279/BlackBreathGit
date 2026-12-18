@@ -43,7 +43,9 @@ public class ReaccionEscurridizo : Reaccion
     {
       int indiceAleatorio = Random.Range(0, casillasAdyacentesLibres.Count);
       Casilla casillaDestino = casillasAdyacentesLibres[indiceAleatorio];
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Escurridizo", .20f);
       await BattleManager.DelayCombateAsync(200); //pequeña espera para que no se vea tan brusco el movimiento
+      AudioCombateVariado.Sonar("AudioNPC/Cuero/Esquiva", .54f, .22f);
       scEstaUnidad.CasillaForzadoaMover = casillaDestino;
     }
         

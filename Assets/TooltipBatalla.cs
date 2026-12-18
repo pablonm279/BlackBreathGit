@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
@@ -10,12 +9,16 @@ public class TooltipBatalla : MonoBehaviour
 
     public GameObject tooltipObject;
     public TextMeshProUGUI tooltipText;
-    [SerializeField] private RectTransform backgroundRectTransform;
-    [SerializeField] private Vector2 backgroundPadding = new Vector2(26f, 18f);
-    [SerializeField] private Vector2 backgroundMinSize = new Vector2(140f, 48f);
-    [SerializeField] private float preferredTextMaxWidth = 260f;
     public bool usoSoloCostoMov;
-    private UIFadeSlide tooltipAnim;
+    private FichaTooltip ficha;
+    private AyudaTerreno terreno;
+    private Casilla casillaVisible;
+    private Unidad unidadVisible;
+    private int ultimoHover, ultimoCoste;
+    private float proximaLectura;
+    private string ultimoAviso;
+    private Component origen;
+
     private TooltipEstadoBatalla estadoCompacto;
     private Coroutine ocultarTooltipEstadoCoroutine;
 
@@ -27,27 +30,8 @@ public class TooltipBatalla : MonoBehaviour
         RegistrarInstancia();
         if (tooltipObject == null) { return; }
 
-        if (backgroundRectTransform == null)
-        {
-            Transform fondo = tooltipObject.transform.Find("FondoTooltip");
-            if (fondo != null)
-            {
-                backgroundRectTransform = fondo as RectTransform;
-            }
-        }
-
-        tooltipAnim = UIFadeSlideUtility.Ensure(tooltipObject);
-        if (tooltipAnim != null)
-        {
-            tooltipAnim.SetDurations(0.14f, 0.14f);
-            tooltipAnim.SetOffsets(new Vector2(0f, -10f), new Vector2(0f, -8f));
-            tooltipAnim.SetFollowMouse(true, new Vector2(14f, -18f));
-            tooltipAnim.HideImmediate();
-        }
-        else
-        {
-            tooltipObject.SetActive(false);
-        }
+        ficha = FichaTooltip.Crear(tooltipObject, 365, out tooltipText);
+        if (usoSoloCostoMov) terreno = new AyudaTerreno();
     }
 
     private void RegistrarInstancia()
@@ -74,26 +58,16 @@ public class TooltipBatalla : MonoBehaviour
         }
     }
 
-    public void ShowTooltip(int tipo)
+    public void ShowTooltip(int tipo) => MostrarDescripcion(tipo, null);
+
+    internal void MostrarDescripcion(int tipo, Component fuente)
     {
-        if (usoSoloCostoMov) { return; }
-        if (tooltipObject == null) { return; }
-        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
-
-        PrepararMostrarTooltip(true);
-        desdeBarraVida = false;
-
-        UIFadeSlideUtility.ShowAt(tooltipObject, Input.mousePosition);
-        tooltipText.text = TRADU.i.Traducir(ObtenerContenidoTooltip(tipo));
-        AjustarTamanoTooltip();
-
-        if (tooltipFade)
-        {
-            Invoke("HideTooltip", 3f);
-        }
+        if (!PrepararMostrarTooltip(fuente)) return;
+        string texto = ObtenerContenidoTooltip(tipo);
+        if (TRADU.i != null && tipo > 13 && tipo != 36) texto = TRADU.i.Traducir(texto);
+        ficha.MostrarTexto(texto, EntradaPuntero.Posicion, separarNombre: true);
+        if (tooltipFade) Invoke(nameof(HideTooltip), 3f);
     }
-
-    bool desdeBarraVida = false;
 
     internal TooltipEstadoBatalla MostrarEstado(UIEstadoCuadro cuadro, string texto)
     {
@@ -107,17 +81,7 @@ public class TooltipBatalla : MonoBehaviour
         return estadoCompacto;
     }
 
-    public void ShowTooltipText(string txt)
-    {
-        if (usoSoloCostoMov) { return; }
-        if (tooltipObject == null) { return; }
-
-        PrepararMostrarTooltip(true);
-        desdeBarraVida = true;
-        UIFadeSlideUtility.ShowAt(tooltipObject, Input.mousePosition);
-        tooltipText.text = TRADU.i.Traducir(txt);
-        AjustarTamanoTooltip();
-    }
+    public void ShowTooltipText(string txt) => ShowTooltipTextSinAnim(txt);
 
     public void SolicitarOcultarTooltipEstado()
     {
@@ -140,14 +104,20 @@ public class TooltipBatalla : MonoBehaviour
         HideTooltipSinAnim();
     }
 
-    private void PrepararMostrarTooltip(bool seguirPuntero)
+    private bool PrepararMostrarTooltip(Component fuente)
     {
+        if (usoSoloCostoMov || ficha == null || UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) return false;
+        CancelInvoke(nameof(HideTooltip));
         CancelarOcultadoTooltipEstado();
         OcultarEstadoCompacto();
-        if (tooltipAnim != null)
-        {
-            tooltipAnim.SetFollowMouse(seguirPuntero, new Vector2(14f, -18f));
-        }
+        InstanceCostoMovimiento?.HideTooltipSinAnim();
+        origen = fuente;
+        return true;
+    }
+
+    internal void OcultarDe(Component fuente)
+    {
+        if (origen == fuente) HideTooltipSinAnim();
     }
 
     private void CancelarOcultadoTooltipEstado()
@@ -160,64 +130,58 @@ public class TooltipBatalla : MonoBehaviour
 
     public void ShowTooltipTextSinAnim(string txt)
     {
-        if (usoSoloCostoMov) { return; }
-        if (tooltipObject == null) { return; }
-        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
-
-        PrepararMostrarTooltip(true);
-        desdeBarraVida = false;
-        UIFadeSlideUtility.ShowAtImmediate(tooltipObject, Input.mousePosition);
-        tooltipText.text = TRADU.i.Traducir(txt);
-        AjustarTamanoTooltip();
+        ShowTooltipTextSinAnimDirecto(TRADU.i != null ? TRADU.i.Traducir(txt) : txt);
     }
 
     public void ShowTooltipTextSinAnimDirecto(string txt)
     {
-        if (usoSoloCostoMov) { return; }
-        if (tooltipObject == null) { return; }
-        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
+        if (PrepararMostrarTooltip(null)) ficha.MostrarTexto(txt, EntradaPuntero.Posicion);
+    }
 
-        PrepararMostrarTooltip(true);
-        desdeBarraVida = false;
-        UIFadeSlideUtility.ShowAtImmediate(tooltipObject, Input.mousePosition);
-        tooltipText.text = txt;
-        AjustarTamanoTooltip();
+    internal void MostrarConsumible(Component fuente, string nombre, string efectos)
+    {
+        if (PrepararMostrarTooltip(fuente))
+            ficha.Mostrar(nombre, efectos, null, FichaTooltip.Tono.Normal, EntradaPuntero.Posicion);
     }
 
     public void ShowTooltipCostoMovimiento(string txt)
     {
-        if (!usoSoloCostoMov) { return; }
-        if (tooltipObject == null) { return; }
-        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) { return; }
-
-        PrepararMostrarTooltip(true);
-        desdeBarraVida = false;
-        UIFadeSlideUtility.ShowAtImmediate(tooltipObject, Input.mousePosition);
-        tooltipText.text = txt;
-        AjustarTamanoTooltip();
+        if (!usoSoloCostoMov || ficha == null || UIEstadoCuadro.HayIconoBarraVidaBajoPuntero) return;
+        casillaVisible = null;
+        ficha.MostrarTexto(txt, EntradaPuntero.Posicion);
     }
 
-    private void AjustarTamanoTooltip()
+    internal void MostrarCasilla(Casilla casilla, int coste, string aviso)
     {
-        if (tooltipText == null)
+        if (terreno == null || BattleManager.Instance == null) return;
+        if (UIEstadoCuadro.HayIconoBarraVidaBajoPuntero
+            || (Instance != null && Instance.tooltipObject != null && Instance.tooltipObject.activeInHierarchy)
+            || (TutorialTooltipManager.Instance != null && TutorialTooltipManager.Instance.EstaMostrandoTooltip)
+            || BattleManager.Instance.EntradaBatallaBloqueadaPorUI
+            || BattleManager.Instance.SeleccionandoObjetivo
+            || BattleManager.Instance.EstaPunteroSobreUIExterna(soloPantalla: true))
         {
+            OcultarCasilla(casilla);
             return;
         }
 
-        tooltipText.enableWordWrapping = true;
-        tooltipText.ForceMeshUpdate();
+        // El puntero sigue cada frame. Los contadores de una misma casilla no requieren
+        // reconstruir los textos ni medir TMP en cada OnMouseOver.
+        ultimoHover = Time.frameCount;
+        Unidad unidad = BattleManager.Instance.unidadActiva;
+        if (casillaVisible == casilla && unidadVisible == unidad && coste == ultimoCoste
+            && aviso == ultimoAviso && Time.unscaledTime < proximaLectura) return;
+        casillaVisible = casilla;
+        unidadVisible = unidad;
+        ultimoCoste = coste;
+        ultimoAviso = aviso;
+        proximaLectura = Time.unscaledTime + .15f;
+        terreno.Mostrar(ficha, casilla, unidad, coste, aviso);
+    }
 
-        Vector2 tamanoTexto = tooltipText.GetPreferredValues(tooltipText.text, preferredTextMaxWidth, Mathf.Infinity);
-        Vector2 tamanoFondo = new Vector2(
-            Mathf.Max(backgroundMinSize.x, tamanoTexto.x + backgroundPadding.x),
-            Mathf.Max(backgroundMinSize.y, tamanoTexto.y + backgroundPadding.y)
-        );
-
-        RectTransform rectFondo = backgroundRectTransform != null ? backgroundRectTransform : tooltipObject.GetComponent<RectTransform>();
-        if (rectFondo != null)
-        {
-            rectFondo.sizeDelta = tamanoFondo;
-        }
+    internal void OcultarCasilla(Casilla casilla)
+    {
+        if (casillaVisible == casilla) HideTooltipSinAnim();
     }
 
     private string ObtenerContenidoTooltip(int tipo)
@@ -225,31 +189,37 @@ public class TooltipBatalla : MonoBehaviour
         switch (tipo)
         {
             case 1:
-                return "Defensa: determina capacidad para evadir ataques.";
+                return BitacoraTextos.T("Defensa: Reduce la probabilidad de que te acierten.", "Defense: Reduces the chance of being hit.",
+                    "Defesa: Reduz a chance de sofrer um acerto.", "防御：降低被命中的概率。");
             case 2:
-                return "Armadura: reduce el daño físico recibido.";
+                return BitacoraTextos.T("Armadura: Cada punto reduce en 1 el daño físico recibido.", "Armor: Each point reduces physical damage taken by 1.",
+                    "Armadura: Cada ponto reduz em 1 o dano físico recebido.", "护甲：每点使受到的物理伤害降低1点。");
             case 3:
-                return "Reflejos: resistencia a determinados efectos de ataques.";
+                return BitacoraTextos.T("Reflejos: Ayudan a evitar efectos como las quemaduras de las llamas.", "Reflex: Helps avoid effects such as burning from flames.",
+                    "Reflexos: Ajudam a evitar efeitos como queimaduras das chamas.", "反射：有助于避免火焰引起的燃烧等效果。");
             case 4:
-                return "Fortaleza: resistencia a efectos físicos.";
+                return BitacoraTextos.T("Fortaleza: Mejora tus tiradas de salvación contra efectos físicos.", "Fortitude: Improves saving throws against physical effects.",
+                    "Fortitude: Melhora os testes de resistência contra efeitos físicos.", "强韧：提高对抗身体异常效果的豁免检定。");
             case 5:
-                return "Mental: resistencia a efectos mentales.";
+                return BitacoraTextos.T("Mental: Mejora tus tiradas de salvación contra efectos mentales.", "Mental: Improves saving throws against mental effects.",
+                    "Mental: Melhora os testes de resistência contra efeitos mentais.", "心智：提高对抗精神效果的豁免检定。");
             case 6:
-                return "Valentía: moral general en combate.";
+                return BitacoraTextos.T("Valentía: Representa la moral en combate.", "Valour: Represents morale in battle.",
+                    "Valentia: Representa a moral em combate.", "勇气：代表战斗中的士气。");
             case 7:
-                return "Resistencia al Fuego: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia al Fuego: reduce el daño de Fuego recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Fire Resistance: reduces Fire damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência ao Fogo: reduz o dano de Fogo recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "火焰抗性：每点使受到的火焰伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 8:
-                return "Resistencia al Frío: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia al Frío: reduce el daño de Frío recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Cold Resistance: reduces Cold damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência ao Frio: reduz o dano de Frio recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "冰霜抗性：每点使受到的冰霜伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 9:
-                return "Resistencia al Rayo: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia al Rayo: reduce el daño de Rayo recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Lightning Resistance: reduces Lightning damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência ao Raio: reduz o dano de Raio recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "闪电抗性：每点使受到的闪电伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 10:
-                return "Resistencia al Ácido: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia al Ácido: reduce el daño de Ácido recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Acid Resistance: reduces Acid damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência ao Ácido: reduz o dano de Ácido recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "酸性抗性：每点使受到的酸性伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 11:
-                return "Resistencia Arcana: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia Arcana: reduce el daño de Arcano recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Arcane Resistance: reduces Arcane damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência Arcana: reduz o dano de Arcano recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "奥术抗性：每点使受到的奥术伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 12:
-                return "Resistencia Necrótica: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia Necrótica: reduce el daño de Necrótico recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Necrotic Resistance: reduces Necrotic damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência Necrótica: reduz o dano de Necrótico recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "死灵抗性：每点使受到的死灵伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 13:
-                return "Resistencia Divina: Cantidad de daño que previene.";
+                return BitacoraTextos.T("Resistencia Divina: reduce el daño de Divino recibido un 5% por punto (máx. 75%). En negativo es debilidad: +5% de daño por punto.", "Divine Resistance: reduces Divine damage taken by 5% per point (max 75%). When negative it is a weakness: +5% damage per point.", "Resistência Divina: reduz o dano de Divino recebido em 5% por ponto (máx. 75%). Se negativa, é fraqueza: +5% de dano por ponto.", "神圣抗性：每点使受到的神圣伤害降低 5%（最多 75%）。为负时为弱点：每点伤害 +5%。");
             case 14:
                 return "Residuo Energético: Otorga daño arcano y hiere levemente.";
             case 15:
@@ -295,26 +265,25 @@ public class TooltipBatalla : MonoBehaviour
             case 35:
                 return "Escape: los personajes podrán escapar desde esta casilla.";
             case 36:
-                return "Al Esforzarse se toma prestado AP del turno siguiente y la Defensa bajará por 1T.";
+                return BitacoraTextos.T("Esfuerzo: Tomas prestados PA del próximo turno y tu Defensa baja durante un turno.",
+                    "Exertion: Borrow AP from your next turn and lose Defense for one turn.",
+                    "Esforço: Você usa PA do próximo turno e perde Defesa por um turno.", "奋力：预支下回合的行动点，防御降低1回合。");
             default:
                 return "Tooltip desconocido";
         }
     }
 
-    public void HideTooltip()
-    {
-        CancelarOcultadoTooltipEstado();
-        OcultarEstadoCompacto();
-        UIFadeSlideUtility.Hide(tooltipObject);
-        desdeBarraVida = false;
-    }
+    public void HideTooltip() => Ocultar(false);
+    public void HideTooltipSinAnim() => Ocultar(true);
 
-    public void HideTooltipSinAnim()
+    private void Ocultar(bool inmediato)
     {
+        CancelInvoke(nameof(HideTooltip));
         CancelarOcultadoTooltipEstado();
         OcultarEstadoCompacto();
-        UIFadeSlideUtility.HideImmediate(tooltipObject);
-        desdeBarraVida = false;
+        casillaVisible = null;
+        origen = null;
+        if (ficha != null) ficha.Ocultar(inmediato);
     }
 
     // El tooltip de un icono de estado solo lo cierra el propio icono al salir el puntero.
@@ -326,15 +295,9 @@ public class TooltipBatalla : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!desdeBarraVida) { return; }
-        if (tooltipObject == null) { return; }
-
-        if (tooltipAnim == null)
-        {
-            tooltipObject.transform.position = Input.mousePosition;
-        }
+        // También cubre una casilla desactivada, un cambio de modo de entrada o un menú
+        // que interrumpe el hover sin enviar OnMouseExit.
+        if (usoSoloCostoMov && !ReferenceEquals(casillaVisible, null) && (Time.frameCount - ultimoHover > 1 || casillaVisible == null))
+            HideTooltipSinAnim();
     }
 }
-
-
-

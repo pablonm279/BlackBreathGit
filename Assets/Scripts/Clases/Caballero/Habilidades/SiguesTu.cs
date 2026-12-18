@@ -97,7 +97,7 @@ public class SiguesTu : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "The Knight points at an enemy, making attacks against it more effective.",
+          "Marks an enemy to strengthen the Knight's next single-target attack against it.",
           lineas,
           proximaMejora);
         return;
@@ -124,7 +124,7 @@ public class SiguesTu : Habilidad
         };
         if (sinSalvacion) { lineasZh.Add(LineaDescripcion("减益", $"{ataqueZh} -2（持续 {durDebuff} 回合）；无豁免。")); }
         else { lineasZh.Add(LineaDescripcion("敌方豁免", $"{mentalZh} 豁免，对抗难度 {dcSalvacion}")); lineasZh.Add(LineaDescripcion("豁免失败", $"胆怯：{ataqueZh} -2（持续 {durDebuff} 回合）。", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "骑士锁定一名敌人，令针对它的攻击更加有效。", lineasZh, proximaMejoraZh);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "标记一名敌人，强化骑士下一次对其发动的单体攻击。", lineasZh, proximaMejoraZh);
         return;
       }
 
@@ -149,7 +149,7 @@ public class SiguesTu : Habilidad
         };
         if (sinSalvacion) { lineas.Add(LineaDescripcion("Efeito negativo", $"-2 {ataque} ({durDebuff} turnos); sem salvaguarda.")); }
         else { lineas.Add(LineaDescripcion("Salvaguarda inimiga", $"{mental} vs CD {dcSalvacion}")); lineas.Add(LineaDescripcion("Falha", $"Amedrontado: -2 {ataque} ({durDebuff} turnos).", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "O Cavaleiro aponta para um inimigo, tornando os ataques contra ele mais eficazes.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Marca um inimigo e fortalece o próximo ataque do Cavaleiro que tiver apenas esse alvo.", lineas, proximaMejora);
         return;
       }
 
@@ -173,7 +173,7 @@ public class SiguesTu : Habilidad
         };
         if (sinSalvacion) { lineas.Add(LineaDescripcion("Penalización", $"-2 {ataque} ({durDebuff} turnos); sin salvación.")); }
         else { lineas.Add(LineaDescripcion("Salvación enemiga", $"{mental} vs CD {dcSalvacion}")); lineas.Add(LineaDescripcion("Salvación fallida", $"Asustado: -2 {ataque} ({durDebuff} turnos).", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "El Caballero señala a un enemigo, haciendo más eficaces los ataques contra él.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Marca a un enemigo para potenciar el próximo ataque individual del Caballero contra él.", lineas, proximaMejora);
         return;
       }
 
@@ -444,7 +444,7 @@ public class SiguesTu : Habilidad
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_SiguesTu");
       SiguesTuVFX.Marcar(objetivo.GetComponent<Unidad>()); // capa procedural sutil sobre el enemigo
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

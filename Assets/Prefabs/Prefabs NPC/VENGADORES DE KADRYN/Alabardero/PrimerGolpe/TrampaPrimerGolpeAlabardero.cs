@@ -56,7 +56,11 @@ public class TrampaPrimerGolpeAlabardero : Trampa
     if (unidadCreadora != null && tiroArco != null && objetivo != null)
     {
 
+      AudioCombateVariado.Sonar("AudioNPC/Acciones/IAGolpeAlabarda", .54f, .22f);
       unidadCreadora.ReproducirAnimacionAtaque();
+      var secuencia = SecuenciaNPC.De(unidadCreadora);
+      secuencia?.Lanzar("PrimerGolpe");
+      secuencia?.MostrarAhora();
 
       tiroArco.AplicarEfectosHabilidad(objetivo);
 

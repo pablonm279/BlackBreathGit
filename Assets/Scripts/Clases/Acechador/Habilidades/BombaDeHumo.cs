@@ -204,6 +204,12 @@ public class BombaDeHumo : Habilidad
 
     }
 
+    // Preview: casilla elegida + humo alrededor.
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return lCasillasafectadas.Contains(objetivo) ? CasillasPreviewConAlrededor(objetivo, NIVEL == 5 ? 2 : 1) : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {

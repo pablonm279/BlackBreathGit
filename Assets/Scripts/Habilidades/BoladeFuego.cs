@@ -84,7 +84,7 @@ public class BoladeFuego : Habilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -97,7 +97,7 @@ public class BoladeFuego : Habilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -107,7 +107,7 @@ public class BoladeFuego : Habilidad
      {//CRITICO
        print("Crítico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -121,7 +121,7 @@ public class BoladeFuego : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarPoder;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
         
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

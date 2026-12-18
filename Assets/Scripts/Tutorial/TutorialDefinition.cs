@@ -115,6 +115,7 @@ public class TutorialStep
   public AudioClip narratorAudio;
   [Tooltip("Audio del narrador en inglés.")]
   public AudioClip narratorAudioIngles;
+  public AudioClip narratorAudioInglesMoody;
   [Tooltip("Audio del narrador en portugués.")]
   public AudioClip narratorAudioPortugues;
   public string targetId;

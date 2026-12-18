@@ -14,6 +14,8 @@ public class IAAlientoHelado : IAHabilidad
   private const int DadosDanio = 3;
   private const int CarasDado = 8;
   private const int TipoSalvacionReflejos = 2;
+  private const int IntervaloEntreColumnasMs = 170;
+  protected override int PausaAntesVolverMs => 0;
 
   private void Awake()
   {
@@ -29,6 +31,7 @@ public class IAAlientoHelado : IAHabilidad
     prioridad = pPrioridad;
     costoAP = 3;
     afectaObstaculos = false;
+    omitirAnimacionDeUso = true;
   }
 
   private void Start()
@@ -49,48 +52,66 @@ public class IAAlientoHelado : IAHabilidad
     scEstaUnidad.CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
 
+    await PrepararInicioAnimacionConImpactoAsync(objetivos.Cast<object>().ToList(), null,
+      () => AnimarAlientoAsync(casillas, objetivos));
+  }
+
+  private async Task AnimarAlientoAsync(List<Casilla> casillas, List<Unidad> objetivos)
+  {
     float f = DracoHieloVfx.FactorTiempo();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Aliento",.45f*f);
+    UnidadPoseController pose = scEstaUnidad.GetComponent<UnidadPoseController>();
+    var imagen = scEstaUnidad.uImage;
+    UnidadAnimacionIlustrada animacion = imagen != null ? imagen.GetComponent<UnidadAnimacionIlustrada>() : null;
     scEstaUnidad.SetBloquearAnimacionVuelo(true);
+    pose?.EnterSkillPoseHold();
+    Transform carga = null;
     try
     {
-      // PrepararInicioAnimacion ya reproduce la pose de la habilidad (antes se llamaba dos veces).
-      PrepararInicioAnimacion(objetivos.Cast<object>().ToList(), null);
-
       Vector3 boca = ObtenerPuntoBoca();
-      DracoHieloVfx.CargaAliento(boca, 0.45f * f);
-      await BattleManager.DelayCombateAsync(Mathf.RoundToInt(450 * f));
-
-      if (!PuedeResolverAccionIA())
+      Vector3 retroceso = new Vector3(-VfxKit.Frente(scEstaUnidad) * 0.13f, 0.11f, 0f) * VfxKit.Cas;
+      carga = DracoHieloVfx.CargaAliento(boca, 0.45f * f);
+      if (!await DracoHieloVfx.MoverPoseAsync(animacion, Vector3.zero, retroceso, 0.30f * f,
+          PuedeResolverAccionIA, efecto: carga)
+          || !await DracoHieloVfx.MoverPoseAsync(animacion, retroceso, Vector3.zero, 0.15f * f,
+          PuedeResolverAccionIA, efecto: carga))
       {
         return;
       }
 
       Vector3 centro = CentroDeCasillas(casillas, objetivos);
-      DracoHieloVfx.AlientoCono(boca, centro, 0.9f * f);
-      GulekGulVfx.SacudirCamara(0.35f, 0.5f);
+      VfxKit.AnilloVertical(boca,new Color(.45f,.82f,1f),.28f,.08f,.23f*f,.45f);
+      DracoHieloVfx.AlientoCono(boca, centro, 0.76f * f);
+      GulekGulVfx.SacudirCamara(0.22f, 0.34f);
 
-      // Escarcha en toda la zona (ocupada o no), escalonada desde la columna mas cercana al draco.
-      foreach (Casilla cas in casillas)
-      {
-        float retraso = (3 - cas.posX) * 0.12f * f + 0.1f;
-        DracoHieloVfx.EscarchaEnCasilla(cas.transform.position, 0.95f, retraso, 3.3f);
-      }
-
-      // El daño llega columna por columna, a medida que el aliento avanza.
+      // El frente de escarcha y el daño llegan juntos a cada columna.
+      int intervalo = Mathf.RoundToInt(IntervaloEntreColumnasMs * f);
       for (int columna = 3; columna >= 1; columna--)
       {
-        await BattleManager.DelayCombateAsync(Mathf.RoundToInt(170 * f));
+        await BattleManager.DelayCombateAsync(intervalo);
+        if (!PuedeResolverAccionIA()) { return; }
+
+        foreach (Casilla cas in casillas.Where(c => c != null && c.posX == columna))
+        {
+          DracoHieloVfx.EscarchaEnCasilla(cas.transform.position, 0.95f, duracion: 3.3f);
+        }
         foreach (Unidad objetivo in objetivos.Where(u => u != null && u.CasillaPosicion != null && u.CasillaPosicion.posX == columna))
         {
           AplicarEfectosHabilidad(objetivo);
         }
       }
 
-      await BattleManager.DelayCombateAsync(Mathf.RoundToInt(250 * f));
+      await BattleManager.DelayCombateAsync(Mathf.RoundToInt(250f * f));
     }
     finally
     {
-      scEstaUnidad.SetBloquearAnimacionVuelo(false);
+      if (carga != null && !PuedeResolverAccionIA()) { Destroy(carga.gameObject); }
+      if (animacion != null) { animacion.DesplazarPose(Vector3.zero); }
+      if (scEstaUnidad != null)
+      {
+        if (pose != null) { pose.ExitPoseHold(scEstaUnidad.HP_actual > 0f); }
+        scEstaUnidad.SetBloquearAnimacionVuelo(false);
+      }
     }
   }
 
@@ -98,7 +119,7 @@ public class IAAlientoHelado : IAHabilidad
   {
     if (objetivo is Unidad unidadObjetivo && unidadObjetivo.HP_actual > 0f)
     {
-      float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDado);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDado);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       bool fallaSalvacion = unidadObjetivo.TiradaSalvacion(TipoSalvacionReflejos, dificultadReflejos);
@@ -107,7 +128,7 @@ public class IAAlientoHelado : IAHabilidad
         danio *= 0.5f;
       }
 
-      Vector3 posicion = unidadObjetivo.transform.position;
+      Vector3 posicion = VfxKit.PuntoEntrada(unidadObjetivo);
       unidadObjetivo.RecibirDanio(danio, TipoDanioHielo, false, scEstaUnidad);
       DracoHieloVfx.ImpactoHielo(posicion, fallaSalvacion ? 1.1f : 0.7f, fallaSalvacion);
 
@@ -219,14 +240,20 @@ public class IAAlientoHelado : IAHabilidad
 
   private Vector3 ObtenerPuntoBoca()
   {
-    Transform origen = scEstaUnidad != null && scEstaUnidad.puntoSaliente != null
-      ? scEstaUnidad.puntoSaliente
-      : transform;
+    if (scEstaUnidad.uImage == null) { return VfxKit.PuntoSalida(scEstaUnidad); }
 
-    float direccionX = scEstaUnidad != null && scEstaUnidad.CasillaPosicion != null && scEstaUnidad.CasillaPosicion.lado == 2 ? -1f : 1f;
+    // El giro de bando de la ilustración también orienta el punto de emisión.
+    RectTransform ilustracion = scEstaUnidad.uImage.rectTransform;
+    Rect rect = ilustracion.rect;
+      if(SecuenciaNPC.De(scEstaUnidad)!=null){
+        float escala=SecuenciaNPC.De(scEstaUnidad).Escala(rect);
+        return ilustracion.TransformPoint(new Vector3(rect.center.x-91f*escala*SecuenciaNPC.CorreccionX(ilustracion),SecuenciaNPC.De(scEstaUnidad).Apoyo(rect)+170f*escala,0));
+      }
+    Vector3 bocaLocal = new Vector3(Mathf.Lerp(rect.xMin, rect.xMax, 0.21f),
+      Mathf.Lerp(rect.yMin, rect.yMax, 0.52f), 0f);
     Vector3 offset = prefabOffset;
-    offset.x *= direccionX;
-    return origen.position + offset;
+    offset.x *= VfxKit.Frente(scEstaUnidad);
+    return ilustracion.TransformPoint(bocaLocal) + offset;
   }
 
   private static Vector3 CentroDeCasillas(List<Casilla> casillas, List<Unidad> respaldo)

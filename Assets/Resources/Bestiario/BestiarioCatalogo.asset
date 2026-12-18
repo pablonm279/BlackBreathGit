@@ -82,7 +82,7 @@ MonoBehaviour:
     categoria: Bandidos
     retrato: {fileID: 21300000, guid: 2827ee204ec53ac4c9f05ef125b7698b, type: 3}
     ilustracion: {fileID: 21300000, guid: 37c78696de6f907478ea0cfbfd52dc5b, type: 3}
-    vida: 30
+    vida: 35
     tags:
     - Humanoide
     iniciativa: 1
@@ -114,7 +114,7 @@ MonoBehaviour:
     categoria: Bandidos
     retrato: {fileID: 21300000, guid: 0add25ae00374524e9bb432590a9c8bd, type: 3}
     ilustracion: {fileID: 21300000, guid: 5285346b9081c3f408bcb7a1a983318f, type: 3}
-    vida: 24
+    vida: 27
     tags:
     - Humanoide
     iniciativa: 2
@@ -151,7 +151,7 @@ MonoBehaviour:
     - Humanoide
     iniciativa: 1
     puntosAccion: 3
-    defensa: 13
+    defensa: 11
     tsFortaleza: 5
     tsReflejos: 2
     tsMental: 2
@@ -503,6 +503,38 @@ MonoBehaviour:
     fuerza: 1
     agilidad: 1
     poder: 5
+  - id: HadaCeniza
+    nombre: Hada de Ceniza
+    categoria: BosqueLamentos
+    retrato: {fileID: 21300000, guid: ffac21ef3c985f16b760bd112fa79c33, type: 3}
+    ilustracion: {fileID: 21300000, guid: 380fd0d8fadf5fc5b36483de0568765f, type: 3}
+    vida: 14
+    tags:
+    - Fey
+    iniciativa: 3
+    puntosAccion: 3
+    defensa: 14
+    tsFortaleza: 1
+    tsReflejos: 3
+    tsMental: 2
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 1
+    agilidad: 2
+    poder: 0
   - id: DriadaQuemada
     nombre: Driada Quemada
     categoria: BosqueLamentos
@@ -608,7 +640,7 @@ MonoBehaviour:
     categoria: BosqueLamentos
     retrato: {fileID: 21300000, guid: 9dad88af59479054a8f4640fbba7a718, type: 3}
     ilustracion: {fileID: 21300000, guid: 39b65f743c36fd648b42c97fd5085d69, type: 3}
-    vida: 40
+    vida: 42
     tags:
     - Animal
     iniciativa: 7
@@ -640,7 +672,7 @@ MonoBehaviour:
     categoria: BosqueLamentos
     retrato: {fileID: 21300000, guid: e8964397c92df3645a3b7985fb3cbb6b, type: 3}
     ilustracion: {fileID: 21300000, guid: 84995875ba0f1014b8cf0ae6a27850cb, type: 3}
-    vida: 20
+    vida: 22
     tags:
     - Animal
     iniciativa: 6
@@ -768,7 +800,7 @@ MonoBehaviour:
     categoria: BosqueLamentos
     retrato: {fileID: 21300000, guid: c4aec6ac905785a4096dcf73350b61ed, type: 3}
     ilustracion: {fileID: 21300000, guid: c90185a887b6cd04aba606a79075695a, type: 3}
-    vida: 36
+    vida: 40
     tags:
     - Planta
     iniciativa: 2

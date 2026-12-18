@@ -49,10 +49,12 @@ public abstract class IAHabilidad : MonoBehaviour
   private readonly object secuenciaVisualLock = new object();
   private bool poseJugadorAtacadoPorIAEnCurso = false;
   private const int PausaPostAproximacionMs = 150;
-  private const int PausaAntesVolverMs = 1400;
+  protected virtual int PausaAntesVolverMs => 1400;
   private const int PausaEntreMeleesEncadenadosMs = 250;
   private const float VentanaAnimacionDuplicada = 1.1f;
   private float inicioSecuenciaVisual = -999f;
+  const int PreparacionGolpeMs = 450;
+  internal int MinimoEsperaAccionMs { get; private set; }
   protected virtual int DelayPreImpactoMeleeMs => MeleeTimingUtility.CalcularPreImpactoMs(scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null);
   protected virtual int DelayPostImpactoMeleeMs => MeleeTimingUtility.CalcularPostImpactoMs(scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null);
   private const float ProbabilidadPriorizarFrenteEnRango = 0.3f;
@@ -70,6 +72,7 @@ public abstract class IAHabilidad : MonoBehaviour
   {
     poseAtaqueSolicitada = false;
     prepararInicioLlamado = false;
+    MinimoEsperaAccionMs = 0;
   }
 
   // Devuelve true si la llamada manual se absorbio (se reproducira dentro de PrepararInicioAnimacion).
@@ -104,7 +107,7 @@ public abstract class IAHabilidad : MonoBehaviour
   // Una sola tirada por objetivo y por uso, sin importar cuántos efectos o daños tenga la habilidad.
   public void AplicarEfectosHabilidad(object unidad)
   {
-    if (ResisteMagia(unidad)) { return; }
+    if ((scEstaUnidad != null && scEstaUnidad.TurnoInterrumpidoPorDerribo) || ResisteMagia(unidad)) { return; }
     EjecutarEfectosHabilidad(unidad);
   }
 
@@ -140,6 +143,7 @@ public abstract class IAHabilidad : MonoBehaviour
     }
 
     return scEstaUnidad != null
+      && !scEstaUnidad.TurnoInterrumpidoPorDerribo
       && scEstaUnidad.HP_actual > 0f
       && scEstaUnidad.gameObject.activeInHierarchy
       && BattleManager.Instance != null
@@ -161,6 +165,7 @@ public abstract class IAHabilidad : MonoBehaviour
       return;
     }
 
+    AudioNPC.Animacion(this);
     if (omitirAnimacionDeUso)
     {
       return;
@@ -643,6 +648,7 @@ public abstract class IAHabilidad : MonoBehaviour
       unidadAtacada = objetivoIntercepcion;
       defensaObjetivo = defensaIntercepcion;
       ActivarPoseJugadorAtacadoPorIATemporal(unidadAtacada);
+      EstadoReliquia.ReaccionJuramento(scEstaUnidad, unidadAtacada);
     }
 
     int resultado = 0;
@@ -651,7 +657,7 @@ public abstract class IAHabilidad : MonoBehaviour
     
     if (tiradaAtaque == -1)
     {
-      iTiradaAtaque = UnityEngine.Random.Range(1, 21);
+      iTiradaAtaque = SuerteCombate.TirarD20(scEstaUnidad);
       tiradaBase = iTiradaAtaque;
     }
     else { iTiradaAtaque = tiradaAtaque; }
@@ -724,6 +730,7 @@ public abstract class IAHabilidad : MonoBehaviour
           TRADU.i.Traducir("Impacto crítico")));
       unidadAtacada?.NotificarAtaqueRecibido();
       BanterBattleDirector.NotificarResultadoAtaque(scEstaUnidad, unidadAtacada, 3);
+      AudioNPC.Impacto(scEstaUnidad, 3);
       ArrowFlight.NotificarResultadoAtaque(scEstaUnidad, objetivoProyectil, 3);
       return 3; //Golpe crítico
     }
@@ -774,6 +781,7 @@ public abstract class IAHabilidad : MonoBehaviour
     }
 
     unidadAtacada?.NotificarAtaqueRecibido();
+    AudioNPC.Impacto(scEstaUnidad, resultado);
     ArrowFlight.NotificarResultadoAtaque(scEstaUnidad, objetivoProyectil, resultado);
     return resultado;
   }
@@ -908,9 +916,36 @@ public abstract class IAHabilidad : MonoBehaviour
   }
 protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace falta desombrear después
 
-  protected async void PrepararInicioAnimacion(List<object> objetivos, object solo, Func<Task> resolverImpacto = null)
+  // Un único reloj para el gesto y su efecto. Esperar el retorno sigue siendo
+  // responsabilidad de la secuencia visual, también cuando se encadenan ataques.
+  protected async Task GolpearAlLlegarAsync(object objetivo, string clip, Action alLlegar = null,
+    List<object> zona = null, Action efectoEnZona = null)
+  {
+    // Ida, asentamiento, preparación y posible pausa de la habilidad tras el golpe.
+    MinimoEsperaAccionMs = this is IAPicotazoRompehielo ? 4200 : 2400;
+    var aplicado = new TaskCompletionSource<bool>();
+    PrepararInicioAnimacion(zona, objetivo, () =>
+    {
+      try
+      {
+        AplicarEfectosHabilidad(objetivo);
+        efectoEnZona?.Invoke();
+        aplicado.TrySetResult(true);
+      }
+      catch (Exception ex) { aplicado.TrySetException(ex); }
+      return Task.CompletedTask;
+    }, clip, alLlegar);
+    // La muerte, el derribo o el cambio de turno pueden cancelar antes del impacto.
+    await Task.WhenAny(aplicado.Task, EsperarSecuenciaVisualAsync());
+    if (aplicado.Task.IsCompleted) await aplicado.Task;
+  }
+
+  protected async void PrepararInicioAnimacion(List<object> objetivos, object solo, Func<Task> resolverImpacto = null,
+    string clipAlLlegar = null, Action alLlegar = null)
   {
     prepararInicioLlamado = true;
+    SecuenciaNPC secuenciaGolpe = null;
+    int tokenGolpe = 0;
     TaskCompletionSource<bool> visualTcs = new TaskCompletionSource<bool>();
     bool focoCamaraAplicado = false;
     bool mantenerFocoCamaraPorCadena = false;
@@ -1022,7 +1057,49 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
     bool seAproximo = await IntentarAproximarVisualMeleeAsync(objetivoVisual, mantenerAdelantePorCadena);
     await EsperarPostAproximacionMeleeAsync(seAproximo);
 
-    ReproducirAnimacionSegunTipo(true);
+    if (PuedeResolverAccionIA())
+    {
+      ReproducirAnimacionSegunTipo(true);
+      if (clipAlLlegar != null)
+      {
+        secuenciaGolpe = SecuenciaNPC.De(scEstaUnidad);
+        tokenGolpe = secuenciaGolpe?.PrepararContacto(clipAlLlegar, PreparacionGolpeMs * .001f) ?? 0;
+        try { alLlegar?.Invoke(); }
+        catch (Exception ex) { Debug.LogException(ex); }
+      }
+      // Las habilidades que ya esperaban la llegada conservan el tiempo de su perfil.
+      string clipPerfil = this switch
+      {
+        IAMordidaVagranilo _ => "Mordida",
+        IAGolpeAlabarda _ => "Estocada",
+        IAGolpeMazoKadryn _ => "Mazo",
+        IAMordiscoArdiente _ => "Mordida",
+        IAGarraEspectral _ => "Garra",
+        IAGarraOsoEspectral _ => "Garra",
+        GolpeEnredadera _ => "Enredadera",
+        IAAullidoGelido _ => "Garra",
+        IAAbrazoInvierno _ => "Abrazo",
+        IARoceGelido _ => "Roce",
+        GarraCanibalKaleTav _ => "Garra",
+        IACorteHozEfigie _ => "Corte",
+        IAAtaqueLanzaTribal _ => "Estocada",
+        IAGarraDracoHielo _ => "Garra",
+        IADevorarSangre _ => "Devorar",
+        IAGarraDevorador _ => "Garra",
+        EspadaCortaLadron _ => "Corte",
+        IAEspadaLargaRufian _ => "Tajo",
+        _ => null
+      };
+      if (clipPerfil != null)
+      {
+        secuenciaGolpe = SecuenciaNPC.De(scEstaUnidad);
+        if (resolverImpacto != null && esMelee && DelayPreImpactoMeleeMs > 0)
+          tokenGolpe = secuenciaGolpe?.PrepararContacto(clipPerfil, DelayPreImpactoMeleeMs * .001f) ?? 0;
+        else
+          secuenciaGolpe?.Lanzar(clipPerfil, DelayPreImpactoMeleeMs * .001f);
+      }
+      if (this is IALanzamientoDagaRufian) SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Daga", .185f);
+    }
 
     // La supresion solo se necesita durante la preparacion visual del ataque actual.
     // Si se mantiene activa hasta el final de toda la secuencia, puede desincronizar
@@ -1034,17 +1111,19 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
 
     if (resolverImpacto != null)
     {
-      if (esMelee && DelayPreImpactoMeleeMs > 0)
+      int espera = clipAlLlegar != null ? PreparacionGolpeMs : esMelee ? DelayPreImpactoMeleeMs : 0;
+      if (espera > 0)
       {
-        await BattleManager.DelayCombateAsync(DelayPreImpactoMeleeMs);
+        await BattleManager.DelayCombateAsync(espera);
       }
 
       if (PuedeResolverAccionIA())
       {
+        secuenciaGolpe?.ResolverContacto(tokenGolpe, true);
         await resolverImpacto();
       }
 
-      if (esMelee && DelayPostImpactoMeleeMs > 0)
+      if (clipAlLlegar == null && esMelee && DelayPostImpactoMeleeMs > 0)
       {
         await BattleManager.DelayCombateAsync(DelayPostImpactoMeleeMs);
       }
@@ -1063,9 +1142,11 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
         await BattleManager.DelayCombateAsync(PausaEntreMeleesEncadenadosMs);
       }
     }
-    else if (PausaAntesVolverMs > 0)
+    else if (PausaAntesVolverMs > 0 && (scEstaUnidad == null || !scEstaUnidad.TurnoInterrumpidoPorDerribo))
     {
-      await BattleManager.DelayCombateAsync(PausaAntesVolverMs);
+      // En las rutas de 450 ms la preparación ya formaba parte de esta pausa.
+      int restante = PausaAntesVolverMs - (clipAlLlegar != null ? PreparacionGolpeMs : 0);
+      if (restante > 0) await BattleManager.DelayCombateAsync(restante);
     }
     await VolverTrasAproximacionVisualAsync(seAproximo, !mantenerAdelantePorCadena);
 
@@ -1077,6 +1158,7 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
     }
     finally
     {
+      secuenciaGolpe?.ResolverContacto(tokenGolpe, false);
       FinalizarPoseJugadorAtacadoPorIA(poseObjetivoAtacado);
 
       if (scEstaUnidad != null)

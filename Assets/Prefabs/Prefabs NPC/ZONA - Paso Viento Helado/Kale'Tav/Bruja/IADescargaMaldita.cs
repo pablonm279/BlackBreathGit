@@ -113,6 +113,8 @@ public class IADescargaMaldita : IAHabilidad
     private async Task LanzarProyectilAsync(object objetivo)
     {
         float f = DracoHieloVfx.FactorTiempo();
+        var secuencia = SecuenciaNPC.De(scEstaUnidad);
+        int marca = secuencia?.PrepararContacto("Descarga",.95f*f) ?? 0;
         float cas = GulekGulVfx.TamanoCasilla();
 
         Vector3 destino = PosicionObjetivo(objetivo);
@@ -128,6 +130,7 @@ public class IADescargaMaldita : IAHabilidad
 
         BrujaMaldicionVfx.ConvocarRitual(pies, manos, 0.45f * f);
         await BattleManager.DelayCombateAsync(Mathf.RoundToInt(500 * f));
+        secuencia?.ResolverContacto(marca, PuedeResolverAccionIA());
 
         if (!PuedeResolverAccionIA())
         {
@@ -164,30 +167,30 @@ public class IADescargaMaldita : IAHabilidad
       }
       else if (resultadoTirada == 1)
       {//ROCE: mitad de daño, sin maldicion
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        BrujaMaldicionVfx.ImpactoMaldicion(pos, pies, false);
+        BrujaMaldicionVfx.ImpactoDescarga(pos, pies, false);
       }
       else if (resultadoTirada == 2)
       {//GOLPE
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        BrujaMaldicionVfx.ImpactoMaldicion(pos, pies, false);
+        BrujaMaldicionVfx.ImpactoDescarga(pos, pies, false);
         IntentarMaldecir(objetivo, 12);
       }
       else if (resultadoTirada == 3)
       {//CRITICO
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        BrujaMaldicionVfx.ImpactoMaldicion(pos, pies, true);
+        BrujaMaldicionVfx.ImpactoDescarga(pos, pies, true);
         IntentarMaldecir(objetivo, 14);
       }
 
@@ -198,11 +201,11 @@ public class IADescargaMaldita : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
 
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-          BrujaMaldicionVfx.ImpactoMaldicion(PosicionObjetivo(objetivo), PiesObjetivo(objetivo), false);
+          BrujaMaldicionVfx.ImpactoDescarga(PosicionObjetivo(objetivo), PiesObjetivo(objetivo), false);
      }
 
     }

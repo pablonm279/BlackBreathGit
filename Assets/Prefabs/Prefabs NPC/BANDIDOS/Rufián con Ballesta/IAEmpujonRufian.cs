@@ -54,14 +54,9 @@ public class IAEmpujonRufian : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
+
             object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-                  PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
-
-
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+    await GolpearAlLlegarAsync(Objetivo, "Empujon");
      
    }
 
@@ -96,7 +91,7 @@ public class IAEmpujonRufian : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -109,7 +104,7 @@ public class IAEmpujonRufian : IAHabilidad
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         VFXAplicar(objetivo.gameObject);
 
@@ -137,7 +132,7 @@ public class IAEmpujonRufian : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -169,7 +164,7 @@ public class IAEmpujonRufian : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
@@ -186,7 +181,7 @@ public class IAEmpujonRufian : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_HombroRufian");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

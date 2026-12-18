@@ -82,7 +82,9 @@ public static class CorteHorizontalVFX
     GameObject raiz = GulekGulVfx.CrearRaiz("CorteHorizontal_Impacto", pecho, 1.4f);
     float angulo = 10f * PosturaDefensivaVFX.DireccionFrente(unidad);
     CrearLinea(raiz.transform, "Tajo", PosturaDefensivaVFX.Blanco, 0.2f * cas * esc, 0.85f * cas * esc * k, 0.07f, 0.2f, 0f, 0.7f, angulo);
-    CrearLinea(raiz.transform, "Estela", PosturaDefensivaVFX.Cian, 0.2f * cas * esc, 1.0f * cas * esc * k, 0.12f, 0.26f, 0f, 0.3f, angulo);
+    CrearLinea(raiz.transform, "Estela", PosturaDefensivaVFX.Cian, 0.2f * cas * esc, 1.0f * cas * esc * k, 0.10f, 0.28f, 0.025f, 0.32f, angulo);
+    if (critico)
+      CrearLinea(raiz.transform, "Reflejo", GritoMotivadorVFX.Dorado, .08f*cas*esc, .63f*cas*esc, .044f, .15f, .065f, .72f, angulo-18f);
 
     ParticleSystem ps = GulekGulVfx.CrearSistema(raiz.transform, "Chispas", 0.3f, 12);
     var main = ps.main;

@@ -96,7 +96,7 @@ public abstract class Habilidad : MonoBehaviour
   // Punto único de aplicación por objetivo: comprueba la RM y, si no resiste, resuelve la habilidad normalmente.
   public void AplicarEfectosConResistenciaMagica(object objeto, int tirada, Casilla casillaOrigenTrampa)
   {
-    if (ResisteMagia(objeto)) { return; }
+    if ((scEstaUnidad != null && scEstaUnidad.TurnoInterrumpidoPorDerribo) || ResisteMagia(objeto)) { return; }
     AplicarEfectosHabilidad(objeto, tirada, casillaOrigenTrampa);
   }
   public bool esDiscreta = false; //No quita sigilo
@@ -424,10 +424,107 @@ public abstract class Habilidad : MonoBehaviour
 
   public virtual void ActualizarPreviewCasilla(Casilla casilla)
   {
+    ActualizarPreviewIconoCasillas(casilla);
   }
 
   public virtual void LimpiarPreviewCasilla()
   {
+    LimpiarPreviewIconoCasillas();
+  }
+
+  // Preview en el bando propio: la habilidad devuelve las casillas que recibirían su efecto si se eligiera
+  // 'objetivo' (incluida el área). Sobre cada una se muestra el ícono de la habilidad. null o vacía = sin preview.
+  protected virtual List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+  {
+    return null;
+  }
+
+  private Casilla casillaPreviewIconoActual;
+  private readonly List<Casilla> casillasPreviewIcono = new List<Casilla>();
+
+  protected void ActualizarPreviewIconoCasillas(Casilla casilla)
+  {
+    if (casilla != null && casilla == casillaPreviewIconoActual)
+    {
+      return;
+    }
+
+    LimpiarPreviewIconoCasillas();
+
+    Casilla casillaUsuario = scEstaUnidad != null ? scEstaUnidad.CasillaPosicion : null;
+    if (casilla == null || imHab == null || casillaUsuario == null || casilla.lado != casillaUsuario.lado)
+    {
+      return;
+    }
+
+    casillaPreviewIconoActual = casilla;
+    List<Casilla> casillas = ObtenerCasillasPreviewIcono(casilla);
+    if (casillas == null)
+    {
+      return;
+    }
+
+    foreach (Casilla casillaPreview in casillas)
+    {
+      if (casillaPreview == null || casillaPreview.lado != casilla.lado || casillasPreviewIcono.Contains(casillaPreview))
+      {
+        continue;
+      }
+
+      casillasPreviewIcono.Add(casillaPreview);
+      casillaPreview.MostrarPreviewIconoHabilidad(imHab);
+    }
+  }
+
+  protected void LimpiarPreviewIconoCasillas()
+  {
+    foreach (Casilla casillaPreview in casillasPreviewIcono)
+    {
+      if (casillaPreview != null)
+      {
+        casillaPreview.OcultarPreviewIconoHabilidad();
+      }
+    }
+
+    casillasPreviewIcono.Clear();
+    casillaPreviewIconoActual = null;
+  }
+
+  // Casilla elegida + las que la rodean (mismo criterio que Casilla.ObtenerCasillasAlrededor).
+  protected static List<Casilla> CasillasPreviewConAlrededor(Casilla centro, int alrededor, bool omitirObstaculos = false)
+  {
+    List<Casilla> casillas = new List<Casilla> { centro };
+    foreach (Casilla c in centro.ObtenerCasillasAlrededor(alrededor))
+    {
+      if (omitirObstaculos && c.Presente != null && c.Presente.GetComponent<Obstaculo>() != null)
+      {
+        continue;
+      }
+
+      casillas.Add(c);
+    }
+
+    return casillas;
+  }
+
+  // Habilidades zonales: las casillas de todas las unidades que recibirían el efecto.
+  protected static List<Casilla> CasillasPreviewUnidadesPosibles()
+  {
+    List<Casilla> casillas = new List<Casilla>();
+    if (BattleManager.Instance == null || BattleManager.Instance.lUnidadesPosiblesHabilidadActiva == null)
+    {
+      return casillas;
+    }
+
+    foreach (Unidad unidad in BattleManager.Instance.lUnidadesPosiblesHabilidadActiva)
+    {
+      if (unidad != null && unidad.CasillaPosicion != null)
+      {
+        casillas.Add(unidad.CasillaPosicion);
+      }
+    }
+
+    return casillas;
   }
 
   private readonly HashSet<Unidad> unidadesPreviewDanio = new HashSet<Unidad>();
@@ -832,12 +929,12 @@ public abstract class Habilidad : MonoBehaviour
     string hueco = "<size=40%>\n</size>";
 
     string descripcion = $"<space=0.7em><size=115%><color={colorTitulo}><b>{tituloVisible}</b></color></size>{bloqueCosto}\n" +
-                         hueco +
-                         separador +
-                         hueco + "<line-height=100%>";
+                         separador + "<line-height=100%>";
 
-    // Las filas se arman dos veces: detalladas (formula completa) y compactas (ver ModoDescripcionHabilidad).
+    // Las filas se arman tres veces: detalladas (texto original, el que queda en txtDescripcion), extendidas
+    // (detalladas + tirada 1d20 en las salvaciones) y compactas (ver ModoDescripcionHabilidad).
     string filasDetalladas = string.Empty;
+    string filasExtendidas = string.Empty;
     string filasCompactas = string.Empty;
     if (filas != null)
     {
@@ -847,6 +944,7 @@ public abstract class Habilidad : MonoBehaviour
         if (string.IsNullOrEmpty(fila.Etiqueta))
         {
           filasDetalladas += hueco;
+          filasExtendidas += hueco;
           filasCompactas += hueco;
           continue;
         }
@@ -855,16 +953,19 @@ public abstract class Habilidad : MonoBehaviour
         bool esTiradaAtaque = TryMapearEtiquetaGrilla(fila.Etiqueta, out EtiquetaGrilla etiquetaMapeada) && etiquetaMapeada == EtiquetaGrilla.TiradaAtaque;
         string valorCompacto = ModoDescripcionHabilidad.CompactarValor(fila.Valor, esTiradaAtaque);
         valorCompacto = valorCompacto == fila.Valor ? valor : SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, valorCompacto));
+        string valorExtendido = ModoDescripcionHabilidad.ExpandirSalvacion(fila.Valor);
+        valorExtendido = valorExtendido == fila.Valor ? valor : SubrayarTerminosGlosario(ResaltarValorDescripcion(fila.Etiqueta, valorExtendido));
         string sangria = string.Empty;
         for (int nivel = 0; nivel < fila.Nivel; nivel++) { sangria += "<space=1.15em>"; }
         string prefijoFila = $"<indent={columna}><pos=3%>{sangria}<color={colorEtiqueta}>{fila.Etiqueta}</color><pos={columna}><color=#ffffff>";
         filasDetalladas += $"{prefijoFila}{valor}</color></indent>\n";
+        filasExtendidas += $"{prefijoFila}{valorExtendido}</color></indent>\n";
         filasCompactas += $"{prefijoFila}{valorCompacto}</color></indent>\n";
       }
     }
 
     int inicioFilas = descripcion.Length;
-    descripcion += filasDetalladas;
+    descripcion += filasDetalladas + "</line-height>";
 
     if (!string.IsNullOrEmpty(notaPie))
     {
@@ -881,7 +982,7 @@ public abstract class Habilidad : MonoBehaviour
     if (!string.IsNullOrEmpty(flavor))
     {
       string huecoCorto = "<size=15%>\n</size>";
-      descripcion += huecoCorto + separador + huecoCorto + $"<space=0.7em><color={colorFlavor}><i>{flavor}</i></color>";
+      descripcion += huecoCorto + separador + huecoCorto + $"<indent=0.7em><color={colorFlavor}><i>{flavor}</i></color></indent>";
     }
 
     if (!string.IsNullOrEmpty(proximaMejora))
@@ -893,28 +994,36 @@ public abstract class Habilidad : MonoBehaviour
       descripcion += hueco + $"<space=0.7em><color=#dfea02>{bloque}</color>";
     }
 
-    descripcionCompactaCache = descripcion.Substring(0, inicioFilas) + filasCompactas + descripcion.Substring(inicioFilas + filasDetalladas.Length);
+    string antesFilas = descripcion.Substring(0, inicioFilas);
+    string despuesFilas = descripcion.Substring(inicioFilas + filasDetalladas.Length);
+    descripcionCompactaCache = antesFilas + filasCompactas + despuesFilas;
+    descripcionExtendidaCache = filasExtendidas == filasDetalladas ? descripcion : antesFilas + filasExtendidas + despuesFilas;
     descripcionCompactaOrigen = descripcion;
     return descripcion;
   }
 
-  // Variante compacta de txtDescripcion; solo vale si txtDescripcion sigue siendo el texto con el que se armo.
+  // Variantes compacta y extendida de txtDescripcion; solo valen si txtDescripcion sigue siendo el texto con el que se armaron.
   private string descripcionCompactaCache;
+  private string descripcionExtendidaCache;
   private string descripcionCompactaOrigen;
 
+  // Hay modos (y pista "Y") cuando compacto y extendido difieren: toda habilidad con tirada de ataque o de salvacion.
   public bool TieneDescripcionCompacta
   {
     get
     {
       return !string.IsNullOrEmpty(descripcionCompactaCache)
+        && !string.IsNullOrEmpty(descripcionExtendidaCache)
         && string.Equals(descripcionCompactaOrigen, txtDescripcion)
-        && !string.Equals(descripcionCompactaCache, txtDescripcion);
+        && !string.Equals(descripcionCompactaCache, descripcionExtendidaCache);
     }
   }
 
+  // Sin modos se muestra txtDescripcion tal cual.
   public string DescripcionSegunModo()
   {
-    return ModoDescripcionHabilidad.Compacto && TieneDescripcionCompacta ? descripcionCompactaCache : txtDescripcion;
+    if (!ModoDescripcionHabilidad.Activo || !TieneDescripcionCompacta) { return txtDescripcion; }
+    return ModoDescripcionHabilidad.Compacto ? descripcionCompactaCache : descripcionExtendidaCache;
   }
 
   // ---- Helpers del esquema grilla (etiquetas localizadas con termino de glosario) ----
@@ -1386,7 +1495,7 @@ public abstract class Habilidad : MonoBehaviour
       stats.CriticoRango = Mathf.RoundToInt(personaje.fCritRango);
 
       // Replica estados de campaña que alteran atributos/ataque en batalla.
-      if (personaje.Camp_Fatigado || (personaje.PuedeRealizarActividades() && personaje.ActividadSeleccionada == 2))
+      if (personaje.Camp_Fatigado || (personaje.PuedeRealizarActividades() && personaje.ActividadSeleccionada == 2) || BarreraIntemperie.FatigaAlPersonaje(personaje))
       {
         stats.Fuerza -= 1;
         stats.Agilidad -= 1;
@@ -1502,17 +1611,42 @@ public abstract class Habilidad : MonoBehaviour
       return imHab;
     }
 
-    if (agregaDesdeArmaUI != null && agregaDesdeArmaUI.imItem != null)
+    if (agregaDesdeArmaUI != null && agregaDesdeArmaUI.IconoVisible != null)
     {
-      return agregaDesdeArmaUI.imItem;
+      return agregaDesdeArmaUI.IconoVisible;
     }
 
     return null;
   }
 
   // Método abstracto para activar la habilidad.
-  public virtual async Task Resolver(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
+  // Pifia en ataques con varios objetivos: la pérdida de Valentía se aplica una sola vez por uso.
+  private bool resolviendoUsoHabilidad;
+  private bool pifiaValentiaAplicadaEnUso;
+  private int dadoGeneradoPorResolucion;
+  private int? dadoSuerteCompartido;
+
+  // Entrada común: también cubre las habilidades que tienen una resolución propia.
+  public Task Resolver(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
   {
+    if (BattleManager.Instance != null && BattleManager.Instance.HayContraataquesPendientes)
+    {
+      return Task.CompletedTask;
+    }
+    Unidad causante = scEstaUnidad?.ObtenerFuenteProvocacionEnCurso();
+    Casilla centro = BattleManager.Instance != null ? BattleManager.Instance.casillaClickHabilidad : null;
+    if (!ProvocacionObjetivo.PermiteSeleccion(this, causante, centro ?? casillaOrigenTrampas, Objetivos))
+    {
+      scEstaUnidad?.GenerarTextoFlotante(ProvocacionObjetivo.Mensaje(), Color.gray, FloatingTextContext.Generic);
+      return Task.CompletedTask;
+    }
+    return ResolverInterno(Objetivos, casillaOrigenTrampas);
+  }
+
+  protected virtual async Task ResolverInterno(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
+  {
+    if (scEstaUnidad != null && scEstaUnidad.TurnoInterrumpidoPorDerribo) { return; }
+
     BattleManager.Instance?.OcultarPanelDescripcionHabilidad(this, true);
 
     if (Objetivos != null)
@@ -1523,7 +1657,11 @@ public abstract class Habilidad : MonoBehaviour
 
     if (BattleManager.Instance != null)
     {
-      if (!BattleManager.Instance.TryFiltrarObjetivosHostilesPorProvocacion(scEstaUnidad, esHostil, Objetivos, out List<object> objetivosFiltradosProvocacion))
+      // La variante de blanco primario ya fue validada: conservar el daño colateral
+      // previsto por la habilidad sin tratarlo como selección de otro centro.
+      List<object> objetivosFiltradosProvocacion = Objetivos;
+      if (scEstaUnidad?.ObtenerFuenteProvocacionEnCurso() == null &&
+         !BattleManager.Instance.TryFiltrarObjetivosHostilesPorProvocacion(scEstaUnidad, esHostil, Objetivos, out objetivosFiltradosProvocacion))
       {
         scEstaUnidad?.GenerarTextoFlotante(TRADU.i.Traducir("Provocado: objetivo fuera de alcance."), Color.gray, FloatingTextContext.Generic);
         return;
@@ -1544,7 +1682,14 @@ public abstract class Habilidad : MonoBehaviour
     // habilidad hostil + objetivo IA + bando opuesto), sostener su pose de "objetivo hostil" hasta
     // el fin del ataque. Usa el mismo Enter/ExitPoseObjetivoHostil con contador que ya usa el hover,
     // asi que conviven sin conflicto sin modificar el mecanismo de hover existente.
-    List<Unidad> unidadesConPoseObjetivoHostilSostenida = null;
+    MeleeApproachMover acercamientoMelee;
+    bool hizoAproximacion, poseAtaqueSostenidaActiva;
+    List<Unidad> lUnidadesPosibles;
+    List<object> noParticipantes;
+    List<UnidadPoseController> objetivosSostenidos = null;
+    // El contador también debe liberarse si falla la aproximación o la preparación.
+    try
+    {
     if (BattleManager.Instance != null && Objetivos != null)
     {
       foreach (var objetivo in Objetivos)
@@ -1552,11 +1697,11 @@ public abstract class Habilidad : MonoBehaviour
         if (objetivo is Unidad unidadObjetivo && BattleManager.Instance.DebeMantenerPoseObjetivoHostilDuranteAtaque(unidadObjetivo))
         {
           UnidadPoseController poseObjetivo = unidadObjetivo.GetComponent<UnidadPoseController>();
-          if (poseObjetivo != null && poseObjetivo.poseTurnoActivo != null)
+          if (poseObjetivo != null && poseObjetivo.PuedeMostrarObjetivoHostil)
           {
             poseObjetivo.EnterPoseObjetivoHostil();
-            unidadesConPoseObjetivoHostilSostenida ??= new List<Unidad>();
-            unidadesConPoseObjetivoHostilSostenida.Add(unidadObjetivo);
+            objetivosSostenidos ??= new List<UnidadPoseController>();
+            objetivosSostenidos.Add(poseObjetivo);
           }
         }
       }
@@ -1566,10 +1711,12 @@ public abstract class Habilidad : MonoBehaviour
     BattleManager.Instance.bOcupado = true;
     // Al confirmar la habilidad, limpiar marcas de previsualizacion en unidades.
     LimpiarMarcasUnidadesPosibles();
-    MeleeApproachMover acercamientoMelee = MeleeApproachMover.ObtenerOCrear(scEstaUnidad);
-    bool hizoAproximacion = acercamientoMelee != null && await acercamientoMelee.PrepararAproximacionJugadorAsync(this, Objetivos);
+    // Al resolver la pose el ataque ya puede haber revelado al Acechador.
+    bool desdeSigilo = scEstaUnidad is ClaseAcechador && scEstaUnidad.ObtenerEstaEscondido() > 0;
+    acercamientoMelee = MeleeApproachMover.ObtenerOCrear(scEstaUnidad);
+    hizoAproximacion = acercamientoMelee != null && await acercamientoMelee.PrepararAproximacionJugadorAsync(this, Objetivos);
     bool usarTimingMeleeCentralizado = UsaTimingMeleeCentralizado;
-    bool poseAtaqueSostenidaActiva = false;
+    poseAtaqueSostenidaActiva = false;
     if (esHostil && !esDiscreta && scEstaUnidad != null && scEstaUnidad.ObtenerEstaEscondido() > 0)
     {
       scEstaUnidad.PerderEscondido();
@@ -1594,7 +1741,7 @@ public abstract class Habilidad : MonoBehaviour
       bool usarAtaque = !forzarPoseHabilidad && (fuerzaPoseAtaque || (scEstaUnidad is ClaseCanalizador && esHostil) || (esHostil && esMelee));
       if (usarAtaque)
       {
-        if (UsaPoseAtaqueMeleeSostenida)
+        if (UsaPoseAtaqueMeleeSostenida || (scEstaUnidad is ClaseCanalizador && (this is DescargaDesintegradora || this is DescargaDePoder || this is SifonArcano)))
         {
           scEstaUnidad.IniciarPoseAtaqueSostenida();
           poseAtaqueSostenidaActiva = true;
@@ -1612,7 +1759,108 @@ public abstract class Habilidad : MonoBehaviour
     // Estas animaciones cambian de pose cuando se resuelve el impacto.
     bool corteHorizontal = this is CorteHorizontal && poseAtaqueSostenidaActiva;
     UnidadAnimacionIlustrada animacionConImpacto = null;
-    if (!omitirAnimacionDeUso && (scEstaUnidad is ClaseCanalizador || corteHorizontal))
+    AudioClases.Activar(scEstaUnidad, this);
+    if (!omitirAnimacionDeUso && scEstaUnidad is ClasePurificadora)
+    {
+      var motor = SecuenciaPurificadora.Motor(scEstaUnidad);
+      if (motor != null && motor.Disponible && motor.purificadora != null)
+      {
+        motor.purificadora.Usar(this);
+        animacionConImpacto = motor;
+      }
+    }
+    if (!omitirAnimacionDeUso && scEstaUnidad is ClaseAlabardero)
+    {
+      var motor = SecuenciaAlabardero.Motor(scEstaUnidad);
+      if (motor != null && motor.UsaSecuenciaAlabardero)
+      {
+        if (this is HabilidadAtaqueAlabarda)
+        {
+          animacionConImpacto = motor;
+          motor.AccionAlabardero(this is Gancho ? SecuenciaAlabardero.Clip.Gancho :
+            this is GolpeDeAsta ? SecuenciaAlabardero.Clip.Asta :
+            this is Ruptura ? SecuenciaAlabardero.Clip.Ruptura : SecuenciaAlabardero.Clip.Ataque, true);
+        }
+        else if (this is Fanfarronear) motor.AccionAlabardero(SecuenciaAlabardero.Clip.Fanfarron);
+        else if (this is Coordinar) motor.AccionAlabardero(SecuenciaAlabardero.Clip.Coordinar);
+        else if (this is ZonaDeControl) motor.AccionAlabardero(SecuenciaAlabardero.Clip.Zona);
+      }
+    }
+    if (!omitirAnimacionDeUso && scEstaUnidad is ClaseAcechador)
+    {
+      var acechador = SecuenciaAcechador.Motor(scEstaUnidad);
+      if (acechador != null && acechador.UsaSecuenciaAcechador)
+      {
+        SecuenciaAcechador.Clip accion = this switch
+        {
+          AtaqueEspadaCorta _ => SecuenciaAcechador.Clip.Espada,
+          AtaqueEspadaCortaArcana _ => SecuenciaAcechador.Clip.Espada,
+          AtaqueEspadaCortaFilonegro _ => SecuenciaAcechador.Clip.Espada,
+          AtaqueEspadaCortaConsumevida _ => SecuenciaAcechador.Clip.Espada,
+          CorteIncapacitante _ => SecuenciaAcechador.Clip.Corte,
+          Asesinar _ => SecuenciaAcechador.Clip.Asesinar,
+          TiroBallestaDeMano _ => SecuenciaAcechador.Clip.Tiro,
+          DisparoEnvenenado _ => SecuenciaAcechador.Clip.Veneno,
+          BombaDeHumo _ => SecuenciaAcechador.Clip.Humo,
+          ArrojarAbrojos _ => SecuenciaAcechador.Clip.Abrojos,
+          Distraer _ => SecuenciaAcechador.Clip.Distraer,
+          HaciaLasSombras _ => SecuenciaAcechador.Clip.Sombras,
+          _ => SecuenciaAcechador.Clip.Reposo
+        };
+        if (accion != SecuenciaAcechador.Clip.Reposo)
+        {
+          bool sincronizar = accion == SecuenciaAcechador.Clip.Espada || accion == SecuenciaAcechador.Clip.Corte
+            || accion == SecuenciaAcechador.Clip.Asesinar || accion == SecuenciaAcechador.Clip.Humo || accion == SecuenciaAcechador.Clip.Abrojos;
+          if (sincronizar) animacionConImpacto = acechador;
+          if (desdeSigilo && accion == SecuenciaAcechador.Clip.Espada) accion = SecuenciaAcechador.Clip.Emboscada;
+          acechador.AccionAcechador(accion, sincronizar, this);
+        }
+      }
+    }
+    if ((!omitirAnimacionDeUso || this is ImprovisarFlechas) && scEstaUnidad is ClaseExplorador) SecuenciaExplorador.De(scEstaUnidad)?.Usar(this);
+    if (!omitirAnimacionDeUso && scEstaUnidad is ClaseCaballero)
+    {
+      if (this is CorteVerticalSagrado || this is CorteVerticalSediento || this is CorteVerticalCongelado)
+        AudioClases.Magia(GetType().Name, .68f, .12f);
+      else if (this is Cortevertical) AudioCaballero.Accion("Vertical");
+      else if (this is CorteHorizontal) AudioCaballero.Accion("Horizontal");
+      else if (this is Partir) AudioCaballero.Accion("Partir");
+      else if (this is SiguesTu) AudioCaballero.Accion("Marca");
+      else if (this is PrimerosAuxilios) AudioCaballero.Accion("Cura");
+      else if (this is GritoMotivador) AudioCaballero.Accion("Grito");
+      else if (this is HombroConHombro) AudioCaballero.Accion("Hombro");
+
+      var motor = SecuenciaCaballero.Motor(scEstaUnidad);
+      if (motor != null && motor.UsaSecuenciaCaballero)
+      {
+        if (this is Cortevertical || this is CorteVerticalSagrado || this is CorteVerticalSediento || this is CorteVerticalCongelado || this is CorteHorizontal || this is Partir)
+        {
+          animacionConImpacto = motor;
+          motor.AccionCaballero(this is Partir ? SecuenciaCaballero.Clip.Partir :
+            this is CorteHorizontal ? SecuenciaCaballero.Clip.Horizontal : SecuenciaCaballero.Clip.Vertical, true, this);
+        }
+        else if (this is SiguesTu) motor.AccionCaballero(SecuenciaCaballero.Clip.Marca);
+        else if (this is PrimerosAuxilios) motor.AccionCaballero(SecuenciaCaballero.Clip.Cura);
+        else if (this is GritoMotivador) motor.AccionCaballero(SecuenciaCaballero.Clip.Grito);
+        else if (this is HombroConHombro) motor.AccionCaballero(SecuenciaCaballero.Clip.Hombro);
+      }
+    }
+    if (!omitirAnimacionDeUso && scEstaUnidad is ClaseDuelista)
+    {
+      var motorDuelista = SecuenciaDuelista.Motor(scEstaUnidad);
+      if (this is AFondo || this is PuntaHiriente || this is Estocada || this is CargaDeEstoque)
+      {
+        string clip = this is AFondo ? "AFondo" : this is PuntaHiriente ? "Punta" : this is Estocada ? "Estocada" : "Carga";
+        animacionConImpacto = motorDuelista;
+        motorDuelista?.AccionDuelista(clip, 1f, true);
+        motorDuelista?.EsperarImpactoHabilidad();
+      }
+      else if (this is EnGarde) motorDuelista?.AccionDuelista("EnGarde", 1f);
+      else if (this is RecuperarAire) motorDuelista?.AccionDuelista("Aire", 1.62f);
+      else if (this is Riposte) motorDuelista?.AccionDuelista("Riposte", 1.1f);
+      else if (this is PresenciaProvocadora) motorDuelista?.AccionDuelista("Presencia", 1.25f);
+    }
+    if ((!omitirAnimacionDeUso || this is DescargaArcana) && (scEstaUnidad is ClaseCanalizador || corteHorizontal))
     {
       var controladorIlustrado = scEstaUnidad.GetComponent<UnidadPoseController>();
       if (controladorIlustrado != null && controladorIlustrado.targetImage != null)
@@ -1625,9 +1873,9 @@ public abstract class Habilidad : MonoBehaviour
       BattleManager.Instance.EscribirLog(TRADU.i.Traducir(scEstaUnidad.uNombre) + " " + TRADU.i.Traducir("usa ") + TRADU.i.Traducir(nombre) + ".");
     }
 
-    List<Unidad> lUnidadesPosibles = new List<Unidad>(BattleManager.Instance.lUnidadesTotal);
+    lUnidadesPosibles = new List<Unidad>(BattleManager.Instance.lUnidadesTotal);
     lUnidadesPosibles.Remove(scEstaUnidad);
-    List<object> noParticipantes = null;
+    noParticipantes = null;
 
     if (Objetivos != null)
     {
@@ -1658,6 +1906,7 @@ public abstract class Habilidad : MonoBehaviour
     int penetracionAnteriorHabilidad = 0;
     ContextoHabilidadAtacante contextoAnteriorHabilidad = default(ContextoHabilidadAtacante);
     bool restituirPenetracionHabilidad = false;
+    SelloCanalizador sello = null;
     bool focoCamaraAplicado = false;
     if (scEstaUnidad != null)
     {
@@ -1678,8 +1927,15 @@ public abstract class Habilidad : MonoBehaviour
     bool sesionArmaProcedural = scEstaUnidad != null && scEstaUnidad.modsArma != null
       && scEstaUnidad.modsArma.IniciarAtaque(esHostil, seEsforzaria > 0, false);
 
+    resolviendoUsoHabilidad = true;
+    pifiaValentiaAplicadaEnUso = false;
     try
     {
+      if (scEstaUnidad is ClaseCanalizador canal && animacionConImpacto != null)
+      {
+        animacionConImpacto.canalizador?.Lanzar(this);
+        sello = SelloCanalizador.Iniciar(canal, this, animacionConImpacto);
+      }
       if (!omitirFocoCamara && BattleManager.Instance != null)
       {
         bool focoEsArea = esZonal || enArea > 0 || (Objetivos != null && Objetivos.Count > 1);
@@ -1694,8 +1950,11 @@ public abstract class Habilidad : MonoBehaviour
 
       await EsperarPreImpactoAsync(Objetivos, casillaOrigenTrampas);
       animacionConImpacto?.ConfirmarImpactoHabilidad();
+      if (sello != null) sello.Liberar();
 
-      int tirada = UnityEngine.Random.Range(1, 21); //la tirada es la misma para toda la habilidad, no para cada objetivo
+      int tirada = UnityEngine.Random.Range(1, 21); // una misma tirada base para todos los objetivos
+      dadoGeneradoPorResolucion = tirada;
+      dadoSuerteCompartido = null;
 
       ReiniciarResistenciaMagica();
       if (Objetivos != null)
@@ -1707,7 +1966,7 @@ public abstract class Habilidad : MonoBehaviour
       }
       else
       {
-        AplicarEfectosHabilidad(null, tirada, casillaOrigenTrampas);
+        AplicarEfectosConResistenciaMagica(null, tirada, casillaOrigenTrampas);
       }
 
       await EsperarPostImpactoAsync(Objetivos, casillaOrigenTrampas);
@@ -1715,6 +1974,11 @@ public abstract class Habilidad : MonoBehaviour
     }
     finally
     {
+      resolviendoUsoHabilidad = false;
+      pifiaValentiaAplicadaEnUso = false;
+      dadoGeneradoPorResolucion = 0;
+      dadoSuerteCompartido = null;
+      if (sello != null) sello.CancelarCarga();
       if (sesionArmaProcedural && scEstaUnidad != null && scEstaUnidad.modsArma != null)
       {
         scEstaUnidad.modsArma.FinalizarAtaque();
@@ -1731,14 +1995,13 @@ public abstract class Habilidad : MonoBehaviour
       {
         BattleManager.Instance.RestaurarCamaraHabilidad();
       }
-
-      if (unidadesConPoseObjetivoHostilSostenida != null)
-      {
-        foreach (Unidad unidadObjetivo in unidadesConPoseObjetivoHostilSostenida)
-        {
-          unidadObjetivo?.GetComponent<UnidadPoseController>()?.ExitPoseObjetivoHostil();
-        }
-      }
+    }
+    }
+    finally
+    {
+      if (objetivosSostenidos != null)
+        foreach (var pose in objetivosSostenidos)
+          if (pose != null) pose.ExitPoseObjetivoHostil();
     }
     if (hizoAproximacion && acercamientoMelee != null)
     {
@@ -1793,6 +2056,10 @@ public abstract class Habilidad : MonoBehaviour
 
 
     Invoke("ActualizarCirculosDelay", 0.5f); //Para que se actualice el UI de AP luego de un delay, para que no se vea el cambio de golpe
+
+    BattleManager batalla = BattleManager.Instance;
+    if (batalla != null) await batalla.EsperarContraataquesPendientesAsync();
+    if (batalla == null || BattleManager.Instance != batalla) return;
 
     Invoke("desocuparDelay", 0.5f);
     BattleManager.Instance.bOcupado = false;
@@ -1918,6 +2185,13 @@ public abstract class Habilidad : MonoBehaviour
 
     if (unidadAtacada != null) { defensaObjetivo += EquipoEfectos.BonusDefensaContextual(unidadAtacada, scEstaUnidad, esMelee); } // Amparo / Sombra (auras)
 
+    if (resolviendoUsoHabilidad && dadoGeneradoPorResolucion == tirada && tirada > 0)
+    {
+      // Sólo se evalúa Suerte cuando el d20 compartido se usa de verdad para un ataque.
+      // Pasar una tirada ya resuelta a este método (p. ej. réplica) no la vuelve a tirar.
+      dadoSuerteCompartido ??= SuerteCombate.AjustarD20YaTirado(scEstaUnidad, tirada);
+      tirada = dadoSuerteCompartido.Value;
+    }
     float tiradaBase = tirada;
     float iTiradaAtaque = tirada;
     float iDadoSolo = tirada;
@@ -1951,16 +2225,6 @@ public abstract class Habilidad : MonoBehaviour
     float umbralCritico = 19 - modificadorDadoCritico - bonusCriticoRecibido;
     string textoResultado;
     CombatLogFormatter.CombatOutcome outcome;
-    bool ocultarBonificacionesBallestaTutorial = this is TiroBallestaDeMano
-      && BattleManager.Instance.scTutorialCombate != null
-      && BattleManager.Instance.scTutorialCombate.tutorialCombateActivo
-      && BattleManager.Instance.scTutorialCombate.EsPasoAtaqueBallesta();
-
-    if (BattleManager.Instance.scTutorialCombate.tutorialCombateActivo)
-    {
-      iDadoSolo += 5;
-      if(iDadoSolo > 20) { iDadoSolo = 20; }
-    } //En tutorial no hay pifias
 
     if (iDadoSolo <= umbralPifia)//Pifia
     {
@@ -1978,14 +2242,17 @@ public abstract class Habilidad : MonoBehaviour
       string motivoPifiaValentia = enInglesValentia
         ? nombreAtacante + " fumbles against " + nombreObjetivoValentia
         : nombreAtacante + " pifia contra " + nombreObjetivoValentia;
-      scEstaUnidad.SumarValentia(-1, motivoPifiaValentia);
-      if (scEstaUnidad.ObtenerAPActual() > 0)
+      if (!resolviendoUsoHabilidad || !pifiaValentiaAplicadaEnUso)
       {
-        scEstaUnidad.CambiarAPActual(-1);
+        scEstaUnidad.SumarValentia(-1, motivoPifiaValentia);
+        if (resolviendoUsoHabilidad) pifiaValentiaAplicadaEnUso = true;
       }
+      bool pifiaQuitoPA = scEstaUnidad.ObtenerAPActual() > 0;
+      if (pifiaQuitoPA) scEstaUnidad.CambiarAPActual(-1);
 
       scEstaUnidad.IgnorarProximoSetAPCeroPorPifia();
       textoResultado = TRADU.i.Traducir("Pifia");
+      if (pifiaQuitoPA) textoResultado += BitacoraTextos.T(" (−1 PA)", " (−1 AP)", " (−1 PA)", "（−1 行动点）");
       BattleManager.Instance.EscribirLog(
         CombatLogFormatter.FormatearAtaque(
           scEstaUnidad.uNombre,
@@ -2002,11 +2269,8 @@ public abstract class Habilidad : MonoBehaviour
           Mathf.RoundToInt(umbralCritico),
           deltaClima,
           null,
-          ocultarBonificacionesBallestaTutorial));
-      if (BattleManager.Instance != null && BattleManager.Instance.HabilidadActiva != null && BattleManager.Instance.HabilidadActiva.esMelee)
-      {
-        AjustesAudio.ReproducirClipEnPunto(BattleManager.Instance.contenedorPrefabs.sonidoErrar, transform.position);
-      }
+          false));
+      ReproducirSonidoErrarMelee();
       if (esMelee && unidadAtacada != null)
       {
         unidadAtacada.AnticiparFalloAtaqueRecibido(scEstaUnidad, true);
@@ -2039,9 +2303,10 @@ public abstract class Habilidad : MonoBehaviour
           Mathf.RoundToInt(umbralCritico),
           deltaClima,
           TRADU.i.Traducir("Impacto crítico"),
-          ocultarBonificacionesBallestaTutorial));
+          false));
       unidadAtacada?.NotificarAtaqueRecibido();
       BanterBattleDirector.NotificarResultadoAtaque(scEstaUnidad, unidadAtacada, 3);
+      AudioClases.Impacto(scEstaUnidad, 3);
       ArrowFlight.NotificarResultadoAtaque(scEstaUnidad, objetivoProyectil, 3);
       return 3;
     }
@@ -2090,15 +2355,25 @@ public abstract class Habilidad : MonoBehaviour
         Mathf.RoundToInt(umbralCritico),
         deltaClima,
         null,
-        ocultarBonificacionesBallestaTutorial));
+        false));
 
 
-    if (resultado < 2 && BattleManager.Instance.HabilidadActiva.esMelee)
-    { AjustesAudio.ReproducirClipEnPunto(BattleManager.Instance.contenedorPrefabs.sonidoErrar, transform.position); }
+    if (resultado < 2) { ReproducirSonidoErrarMelee(); }
 
     unidadAtacada?.NotificarAtaqueRecibido();
+    AudioClases.Impacto(scEstaUnidad, resultado);
     ArrowFlight.NotificarResultadoAtaque(scEstaUnidad, objetivoProyectil, resultado);
     return resultado;
+  }
+
+  private void ReproducirSonidoErrarMelee()
+  {
+    // Una reaccion ejecuta esta habilidad sin seleccionarla como HabilidadActiva.
+    BattleManager batalla = BattleManager.Instance;
+    if (!esMelee || batalla == null || batalla.contenedorPrefabs == null) { return; }
+
+    AudioClip sonido = batalla.contenedorPrefabs.sonidoErrar;
+    if (sonido != null) { AjustesAudio.ReproducirClipEnPunto(sonido, transform.position); }
   }
 
   //Tiradas Salvacion vs Atributo  boolean TRUE falla tirada  FALSE gana tirada.

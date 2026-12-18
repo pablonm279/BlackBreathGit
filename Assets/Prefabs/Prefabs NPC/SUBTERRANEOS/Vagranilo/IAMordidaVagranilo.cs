@@ -22,7 +22,7 @@ public class IAMordidaVagranilo : IAHabilidad
       hAncho = 1;
       esMelee = true;
       hAlcance = 1;
-      hCooldownMax = 0;
+      hCooldownMax = 1; // Ataque básico: una vez por turno (balance Nedukazal 2026-12-13)
       esHostil = true;
       prioridad = 0;
       costoAP = 2;
@@ -30,7 +30,7 @@ public class IAMordidaVagranilo : IAHabilidad
       
 
 
-      hActualCooldown = hCooldownMax;
+      hActualCooldown = 0;
 
       bonusAtaque = 0;
       XdDanio = 1;
@@ -89,7 +89,7 @@ public class IAMordidaVagranilo : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -97,26 +97,24 @@ public class IAMordidaVagranilo : IAHabilidad
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         AplicaSangradoTirada(objetivo, -2);
-             VFXAplicar(objetivo.gameObject);
           }
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         AplicaSangradoTirada(objetivo, 0);
-        VFXAplicar(objetivo.gameObject);
       }
       else if (resultadoTirada == 3)
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -126,14 +124,13 @@ public class IAMordidaVagranilo : IAHabilidad
 
         AplicaSangradoTirada(objetivo, 1);
       }
-          VFXAplicar(objetivo.gameObject);
             objetivo.AplicarDebuffPorAtaquesreiterados(1);
      }
      else if(obj is Obstaculo)
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
@@ -167,18 +164,6 @@ public override object EstablecerObjetivoPrioritario()
     return obstaculo;
 }
 
- void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_DevorarSangre");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
 
 void AplicaSangradoTirada(Unidad unidad, int extraDC)
 {

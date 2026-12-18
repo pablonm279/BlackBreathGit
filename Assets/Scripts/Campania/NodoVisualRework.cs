@@ -40,6 +40,8 @@ public sealed class NodoVisualRework : MonoBehaviour
   static Texture2D texturaVfxSuave;
   static Sprite spriteSombraContacto;
   static Camera camaraEscalaPantalla;
+  static EdgePanCameraZ controlZoom;
+  const float UmbralIconos = .85f;
   static float profundidadReferenciaPantalla;
 
   Nodo nodo;
@@ -49,7 +51,13 @@ public sealed class NodoVisualRework : MonoBehaviour
   Transform aroEstado;
   Renderer rendererPedestal;
   SpriteRenderer placaNodo;
+  internal Vector3 CentroGuia => placaNodo && placaNodo.enabled ? placaNodo.bounds.center :
+    barricada && barricada.gameObject.activeInHierarchy ? barricada.CentroGuia : transform.position;
+  BarricadaBosque barricada;
+  bool marcadorCompacto;
   SpriteRenderer sombraContacto;
+  internal Vector3 CentroCirculoGuia => rendererPedestal && rendererPedestal.gameObject.activeInHierarchy
+    ? rendererPedestal.bounds.center : transform.position;
   int codigoPlacaNodo = -1;
   bool muestraPlacaNodo;
   readonly List<Renderer> renderersIconosOriginales = new List<Renderer>();
@@ -61,6 +69,7 @@ public sealed class NodoVisualRework : MonoBehaviour
   Renderer rendererHaloRevelado;
   ParticleSystem particulasRevelado;
   ParticleSystem nieblaMisterio;
+  BrumaExploracion bruma;
   readonly List<Transform> iconosOriginales = new List<Transform>();
   readonly List<Vector3> escalasBaseIconosOriginales = new List<Vector3>();
   MaterialPropertyBlock bloquePropiedades;
@@ -78,6 +87,7 @@ public sealed class NodoVisualRework : MonoBehaviour
   static void RegistrarEscenas()
   {
     camaraEscalaPantalla = null;
+    controlZoom = null;
     profundidadReferenciaPantalla = 0f;
     SceneManager.sceneLoaded -= AlCargarEscena;
     SceneManager.sceneLoaded += AlCargarEscena;
@@ -134,14 +144,21 @@ public sealed class NodoVisualRework : MonoBehaviour
 
   void OnDisable()
   {
+    if (cueva) cueva.gameObject.SetActive(false);
     activos.Remove(this);
+    bruma?.Ocultar();
   }
 
   // Placa, pedestal y aros de cada marcador visible: la niebla de guerra no los cubre.
   public static void DibujarSiluetas(CommandBuffer comandos, Material material)
   {
+    var atajo = CampaignManager.Instance?.AtajoBajoPuntero;
+    if (atajo != null && atajo.linea)
+      MarcaCaminoSubterraneo.Obtener(atajo.linea)?.DibujarPreview(comandos,material);
     foreach (NodoVisualRework visual in activos)
     {
+      if (visual.cueva && visual.cueva.gameObject.activeInHierarchy)
+        visual.cueva.DibujarMascaraAcceso(comandos,material);
       if (!visual.construido || visual.raizMarcador == null
         || !visual.raizMarcador.gameObject.activeInHierarchy) continue;
       DibujarSilueta(comandos, material, visual.rendererPedestal);
@@ -485,6 +502,77 @@ public sealed class NodoVisualRework : MonoBehaviour
     ConfigurarRenderer(renderer);
   }
 
+  BarricadaBosque cueva;
+  BarricadaBosque.Acceso acceso;
+  bool cruzando;
+
+  internal BarricadaBosque.Acceso PrepararCueva(bool salida, bool viaje)
+  {
+    var zona = CampaignManager.Instance.scAtributosZona;
+    if (!cruzando && (acceso == null || acceso.salida != salida || acceso.revision != nodo.RevisionCaminos
+        || acceso.zona != (zona ? zona.ID : 0) || acceso.senda[0] != transform.position))
+      acceso = new BarricadaBosque.Acceso(nodo,salida,zona);
+    cruzando |= viaje;
+    if (!cueva) cueva = BarricadaBosque.Crear(transform);
+    if (cueva) cueva.MostrarAcceso(acceso,zona);
+    return acceso;
+  }
+
+  internal void TerminarCruce()
+  {
+    cruzando = false;
+    if (cueva) cueva.gameObject.SetActive(false);
+  }
+
+  internal static bool ObtenerBoca(Nodo nodo, out Vector3 boca)
+  {
+    boca = default;
+    if (!nodo || !nodo.TryGetComponent(out NodoVisualRework visual) || visual.cruzando
+        || visual.acceso == null || !visual.cueva || !visual.cueva.gameObject.activeInHierarchy) return false;
+    boca = visual.acceso.boca;
+    return true;
+  }
+
+  bool SobreBoca(Ray rayo)
+  {
+    if (cruzando || acceso == null || !cueva || !cueva.gameObject.activeInHierarchy) return false;
+    var centro = acceso.boca - acceso.frente*.15f + Vector3.up*.33f;
+    return new Bounds(centro,new Vector3(1.31f,1.08f,1.08f)).IntersectRay(rayo);
+  }
+
+  // El clic y el realce comparten la misma boca. El sendero y el pedestal quedan fuera.
+  internal static Nodo BocaBajoRayo(Nodo origen, Ray rayo, out CaminoConexion atajo)
+  {
+    atajo = null;
+    if (!origen) return null;
+    var caminos = origen.ConexionesSalientes;
+    for (int i = 0; i < caminos.Count; i++)
+    {
+      var camino = caminos[i];
+      if (!Nodo.EsAtajoSubterraneoVigente(camino)) continue;
+      if (camino.destino.TryGetComponent(out NodoVisualRework salida) && salida.SobreBoca(rayo))
+      {
+        atajo = camino;
+        return camino.destino;
+      }
+      // Si varias salidas comparten la entrada, usar la primera conexión vigente.
+      if (atajo == null && origen.TryGetComponent(out NodoVisualRework entrada) && entrada.SobreBoca(rayo))
+        atajo = camino;
+    }
+    return atajo != null ? origen : null;
+  }
+
+  void ActualizarAcceso(bool mostrar, bool salida)
+  {
+    if (mostrar || cruzando)
+    {
+      PrepararCueva(salida,false);
+      var camino = CampaignManager.Instance.AtajoBajoPuntero;
+      if (cueva) cueva.ResaltarAcceso(!cruzando && camino != null && (camino.origen == nodo || camino.destino == nodo));
+    }
+    else if (cueva && cueva.gameObject.activeSelf) cueva.gameObject.SetActive(false);
+  }
+
   void ActualizarVisual()
   {
     if (nodo == null || raizMarcador == null)
@@ -498,7 +586,12 @@ public sealed class NodoVisualRework : MonoBehaviour
 
     if (!visible)
     {
+      // Un atajo descubierto conserva sólo la boca de salida bajo la niebla.
+      bool conocida = nodo.ObtenerCodigoMarcadorCampania() == Nodo.CodigoMarcadorSalidaSubterranea;
+      if (conocida) CalcularCompensacionPerspectiva();
+      ActualizarAcceso(conocida,true);
       aparicion = 0f;
+      bruma?.Ocultar();
       raizMarcador.gameObject.SetActive(false);
       return;
     }
@@ -533,7 +626,31 @@ public sealed class NodoVisualRework : MonoBehaviour
     }
 
     ActualizarSeguimientoRevelado(codigoVisual, misterioso, inaccesible, colorTipo);
-    ActualizarNieblaMisterio((misterioso && !inaccesible) || remoto);
+    float compensacionPerspectiva = CalcularCompensacionPerspectiva();
+    bool soloIconos = controlZoom != null && controlZoom.AlejamientoNormalizado >= UmbralIconos;
+    // X mide el avance. Un nodo visitado puede seguir visible en el mapa fuera del radio actual.
+    bool rezagado = nodoActual != null && nodo.posXNodo < nodoActual.posXNodo
+      && !mapa.NodoDentroDeVision(nodo);
+    var campania = CampaignManager.Instance;
+    bool zonaConModelos = campania != null && campania.scAtributosZona != null
+      && BarricadaBosque.ZonaConModelos(campania.scAtributosZona.ID);
+    bool detalle3D = zonaConModelos && nodo.revelado && !soloIconos;
+    bool zona3D = detalle3D && !rezagado && !remoto;
+    bool salida = codigoVisual == Nodo.CodigoMarcadorSalidaSubterranea;
+    bool atajo = salida || codigoVisual == Nodo.CodigoMarcadorEntradaSubterranea;
+    // Las salidas descubiertas por atajo pueden estar fuera del radio de exploración.
+    // También en la vista de iconos se debe poder apuntar a la cueva, separada del nodo.
+    ActualizarAcceso(zonaConModelos && !rezagado && atajo,salida);
+    if (atajo && zonaConModelos) codigoVisual = nodo.revelado ? (misterioso ? 12 : nodo.tipoNodo) : 0;
+    bool destinoDirecto = disponible && !actual && !inaccesible && !remoto
+      && nodoActual.DestinosPosibles.Contains(nodo);
+    bool banco = zona3D && misterioso && codigoVisual == 12;
+    if (banco && bruma == null) bruma = BrumaExploracion.Crear(raizMarcador);
+    banco &= bruma != null;
+    if (banco || (zona3D && !misterioso && codigoVisual > 0 && bruma?.Activa == true))
+      bruma.Actualizar(nodo, banco, Time.unscaledDeltaTime, campania.scAtributosZona.ID == 2, destinoDirecto);
+    else if (bruma?.Activa == true) bruma.Ocultar();
+    ActualizarNieblaMisterio(!rezagado && !banco && ((misterioso && !inaccesible) || remoto));
     bool revelandoTipo = ActualizarHaloRevelado(inaccesible);
     ActualizarHazReveladoExterior(revelandoTipo, colorTipo);
 
@@ -550,20 +667,29 @@ public sealed class NodoVisualRework : MonoBehaviour
     float escalaAparicion = Mathf.SmoothStep(0.72f, 1f, aparicion);
     float escalaHover = hover ? 1.11f : 1f;
     float escalaMisterio = misterioso ? 0.90f : 1f;
-    float compensacionPerspectiva = CalcularCompensacionPerspectiva();
+    bool sinPlaca = banco || (detalle3D && (rezagado || remoto)
+      && (codigoVisual == 12 || BarricadaBosque.TieneEscenario(codigoVisual)));
+    ActualizarPlacaYBarricada(codigoVisual, hover, inaccesible, sinPlaca, soloIconos, rezagado, destinoDirecto);
+    if (!banco && bruma?.Activa == true && placaNodo.enabled)
+    {
+      var color = placaNodo.color;
+      color.a *= 1 - bruma.Ocultamiento;
+      placaNodo.color = color;
+    }
     contenidoMarcador.localScale = Vector3.one
       * escalaAparicion
       * escalaHover
       * escalaMisterio
       * EscalaGeneralMarcador
-      * compensacionPerspectiva;
-    ActualizarPlacaNodo(codigoVisual, inaccesible);
+      * compensacionPerspectiva
+      * (marcadorCompacto ? BarricadaBosque.EscalaConjunto : 1f);
     if (!muestraPlacaNodo) AplicarCompensacionPerspectivaIconos(compensacionPerspectiva);
     aroTipo.localScale = Vector3.one * (!inaccesible && disponible ? Mathf.Lerp(1f, 1.025f, pulso) : 1f);
 
     bool mostrarEstado = !inaccesible && (disponible || actual || hover || urgente);
     rendererAroEstado.enabled = mostrarEstado;
-    hazVertical.enabled = !inaccesible && (disponible || hover || urgente || revelandoTipo);
+    hazVertical.enabled = !inaccesible && ((disponible && !marcadorCompacto)
+      || (hover && !(marcadorCompacto && BarricadaBosque.EmblemaIntegrado(codigoVisual))) || urgente || revelandoTipo);
 
     if (mostrarEstado)
     {
@@ -583,7 +709,15 @@ public sealed class NodoVisualRework : MonoBehaviour
         : colorTipo;
 
     float brilloTipo = (inaccesible ? 0.0068f : hover ? 0.918f : actual ? 0.55f : disponible ? Mathf.Lerp(0.46f, 0.58f, pulso) : 0.221f) * enfasisVisual;
-    float brilloEstado = hover ? 1.088f : actual ? 0.65f : disponible ? Mathf.Lerp(0.95f, 1.30f, pulso) : 0.425f;
+    float brilloEstado = hover ? 1.30f * 1.15f * 1.05f : actual ? 0.65f : disponible ? Mathf.Lerp(0.95f, 1.30f, pulso) * 1.15f : 0.425f; // aro punteado: viajable +15%; hover 5% sobre el pico del viajable
+
+    if (marcadorCompacto && !hover)
+    {
+      colorTipo = Color.Lerp(colorTipo, Color.gray, .26f);
+      brilloTipo *= .7f;
+      brilloEstado *= .52f;
+      colorEstado *= .78f;
+    }
 
     Color colorPedestal = inaccesible
       ? new Color(0.009f, 0.010f, 0.012f, 1f)
@@ -837,6 +971,45 @@ public sealed class NodoVisualRework : MonoBehaviour
     return nodo != null && nodo.posXNodo == 0 && nodo.posYNodo == 0;
   }
 
+  void ActualizarPlacaYBarricada(int codigo, bool hover, bool inaccesible, bool sinPlaca, bool soloIconos, bool rezagado, bool destinoDirecto)
+  {
+    var campania = CampaignManager.Instance;
+    var zona = campania != null ? campania.scAtributosZona : null;
+    bool escenario = !soloIconos && BarricadaBosque.Corresponde(nodo, codigo, zona);
+    bool mostrar = escenario && !rezagado;
+    if (mostrar && codigo == BarricadaBosque.CodigoSantuario) mostrar = BarricadaBosque.PrepararAltar();
+    if (mostrar && codigo == BarricadaBosque.CodigoComercio) mostrar = BarricadaBosque.PrepararComercio();
+    if (mostrar && codigo == BarricadaBosque.CodigoEvento) mostrar = BarricadaBosque.PrepararEvento();
+    if (mostrar && codigo == BarricadaBosque.CodigoSalvamento) mostrar = BarricadaBosque.PrepararSalvamento();
+    if (mostrar && codigo == BarricadaBosque.CodigoAldea) mostrar = BarricadaBosque.PrepararAldea();
+    if (mostrar && BarricadaBosque.UsaVegetacion(codigo)) mostrar = BarricadaBosque.PrepararDescanso();
+    if (mostrar && barricada == null) barricada = BarricadaBosque.Crear(raizMarcador);
+    mostrar &= barricada != null;
+    ActualizarPlacaNodo(codigo, inaccesible);
+    bool compacto = mostrar || (escenario && rezagado);
+    if (marcadorCompacto != compacto)
+    {
+      marcadorCompacto = compacto;
+      // Conservar la superficie de selección aunque se reduzca el pedestal.
+      if (rendererPedestal.TryGetComponent(out CapsuleCollider zonaClic))
+      {
+        float ajuste = compacto ? 1f / BarricadaBosque.EscalaConjunto : BarricadaBosque.EscalaConjunto;
+        zonaClic.radius *= ajuste;
+        zonaClic.height *= ajuste;
+      }
+    }
+    if (!mostrar)
+    {
+      if (barricada != null && barricada.gameObject.activeSelf) barricada.gameObject.SetActive(false);
+      placaNodo.enabled = muestraPlacaNodo && !sinPlaca;
+      sombraContacto.enabled = muestraPlacaNodo && !sinPlaca;
+      return;
+    }
+    barricada.Mostrar(nodo, zona, codigo, hover, bruma?.Ocultamiento ?? 0f, destinoDirecto);
+    // La vista de íconos se decide por el zoom global al comienzo de ActualizarVisual.
+    placaNodo.enabled = false;
+  }
+
   int ObtenerCodigoVisual() => nodo.ObtenerCodigoMarcadorCampania();
 
   bool HayVisualOriginalActivo()
@@ -881,16 +1054,13 @@ public sealed class NodoVisualRework : MonoBehaviour
     {
       camara = Camera.main;
     }
-    if (camara == null || camara.orthographic)
-    {
-      return 1f;
-    }
-
     if (camaraEscalaPantalla != camara)
     {
       camaraEscalaPantalla = camara;
+      controlZoom = camara != null ? camara.GetComponent<EdgePanCameraZ>() : null;
       profundidadReferenciaPantalla = 0f;
     }
+    if (camara == null || camara.orthographic) return 1f;
 
     if (profundidadReferenciaPantalla <= 0.01f)
     {

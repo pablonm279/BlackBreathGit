@@ -135,7 +135,6 @@ public class silverlandlogomanager : MonoBehaviour
 
         yield return ReproducirPantalla(canvasGroup, duracionLogo);
         OcultarLogo();
-        yield return new WaitForSecondsRealtime(0.5f);
 
         skipSolicitado = false;
         if (saveDisclaimerCanvasGroup != null)
@@ -152,6 +151,7 @@ public class silverlandlogomanager : MonoBehaviour
             DesactivarTapadorFades();
         }
 
+        yield return CinematicaInicio.Reproducir();
         FinalizarIntro();
     }
 
@@ -179,7 +179,7 @@ public class silverlandlogomanager : MonoBehaviour
         float tiempo = 0f;
         while (!skipSolicitado && tiempo < tiempoVisible)
         {
-            if (Input.GetKeyDown(teclaSkip))
+            if ((Input.GetKeyDown(teclaSkip) || EntradaMando.SaltarLogoDown()))
             {
                 skipSolicitado = true;
                 break;
@@ -219,7 +219,7 @@ public class silverlandlogomanager : MonoBehaviour
         float tiempo = 0f;
         while (tiempo < duracion)
         {
-            if (Input.GetKeyDown(teclaSkip))
+            if ((Input.GetKeyDown(teclaSkip) || EntradaMando.SaltarLogoDown()))
             {
                 skipSolicitado = true;
                 yield break;
@@ -244,7 +244,7 @@ public class silverlandlogomanager : MonoBehaviour
         float tiempo = 0f;
         while (tiempo < duracion)
         {
-            if (Input.GetKeyDown(teclaSkip))
+            if ((Input.GetKeyDown(teclaSkip) || EntradaMando.SaltarLogoDown()))
             {
                 skipSolicitado = true;
                 yield break;

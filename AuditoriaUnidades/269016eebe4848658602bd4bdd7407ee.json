@@ -1,0 +1,27 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La tinta gruesa bajo ambas mandíbulas se afina en cejas y nudillos como en el rostro y los dedos de la Duelista bordó.",
+    "sombras": "La sombra bajo las barbas une collar y costado como la capa del Alabardero veterano. El brazo conserva volumen sin modelar cada músculo por separado.",
+    "textura": "La piel lisa alterna con las muescas de la maza y las vueltas de las botas como el rostro despejado con el bordado de la Duelista azul.",
+    "luces": "La calva y el hombro reciben luz ocre mate como la piel del Guerrero Kale Tav. Se distinguen de los reflejos duros de las grebas del Alabardero."
+  },
+  "auditor": "/root/auditor_arte_escarcha",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/GulekGul_A-Idle.png y Secuencias/GulekGul_A.png",
+  "observaciones": "Ambos perfiles, la coleta, los colgantes de hueso y la mano sobre el asta se distinguen en reposo, Turno y Preparado. Conservar la piel mate, los pliegues de las botas y el contraste entre la piedra y las pieles. Idle y Turno cierran con el mismo apoyo y dos perfiles nítidos. Levantar enlaza con Preparado a escala nativa. Martillo 56–57 mantiene la piel mate y la piedra texturada durante el regreso al apoyo. Salto máximo del cambio de luminosidad media de 0,39/255. Verificados 12 SHA-256 de Salida. Cinco muestras por cada uno de 13 clips más cierres y pares puntuales a tamaño nativo. Sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/GulekGul/A/p0.png": "9a1dc58b0a71076172469fc13839a2bd6646ce36",
+    "Assets/Resources/Enemigos48/GulekGul/A/p1.png": "271d5003117dfeef97241c7a02849b050712362a",
+    "Assets/Resources/Enemigos48/GulekGul/A/p10.png": "04e194171ffa29cd9c4779b9655aca48840c5b3e",
+    "Assets/Resources/Enemigos48/GulekGul/A/p11.png": "cc20d0594fb16e491fa90dce27767b9ab9d2575b",
+    "Assets/Resources/Enemigos48/GulekGul/A/p2.png": "2f72d87cd68f0600c0ac36733a68e4fa7427f5b8",
+    "Assets/Resources/Enemigos48/GulekGul/A/p3.png": "35884373d64432237fa6a2fb7f47b156db2769db",
+    "Assets/Resources/Enemigos48/GulekGul/A/p4.png": "8cdef6f6df08906fc40970177757f9d062b5f7ad",
+    "Assets/Resources/Enemigos48/GulekGul/A/p5.png": "06d0f84281ea183dda8336e5a69f65cb7b4bf630",
+    "Assets/Resources/Enemigos48/GulekGul/A/p6.png": "d2be348eda42d304f97a0b98f897a15d9f841004",
+    "Assets/Resources/Enemigos48/GulekGul/A/p7.png": "649504dae329cd5726105b3aab9b887b8bd7fab6",
+    "Assets/Resources/Enemigos48/GulekGul/A/p8.png": "77ee4d79902510349569aa7f51f1d0c30b1cc8fa",
+    "Assets/Resources/Enemigos48/GulekGul/A/p9.png": "adb9acca04569823af2a0a33709230e85da645ad"
+  }
+}

@@ -91,7 +91,7 @@ public class EscudoEnergetico : Habilidad
             {
                 lineas.Add(LineaDescripcion("Reaction ends", "After all uses are spent.", 1));
             }
-            lineas.Add(LineaDescripcion("Duration", "Barrier: 1 round."));
+            lineas.Add(LineaDescripcion("Duration", "Barrier: 1 turn."));
 
             txtDescripcion = ConstruirDescripcionNormalizadaIngles(
                 tituloEn,
@@ -156,7 +156,7 @@ public class EscudoEnergetico : Habilidad
                 LineaDescripcion(pt ? "Limite" : "Límite", $"{usosReaccion} {(pt ? "usos da reação por conjuração" : "usos de la reacción por uso")}.", 1)
             };
             lineas.Add(LineaDescripcion(pt ? "Fim da reação" : "Fin de la reacción", seCancelaConDanio ? (pt ? "Quando o Canalizador sofre dano ou quando todos os usos são gastos." : "Cuando el Canalizador recibe daño o se gastan todos los usos.") : (pt ? "Quando todos os usos são gastos." : "Cuando se gastan todos los usos."), 1));
-            lineas.Add(LineaDescripcion(pt ? "Duração" : "Duración", pt ? "Barreira: 1 rodada." : "Barrera: 1 ronda."));
+            lineas.Add(LineaDescripcion(pt ? "Duração" : "Duración", pt ? "Barreira: 1 turno." : "Barrera: 1 turno."));
             txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
                 pt ? tituloPt : tituloEs,
                 pt ? "Cria uma barreira reativa que contra-ataca ataques à distância que erram." : "Crea una barrera reactiva que contraataca los ataques a distancia que fallan.",
@@ -169,7 +169,7 @@ public class EscudoEnergetico : Habilidad
         if (esIngles)
         {
             cuerpo += "<b>Type:</b> Self\n";
-            cuerpo += $"<b>Barrier:</b> {barreraBase} + 10 x current Energy Tier (1 round)\n";
+            cuerpo += $"<b>Barrier:</b> {barreraBase} + 10 x current Energy Tier (1 turn)\n";
             cuerpo += $"<b>Reaction:</b> On failed enemy projectile, counters with Arcane Discharge";
             if (bonusAtaqueReaccion > 0)
             {
@@ -184,7 +184,7 @@ public class EscudoEnergetico : Habilidad
         else if (esPortugues)
         {
             cuerpo += "<b>Tipo:</b> Propria\n";
-            cuerpo += $"<b>Barreira:</b> {barreraBase} + 10 x Nivel de Energia atual (1 rodada)\n";
+            cuerpo += $"<b>Barreira:</b> {barreraBase} + 10 x Nivel de Energia atual (1 turno)\n";
             cuerpo += $"<b>Reacao:</b> Contra projetil inimigo falho, contra-ataca com Descarga Arcana";
             if (bonusAtaqueReaccion > 0)
             {
@@ -199,7 +199,7 @@ public class EscudoEnergetico : Habilidad
         else
         {
             cuerpo += "<b>Tipo:</b> Propia\n";
-            cuerpo += $"<b>Barrera:</b> {barreraBase} + 10 x Nivel de Energia actual (1 ronda)\n";
+            cuerpo += $"<b>Barrera:</b> {barreraBase} + 10 x Nivel de Energia actual (1 turno)\n";
             cuerpo += $"<b>Reacción:</b> Ante proyectil enemigo fallido, contraataca con Descarga Arcana";
             if (bonusAtaqueReaccion > 0)
             {
@@ -245,7 +245,7 @@ public class EscudoEnergetico : Habilidad
         if (esIngles)
         {
             cuerpoFormato += $"<color={colorEncabezado}><b>Type:</b></color> <color={colorValor}>Self buff</color>\n";
-            cuerpoFormato += $"<color={colorEncabezado}><b>Barrier:</b></color> <color={colorValor}>+{barreraBase} + 10 x current Energy Tier for 1 round</color>\n";
+            cuerpoFormato += $"<color={colorEncabezado}><b>Barrier:</b></color> <color={colorValor}>+{barreraBase} + 10 x current Energy Tier for 1 turn</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Reaction:</b></color> <color={colorValor}>{iconoReaccion} On failed enemy projectile: Arcane Discharge{bonusAtaqueTexto} on enemy and creates {iconoEnergia} 1 Energy Residue nearby</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Uses:</b></color> <color={colorValor}>{usosReaccion} reactions per cast</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Condition:</b></color> <color={colorValor}>{(seCancelaConDanio ? "Removed when user takes damage" : "Not removed by incoming damage")}</color>";
@@ -253,7 +253,7 @@ public class EscudoEnergetico : Habilidad
         else if (esPortugues)
         {
             cuerpoFormato += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Auto buff</color>\n";
-            cuerpoFormato += $"<color={colorEncabezado}><b>Barreira:</b></color> <color={colorValor}>+{barreraBase} + 10 x Nivel de Energia atual por 1 rodada</color>\n";
+            cuerpoFormato += $"<color={colorEncabezado}><b>Barreira:</b></color> <color={colorValor}>+{barreraBase} + 10 x Nivel de Energia atual por 1 turno</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Reacao:</b></color> <color={colorValor}>{iconoReaccion} Se projetil inimigo falha: Descarga Arcana{bonusAtaqueTexto}, cria {iconoEnergia} 1 Residuo Energetico proximo</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Usos:</b></color> <color={colorValor}>{usosReaccion} reacoes por uso</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Condicao:</b></color> <color={colorValor}>{(seCancelaConDanio ? "Remove ao receber dano" : "Nao remove ao receber dano")}</color>";
@@ -261,7 +261,7 @@ public class EscudoEnergetico : Habilidad
         else
         {
             cuerpoFormato += $"<color={colorEncabezado}><b>Tipo:</b></color> <color={colorValor}>Auto buff</color>\n";
-            cuerpoFormato += $"<color={colorEncabezado}><b>Barrera:</b></color> <color={colorValor}>+{barreraBase} + 10 x Nivel de Energia actual por 1 ronda</color>\n";
+            cuerpoFormato += $"<color={colorEncabezado}><b>Barrera:</b></color> <color={colorValor}>+{barreraBase} + 10 x Nivel de Energia actual por 1 turno</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Reacción:</b></color> <color={colorValor}>{iconoReaccion} Si proyectil enemigo falla: Descarga Arcana{bonusAtaqueTexto}, crea {iconoEnergia} 1 Residuo Energetico cercano</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Usos:</b></color> <color={colorValor}>{usosReaccion} reacciones por uso</color>\n";
             cuerpoFormato += $"<color={colorEncabezado}><b>Condición:</b></color> <color={colorValor}>{(seCancelaConDanio ? "Se remueve al recibir daño" : "No se remueve al recibir daño")}</color>";
@@ -322,6 +322,7 @@ public class EscudoEnergetico : Habilidad
 
        Unidad objetivo = (Unidad)obj;
          VFXAplicar(objetivo.gameObject);
+         CanalizadorVfx.Escudo(objetivo);
       ClaseCanalizador scCana = (ClaseCanalizador)objetivo;
       int barreraBase = NIVEL > 1 ? 12 : 8;
       int barreraEnergia = 10 * scCana.ObtenerEnergia();
@@ -420,8 +421,3 @@ public class EscudoEnergetico : Habilidad
    
  
 }
-
-
-
-
-

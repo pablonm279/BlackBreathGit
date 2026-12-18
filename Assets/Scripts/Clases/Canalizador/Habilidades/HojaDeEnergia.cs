@@ -105,7 +105,7 @@ public class HojaDeEnergia : Habilidad
       {
         if (NIVEL < 2) { proximaMejora = "+2 damage."; }
         else if (NIVEL == 2) { proximaMejora = "Removes the -1 Attack Roll penalty."; }
-        else if (NIVEL == 3) { proximaMejora = "Option A: +1 area width.\nOption B: +1 Bleed and -2 additional Resistances."; }
+        else if (NIVEL == 3) { proximaMejora = "Option A: +1 area width.\nOption B: +1 Bleed and -10% additional Resistances."; }
       }
 
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
@@ -117,7 +117,7 @@ public class HojaDeEnergia : Habilidad
           LineaDescripcion("Effect", $"On hit, deals {rangoDanioEs} + {fuerza} as {danioVerdadero}."),
           LineaDescripcion("Attack Roll", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentajeNormalizado}%."),
           LineaDescripcion("Save", $"{fortaleza} vs DC 12.", 1),
-          LineaDescripcion("Failed save", $"Gains {sangrado} {sangradoTermino}; -{reduccionRes} to {resistencias}.", 1),
+          LineaDescripcion("Failed save", $"Gains {sangrado} {sangradoTermino}; -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% to {resistencias}.", 1),
           LineaDescripcion("Effort", $"Up to {esforzable} AP.")
         },
         proximaMejora,
@@ -139,7 +139,7 @@ public class HojaDeEnergia : Habilidad
       {
         if (NIVEL < 2) { proximaMejoraZh = "伤害 +2。"; }
         else if (NIVEL == 2) { proximaMejoraZh = "移除攻击检定 -1 的惩罚。"; }
-        else if (NIVEL == 3) { proximaMejoraZh = "选项A：区域宽度 +1。\n选项B：流血 +1，额外抗性 -2。"; }
+        else if (NIVEL == 3) { proximaMejoraZh = "选项A：区域宽度 +1。\n选项B：流血 +1，额外抗性 -10%。"; }
       }
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
@@ -150,7 +150,7 @@ public class HojaDeEnergia : Habilidad
           LineaDescripcion("效果", $"命中时造成 {rangoDanioEs} + {fuerzaZh} 点{danioVerdaderoZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentajeNormalizado}%。"),
           LineaDescripcion("豁免", $"{fortalezaZh} 豁免，对抗难度 12。", 1),
-          LineaDescripcion("豁免失败", $"叠加 {sangrado} 层{sangradoTerminoZh}；{resistenciasZh} -{reduccionRes}。", 1),
+          LineaDescripcion("豁免失败", $"叠加 {sangrado} 层{sangradoTerminoZh}；{resistenciasZh} -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}%。", 1),
           LineaDescripcion("努力施为", $"最多消耗 {esforzable} 点行动点。")
         },
         proximaMejoraZh,
@@ -172,7 +172,7 @@ public class HojaDeEnergia : Habilidad
       {
         if (NIVEL < 2) { proximaMejora = pt ? "+2 de dano." : "+2 de daño."; }
         else if (NIVEL == 2) { proximaMejora = pt ? "Remove a penalidade de -1 na Rolagem de ataque." : "Elimina la penalización de -1 a la Tirada de ataque."; }
-        else if (NIVEL == 3) { proximaMejora = pt ? "Opção A: +1 de largura da área.\nOpção B: +1 Sangramento e -2 adicionais às Resistências." : "Opción A: +1 al ancho del área.\nOpción B: +1 Sangrado y -2 adicionales a las Resistencias."; }
+        else if (NIVEL == 3) { proximaMejora = pt ? "Opção A: +1 de largura da área.\nOpção B: +1 Sangramento e -10% adicionais às Resistências." : "Opción A: +1 al ancho del área.\nOpción B: +1 Sangrado y -10% adicional a las Resistencias."; }
       }
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         pt ? tituloPt : tituloEs,
@@ -183,7 +183,7 @@ public class HojaDeEnergia : Habilidad
           LineaDescripcion(pt ? "Efeito" : "Efecto", $"{(pt ? "Ao acertar, causa" : "Al impactar, inflige")} {rangoDanioEs} + {fuerza} como {danioVerdadero}."),
           LineaDescripcion(pt ? "Rolagem de ataque" : "Tirada de ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. {(pt ? "Falha crítica" : "Pifia")}: 5%. {critico}: {criticoPorcentajeNormalizado}%."),
           LineaDescripcion(pt ? "Salvamento" : "Salvación", $"{fortaleza} vs CD 12.", 1),
-          LineaDescripcion(pt ? "Falha no salvamento" : "Salvación fallida", $"{(pt ? "Recebe" : "Obtiene")} {sangrado} {sangradoTermino}; -{reduccionRes} {(pt ? "a" : "a")} {resistencias}.", 1),
+          LineaDescripcion(pt ? "Falha no salvamento" : "Salvación fallida", $"{(pt ? "Recebe" : "Obtiene")} {sangrado} {sangradoTermino}; -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% {(pt ? "a" : "a")} {resistencias}.", 1),
           LineaDescripcion(pt ? "Esforço" : "Esfuerzo", $"{(pt ? "Até" : "Hasta")} {esforzable} AP.")
         },
         proximaMejora,
@@ -207,7 +207,7 @@ public class HojaDeEnergia : Habilidad
       cuerpo += $"<b>Roll:</b> 1d20 + <color=#ea0606>Strength ({fuerzaActual})</color>  {bonusAtaqueEn} vs Defense. Fumble: 1. Crit: {criticoMin}-20\n";
       cuerpo += $"<b>Damage:</b> {danioEn} | <b>Type:</b> True\n";
       cuerpo += lineaSalvacionEn + "\n";
-      cuerpo += $"<b>On failed save:</b> +{sangrado} Bleed and -{reduccionRes} to all Resistances";
+      cuerpo += $"<b>On failed save:</b> +{sangrado} Bleed and -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% to all Resistances";
     }
     else if (esPortugues)
     {
@@ -216,7 +216,7 @@ public class HojaDeEnergia : Habilidad
       cuerpo += $"<b>Rolagem:</b> 1d20 + <color=#ea0606>Forca ({fuerzaActual})</color> + Ataque ({ataqueActual}){bonusAtaqueEs} vs Defesa. Falha critica: 1. Critico: {criticoMin}-20\n";
       cuerpo += $"<b>Dano:</b> {danioPt} | <b>Tipo:</b> Verdadeiro\n";
       cuerpo += $"{ConstruirLineaSalvacion(false, TipoSalvacionDescripcion.Fortaleza, 12)}\n";
-      cuerpo += $"<b>Se falhar TS:</b> +{sangrado} Sangramento e -{reduccionRes} em todas as Resistencias";
+      cuerpo += $"<b>Se falhar TS:</b> +{sangrado} Sangramento e -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% em todas as Resistencias";
     }
     else
     {
@@ -225,7 +225,7 @@ public class HojaDeEnergia : Habilidad
       cuerpo += $"<b>Tirada:</b> 1d20 + <color=#ea0606>Fue ({fuerzaActual})</color> + Ataque ({ataqueActual}){bonusAtaqueEs} vs Defensa. Pifia: 1. Crítico: {criticoMin}-20\n";
       cuerpo += $"<b>Daño:</b> {danioEs} | <b>Tipo:</b> Verdadero\n";
       cuerpo += lineaSalvacionEs + "\n";
-      cuerpo += $"<b>Si falla TS:</b> +{sangrado} Sangrado y -{reduccionRes} a todas las Resistencias";
+      cuerpo += $"<b>Si falla TS:</b> +{sangrado} Sangrado y -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% a todas las Resistencias";
     }
 
     string costos = esIngles
@@ -275,7 +275,7 @@ public class HojaDeEnergia : Habilidad
       cuerpoFormato += $"<color={colorEncabezado}><b>Roll:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Strength ({fuerzaActual})</color>{ataqueTxt} vs Defense. Fumble: {pifiaPorcentaje}%. Crit: {criticoPorcentaje}%</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>Damage:</b></color> <color={colorValor}>{rangoDanioEs} + <color={colorFuerza}>Strength ({fuerzaActual})</color>. Type: True</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>Save:</b></color> <color={colorValor}>Fortitude vs DC 12</color>\n";
-      cuerpoFormato += $"<color={colorEncabezado}><b>On failed save:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Bleed, {iconoDebuff} -{reduccionRes} all Resistances</color>";
+      cuerpoFormato += $"<color={colorEncabezado}><b>On failed save:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Bleed, {iconoDebuff} -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% all Resistances</color>";
     }
     else if (esPortugues)
     {
@@ -284,7 +284,7 @@ public class HojaDeEnergia : Habilidad
       cuerpoFormato += $"<color={colorEncabezado}><b>Rolagem:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Forca ({fuerzaActual})</color>{ataqueTxt} vs Defesa. Falha critica: {pifiaPorcentaje}%. Critico: {criticoPorcentaje}%</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanioEs} + <color={colorFuerza}>Forca ({fuerzaActual})</color>. Tipo: Verdadeiro</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>Resistencia:</b></color> <color={colorValor}>Fortitude vs CD 12</color>\n";
-      cuerpoFormato += $"<color={colorEncabezado}><b>Se falhar:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Sangramento, {iconoDebuff} -{reduccionRes} todas as Resistencias</color>";
+      cuerpoFormato += $"<color={colorEncabezado}><b>Se falhar:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Sangramento, {iconoDebuff} -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% todas as Resistencias</color>";
     }
     else
     {
@@ -293,7 +293,7 @@ public class HojaDeEnergia : Habilidad
       cuerpoFormato += $"<color={colorEncabezado}><b>Tirada:</b></color> <color={colorValor}>1d20 + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>{ataqueTxt} vs Defensa. Pifia: {pifiaPorcentaje}%. Crítico: {criticoPorcentaje}%</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>Daño:</b></color> <color={colorValor}>{rangoDanioEs} + <color={colorFuerza}>Fuerza ({fuerzaActual})</color>. Tipo: Verdadero</color>\n";
       cuerpoFormato += $"<color={colorEncabezado}><b>TS:</b></color> <color={colorValor}>Fortaleza vs DC 12</color>\n";
-      cuerpoFormato += $"<color={colorEncabezado}><b>Si falla:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Sangrado, {iconoDebuff} -{reduccionRes} todas las Resistencias</color>";
+      cuerpoFormato += $"<color={colorEncabezado}><b>Si falla:</b></color> <color={colorValor}>{iconoSangrado} +{sangrado} Sangrado, {iconoDebuff} -{reduccionRes * Unidad.PorcentajePorPuntoResistenciaElementalInt}% todas las Resistencias</color>";
     }
 
     txtDescripcion =
@@ -312,19 +312,19 @@ public class HojaDeEnergia : Habilidad
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +2 damage.</color>"; }
       else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1 attack roll bonus.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Option A (+1 width) or Option B (+1 Bleed and -2 Resistances).</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Option A (+1 width) or Option B (+1 Bleed and -10% Resistances).</color>"; }
     }
     else if (esPortugues)
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: +2 de dano.</color>"; }
       else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 no bonus de ataque.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: Opcao A (+1 largura) ou Opcao B (+1 Sangramento e -2 Resistencias).</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: Opcao A (+1 largura) ou Opcao B (+1 Sangramento e -10% Resistencias).</color>"; }
     }
     else
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +2 de daño.</color>"; }
       else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 al bono de ataque.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (+1 ancho) u Opción B (+1 Sangrado y -2 Resistencias).</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (+1 ancho) u Opción B (+1 Sangrado y -10% Resistencias).</color>"; }
     }
 
   }
@@ -371,7 +371,7 @@ public class HojaDeEnergia : Habilidad
        if(resultadoTirada == -1)
        {//PIFIA 
          print("Pifia");
-         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, -1);
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, VfxKit.Pecho(objetivo), -1);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
          //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -379,15 +379,15 @@ public class HojaDeEnergia : Habilidad
        else if (resultadoTirada == 0)
        {//FALLO
          print("Fallo");
-         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 0);
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, VfxKit.Pecho(objetivo), 0);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
        }
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 1);
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, VfxKit.Pecho(objetivo), 1);
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          if(NIVEL > 1){danio += 2;}
@@ -397,33 +397,30 @@ public class HojaDeEnergia : Habilidad
          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     
          EfectoAdicional(objetivo);
-          VFXAplicar(objetivo.gameObject);
        }
        else if (resultadoTirada == 2)
        {//GOLPE
          print("Golpe");
-         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 2);
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, VfxKit.Pecho(objetivo), 2);
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          if(NIVEL > 1){danio += 2;}
 
          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
          EfectoAdicional(objetivo);
-        VFXAplicar(objetivo.gameObject);
        }
        else if (resultadoTirada == 3)
        {//CRITICO
          print("Crítico");
-         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo, 3);
+         CanalizadorVfx.HojaDeEnergia(scEstaUnidad, VfxKit.Pecho(objetivo), 3);
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          if(NIVEL > 1){danio += 2;}
       
          objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-          VFXAplicar(objetivo.gameObject);
          EfectoAdicional(objetivo);
        }
      
@@ -432,10 +429,10 @@ public class HojaDeEnergia : Habilidad
      else if (obj is Obstaculo) //Acá van los efectos a Obstaculos
      {
        Obstaculo objetivo = (Obstaculo)obj;
+       CanalizadorVfx.HojaDeEnergia(scEstaUnidad, objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position + Vector3.up * (.45f * VfxKit.Cas), 2);
        //---
 
-        VFXAplicar(objetivo.gameObject);
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -456,19 +453,6 @@ public class HojaDeEnergia : Habilidad
         }
        
     }
-      void VFXAplicar(GameObject objetivo)
-  {
-    VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_HojaEnergetica");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5); 
-            //---
-
-  }
 
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -674,8 +658,3 @@ public class HojaDeEnergia : Habilidad
       return 0; //Devuelve 0 si no hay nada 
     }
 }
-
-
-
-
-

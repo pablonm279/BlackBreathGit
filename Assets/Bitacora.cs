@@ -5,16 +5,35 @@ using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
+// No renumerar: se guarda con cada nueva entrada de Viaje.
+public enum TipoEntradaViaje
+{
+    Legada = 0, Dia = 1, Recursos = 2, Camino = 3, Batalla = 4, Descanso = 5, Evento = 6
+}
+
 [DisallowMultipleComponent]
 public abstract class Bitacora : MonoBehaviour
 {
     private const int RegistrosPorPaginaCampania = 20;
 
-    private readonly List<string> entradasCampania = new List<string>();
+    private readonly List<BitacoraEntradaSaveData> entradasCampania = new List<BitacoraEntradaSaveData>();
     private readonly List<EntradaCombate> entradasBatalla = new List<EntradaCombate>();
     private readonly List<string> bufferNombresCaidos = new List<string>();
 
     private ContextoBatalla contextoBatallaPendiente;
+    private BitacoraDecisionBatallaSaveData decisionEventoEnBatalla;
+
+    internal void RegistrarDecisionEnEsperaDeBatalla(string texto, int batalla, int emboscada)
+    {
+        var cm = CampaignManager.Instance;
+        var nodo = cm?.scMapaManager?.nodoActual;
+        if (nodo == null || string.IsNullOrWhiteSpace(texto)) return;
+        decisionEventoEnBatalla = new BitacoraDecisionBatallaSaveData
+        {
+            texto = Sanitizar(texto), region = cm.scAtributosZona?.ID ?? 0, x = nodo.posXNodo, y = nodo.posYNodo,
+            batalla = batalla, emboscada = emboscada
+        };
+    }
     // Para las heridas: quien hirio al personaje (Obituario si muere despues, fuera de la batalla).
     public string FaccionIdBatallaPendiente => contextoBatallaPendiente != null ? contextoBatallaPendiente.FactionId : string.Empty;
     public string FaccionNombreBatallaPendiente => contextoBatallaPendiente != null ? contextoBatallaPendiente.FactionName : string.Empty;
@@ -42,6 +61,9 @@ public abstract class Bitacora : MonoBehaviour
 
     private static readonly Regex RegexPrefijoHoraEntrada =
         new Regex(@"^[\s-]*(?:\[[^\]]*\]\s*)?", RegexOptions.Compiled);
+
+    private static readonly Regex RegexSelloHoraViaje =
+        new Regex(@"^\s*\[(?:(?<h>[01]\d|2[0-3]):(?<m>[0-5]\d)|--:--)\]\s*", RegexOptions.Compiled);
 
     private static readonly Regex RegexColorTags =
         new Regex(@"</?color(?:=[^>]+)?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -249,9 +271,19 @@ public abstract class Bitacora : MonoBehaviour
         }
     }
 
+    private static int HoraActualParaViaje() => CampaignManager.Instance?.ObtenerMinutoDeBitacora() ?? -1;
+
+    internal static int CalcularMinutoDeViaje(double horas)
+    {
+        if (double.IsNaN(horas) || double.IsInfinity(horas) || horas < 0d) return -1;
+        return Math.Min(1439, (int)Math.Floor((horas % 24d) * 60d));
+    }
+
+    private static string FormatearMinutoDeViaje(int minuto) => $"{minuto / 60:00}:{minuto % 60:00}";
+
     public void RegistrarLlegadaNodo(int tipoNodo)
     {
-        AgregarEntradaCampania(ConstruirTextoLlegadaNodo(tipoNodo));
+        AgregarEntradaCampania(ConstruirTextoLlegadaNodo(tipoNodo), TipoEntradaViaje.Camino, HoraActualParaViaje());
     }
 
     // Nodo de Evento: linea propia del evento (BitacoraLlegadaEventos); si no tiene, la generica.
@@ -259,7 +291,7 @@ public abstract class Bitacora : MonoBehaviour
     {
         if (idEvento > 0 && BitacoraLlegadaEventos.TryObtener(idEvento, out string linea))
         {
-            AgregarEntradaCampania(linea);
+            AgregarEntradaCampania(linea, TipoEntradaViaje.Camino, HoraActualParaViaje());
             return;
         }
 
@@ -268,7 +300,7 @@ public abstract class Bitacora : MonoBehaviour
 
     public void RegistrarDescanso()
     {
-        AgregarEntradaCampania(TraducirTextoBitacora(TextoBitacoraId.CaravanaDescanso));
+        AgregarEntradaCampania(TraducirTextoBitacora(TextoBitacoraId.CaravanaDescanso), TipoEntradaViaje.Descanso, HoraActualParaViaje());
     }
 
     public void PrepararContextoBatalla(string factionId, string factionName, int battleId, int emboscadaId, IEnumerable<Personaje> participantes)
@@ -343,10 +375,19 @@ public abstract class Bitacora : MonoBehaviour
         }
 
         string resumen = ConstruirResumenBatalla(resultado, nombreFaccion, bufferNombresCaidos);
+        var decision = decisionEventoEnBatalla;
+        decisionEventoEnBatalla = null;
+        var cm = CampaignManager.Instance;
+        var nodo = cm?.scMapaManager?.nodoActual;
+        if (decision != null && nodo != null && decision.region == (cm.scAtributosZona?.ID ?? 0)
+            && decision.x == nodo.posXNodo && decision.y == nodo.posYNodo
+            && decision.batalla == contextoBatallaPendiente.BattleId && decision.emboscada == contextoBatallaPendiente.EmboscadaId
+            && !string.IsNullOrWhiteSpace(decision.texto))
+            resumen += " · " + decision.texto;
         contextoBatallaPendiente = null;
         if (!string.IsNullOrWhiteSpace(resumen))
         {
-            AgregarEntradaCampania(resumen);
+            AgregarEntradaCampania(resumen, TipoEntradaViaje.Batalla, HoraActualParaViaje());
         }
 
         foreach (ObituarioRegistroSaveData caido in caidosNuevos)
@@ -354,7 +395,7 @@ public abstract class Bitacora : MonoBehaviour
             string palabras = UltimasPalabras.LineaBitacora(caido);
             if (!string.IsNullOrEmpty(palabras))
             {
-                AgregarEntradaCampania(palabras);
+                AgregarEntradaCampania(palabras, TipoEntradaViaje.Batalla, HoraActualParaViaje());
             }
         }
 
@@ -388,6 +429,9 @@ public abstract class Bitacora : MonoBehaviour
         AgregarEntradaCampania(limpia);
     }
 
+    internal void EscribirViaje(string texto, TipoEntradaViaje tipo, int minuto) =>
+        AgregarEntradaCampania(texto, tipo, minuto);
+
     public void Limpiar()
     {
         BitacoraArchivo.Limpiar();
@@ -397,6 +441,7 @@ public abstract class Bitacora : MonoBehaviour
         entradasBatalla.Clear();
         bufferNombresCaidos.Clear();
         contextoBatallaPendiente = null;
+        decisionEventoEnBatalla = null;
         mostrandoCombate = false;
         ancladoALaUltimaPagina = true;
         diaActual = 1;
@@ -440,11 +485,16 @@ public abstract class Bitacora : MonoBehaviour
     {
         BitacoraSaveData data = new BitacoraSaveData();
         data.ultimoDiaRegistrado = ultimoDiaRegistrado;
+        data.decisionEventoEnBatalla = decisionEventoEnBatalla;
         BitacoraArchivo.Exportar(data);
 
         for (int i = 0; i < entradasCampania.Count; i++)
         {
-            data.entradasCampania.Add(new BitacoraEntradaSaveData { texto = entradasCampania[i] });
+            var entrada = entradasCampania[i];
+            data.entradasCampania.Add(new BitacoraEntradaSaveData
+            {
+                texto = entrada.texto, tipo = entrada.tipo, dia = entrada.dia, minutoCodificado = entrada.minutoCodificado
+            });
         }
 
         return data;
@@ -453,6 +503,7 @@ public abstract class Bitacora : MonoBehaviour
     public void ImportarSaveData(BitacoraSaveData data, int diaFallback, int esperanza, int oro, int materiales, int suministros, int tipoClimaActual = 0)
     {
         BitacoraArchivo.Importar(data);
+        decisionEventoEnBatalla = data?.decisionEventoEnBatalla;
         vistaSucia = true;
         VersionRegistroCampania++;
         filtroActual = FiltroBitacora.Todo;
@@ -478,10 +529,10 @@ public abstract class Bitacora : MonoBehaviour
                     continue;
                 }
 
-                entradasCampania.Add(Sanitizar(entrada.texto));
+                ImportarEntradaViaje(entrada);
             }
 
-            ultimoDiaRegistrado = Mathf.Max(0, data.ultimoDiaRegistrado);
+            ultimoDiaRegistrado = Mathf.Max(ultimoDiaRegistrado, data.ultimoDiaRegistrado);
             importoFormatoPlano = entradasCampania.Count > 0;
         }
 
@@ -504,14 +555,14 @@ public abstract class Bitacora : MonoBehaviour
                 }
 
                 int dia = Mathf.Max(1, diaData.dia);
-                AgregarEntradaCampaniaInterna(ConstruirEncabezadoDia(dia));
+                AgregarEntradaCampaniaInterna(ConstruirEncabezadoDia(dia), TipoEntradaViaje.Dia, dia);
                 if (diaData.tieneSnapshotRecursos)
                 {
                     AgregarEntradaCampaniaInterna(ConstruirEntradaRecursos(
                         diaData.esperanzaInicial,
                         diaData.oroInicial,
                         diaData.materialesIniciales,
-                        diaData.suministrosIniciales));
+                        diaData.suministrosIniciales), TipoEntradaViaje.Recursos, dia);
                 }
 
                 if (diaData.entradas != null)
@@ -524,7 +575,7 @@ public abstract class Bitacora : MonoBehaviour
                             continue;
                         }
 
-                        AgregarEntradaCampaniaInterna(Sanitizar(entrada.texto));
+                        ImportarEntradaViaje(entrada);
                     }
                 }
 
@@ -532,7 +583,6 @@ public abstract class Bitacora : MonoBehaviour
             }
         }
 
-        DescartarEntradasPreviasAlPrimerDia();
         AsegurarDiaActualConSnapshotSiFalta(diaActual, esperanza, oro, materiales, suministros);
     }
 
@@ -585,13 +635,9 @@ public abstract class Bitacora : MonoBehaviour
         }
 
         bool estabaAnclado = ancladoALaUltimaPagina || paginaVisible <= 0;
-        if (ultimoDiaRegistrado == 0)
-        {
-            entradasCampania.Clear();
-        }
-        AgregarEntradaCampaniaInterna(ConstruirEncabezadoDia(dia));
-        AgregarEntradaCampaniaInterna(ConstruirEntradaRecursos(esperanza, oro, materiales, suministros));
         ultimoDiaRegistrado = dia;
+        AgregarEntradaCampaniaInterna(ConstruirEncabezadoDia(dia), TipoEntradaViaje.Dia, dia);
+        AgregarEntradaCampaniaInterna(ConstruirEntradaRecursos(esperanza, oro, materiales, suministros), TipoEntradaViaje.Recursos, dia);
 
         if (estabaAnclado)
         {
@@ -620,7 +666,7 @@ public abstract class Bitacora : MonoBehaviour
         return sb.ToString();
     }
 
-    private void AgregarEntradaCampania(string mensaje)
+    private void AgregarEntradaCampania(string mensaje, TipoEntradaViaje tipo = TipoEntradaViaje.Legada, int minuto = -1)
     {
         string limpia = Sanitizar(mensaje);
         if (string.IsNullOrWhiteSpace(limpia))
@@ -628,7 +674,10 @@ public abstract class Bitacora : MonoBehaviour
             return;
         }
 
-        AgregarEntradaCampaniaInterna(limpia);
+        bool tieneHora = minuto >= 0 && minuto < 1440;
+        if (tieneHora && !RegexSelloHoraViaje.IsMatch(limpia))
+            limpia = "[" + FormatearMinutoDeViaje(minuto) + "] " + limpia;
+        AgregarEntradaCampaniaInterna(limpia, tipo, diaActual, tieneHora ? minuto + 1 : 0);
         if (ancladoALaUltimaPagina || paginaVisible <= 0)
         {
             paginaVisible = GetUltimaPagina();
@@ -664,8 +713,8 @@ public abstract class Bitacora : MonoBehaviour
         int total = 0;
         for (int i = 0; i < entradasCampania.Count; i++)
         {
-            CategoriaEntrada categoria = ClasificarEntrada(entradasCampania[i]);
-            if (categoria == CategoriaEntrada.Dia || categoria == CategoriaEntrada.Recursos)
+            TipoEntradaViaje categoria = ClasificarEntradaViaje(entradasCampania[i]);
+            if (categoria == TipoEntradaViaje.Dia || categoria == TipoEntradaViaje.Recursos)
             {
                 continue;
             }
@@ -698,18 +747,26 @@ public abstract class Bitacora : MonoBehaviour
         else
         {
             int indiceCabecera = -1;
+            int indiceSaldo = -1;
             bool cabeceraAgregada = false;
             for (int i = 0; i < cantidad; i++)
             {
-                CategoriaEntrada categoria = ClasificarEntrada(entradasCampania[i]);
-                if (categoria == CategoriaEntrada.Dia)
+                TipoEntradaViaje categoria = ClasificarEntradaViaje(entradasCampania[i]);
+                if (categoria == TipoEntradaViaje.Dia)
                 {
                     indiceCabecera = i;
+                    indiceSaldo = -1;
                     cabeceraAgregada = false;
                     continue;
                 }
 
-                if (categoria == CategoriaEntrada.Recursos || !CoincideConFiltro(categoria, filtroActual))
+                if (categoria == TipoEntradaViaje.Recursos)
+                {
+                    if (indiceCabecera >= 0 && !cabeceraAgregada) indiceSaldo = i;
+                    continue;
+                }
+
+                if (!CoincideConFiltro(categoria, filtroActual))
                 {
                     continue;
                 }
@@ -717,6 +774,7 @@ public abstract class Bitacora : MonoBehaviour
                 if (indiceCabecera >= 0 && !cabeceraAgregada)
                 {
                     indicesVista.Add(indiceCabecera);
+                    if (indiceSaldo >= 0) indicesVista.Add(indiceSaldo);
                     cabeceraAgregada = true;
                 }
 
@@ -729,38 +787,28 @@ public abstract class Bitacora : MonoBehaviour
         return indicesVista;
     }
 
-    private static bool CoincideConFiltro(CategoriaEntrada categoria, FiltroBitacora filtro)
+    private static bool CoincideConFiltro(TipoEntradaViaje categoria, FiltroBitacora filtro)
     {
         switch (filtro)
         {
-            case FiltroBitacora.Camino: return categoria == CategoriaEntrada.Camino || categoria == CategoriaEntrada.Descanso;
-            case FiltroBitacora.Batallas: return categoria == CategoriaEntrada.Batalla;
-            case FiltroBitacora.Eventos: return categoria == CategoriaEntrada.Evento;
+            case FiltroBitacora.Camino: return categoria == TipoEntradaViaje.Camino || categoria == TipoEntradaViaje.Descanso;
+            case FiltroBitacora.Batallas: return categoria == TipoEntradaViaje.Batalla;
+            case FiltroBitacora.Eventos: return categoria == TipoEntradaViaje.Evento;
             default: return true;
         }
     }
 
-    protected enum CategoriaEntrada
-    {
-        Dia,
-        Recursos,
-        Camino,
-        Batalla,
-        Descanso,
-        Evento
-    }
-
     // Deduce el tipo de entrada desde su texto (funciona con guardados viejos y en los 4 idiomas).
-    protected static CategoriaEntrada ClasificarEntrada(string texto)
+    protected static TipoEntradaViaje ClasificarEntrada(string texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
         {
-            return CategoriaEntrada.Evento;
+            return TipoEntradaViaje.Evento;
         }
 
         if (RegexEncabezadoDiaEntrada.IsMatch(texto))
         {
-            return CategoriaEntrada.Dia;
+            return TipoEntradaViaje.Dia;
         }
 
         string t = RegexPrefijoHoraEntrada.Replace(texto, string.Empty);
@@ -770,7 +818,7 @@ public abstract class Bitacora : MonoBehaviour
                 || t.StartsWith("Esperan\u00E7a:", StringComparison.Ordinal)
                 || t.StartsWith("\u5E0C\u671B:", StringComparison.Ordinal)))
         {
-            return CategoriaEntrada.Recursos;
+            return TipoEntradaViaje.Recursos;
         }
 
         if (t.StartsWith("Victoria frente", StringComparison.Ordinal)
@@ -782,7 +830,7 @@ public abstract class Bitacora : MonoBehaviour
             || t.StartsWith("\u6218\u80DC\u4E86", StringComparison.Ordinal)
             || t.StartsWith("\u8D25\u4E8E", StringComparison.Ordinal))
         {
-            return CategoriaEntrada.Batalla;
+            return TipoEntradaViaje.Batalla;
         }
 
         if (t.StartsWith("La caravana descans", StringComparison.Ordinal)
@@ -790,7 +838,7 @@ public abstract class Bitacora : MonoBehaviour
             || t.StartsWith("A caravana descansou", StringComparison.Ordinal)
             || t.StartsWith("\u8F66\u961F\u4F11\u6574", StringComparison.Ordinal))
         {
-            return CategoriaEntrada.Descanso;
+            return TipoEntradaViaje.Descanso;
         }
 
         if (t.StartsWith("La caravana ha ", StringComparison.Ordinal)
@@ -803,40 +851,33 @@ public abstract class Bitacora : MonoBehaviour
             || t.StartsWith("\u5927\u5730", StringComparison.Ordinal)
             || BitacoraLlegadaEventos.EsLineaDeLlegada(t))
         {
-            return CategoriaEntrada.Camino;
+            return TipoEntradaViaje.Camino;
         }
 
-        return CategoriaEntrada.Evento;
+        return TipoEntradaViaje.Evento;
     }
 
-    private void AgregarEntradaCampaniaInterna(string mensaje)
-    {
-        if (string.IsNullOrWhiteSpace(mensaje))
-        {
-            return;
-        }
+    private TipoEntradaViaje ClasificarEntradaViaje(BitacoraEntradaSaveData entrada) =>
+        entrada.tipo >= TipoEntradaViaje.Dia && entrada.tipo <= TipoEntradaViaje.Evento
+            ? entrada.tipo : ClasificarEntrada(entrada.texto);
 
-        entradasCampania.Add(mensaje);
+    private void AgregarEntradaCampaniaInterna(string mensaje, TipoEntradaViaje tipo = TipoEntradaViaje.Legada,
+        int dia = 0, int minutoCodificado = 0)
+    {
+        if (string.IsNullOrWhiteSpace(mensaje)) return;
+        entradasCampania.Add(new BitacoraEntradaSaveData
+        {
+            texto = mensaje, tipo = tipo, dia = dia, minutoCodificado = minutoCodificado
+        });
         VersionRegistroCampania++;
     }
 
-    private void DescartarEntradasPreviasAlPrimerDia()
+    private void ImportarEntradaViaje(BitacoraEntradaSaveData entrada)
     {
-        for (int i = 0; i < entradasCampania.Count; i++)
-        {
-            string entrada = entradasCampania[i];
-            if (entrada.StartsWith("---------------- ", StringComparison.Ordinal)
-                && (entrada.EndsWith("Día 1", StringComparison.Ordinal)
-                    || entrada.EndsWith("Dia 1", StringComparison.Ordinal)
-                    || entrada.EndsWith("Day 1", StringComparison.Ordinal)))
-            {
-                if (i > 0)
-                {
-                    entradasCampania.RemoveRange(0, i);
-                }
-                return;
-            }
-        }
+        string texto = Sanitizar(entrada.texto);
+        AgregarEntradaCampaniaInterna(texto, entrada.tipo, entrada.dia, entrada.minutoCodificado);
+        if (TryLeerDiaDeEntrada(entrada, out int dia))
+            ultimoDiaRegistrado = Math.Max(ultimoDiaRegistrado, dia);
     }
 
     protected int NormalizarPaginaVisible(int totalPaginas)
@@ -1046,7 +1087,53 @@ public abstract class Bitacora : MonoBehaviour
             return string.Empty;
         }
 
-        return entradasCampania[vista[indice]];
+        return entradasCampania[vista[indice]].texto;
+    }
+
+    private BitacoraEntradaSaveData EntradaViajeVisible(int indice)
+    {
+        List<int> vista = ObtenerVistaCampania();
+        return indice >= 0 && indice < vista.Count ? entradasCampania[vista[indice]] : null;
+    }
+
+    protected TipoEntradaViaje TipoEntradaCampaniaVisible(int indice)
+    {
+        var entrada = EntradaViajeVisible(indice);
+        return entrada == null ? TipoEntradaViaje.Evento : ClasificarEntradaViaje(entrada);
+    }
+
+    protected bool TryLeerDiaViajeVisible(int indice, out int dia) =>
+        TryLeerDiaDeEntrada(EntradaViajeVisible(indice), out dia);
+
+    private static bool TryLeerDiaDeEntrada(BitacoraEntradaSaveData entrada, out int dia)
+    {
+        dia = 0;
+        if (entrada == null) return false;
+        if (entrada.tipo == TipoEntradaViaje.Dia && entrada.dia > 0)
+        {
+            dia = entrada.dia;
+            return true;
+        }
+        // Solo se deduce desde el texto cuando no hay un tipo válido que lo desmienta.
+        return (entrada.tipo <= TipoEntradaViaje.Dia || entrada.tipo > TipoEntradaViaje.Evento)
+            && TryLeerNumeroDiaCampania(entrada.texto ?? string.Empty, out dia);
+    }
+
+    protected string ObtenerEntradaViajeSinHora(int indice, bool iconos, out string hora)
+    {
+        var entrada = EntradaViajeVisible(indice);
+        string texto = RetirarSelloHoraDeViaje(entrada?.texto ?? string.Empty, entrada?.minutoCodificado ?? 0, out hora);
+        return TextoRecursosCampania.FormatearRecursos(NormalizarMensajeRender(texto), iconos);
+    }
+
+    internal static string RetirarSelloHoraDeViaje(string texto, int minutoCodificado, out string hora)
+    {
+        var sello = RegexSelloHoraViaje.Match(texto);
+        hora = minutoCodificado > 0 && minutoCodificado <= 1440
+            ? FormatearMinutoDeViaje(minutoCodificado - 1)
+            : sello.Success && sello.Groups["h"].Success
+                ? sello.Groups["h"].Value + ":" + sello.Groups["m"].Value : string.Empty;
+        return sello.Success ? texto.Substring(sello.Length) : texto;
     }
 
     protected string ObtenerEntradaCampaniaFormateada(int indice, bool incluirIconos)

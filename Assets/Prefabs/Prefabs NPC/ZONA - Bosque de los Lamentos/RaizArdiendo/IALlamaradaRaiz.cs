@@ -85,14 +85,11 @@ public class IALlamaradaRaiz : IAHabilidad
    // scEstaUnidad.ReproducirAnimacionAtaque();
 
     PrepararInicioAnimacion(null, objetivo);
-
-    if (sfxLlamarada != null)
-    {
-      AudioSource audioSource = null;
-      AjustesAudio.ObtenerOAgregarAudioSource(gameObject, ref audioSource);
-      AjustesAudio.AplicarVolumenSfx(audioSource);
-      audioSource.PlayOneShot(sfxLlamarada);
-    }
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Llamarada", .45f);
+    if (BrujaQuemadaVfx.EsBruja(scEstaUnidad))
+      BrujaQuemadaVfx.Preparar(scEstaUnidad,EnemigoSoporteVfx.ColorBrasa,.45f);
+    else
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.64f),EnemigoSoporteVfx.ColorBrasa,.56f,.07f,.45f,.4f);
 
     await BattleManager.DelayCombateAsync(450);
 
@@ -108,9 +105,12 @@ public class IALlamaradaRaiz : IAHabilidad
       return;
     }
 
-    DibujarRayo(unidadObjetivo);
+    if (BrujaQuemadaVfx.EsBruja(scEstaUnidad))
+      BrujaQuemadaVfx.LanzarLlamarada(scEstaUnidad,unidadObjetivo);
+    else
+      DibujarRayo(unidadObjetivo);
 
-    float danioTotal = TiradaDeDados.TirarDados(DadosCantidad, DadosCaras) + BonificacionDanio;
+    float danioTotal = TiradaDeDados.TirarDanio(scEstaUnidad, DadosCantidad, DadosCaras) + BonificacionDanio;
     danioTotal = danioTotal / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
     float danioFuego = Mathf.Ceil(danioTotal * 0.5f);

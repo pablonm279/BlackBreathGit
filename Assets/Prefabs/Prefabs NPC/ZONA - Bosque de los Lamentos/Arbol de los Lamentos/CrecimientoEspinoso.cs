@@ -49,8 +49,15 @@ public class CrecimientoEspinoso : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
+      AudioNPC.Accion(this);
       scEstaUnidad.ReproducirAnimacionAtaque();
-      ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Crecimiento);
+      var aspecto = scEstaUnidad.GetComponent<LamentosAspecto2D>();
+      bool cuerpo2D = aspecto && aspecto.Casteo(TipoVFXArbolLamentos.Crecimiento);
+      if (!cuerpo2D)
+      {
+        SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Crecimiento", 1.3f);
+        ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Crecimiento);
+      }
 
      
     
@@ -58,6 +65,7 @@ public class CrecimientoEspinoso : IAHabilidad
      
     
       await BattleManager.DelayCombateAsync(1300);
+      if (cuerpo2D && aspecto) aspecto.ResolvioCrecimiento();
       //Esto es cuando el objetivo es uno solo,
       AplicarEfectosHabilidad(scEstaUnidad);
      

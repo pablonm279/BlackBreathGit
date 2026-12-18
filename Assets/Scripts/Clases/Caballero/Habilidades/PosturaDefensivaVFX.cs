@@ -171,8 +171,8 @@ public class PosturaDefensivaAuraFx : MonoBehaviour
 {
   private const float AlphaArco = 0.24f;
   private const float AlphaAnillo = 0.22f;
-  private const float DuracionIntro = 0.32f;
-  private const float DuracionDestello = 0.4f;
+  private const float DuracionIntro = 0.33f;
+  private const float DuracionDestello = 0.28f;
 
   private Unidad unidad;
   private float cas;
@@ -333,7 +333,7 @@ public class PosturaDefensivaAuraFx : MonoBehaviour
     }
 
     float altoArco = cas * 1.25f * escalaUnidad;
-    float cierre = Mathf.Lerp(1.45f, 1f, entrada); // la barrera se cierra desde afuera
+    float cierre = Mathf.Lerp(1.45f, 1f, entrada) - .06f * Mathf.Sin(entrada * Mathf.PI); // la barrera se cierra desde afuera
     float escalaArco = altoArco * cierre * (1f + golpe * 0.1f);
     arco.transform.localScale = new Vector3(escalaArco, escalaArco, 1f);
     arco.color = new Color(PosturaDefensivaVFX.Cian.r, PosturaDefensivaVFX.Cian.g, PosturaDefensivaVFX.Cian.b,

@@ -74,7 +74,7 @@ MonoBehaviour:
   habilidadExtra1: {fileID: 0}
   habilidadExtra2: {fileID: 0}
   buffFuerza: 0
-  buffAgi: 3
+  buffAgi: 2
   buffPoder: 0
   buffIniciativa: 2
   buffApMax: 0

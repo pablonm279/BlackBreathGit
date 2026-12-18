@@ -20,6 +20,11 @@ public class EnemigoUnidadRufianMazo : Unidad
           if (HP_actual <= 20 && !yaEnfurecio)
         {
             yaEnfurecio = true;
+            if(HP_actual>0) {
+                SecuenciaNPC.De(this)?.Lanzar("Furia");
+                VfxKit.Rafaga(VfxKit.Pies(this),new Color(.67f,.28f,.15f),new Color(.72f,.55f,.38f),8,
+                    new VfxKit.Particulas {radio=.16f,velMin=.28f,velMax=.78f,tamMin=.014f,tamMax=.042f,vidaMin=.26f,vidaMax=.48f,alphaPico=.66f});
+            }
             //Reacciona enfurecido
 
             // BUFF ---- Así se aplica un buff/debuff

@@ -914,11 +914,19 @@ public class AtributosZona : MonoBehaviour
    {
       if (BosqueArdiente_Descripcion != null)
       {
+         if (mostrarBosque)
+         {
+            PanelInformacionRegion.PrepararBosque(BosqueArdiente_Descripcion);
+         }
          BosqueArdiente_Descripcion.SetActive(mostrarBosque);
       }
 
       if (Pasovientohelado_Descripcion != null)
       {
+         if (mostrarPaso)
+         {
+            PanelInformacionRegion.PrepararPaso(Pasovientohelado_Descripcion);
+         }
          Pasovientohelado_Descripcion.SetActive(mostrarPaso);
       }
 
@@ -1397,17 +1405,6 @@ public class AtributosZona : MonoBehaviour
         rOverride: 10.8f,
         kOverride: 20);
 
-      yield return scMapDecorator.GenerarAsyncCR(
-        PasoVientoHelado_HuesoGrande,
-        cantidad: 2,
-        sector: 1,  //EN QUE SECTOR SE GENERA - 0 es en todos MENOS sectorno: x.
-        sectorno: 3,
-         //sectorno: 3, por ejemplo no se generarian en el sector TerrenoSur(3)
-        distCaminoOverride: 3.1f,
-        distNodoOverride: 2.5f,
-        rOverride: 50.8f,
-        kOverride: 20);
-
       yield return AdornosPasoVientoHelado.Generar(this);
       // Los caminos se crean antes de conocer la zona: reaplica el estilo nevado del Paso cuando ya existen todos.
       foreach (CaminoMesh camino in FindObjectsByType<CaminoMesh>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -1502,13 +1499,17 @@ public class AtributosZona : MonoBehaviour
    }
 
    public GameObject Nedukazal_CaravanaLuz;
+   // Mecanica de luces de Nedukazal (luz de la caravana segun Antorchas y nodos no revelados ocultos).
+   // Pedido de Pablo 2026-12-12: desactivada. Poner en true para volver al comportamiento anterior.
+   public static bool MecanicaLucesNedukazal = false;
    public void ConstruirZonaNedukazal(int iFASE)
    {
       Nombre = "Nedukazal";
       FASE = iFASE;
       ID = 3;
       modRecoleccionMateriales = 20;
-      modRecoleccionSuministros = -25;
+      // Oscuridad (pedido de Pablo 2026-12-13): sin Aliento Negro, la presión la pone la falta de suministros. Antes -25.
+      modRecoleccionSuministros = -50;
       modChanceEmboscada = 20;
 
       modChanceExploracion = -25;
@@ -1525,7 +1526,7 @@ public class AtributosZona : MonoBehaviour
       Clima_chances_Lluvia = 00;
       Clima_chances_Nieve = 00;
       Clima_chances_Niebla = 00;
-      Clima_chances_EspecialZona1 = 60; //60
+      Clima_chances_EspecialZona1 = 62; // Oscuridad 62 / Masacre 38 tras la tirada de Derrumbe (20%) = 50/30/20. Antes 60.
       Clima_chances_EspecialZona2 = 100;
 
 
@@ -1541,7 +1542,7 @@ public class AtributosZona : MonoBehaviour
       StartCoroutine(AdornarNedukazalConFadeAsync());
 
 
-      Nedukazal_CaravanaLuz.SetActive(true);
+      Nedukazal_CaravanaLuz.SetActive(MecanicaLucesNedukazal);
       ActualizarLuzNedukazal();
       VFX_AlientoNegroNedukazal.SetActive(false);
 
@@ -1581,11 +1582,9 @@ public class AtributosZona : MonoBehaviour
       ConfigurarExclusionHieloPasoVientoHelado(false);
       ConfigurarPrimerPuntoCentricoPasoVientoHelado(false);
 
-      TexturaTerreno.material = MaterialNedukazal_Terreno;
-      TexturaTerrenoExtension.material = MaterialNedukazal_Terreno;
-      //TexturaBordeMapa.material = MaterialNedukazal_BordeMapa;
       pasovientoheladoContenedorGameObjects.SetActive(false);
       bosqueardienteContenedorGameObjects.SetActive(false);
+      AmbienteNedukazal.PrepararContenedor(nedukazalContenedorGameObjects);
       nedukazalContenedorGameObjects.SetActive(true);
       CampaignManager.Instance.sunController = nedukazalContenedorGameObjects.transform.GetChild(0).gameObject.GetComponent<SunController>();
       // Respetar timing previo y dejar terminar el fade inicial del AdministradorEscenas
@@ -1598,71 +1597,8 @@ public class AtributosZona : MonoBehaviour
          admin.SetFaderHold(true); // fuerza alpha=1 inmediatamente
       }
 
-      // Async sin congelar: replicamos las llamadas Generar pero con yield
-      yield return scMapDecorator.GenerarAsyncCR(
-         Nedukazal_Escombro1,
-         cantidad: 120,
-         distCaminoOverride: 0.12f,
-         distNodoOverride: 0.125f,
-         rOverride: 6.7f,
-         kOverride: 20);
+      AmbienteNedukazal.Preparar(this);
 
-      yield return scMapDecorator.GenerarAsyncCR(
-           BosqueAngustiante_ManchaCeniza1,
-           cantidad: 105,
-           distCaminoOverride: 0.10f,
-           distNodoOverride: 0.40f,
-           rOverride: 10.8f,
-           kOverride: 20);
-
-      yield return scMapDecorator.GenerarAsyncCR(
-         Nedukazal_Escombro3,
-         cantidad: 1005,
-         distCaminoOverride: 0.09f,
-         distNodoOverride: 0.6f,
-         rOverride: 1.6f,
-         kOverride: 20);
-
-      yield return scMapDecorator.GenerarAsyncCR(
-         Nedukazal_Edificio1,
-         cantidad: 5,
-         distCaminoOverride: 1.5f,
-         distNodoOverride: 1.9f,
-         rOverride: 13.0f,
-         kOverride: 20);
-
-      yield return scMapDecorator.GenerarAsyncCR(
-         Nedukazal_Edificio2,
-         cantidad: 3,
-         distCaminoOverride: 1.5f,
-         distNodoOverride: 2.2f,
-         rOverride: 27.0f,
-         kOverride: 20);
-
-      yield return scMapDecorator.GenerarAsyncCR(
-           Nedukazal_Maleza1,
-           cantidad: 300,
-           distCaminoOverride: 0.7f,
-           distNodoOverride: 2.5f,
-           rOverride: 1.67f,
-           kOverride: 20);
-
-      yield return scMapDecorator.GenerarAsyncCR(
-          Nedukazal_Aldea1,
-          cantidad: 15,
-          distCaminoOverride: 0.28f,
-          distNodoOverride: 0.85f,
-          rOverride: 7.5f,
-          kOverride: 20);
-
-      /* yield return scMapDecorator.GenerarAsyncCR(
-          BosqueAngustiante_Llama,
-          cantidad: 25,
-          distCaminoOverride: 0.6f,
-          distNodoOverride: 0.9f,
-          rOverride: 8.0f,
-          kOverride: 20);
- */
       if (admin != null)
       {
          DecoracionZonaEnCurso = false;
@@ -1782,6 +1718,7 @@ public class AtributosZona : MonoBehaviour
          scMapDecorator.RegenerarRelieveParaZona(zona, FASE);
       }
 
+      CampaignManager.Instance.RefrescarRelojCampania();
       CampaignManager.Instance.scMapaManager.GenerarNodos();
       CampaignManager.Instance.BloquearOlaDeCalorEnSiguienteTiradaClima();
       CampaignManager.Instance.ForzarTiradaClima();
@@ -1824,6 +1761,7 @@ public class AtributosZona : MonoBehaviour
          {
             scMapDecorator.RegenerarRelieveParaZona(zonaId, fase, reliefSeedGuardado);
          }
+         CampaignManager.Instance.RefrescarRelojCampania();
       }
       finally
       {

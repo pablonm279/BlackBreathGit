@@ -47,6 +47,7 @@ public class IAMiradadeMasacre : IAHabilidad
     scEstaUnidad.CambiarAPActual(-costoAP);
     //scEstaUnidad.ReproducirAnimacionAtaque();
     PrepararInicioAnimacion(null, scEstaUnidad);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Mirada", .45f);
 
     hActualCooldown = 2;
 

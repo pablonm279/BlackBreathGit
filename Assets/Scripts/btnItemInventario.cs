@@ -12,6 +12,7 @@ public class btnItemInventario : MonoBehaviour
     // El inventario nuevo se queda abierto al equipar; el comportamiento anterior (cerrar) es el de por defecto.
     public bool cerrarAlEquipar = true;
     public float escalaTooltipHabilidad = 0.8f;
+    internal string detalleAdicionalTooltip;
 
     public Image imageMuestraItem;
     [SerializeField] private Color colorItemNormal = Color.white;
@@ -121,7 +122,7 @@ public class btnItemInventario : MonoBehaviour
     {
     if (n == 1)
     {
-      Vector3 pos = Input.mousePosition;
+      Vector3 pos = EntradaPuntero.Posicion;
       RectTransform origen = transform as RectTransform;
       MenuSequitos menuSequitos = GetComponentInParent<MenuSequitos>();
       if (menuSequitos != null)
@@ -141,6 +142,7 @@ public class btnItemInventario : MonoBehaviour
         ? scMenuPersonajes.ObtenerItemEquipadoQueReemplazaria(itemRepresentado, out duenoEquipado)
         : null;
       string total = ItemTooltipFormatter.ConstruirTooltip(itemRepresentado, true, null, itemEquipado);
+      if (!string.IsNullOrEmpty(detalleAdicionalTooltip)) { total += "\n\n" + detalleAdicionalTooltip; }
       if (itemEquipado != null)
       {
         string totalEquipado = ItemTooltipFormatter.ConstruirTooltip(itemEquipado);

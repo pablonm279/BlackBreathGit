@@ -240,9 +240,10 @@ public class Distraer : Habilidad
       int DC = 14;
       if (NIVEL > 1) { DC++; }
       Unidad objetivo = (Unidad)obj;
-      VFXAplicar(objetivo.gameObject);
-      AcechadorVfx.Distraer(objetivo);
-      if (objetivo.TiradaSalvacion(3, DC))
+      AcechadorVfx.Distraer(objetivo, false);
+      bool guiado = claseAcechador != null && objetivo.GetComponent<IABallestaRufian>() != null &&
+        BattleManager.Instance?.scTutorialCombate?.EsPasoFinTurno() == true;
+      if (guiado || objetivo.TiradaSalvacion(3, DC))
       {
 
         /////////////////////////////////////////////
@@ -260,8 +261,10 @@ public class Distraer : Habilidad
         buff.AplicarBuff(objetivo);
         // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
         Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
+        if (buffComponent != null && objetivo.TieneBuffNombre(buff.buffNombre))
+          AcechadorVfx.Distraer(objetivo, true);
 
-        if (objetivo.ChequearEstaAislado(2))
+        if (guiado || objetivo.ChequearEstaAislado(2))
         {
           if (NIVEL < 5) { scEstaUnidad.GanarEscondido(1); }
           if (NIVEL == 5) {  scEstaUnidad.GanarEscondido(2);}
@@ -296,20 +299,6 @@ public class Distraer : Habilidad
     return FormatearTextoProbabilidadExito(probabilidad);
   }
     
-    void VFXAplicar(GameObject objetivo)
-    {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Distraer");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
-    
-  
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
     private List<Obstaculo> lObstaculosPosibles = new List<Obstaculo>();

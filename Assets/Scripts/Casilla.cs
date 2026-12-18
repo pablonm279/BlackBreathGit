@@ -499,7 +499,7 @@ public class Casilla : MonoBehaviour
       return false;
     }
 
-    return new Rect(min, max - min).Contains(Input.mousePosition);
+    return new Rect(min, max - min).Contains(EntradaPuntero.Posicion);
   }
 
   private static void AcumularEsquinaPantalla(
@@ -598,8 +598,6 @@ public class Casilla : MonoBehaviour
     {
       contenedorCostoMovimiento.gameObject.SetActive(false);
     }
-
-    TooltipBatalla.InstanceCostoMovimiento?.HideTooltipSinAnim();
   }
 
   private void ResetearPreviewCostoMovimientoUI()
@@ -1045,6 +1043,11 @@ public class Casilla : MonoBehaviour
       return false;
     }
 
+    if (unidadPresente is ClaseAlabardero alabarderoZonaPrevia && alabarderoZonaPrevia.BloqueaIntercambioPorZona)
+    {
+      return false;
+    }
+
     AdministradorEscenas admin = CampaignManager.Instance != null ? CampaignManager.Instance.scAdministradorEscenas : null;
     if (admin != null && admin.DebeBloquearIntercambioPorIndividualista(unidadActiva, unidadPresente, out _))
     {
@@ -1149,16 +1152,6 @@ public class Casilla : MonoBehaviour
   }
 
   public TooltipBatalla scTooltipBatalla;
-
-  private TooltipBatalla ObtenerTooltipBatallaGeneral()
-  {
-    if (TooltipBatalla.Instance != null)
-    {
-      return TooltipBatalla.Instance;
-    }
-
-    return scTooltipBatalla != null && !scTooltipBatalla.usoSoloCostoMov ? scTooltipBatalla : null;
-  }
 
   private bool EsMovimientoDiagonal(Unidad unidad)
   {
@@ -1288,37 +1281,24 @@ public class Casilla : MonoBehaviour
     BattleManager.Instance.scUIInfoChar.RefrescarSiVisible(unidad);
   }
 
-  private string ObtenerTextoCostoMovimiento(int costoMovimientoTotal)
-  {
-    if (TRADU.i == null)
-    {
-      return "Coste: " + costoMovimientoTotal + " PA";
-    }
-
-    return TRADU.i.Traducir("Coste: ") + costoMovimientoTotal + " " + TRADU.i.Traducir("PA");
-  }
-
-  private void MostrarTooltipCostoMovimiento(int costoMovimientoTotal)
-  {
-    TooltipBatalla tooltipCostoMovimiento = TooltipBatalla.InstanceCostoMovimiento;
-    if (tooltipCostoMovimiento == null) { return; }
-
-    tooltipCostoMovimiento.ShowTooltipCostoMovimiento(ObtenerTextoCostoMovimiento(costoMovimientoTotal));
-  }
-
   public void MostrarAPparaMovimiento()
+  {
+    int coste = ActualizarPreviewMovimiento();
+    MostrarAyudaCasilla(coste);
+  }
+
+  private int ActualizarPreviewMovimiento()
   {
     if (!TryObtenerCostoMovimientoHover(out int costoMovimientoTotal, out bool alcanzable))
     {
       BattleManager.Instance?.scUIBotonesHab?.LimpiarDisponibilidadTrasMovimiento();
       OcultarPreviewCostoMovimiento();
       ResetearPreviewCostoMovimientoUI();
-      return;
+      return -1;
     }
 
     BattleManager.Instance.scUIBotonesHab?.MostrarDisponibilidadTrasMovimiento(costoMovimientoTotal);
     MostrarPreviewCostoMovimiento(costoMovimientoTotal, alcanzable);
-    MostrarTooltipCostoMovimiento(costoMovimientoTotal);
 
     if (BattleManager.Instance != null && BattleManager.Instance.scUIContadorAP != null)
     {
@@ -1328,44 +1308,31 @@ public class Casilla : MonoBehaviour
         BattleManager.Instance.scUIContadorAP.MarcarCirculosMovimiento(costoMovimientoTotal);
       }
     }
+    return costoMovimientoTotal;
   }
 
-  // Descripcion breve de un obstaculo o una trampa que tengan texto de hover (sin unidad encima ni seleccion de objetivo).
   public void MostrarTooltipTerreno()
   {
-    if (BattleManager.Instance == null || BattleManager.Instance.SeleccionandoObjetivo)
-    {
-      return;
-    }
+    MostrarAyudaCasilla(TryObtenerCostoMovimientoHover(out int coste, out _) ? coste : -1);
+  }
 
-    string texto = null;
-    if (Presente != null)
-    {
-      Obstaculo obstaculo = Presente.GetComponent<Obstaculo>();
-      if (obstaculo != null) { texto = obstaculo.ObtenerTextoHover(); }
-    }
-    else
-    {
-      Trampa trampa = GetComponent<Trampa>();
-      if (trampa != null) { texto = trampa.ObtenerTextoHover(); }
-    }
+  private void MostrarAyudaCasilla(int coste)
+  {
+    var tooltip = TooltipBatalla.InstanceCostoMovimiento;
+    if (tooltip == null || BattleManager.Instance == null) return;
+    string aviso = null;
+    if (MarcaMelee != null && MarcaMelee.activeInHierarchy)
+      aviso = TRADU.i.Traducir("Melee disponible \n(Ver: Mantén Shift)");
+    else if (coste < 0 && !BattleManager.Instance.SeleccionandoObjetivo
+      && BattleManager.Instance.HabilidadActiva == null && PuedeIntercambiarConUnidadActiva())
+      aviso = TRADU.i != null ? TRADU.i.Traducir("Intercambiar") : "Intercambiar";
 
-    if (string.IsNullOrEmpty(texto)) { return; }
-    ObtenerTooltipBatallaGeneral()?.ShowTooltipTextSinAnimDirecto(texto);
+    tooltip.MostrarCasilla(this, coste, aviso);
   }
 
   public void OcultarTooltipTerreno()
   {
-    ObtenerTooltipBatallaGeneral()?.HideTooltipSinAnim();
-  }
-
-  public void MostrarTooltipIntercambiar()
-  {
-    TooltipBatalla tooltipBatalla = ObtenerTooltipBatallaGeneral();
-    if (tooltipBatalla == null) { return; }
-
-    string texto = TRADU.i != null ? TRADU.i.Traducir("Intercambiar") : "Intercambiar";
-    tooltipBatalla.ShowTooltipTextSinAnimDirecto(texto);
+    TooltipBatalla.InstanceCostoMovimiento?.OcultarCasilla(this);
   }
 
   public async void OnMouseDown()
@@ -1402,19 +1369,10 @@ public class Casilla : MonoBehaviour
     }
 
     //----
-    if(BattleManager.Instance.scTutorialCombate.EstaAntesDelPasoMovimiento())
+    TutorialCombate tutorialCombate = BattleManager.Instance.scTutorialCombate;
+    if (tutorialCombate != null && !tutorialCombate.PermiteClickCasilla(this))
     {
-
       return;
-    }
-    if (BattleManager.Instance.scTutorialCombate.EsPasoMovimiento() && (posX != 3 || posY != 3))
-    {
-
-      return;
-    }
-    else if (BattleManager.Instance.scTutorialCombate.EsPasoMovimiento())
-    {
-      BattleManager.Instance.scTutorialCombate.SiguientePasoCombate();
     }
 
     if (!TryGetUnidadActiva(out Unidad unidad))
@@ -1466,7 +1424,11 @@ public class Casilla : MonoBehaviour
       && !BattleManager.Instance.bOcupado && !unidad.movimientoEnCurso && !BattleManager.Instance.SeleccionandoObjetivo && unidad.estado_inmovil < 1)
     {
       int costoMovimientoTotal = ObtenerCostoMovimientoTotal(unidad);
-      if (unidad.ObtenerAPActual() >= costoMovimientoTotal)
+      if (unidad is ClaseAlabardero alabarderoMov && !alabarderoMov.PuedeMoverseNormalmente())
+      {
+        alabarderoMov.InformarMovimientoBloqueadoPorPaso(); // Paso al Costado: sin movimiento normal este turno
+      }
+      else if (unidad.ObtenerAPActual() >= costoMovimientoTotal)
       {
 
         ConsumirPasoLigeroSiCorresponde(unidad, false);
@@ -1474,6 +1436,8 @@ public class Casilla : MonoBehaviour
         unidad.CambiarAPActual(-costoMovimientoTotal);
         BattleManager.Instance.scUIContadorAP.ActualizarAPCirculos();
         unidad.CasillaDeseadaMov = this;
+        if (tutorialCombate != null && tutorialCombate.EsPasoMovimiento())
+          tutorialCombate.SiguientePasoCombate();
         RuntimeAnalytics.TrackDesign("combat", "move_confirmed", "step");
         await unidad.GenerarTextoFlotante("<size=70%>-" + costoMovimientoTotal + " " + TRADU.i.Traducir(" PA") + "</size>", new Color(1.0f, 0.5f, 0.0f)); // Naranja
       }
@@ -1482,6 +1446,11 @@ public class Casilla : MonoBehaviour
     if (EstaEnRangoMovimiento(BattleManager.Instance) && Presente != null && Presente != unidad.gameObject && !BattleManager.Instance.bOcupado && !unidad.movimientoEnCurso && !BattleManager.Instance.SeleccionandoObjetivo && unidad.estado_inmovil < 1)
     {
       Unidad aliado = ObtenerUnidadPresente();
+      if (aliado != null && unidad is ClaseAlabardero alabarderoInt && !alabarderoInt.PuedeMoverseNormalmente())
+      {
+        alabarderoInt.InformarMovimientoBloqueadoPorPaso(); // Paso al Costado: sin intercambio normal este turno
+        return;
+      }
       if (aliado != null)
       {
         if (aliado.CasillaPosicion.lado != unidad.CasillaPosicion.lado)
@@ -1497,6 +1466,11 @@ public class Casilla : MonoBehaviour
         else if (aliado.TieneBuffNombre("Desplazado"))
         {
           BattleManager.Instance.EscribirLog(TRADU.i.Traducir("No puedes intercambiar con una unidad que ya está Desplazada."));
+          return;
+        }
+        else if (aliado is ClaseAlabardero alabarderoZona && alabarderoZona.BloqueaIntercambioPorZona)
+        {
+          alabarderoZona.InformarIntercambioBloqueadoPorZona(); // Zona de control: no se intercambia con el
           return;
         }
         else
@@ -1537,7 +1511,7 @@ public class Casilla : MonoBehaviour
             // Aplicar Debuff Desplazado (-1 AP max por 1 turno)
             Buff desplazado = new Buff();
             desplazado.buffNombre = "Desplazado";
-            desplazado.buffDescr = "AP máx -1 por 1 turno";
+            desplazado.buffDescr = string.Empty; // las filas ya muestran PA Máximo -1 y la duración
             desplazado.boolfDebufftBuff = false;
             desplazado.cantAPMax = -1;
             desplazado.DuracionBuffRondas = 1;
@@ -1569,6 +1543,12 @@ public class Casilla : MonoBehaviour
     //Para habilidades en área
     if (BattleManager.Instance.HabilidadActiva != null && !BattleManager.Instance.bOcupado)
     {
+      Unidad causanteProvocacion = BattleManager.Instance.unidadActiva?.ObtenerFuenteProvocacionEnCurso();
+      if (causanteProvocacion != null && this != causanteProvocacion.CasillaPosicion)
+      {
+        BattleManager.Instance.unidadActiva.GenerarTextoFlotante(ProvocacionObjetivo.Mensaje(), Color.gray, FloatingTextContext.Generic);
+        return;
+      }
 
       if (BattleManager.Instance.HabilidadActiva.enArea > 0 || BattleManager.Instance.HabilidadActiva.targetEspecial > 0 && BattleManager.Instance.SeleccionandoObjetivo)
       {
@@ -2204,6 +2184,12 @@ public class Casilla : MonoBehaviour
         return false;
       }
 
+      // Un atacante escondido se escabulle: las unidades no le bloquean el avance melee.
+      if (atacante != null && unidad != atacante && atacante.ObtenerEstaEscondido() != 0)
+      {
+        return false;
+      }
+
       if (atacante != null && atacante.CasillaPosicion != null && unidad.CasillaPosicion != null)
       {
         Unidad provocador = atacante.ObtenerProvocadorVigente();
@@ -2321,24 +2307,6 @@ public class Casilla : MonoBehaviour
     obstaculosEnCasAzul.Clear();
     casAlre.Clear();
 
-
-    string text = "";
-   
-    if (MarcaMelee != null && MarcaMelee.activeInHierarchy)
-    {
-       text += "" + TRADU.i.Traducir("Melee disponible \n(Ver: Mantén Shift)");
-      TooltipBatalla.InstanceCostoMovimiento?.ShowTooltipCostoMovimiento(text);
-    }
-    else if (BattleManager.Instance != null
-      && !BattleManager.Instance.SeleccionandoObjetivo
-      && BattleManager.Instance.HabilidadActiva == null
-      && PuedeIntercambiarConUnidadActiva()
-      && !TryObtenerCostoMovimientoHover(out _, out _))
-    {
-      MostrarTooltipIntercambiar();
-    }
-
-    MostrarTooltipTerreno();
 
     if (BattleManager.Instance != null && BattleManager.Instance.MostrarPreviewHoverMeleeGenericoDesdeCasilla(this))
     {
@@ -2912,8 +2880,7 @@ public class Casilla : MonoBehaviour
       unidadActiva.CasillaPosicion.DesactivarSenialadores();
     }
 
-    ObtenerTooltipBatallaGeneral()?.HideTooltipSinAnim();
-    TooltipBatalla.InstanceCostoMovimiento?.HideTooltipSinAnim();
+    OcultarTooltipTerreno();
     BattleManager.Instance?.LimpiarFadeHoverObjetivoHabilidad();
     BattleManager.Instance?.LimpiarPreviewHoverHostil();
     if (BattleManager.Instance.HabilidadActiva != null)

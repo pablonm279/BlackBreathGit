@@ -114,7 +114,7 @@ public class Parallaxcontroller : MonoBehaviour
 
         if (useMouse)
         {
-            Vector2 mp = Input.mousePosition;
+            Vector2 mp = EntradaPuntero.Posicion;
             float nx = (mp.x / Screen.width) * 2f - 1f;
             float ny = (mp.y / Screen.height) * 2f - 1f;
             input = new Vector2(nx, ny);
@@ -251,7 +251,7 @@ public class Parallaxcontroller : MonoBehaviour
         {
             paisajeZonaEstabaVisible = true;
             ultimaZonaMostrada = zonaSeleccionada;
-            paisajeZonaSeleccionada.sprite = spriteZona;
+            MostrarPaisaje(spriteZona);
             paisajeZonaSeleccionada.color = colorBasePaisaje;
             IniciarFadePaisajeZona(spriteZona);
         }
@@ -262,6 +262,60 @@ public class Parallaxcontroller : MonoBehaviour
         }
 
         ActualizarFadePaisajeZona();
+        if (ambienteZona) ambienteZona.SetFloat(RelojZona, Time.unscaledTime);
+    }
+
+    private Material ambienteZona;
+    private Texture2D ruidoZona;
+    private Sprite lienzoNedukazal;
+    private static readonly int RelojZona = Shader.PropertyToID("_Reloj");
+
+    private void MostrarPaisaje(Sprite paisaje)
+    {
+        paisajeZonaSeleccionada.sprite = paisaje;
+        int zona = !paisaje ? 0 : paisaje == spriteBosqueArdiente ? 1 :
+            paisaje == spritePasoVientoHelado ? 2 : paisaje == spriteNedukazal ? 3 : 0;
+        if (zona == 0)
+        {
+            paisajeZonaSeleccionada.material = null;
+            return;
+        }
+
+        if (!ambienteZona)
+        {
+            var shader = Resources.Load<Shader>("PaisajePrepartida");
+            if (!shader || !shader.isSupported) return;
+
+            var datos = new byte[128 * 128];
+            new System.Random(738).NextBytes(datos);
+            ruidoZona = new Texture2D(128, 128, TextureFormat.R8, false, true)
+            {
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear
+            };
+            ruidoZona.LoadRawTextureData(datos);
+            ruidoZona.Apply(false, true);
+            ambienteZona = new Material(shader);
+            ambienteZona.SetTexture("_Ruido", ruidoZona);
+        }
+
+        // Evita que Image recorte la geometría por los márgenes transparentes.
+        if (zona == 3 && !paisaje.packed)
+        {
+            if (!lienzoNedukazal)
+                lienzoNedukazal = Sprite.Create(paisaje.texture, paisaje.rect, paisaje.pivot / paisaje.rect.size,
+                    paisaje.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            paisajeZonaSeleccionada.sprite = lienzoNedukazal;
+        }
+        ambienteZona.SetFloat("_Zona", zona);
+        paisajeZonaSeleccionada.material = ambienteZona;
+    }
+
+    private void OnDestroy()
+    {
+        if (ambienteZona) Destroy(ambienteZona);
+        if (ruidoZona) Destroy(ruidoZona);
+        if (lienzoNedukazal) Destroy(lienzoNedukazal);
     }
 
     private Sprite ObtenerSpriteZona(int zonaId)
@@ -314,7 +368,7 @@ public class Parallaxcontroller : MonoBehaviour
 
         if (!spriteFadeZonaCambiado)
         {
-            paisajeZonaSeleccionada.sprite = spritePendienteFadeZona;
+            MostrarPaisaje(spritePendienteFadeZona);
             spriteFadeZonaCambiado = true;
         }
 

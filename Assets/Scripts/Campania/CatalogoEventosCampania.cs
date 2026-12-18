@@ -152,6 +152,33 @@ public static class IdsEventoCampania
     public const int VetaDeResina = 295;
     public const int VigiaDelHielo = 296;
     public const int SenalDeLosResistentes = 297;
+
+    // Eventos agregados el 2026-12-08 (logica y textos en EventosCampaniaNuevos.cs)
+    public const int ArbolDeLosAhorcados = 20;
+    public const int FiebreEnLosCarros = 21;
+    public const int RatasEnLaCarga = 22;
+    public const int Desertores = 23;
+    public const int NoticiasDeCasa = 24;
+    public const int ManosVacias = 80;
+    public const int ArbolEnLlamas = 99;
+    public const int NieveSuelta = 100;
+    public const int Lobos = 123;
+    public const int AguaEstancada = 124;
+    public const int LlantoEnLaNoche = 125;
+    public const int Rafagas = 126;
+    public const int Apuestas = 127;
+    public const int Manantial = 220;
+    public const int HerreroDePaso = 221;
+    public const int HuertoAbandonado = 222;
+    public const int ElCazador = 223;
+    public const int CancionDeMarcha = 224;
+    public const int LluviaSobreLasBrasas = 298;
+    public const int CobertizoDePastores = 299;
+    public const int PanCaliente = 326;
+    public const int InstruccionNocturna = 327;
+    public const int Trueque = 328;
+    public const int UnNacimiento = 329;
+    public const int EjesGastados = 330;
     public const int Claro = 401;
     public const int Asentamiento = 402;
     public const int Recursos = 403;
@@ -260,19 +287,19 @@ public static class CatalogoEventosCampania
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PasoPrecario, "Paso Precario", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.AireEnrarecido, "Aire Enrarecido", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RumorDeDesbande, "Rumor de Desbande", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.VadoTraicionero, "Vado Traicionero", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.VadoTraicionero, "Vado Traicionero", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CarroEncajado, "Carro Encajado", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.SiluetasEntreLosArboles, "Siluetas entre los Arboles", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.SiluetasEntreLosArboles, "Siluetas entre los Arboles", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.BarroQueRetiene, "Barro que Retiene", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PromesaIncumplida, "Promesa Incumplida", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PromesaIncumplida, "Promesa Incumplida", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RutinaFloja, "Rutina Floja", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
 
         // Eventos de descanso malos genericos
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HumoEnElCampamento, "Humo en el Campamento", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.GuardiaSomnolienta, "Guardia Somnolienta", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RacionesMojadas, "Raciones Mojadas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.GuardiaSomnolienta, "Guardia Somnolienta", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RacionesMojadas, "Raciones Mojadas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DiscusionEnLaFogata, "Discusion en la Fogata", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HerramientasPerdidas, "Herramientas Perdidas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HerramientasPerdidas, "Herramientas Perdidas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.EscalofriosNocturnos, "Escalofrios Nocturnos", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.NocheEnVela, "Noche en Vela", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PracticaImprudente, "Practica Imprudente", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
@@ -285,10 +312,10 @@ public static class CatalogoEventosCampania
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DestelloEsperanzador, "Destello Esperanzador", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RisotadasEnLaCaravana, "Risotadas en la Caravana", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CaravanaPerdida, "Caravana Perdida", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.AserraderoAbandonado, "Aserradero Abandonado", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.AserraderoAbandonado, "Aserradero Abandonado", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ManadaDeBueyes, "Manada de Bueyes", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CivilesEnApuros, "Civiles en Apuros", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Tranquilidad, "Tranquilidad", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Tranquilidad, "Tranquilidad", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.VotoDeConfianza, "Voto de Confianza", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.LugarenoAnciano, "Lugareno Anciano", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.SuenoInspirador, "Sueno Inspirador", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
@@ -296,7 +323,7 @@ public static class CatalogoEventosCampania
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PulsoDeMando, "Pulso de Mando", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HombrosFirmes, "Hombros Firmes", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ManoCierta, "Mano Cierta", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DosMiradas, "Dos Miradas", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DosMiradas, "Dos Miradas", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ArengaEnLaLluvia, "Arenga en la Lluvia", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CaminoAFavor, "Camino a Favor", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.JuramentoDeLaEscolta, "Juramento de la Escolta", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
@@ -377,6 +404,34 @@ public static class CatalogoEventosCampania
         DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.FogonEntreEscombros, "Fogón entre Escombros", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.PatioDeEvacuacion, "Patio de Evacuación", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.CartaSinEnviar, "Carta sin Enviar", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
+        // Eventos agregados el 2026-12-08: nodo genericos
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ArbolDeLosAhorcados, "Arbol de los Ahorcados", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.FiebreEnLosCarros, "Fiebre en los Carros", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.RatasEnLaCarga, "Ratas en la Carga", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Desertores, "Desertores", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.NoticiasDeCasa, "Noticias de Casa", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Manantial, "Manantial", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HerreroDePaso, "Herrero de Paso", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HuertoAbandonado, "Huerto Abandonado", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.PasoVientoHelado),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ElCazador, "El Cazador", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CancionDeMarcha, "Cancion de Marcha", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
+        // Eventos agregados el 2026-12-08: nodo zonales
+        DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.ArbolEnLlamas, "Arbol en Llamas", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.BosqueAngustiante),
+        DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.LluviaSobreLasBrasas, "Lluvia sobre las Brasas", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.BosqueAngustiante),
+        DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.NieveSuelta, "Nieve Suelta", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.PasoVientoHelado),
+        DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.CobertizoDePastores, "Cobertizo de Pastores", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.PasoVientoHelado),
+        DefinicionEventoAleatorioCampania.CrearZonal(IdsEventoCampania.ManosVacias, "Manos Vacias", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal),
+        // Eventos agregados el 2026-12-08: descanso genericos
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Lobos, "Lobos", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo, IdsZonaCampania.Nedukazal),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.AguaEstancada, "Agua Estancada", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.LlantoEnLaNoche, "Llanto en la Noche", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Rafagas, "Rafagas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Apuestas, "Apuestas", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Malo),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PanCaliente, "Pan Caliente", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.InstruccionNocturna, "Instruccion Nocturna", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.Trueque, "Trueque", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.UnNacimiento, "Un Nacimiento", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno),
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.EjesGastados, "Ejes Gastados", TipoOrigenEventoCampania.Descanso, TipoResultadoEventoCampania.Bueno),
     };
 
     // Uso exclusivo de debug: todos los IDs de evento registrados, en el orden en que se
@@ -399,6 +454,7 @@ public static class CatalogoEventosCampania
         List<int> idsEventosExcluidos,
         out int idEvento)
     {
+        if (EstudioBatalla.ModoEstudio.EventoForzado(out idEvento)) return true; // Estudio de Batalla
         List<int> candidatosGenericos = new List<int>();
         List<int> candidatosZonales = new List<int>();
 
@@ -472,7 +528,7 @@ public static class CatalogoEventosCampania
                 return manager.ObtenerCantidadPersonajesDisponiblesParaEvento() >= 2;
 
             default:
-                return true;
+                return EventosAdmin.CumpleDisponibilidadEventoNuevo(idEvento, manager);
         }
     }
 

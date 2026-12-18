@@ -1,65 +1,47 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-//using UnityEditor.SearchService;
 using UnityEngine;
-using System.Threading.Tasks;
-using System.Runtime.InteropServices.WindowsRuntime;
 
 public class ReaccionEfigieAnimada : Reaccion
 {
+  internal const int TurnosMalaSuerte = 1;
+  private Unidad causanteMortal;
+
   void Start()
   {
-
     TipoTrigger = 3;
     usos = 1;
-
     permanente = true;
-
-    nombre = "Condena";
-    scEstaUnidad = gameObject.GetComponent<Unidad>();
-
-
-    descripcion = TRADU.i.Traducir("Reacción: Al morir condena al enemigo que dió el último golpe.");
-
+    nombre = "Mala Suerte";
+    scEstaUnidad = GetComponent<Unidad>();
+    descripcion = DescripcionMuerte();
   }
 
-  public async override void AplicarEfectos(Unidad uTriggerer, bool melee, float variableFlexible1 = 0, float variableFlexible2 = 0)
+  internal static string DescripcionMuerte()
   {
-
-
-
-    //uTriggerer no es el causante en reaccion de muerte, si no el muerto jeje
-
-    if (uTriggerer.HP_actual < 1)
-    {
-      Unidad enemigoCondenado = BattleManager.Instance.unidadActiva; //El que dió el golpe final
-
-      if (enemigoCondenado != null)
-      {
-
-        if (enemigoCondenado.estado_Condenado == 0) //Si no está ya condenado
-        {
-          enemigoCondenado.estado_Condenado = 2; //2 turnos de condena
-          enemigoCondenado.GenerarTextoFlotante( TRADU.i.Traducir("Condenado"), Color.gray);
-          BattleManager.Instance.EscribirLog(enemigoCondenado.uNombre + TRADU.i.Traducir(" es condenado por 3 turnos."));
-
-          //--------------------------
-          usos--;
-          if (usos == 0)
-          {
-            Destroy(this);
-          }
-
-
-        }
-      }
-    }
-
+    return BitacoraTextos.T(
+      "Reacción: al morir, quien da el golpe final recibe Mala Suerte durante 1 turno.",
+      "Reaction: when destroyed, whoever dealt the final blow gains Bad Luck for 1 turn.",
+      "Reação: ao morrer, quem deu o golpe final recebe Má Sorte por 1 turno.",
+      "反应：被摧毁时，造成最后一击的单位获得坏运气，持续 1 回合。");
   }
-  
 
+  internal void RegistrarCausanteMortal(Unidad causante)
+  {
+    causanteMortal = causante;
+  }
 
+  public override void AplicarEfectos(Unidad uTriggerer, bool melee, float variableFlexible1 = 0, float variableFlexible2 = 0)
+  {
+    if (usos <= 0 || uTriggerer == null || uTriggerer != scEstaUnidad || uTriggerer.HP_actual >= 1f) return;
+
+    // Consume la reaccion antes de aplicar el estado. No atribuir una muerte sin fuente al turno activo.
+    usos = 0;
+    Unidad causante = causanteMortal;
+    causanteMortal = null;
+    if (causante == null || causante == scEstaUnidad || causante.HP_actual < 1f || !causante.gameObject.activeInHierarchy)
+      return;
+
+    AudioCombateVariado.Sonar("AudioNPC/Acciones/Perdicion", .54f, .22f);
+    SecuenciaNPC.De(uTriggerer)?.Lanzar("Caida");
+    SuerteCombate.Aplicar(causante, scEstaUnidad, false, TurnosMalaSuerte, garantizarTurnoCompleto: true);
+  }
 }
-
-
-

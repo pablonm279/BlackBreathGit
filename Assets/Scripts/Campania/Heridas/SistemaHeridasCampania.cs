@@ -38,6 +38,7 @@ public static class SistemaHeridasCampania
     public const float HorasEstabilizacionBase = 48f;
     public const float HorasEstabilizacionPorTier = 6f;
     public const float MultiplicadorCuracionCamilla = 2f;
+    public const float BonusCuracionCamillaPorTier = 0.05f; // +5% por tier del sequito sobre el x2 de la camilla
 
     // Evento de camilla (solo Moribundos, a mitad del tratamiento): 1d20 + TS Mental vs 10 + cicatrices previas.
     public const int DcBaseEventoCamilla = 10;
@@ -98,6 +99,21 @@ public static class SistemaHeridasCampania
         }
 
         return ocupadas;
+    }
+
+    // Ritmo de curacion de Leve/Grave en camilla: x2, +5% por tier de los Curanderos.
+    public static float MultiplicadorCamilla(CampaignManager cm)
+    {
+        return MultiplicadorCuracionCamilla * (1f + BonusCuracionCamillaPorTier * TierCuranderos(cm));
+    }
+
+    // Mejora de caravana Tiendas: Leve/Grave sanan 3% mas rapido por nivel desde el II (pedido de Pablo 2026-12-15).
+    public const float BonusCuracionHeridaPorNivelTiendas = 0.03f;
+
+    public static float MultiplicadorTiendas(CampaignManager cm)
+    {
+        int nivel = cm != null ? cm.mejoraCaravanaTiendas : 1;
+        return 1f + BonusCuracionHeridaPorNivelTiendas * Mathf.Max(0, nivel - 1);
     }
 
     public static float HorasEstabilizacion(CampaignManager cm)
@@ -220,6 +236,7 @@ public static class SistemaHeridasCampania
         if (!esTutorial)
         {
             pers.Camp_Cicatrices = cicatricesPrevias + 1;
+            DiarioPersonal.Anotar(pers, pers.sNombre + T(" ganó una cicatriz. A partir de ahora recuperará la vida más despacio.", " gained a scar. Health will recover more slowly.", " ganhou uma cicatriz. A vida se recuperará mais devagar.", "多了一道伤疤，今后生命恢复会变慢。"));
         }
 
         string causa = cm != null && cm.logDeCampania != null ? cm.logDeCampania.FaccionNombreBatallaPendiente : string.Empty;
@@ -375,7 +392,7 @@ public static class SistemaHeridasCampania
         pers.AplicarHerida(peor, horas, causa, faccion);
         if (peor == GravedadHeridaCampania.Grave)
         {
-            pers.AplicarMoralBajaHoras(horas);
+            pers.AplicarMoralBajaHoras(horas, DiarioPersonal.HeridaGrave);
         }
     }
 
@@ -409,7 +426,7 @@ public static class SistemaHeridasCampania
             pers.AplicarHerida(gravedad, horas, null, null);
             if (gravedad == GravedadHeridaCampania.Grave)
             {
-                pers.AplicarMoralBajaHoras(horas);
+                pers.AplicarMoralBajaHoras(horas, DiarioPersonal.HeridaGrave);
             }
         }
 
@@ -493,7 +510,8 @@ public static class SistemaHeridasCampania
             return;
         }
 
-        float ritmo = (pers.EstaEnCamilla ? MultiplicadorCuracionCamilla : 1f) * pers.MultiplicadorCuracionPorCicatrices();
+        float ritmo = (pers.EstaEnCamilla ? MultiplicadorCamilla(cm) : 1f) * pers.MultiplicadorCuracionPorCicatrices()
+            * MultiplicadorTiendas(cm);
         pers.ReducirHorasHerida(horas * ritmo);
         if (pers.HorasRestantesHerida <= 0.0001f)
         {
@@ -512,7 +530,7 @@ public static class SistemaHeridasCampania
     {
         float horas = HorasPara(GravedadHeridaCampania.Grave);
         pers.AplicarHerida(GravedadHeridaCampania.Grave, horas, null, null);
-        pers.AplicarMoralBajaHoras(horas);
+        pers.AplicarMoralBajaHoras(horas, DiarioPersonal.HeridaGrave);
         pers.fVidaActual = Mathf.Max(pers.fVidaActual, 1f);
         cm?.EscribirLog("-" + pers.sNombre + T(
             " se estabiliza en la camilla. Ahora tiene una Herida Grave.",
@@ -647,8 +665,7 @@ public static class SistemaHeridasCampania
 
         LiberarCamillasSobrantes(cm);
 
-        // Tutorial protegido: sin produccion pasiva (no agrega items al inventario mientras corre).
-        if (TieneCuranderos(cm) && !cm.DebeUsarConfiguracionTutorial())
+        if (TieneCuranderos(cm))
         {
             cm.curanderosProduccionHoras += horas;
             float periodo = HorasPeriodoProduccion(cm);
@@ -787,7 +804,11 @@ public static class SistemaHeridasCampania
         float ritmo = pers.MultiplicadorCuracionPorCicatrices();
         if (!pers.EstaMoribundo && pers.EstaEnCamilla)
         {
-            ritmo *= MultiplicadorCuracionCamilla;
+            ritmo *= MultiplicadorCamilla(CampaignManager.Instance);
+        }
+        if (!pers.EstaMoribundo)
+        {
+            ritmo *= MultiplicadorTiendas(CampaignManager.Instance);
         }
 
         return pers.HorasRestantesHerida / Mathf.Max(0.01f, ritmo);

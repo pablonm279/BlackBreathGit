@@ -58,6 +58,7 @@ public class IAEscamasEscarcha : IAHabilidad
     PrepararInicioAnimacion(null, scEstaUnidad);
 
     float f = DracoHieloVfx.FactorTiempo();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Escamas",.35f*f);
     await BattleManager.DelayCombateAsync(Mathf.RoundToInt(350 * f));
 
     if (!PuedeResolverAccionIA())

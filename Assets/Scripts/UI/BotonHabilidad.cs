@@ -339,7 +339,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
                 hoverDescripcionRoutine = null;
             }
 
-            if (hoverDelay <= 0f)
+            if (hoverDelay <= 0f || EstaEnBatallaActiva())
             {
                 MostrarDescripcion();
             }
@@ -396,7 +396,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
         if (EstaEnBatallaActiva())
         {
-            BattleManager.Instance.TryMostrarPanelDescripcionHabilidad(HabilidadRepresentada, false);
+            BattleManager.Instance.TryMostrarPanelDescripcionHabilidad(HabilidadRepresentada, false, transform as RectTransform);
             return;
         }
 
@@ -414,14 +414,21 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             txtDescHab.spriteAsset = spriteAsset;
         }
 
-        txtDescHab.text = ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania());
-        TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada, MostrarDescripcion);
         RectTransform descRect = goDesc.GetComponent<RectTransform>();
         TooltipAutoHeight autoAltura = goDesc.GetComponent<TooltipAutoHeight>();
+        TooltipFolioHabilidad.Aplicar(txtDescHab, autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect,
+            ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania()));
+        if (autoAltura != null) autoAltura.ActivarAjusteFolio();
+        TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada, MostrarDescripcion);
         if (!goDescEnsanchado)
         {
             goDescEnsanchado = true;
             posLocalGoDescOriginal = descRect.localPosition;
+            descRect.localScale = Vector3.one * descRect.localScale.x;
+            if (autoAltura != null && autoAltura.Fondo != null)
+            {
+                autoAltura.Fondo.localScale = Vector3.one;
+            }
             // El ancho visible lo fija TooltipAutoHeight.fixedWidth (el Background no sigue al contenedor).
             if (autoAltura != null)
             {
@@ -434,6 +441,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         // Vuelve a la posicion original (el ajuste de margenes de la vez anterior no debe acumularse).
         descRect.localPosition = posLocalGoDescOriginal;
         goDesc.SetActive(true);
+        if (autoAltura != null) autoAltura.SetText(txtDescHab.text);
 
         // Asegurarnos de que el cuadro visible (Background, que puede ser mas alto que goDesc) no salga de la pantalla
         RectTransform cuadro = autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect;
@@ -447,6 +455,20 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         if (corners[2].y > Screen.height) { desplazamientoY = Screen.height - corners[2].y; }
         if (corners[0].y + desplazamientoY < 0) { desplazamientoY = -corners[0].y; }
         descRect.position += new Vector3(desplazamientoX, desplazamientoY, 0f);
+    }
+
+    internal const float MargenDescripcionBatalla = 22f;
+
+    internal static Vector2 ReducirCuadroDescripcion(RectTransform texto, Vector2 original, Vector2 minimo, Vector2 margenes)
+    {
+        const float factor = 0.9f;
+        Vector2 reducido = Vector2.Max(minimo, original * factor);
+        // El texto está centrado y estirado. Conservar su área de composición evita cambiar
+        // los saltos de línea y aplicar dos veces el autoajuste de TMP.
+        texto.sizeDelta = original - reducido - margenes;
+        float escala = Mathf.Min(reducido.x / original.x, reducido.y / original.y);
+        texto.localScale = new Vector3(escala, escala, 1f);
+        return reducido;
     }
 
     private TMP_SpriteAsset ObtenerSpriteAssetIconosCombate()
@@ -545,6 +567,9 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             case 6:
                 return habilidad is REPRESENTACIONPasoLigero
                     || habilidad is REPRESENTACIONPosturaDemandante;
+            case 7:
+                return habilidad is REPRESENTACIONAlcanceDeAlabarda
+                    || habilidad is REPRESENTACIONArmaPesada;
             default:
                 return false;
         }
@@ -653,6 +678,15 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             return;
         }
 
+        Unidad activo = BattleManager.Instance.unidadActiva;
+        if (activo?.ObtenerFuenteProvocacionEnCurso() != null
+            && !ProvocacionObjetivo.HabilidadCompatible(HabilidadRepresentada))
+        {
+            activo.GenerarTextoFlotante(ProvocacionObjetivo.Mensaje(), Color.gray, FloatingTextContext.Generic);
+            ReproducirRechazoInteraccion();
+            return;
+        }
+
         TutorialCombate tutorialCombate = BattleManager.Instance.scTutorialCombate;
         bool habilidadPermitidaPorTutorial = tutorialCombate == null
             || tutorialCombate.PermiteHabilidadEnPasoActual(HabilidadRepresentada);
@@ -671,7 +705,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         if (HabilidadRepresentada is REPRESENTACIONEvasionMaestra evasionMaestra)
         {
             evasionMaestra.AlternarEnCombate();
-            BattleManager.Instance.TryMostrarPanelDescripcionHabilidad(evasionMaestra, false);
+            BattleManager.Instance.TryMostrarPanelDescripcionHabilidad(evasionMaestra, false, transform as RectTransform);
             ReproducirConfirmacionInteraccion();
             return;
         }
@@ -879,7 +913,7 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         int esfuerzo = iEsfuerzo;
         if (esfuerzo > 0)
         {
-            TutorialTooltipManager.TryShow(TooltipEsforzarId);
+            ContextualTips.Request(TooltipEsforzarId, transform, () => this && isActiveAndEnabled && BotonActivo);
         }
 
         scUiBotonesHabilidades.UIDesactivarHabilidades(HabilidadRepresentada.esHostil);
@@ -1434,28 +1468,30 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
 
     public MenuPersonajes scMenuPersonajes;
-    public void SubirHabDeNivel(int n)
+    public void SubirHabDeNivel(int n) => SubirHabDeNivel(n,HabilidadRepresentada);
+
+    internal void SubirHabDeNivel(int n,Habilidad habilidad)
     {
         scMenuPersonajes = CampaignManager.Instance.scMenuPersonajes;
         bool nivelado = false;
         if (n == 0) //0 - Subida Normal
         {
             scMenuPersonajes.pSel.NivelPuntoHabilidad--;
-            HabilidadRepresentada.NIVEL++;
+            habilidad.NIVEL++;
             scMenuPersonajes.ActualizarInfo();
             nivelado = true;
         }
         if (n == 4) //4 - Subida a 4a
         {
             scMenuPersonajes.pSel.NivelPuntoHabilidad--;
-            HabilidadRepresentada.NIVEL = 4;
+            habilidad.NIVEL = 4;
             scMenuPersonajes.ActualizarInfo();
             nivelado = true;
         }
         if (n == 5) //5 - Subida a 4b
         {
             scMenuPersonajes.pSel.NivelPuntoHabilidad--;
-            HabilidadRepresentada.NIVEL = 5;
+            habilidad.NIVEL = 5;
             scMenuPersonajes.ActualizarInfo();
             nivelado = true;
         }
@@ -1465,12 +1501,14 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             RuntimeAnalytics.TrackDesign(
                 "characters",
                 "skill_up",
-                RuntimeAnalytics.AbilityToken(HabilidadRepresentada) + "_tier_" + HabilidadRepresentada.NIVEL);
+                RuntimeAnalytics.AbilityToken(habilidad) + "_tier_" + habilidad.NIVEL);
         }
     }
 
 
-    public void AgregarComoHabilidadNueva()
+    public void AgregarComoHabilidadNueva() => AgregarComoHabilidadNueva(true);
+
+    internal Habilidad AgregarComoHabilidadNueva(bool limpiarOfertas)
     {
         scMenuPersonajes = CampaignManager.Instance.scMenuPersonajes;
         // Verificamos si la habilidad representada no es nula
@@ -1502,9 +1540,11 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             scMenuPersonajes.pSel.NivelNuevaHabilidadBase--;
             scMenuPersonajes.yaTiroHabRand = false;
             scMenuPersonajes.ActualizarInfo();
-            scMenuPersonajes.LimpiarComponentesHab();
+            if (limpiarOfertas) scMenuPersonajes.LimpiarComponentesHab();
             RuntimeAnalytics.TrackDesign("characters", "new_skill", RuntimeAnalytics.AbilityToken(nuevaHabilidad));
+            return nuevaHabilidad;
         }
+        return null;
     }
 
 
@@ -1517,12 +1557,14 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
     {
         if (HabilidadRepresentada == null || txtHotkey == null) return;
           if (HabilidadRepresentada.GetType().Name.Contains("REPRESENTACION"))
-        { txtHotkey.text = "";  return; } //Si se clickea el boton de una pasiva, no pasa nada
+        { txtHotkey.text = ""; IconoGlifoMando.Asignar(txtHotkey, GlifoMando.Ninguno); return; } //Si se clickea el boton de una pasiva, no pasa nada
 
         if (txtHotkey == null) return;
         int pos = transform.GetSiblingIndex();
         pos++; // Convertir de índice base 0 a base 1
         txtHotkey.text = Hotkeys.ShortName(HotkeyAction.BattleSkill1 + Mathf.Clamp(pos - 1, 0, 9));
+        // Con mando, el glifo del boton (cruceta / RB + cruceta) reemplaza a la tecla mientras se usa.
+        IconoGlifoMando.Asignar(txtHotkey, EntradaMando.GlifoDeAccion(HotkeyAction.BattleSkill1 + Mathf.Clamp(pos - 1, 0, 9)));
 
     }
     

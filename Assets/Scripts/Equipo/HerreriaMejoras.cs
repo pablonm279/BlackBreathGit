@@ -124,10 +124,10 @@ public static class HerreriaMejoras
         return TRADU.i != null ? TRADU.i.Traducir(nombre) : nombre;
     }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int i = CatalogoModificadoresArma.IdiomaActual();
-        return i == 1 ? en : i == 2 ? pt : es;
+        return i == 1 ? TextosEquipoZh.Z(en, zh) : i == 2 ? pt : es;
     }
 
     // "+1 Ataque · +5% daño" (arma) / "+3 Armadura · +1 Defensa" (armadura): lo que suma el proximo nivel.

@@ -72,7 +72,7 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
         ArteInfoBatalla.Marco(fondo, "tooltip", 13, Pizarra);
 
         texto = Rect("Descripción", superficie).gameObject.AddComponent<TextMeshProUGUI>();
-        TMP_FontAsset fuente = Resources.Load<TMP_FontAsset>(ArteInfoBatalla.Fuente);
+        TMP_FontAsset fuente = TipografiaInterfaz.Detalle;
         if (fuente != null)
             texto.font = fuente;
         texto.color = TextoDetalle;
@@ -98,7 +98,7 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
         else
         {
             int corte = descripcion.IndexOfAny(new[] { ':', '：' });
-            if (corte > 0 && corte <= 48 && descripcion.IndexOf('<', 0, corte) < 0)
+            if (corte > 0 && corte <= 48 && descripcion.IndexOf('<', 0, corte) < 0 && descripcion.IndexOf('\n', 0, corte) < 0)
                 descripcion = "<b>" + descripcion.Substring(0, corte) + "</b>\n" + descripcion.Substring(corte + 1).TrimStart();
         }
 

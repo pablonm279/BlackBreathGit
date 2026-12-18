@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -71,6 +73,65 @@ public class BestiarioCatalogo : ScriptableObject
 
         indice.TryGetValue(id, out Entrada entrada);
         return entrada;
+    }
+
+    // Enemigos48 comparte los atlas con SecuenciaNPC. Cada fila Idle delimita
+    // un dibujo completo, incluso cuando el enemigo tiene accesorios o varias capas.
+    // No se instancia el prefab ni se cambian la población o los datos del catálogo.
+    private static readonly Dictionary<string, Sprite> dibujosVigentes = new();
+    internal static Sprite IlustracionVigente(Entrada ficha)
+    {
+        if (ficha == null) return null;
+        if (string.IsNullOrEmpty(ficha.id)) return ficha.ilustracion;
+        if (!dibujosVigentes.TryGetValue(ficha.id, out Sprite dibujo))
+        {
+            dibujo = LeerReposo(ClaveArte(ficha.id));
+            dibujosVigentes.Add(ficha.id, dibujo);
+        }
+        // Si no existe arte actualizado, conservar sólo la ilustración original de cuerpo entero.
+        return dibujo != null ? dibujo : ficha.ilustracion;
+    }
+
+    internal static string ClaveArte(string id)
+    {
+        var normal = new StringBuilder(id.Length);
+        foreach (char c in id.Normalize(NormalizationForm.FormD))
+            if (char.IsLetterOrDigit(c)) normal.Append(c);
+        // Estos prefabs y la secuencia de combate tienen nombres históricos distintos.
+        return normal.ToString() switch
+        {
+            "EspectrodelBosque" => "EspectroBosque",
+            "PredicadordelAlientoNegro" => "PredicadorKadryn",
+            "DracodeHielo" => "DracoHielo",
+            "GritodeEscarcha" => "GritoEscarcha",
+            "SuspirodeEscarcha" => "SuspiroEscarcha",
+            _ => normal.ToString()
+        };
+    }
+
+    private static Sprite LeerReposo(string clave)
+    {
+        string ruta = "Enemigos48/" + clave + "/A/";
+        TextAsset guion = Resources.Load<TextAsset>(ruta + "clips");
+        if (guion == null) return null;
+        foreach (string linea in guion.text.Split('\n'))
+        {
+            if (!linea.StartsWith("Idle,", StringComparison.Ordinal)) continue;
+            var columnas = linea.Split(',');
+            if (columnas.Length != 9 ||
+                !int.TryParse(columnas[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int pagina) ||
+                !int.TryParse(columnas[2], out int x) || !int.TryParse(columnas[3], out int y) ||
+                !int.TryParse(columnas[4], out int w) || !int.TryParse(columnas[5], out int h)) continue;
+            var tex = Resources.Load<Texture2D>(ruta + "p" + pagina);
+            if (!tex || x < 0 || y < 0 || w <= 0 || h <= 0) return null;
+            float escala = tex.width / 2048f; // Misma convención que SecuenciaNPC.
+            if ((x + w) * escala > tex.width || (y + h) * escala > tex.height) return null;
+            var sprite = Sprite.Create(tex, new Rect(x*escala, y*escala, w*escala, h*escala), Vector2.one*.5f,
+              100f*escala, 0, SpriteMeshType.FullRect);
+            if (sprite) sprite.name = "Bestiario · " + clave;
+            return sprite;
+        }
+        return null;
     }
 
     private void OnValidate()

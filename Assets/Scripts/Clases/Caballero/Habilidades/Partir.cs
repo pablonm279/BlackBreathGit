@@ -6,6 +6,14 @@ using System;
 
 public class Partir : Habilidad
 {
+    // Mantener el gesto hasta que termine de caer el peso antes del regreso.
+    protected override int DelayPreImpactoMeleeMs =>
+        SecuenciaCaballero.Motor(scEstaUnidad)?.UsaSecuenciaCaballero == true
+            ? SecuenciaCaballero.PreparacionPartirMs : base.DelayPreImpactoMeleeMs;
+    protected override int DelayPostImpactoMeleeMs =>
+        SecuenciaCaballero.Motor(scEstaUnidad)?.UsaSecuenciaCaballero == true
+            ? Mathf.Max(SecuenciaCaballero.RecuperacionPartirMs, base.DelayPostImpactoMeleeMs) : base.DelayPostImpactoMeleeMs;
+
    
 
     [SerializeField] private GameObject VFXenObjetivo;
@@ -132,7 +140,7 @@ public class Partir : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "A powerful execution strike that may terrify every enemy on kill.",
+          "If the blow kills the target, it can terrify all remaining enemies.",
           lineas,
           proximaMejora,
           mostrarIconoMelee: true);
@@ -172,7 +180,7 @@ public class Partir : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloZh,
-          "一记强力的处决斩击，击杀目标时可能使所有敌人陷入惊恐。",
+          "若此击杀死目标，其余敌人都可能陷入惊恐。",
           lineasZh,
           proximaMejoraZh,
           mostrarIconoMelee: true);
@@ -205,7 +213,7 @@ public class Partir : Habilidad
         lineas.Add(LineaDescripcion("Ao matar", "Todos os inimigos fazem uma salvaguarda Mental."));
         lineas.Add(LineaDescripcion("Salvaguarda", $"{mental} vs CD {dcMiedo}", 1));
         lineas.Add(LineaDescripcion("Falha", $"Fica {aterrorizado} por 2 turnos: -2 Ataque, -1 {ap}, -2 Salvaguarda Mental.", 1));
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Um poderoso golpe de execução que pode aterrorizar todos os inimigos ao matar.", lineas, proximaMejora, mostrarIconoMelee: true);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Se o golpe matar o alvo, pode aterrorizar todos os outros inimigos.", lineas, proximaMejora, mostrarIconoMelee: true);
         return;
       }
 
@@ -234,7 +242,7 @@ public class Partir : Habilidad
         lineas.Add(LineaDescripcion("Al matar", "Todos los enemigos hacen una salvación Mental."));
         lineas.Add(LineaDescripcion("Salvación", $"{mental} vs CD {dcMiedo}", 1));
         lineas.Add(LineaDescripcion("Salvación fallida", $"Se vuelve {aterrorizado} durante 2 turnos: -2 Ataque, -1 {ap}, -2 Salvación Mental.", 1));
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Un poderoso golpe de ejecución que puede aterrorizar a todos los enemigos al matar.", lineas, proximaMejora, mostrarIconoMelee: true);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Si el golpe mata al objetivo, puede aterrorizar a todos los demás enemigos.", lineas, proximaMejora, mostrarIconoMelee: true);
         return;
       }
 
@@ -418,6 +426,7 @@ public class Partir : Habilidad
 
       
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaqueTotal, criticoRango, objetivo, 1); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Fractura", resultadoTirada);
        print("Resultado tirada "+resultadoTirada);
 
 
@@ -439,7 +448,7 @@ public class Partir : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
         if (NIVEL > 1) { danio += 4; }
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -456,7 +465,7 @@ public class Partir : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
         if (NIVEL > 1) { danio += 4; }
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -471,7 +480,7 @@ public class Partir : Habilidad
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + 5 + danioMarca;
         if (NIVEL > 1) { danio += 4; }
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -499,7 +508,7 @@ public class Partir : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -522,16 +531,13 @@ public class Partir : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Partir");
 
-      for (int i = 0; i < 3; i++)
-      {
-        GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-        vfx.transform.parent = objetivo.transform;
-        PartirVFX.AjustarCorte(vfx); // un poco mas arriba, arranca antes y ~10% mas rapido
+      GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+      vfx.transform.parent = objetivo.transform;
+      PartirVFX.AjustarCorte(vfx); // un poco mas arriba, arranca antes y ~10% mas rapido
 
-        //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-        Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-        RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
-      }
+      //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
+      Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
+      RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
 
       // VFX extra procedural: impacto destructivo rojo sobre el corte del prefab.
       PartirVFX.Golpe(objetivo.GetComponent<Unidad>(), intensidad);

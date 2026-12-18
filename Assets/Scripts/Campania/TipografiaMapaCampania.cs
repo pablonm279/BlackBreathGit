@@ -4,8 +4,6 @@ using UnityEngine;
 public static class TipografiaMapaCampania
 {
     private static readonly Color Marfil = new Color32(236, 222, 195, 255);
-    private static TMP_FontAsset cuerpo;
-    private static TMP_FontAsset titulo;
 
     public static void Aplicar(TextMeshProUGUI distancia)
     {
@@ -15,6 +13,7 @@ public static class TipografiaMapaCampania
         if (canvas == null) return;
 
         AplicarFuente(distancia);
+        HudAscuaCampania.Instalar(distancia);
         Rotulo(canvas, "V2-BarraSuperior/UIDescripcionZona/NombreZonatxt", true);
         Rotulo(canvas, "V2-BarraPersonajes/CantidadPersonajesTXT");
         Rotulo(canvas, "V2-PanelViaje/RelojRota/dia");
@@ -22,6 +21,7 @@ public static class TipografiaMapaCampania
             Rotulo(canvas, ruta, true);
         foreach (var ruta in new[] { "RellenoCirculoFondoDescanso/txt", "RellenoCirculoFondoBatalla/txt", "RellenoCirculoFondoRELOJ/txt" })
             Rotulo(canvas, "V2-PanelViaje/" + ruta, true);
+        ViajeAscuaCampania.Instalar(canvas);
 
         foreach (var ruta in new[] { "V2-BarraSuperior/CEsperanza", "V2-BarraSuperior/CCiviles",
                    "V2-BarraSuperior/CSuministros", "V2-BarraSuperior/CMateriales", "V2-BarraSuperior/COro",
@@ -34,7 +34,7 @@ public static class TipografiaMapaCampania
         }
     }
 
-    internal static void AplicarNombre(TextMeshProUGUI nombre) => AplicarFuente(nombre, marfil: true);
+    internal static void AplicarNombre(TextMeshProUGUI nombre) => AplicarFuente(nombre, marfil: true, esNombre: true);
 
     private static void Rotulo(Transform canvas, string ruta, bool encabezado = false)
     {
@@ -43,16 +43,11 @@ public static class TipografiaMapaCampania
             AplicarFuente(texto, encabezado, true);
     }
 
-    private static void AplicarFuente(TextMeshProUGUI texto, bool encabezado = false, bool marfil = false)
+    private static void AplicarFuente(TextMeshProUGUI texto, bool encabezado = false, bool marfil = false, bool esNombre = false)
     {
-        if (cuerpo == null) cuerpo = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
-        if (encabezado && titulo == null) titulo = Resources.Load<TMP_FontAsset>("Fuentes/SpectralSC/SpectralSC-Regular SDF");
-        var fuente = encabezado && titulo != null ? titulo : cuerpo;
-        if (fuente != null && texto.font != fuente)
-        {
-            texto.font = fuente;
-            texto.fontSharedMaterial = fuente.material;
-        }
+        var fuente = esNombre || texto.name == "NombreZonatxt" ? TipografiaInterfaz.Nombre :
+            encabezado ? TipografiaInterfaz.Rotulo : TipografiaInterfaz.Datos;
+        TipografiaInterfaz.Asignar(texto, fuente);
         if (marfil && texto.color != Marfil) texto.color = Marfil;
     }
 }

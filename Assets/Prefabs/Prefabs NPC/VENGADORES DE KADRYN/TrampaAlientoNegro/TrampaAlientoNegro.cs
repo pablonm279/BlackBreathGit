@@ -21,6 +21,7 @@ public class TrampaAlientoNegro : Trampa
   public override void  AplicarEfectosTrampa(Unidad objetivo)
   {
 
+      AudioCombateVariado.Sonar("AudioNPC/Acciones/IAOracionKadryn", .54f, .22f);
       objetivo.RecibirCuracion(12, true);
       // BUFF ---- Así se aplica un buff/debuff
       Buff buff = new Buff();

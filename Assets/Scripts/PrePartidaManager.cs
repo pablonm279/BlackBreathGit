@@ -1,3 +1,6 @@
+#if UNITY_EDITOR
+using PlayerPrefs = PreferenciasPruebaTutorial;
+#endif
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -20,6 +23,8 @@ public class PrePartidaManager : MonoBehaviour
     public const int ClaseAleatoria = 0;
     public const int ClaseCaballero = 1;
     public const int ClaseDuelista = 6;
+    public const int ClaseAlabardero = 7;
+    public const int ClaseMaximaLider = ClaseAlabardero; // ultima clase elegible como lider
 
     private static readonly int[] zonasCarrusel =
     {
@@ -39,7 +44,8 @@ public class PrePartidaManager : MonoBehaviour
         "Purificadora",
         "Acechador",
         "Canalizador",
-        "Duelista"
+        "Duelista",
+        "Alabardero"
     };
 
     [Serializable]
@@ -119,12 +125,14 @@ public class PrePartidaManager : MonoBehaviour
     private bool flechaDerechaConfigurada;
     private bool infoZonaConfigurada;
     private bool mostrandoInfoZona;
+    private FichaIncendiosBosque fichaIncendios;
     private bool confirmacionSobreescribirConfigurada;
     private string nombrePartidaSobreescribir = string.Empty;
     private Color colorNombreZonaBase = Color.white;
     private bool colorNombreZonaBaseCapturado;
 
     public int ZonaSeleccionada => zonaSeleccionada;
+    internal MenuAscua VistaAscua { get; set; }
     public MetaprogresionSaveData MetaprogresionActual => metaprogresionActual;
 
     private void Awake()
@@ -181,14 +189,18 @@ public class PrePartidaManager : MonoBehaviour
 
     private void Update()
     {
-        if (ConfirmacionSobreescribirActiva() && Input.GetKeyDown(KeyCode.Escape))
+        if (CinematicaInicio.EnCurso) return;
+        if (ConfirmacionSobreescribirActiva() && EntradaMando.EscapeDown())
         {
+            SonidoInterfaz.Pedir("Cierre");
             CancelarSobreescritura();
             return;
         }
 
-        if (menuPrincipalOculto && Input.GetKeyDown(KeyCode.Escape))
+        if (menuPrincipalOculto && EntradaMando.EscapeDown())
         {
+            SonidoInterfaz.Pedir("Cierre");
+            if (VistaAscua && (VistaAscua.CerrarEstandarte(false) || VistaAscua.CerrarHoja())) return;
             Cerrar();
         }
     }
@@ -198,6 +210,8 @@ public class PrePartidaManager : MonoBehaviour
     /// </summary>
     public void Abrir()
     {
+        IdentidadCaravana.Pendiente = null;
+        if (VistaAscua) VistaAscua.LimpiarIdentidadPrepartida();
         OcultarMenuPrincipal();
         SeleccionarPrimeraZonaDisponible();
         OcultarConfirmacionSobreescribir();
@@ -212,6 +226,7 @@ public class PrePartidaManager : MonoBehaviour
 
     public void Cerrar()
     {
+        if (CinematicaInicio.EnCurso) return;
         OcultarInfoZona();
         OcultarConfirmacionSobreescribir();
         RestaurarMenuPrincipal();
@@ -261,6 +276,7 @@ public class PrePartidaManager : MonoBehaviour
     /// </summary>
     public void ConfirmarNuevaPartida()
     {
+        if (CinematicaInicio.EnCurso || (VistaAscua && VistaAscua.EditandoEstandarte)) return;
         if (!ZonaDisponibleEnDemoODebug(zonaSeleccionada))
         {
             Debug.LogWarning("[PrePartidaManager] La región seleccionada no está disponible en la demo.", this);
@@ -319,6 +335,7 @@ public class PrePartidaManager : MonoBehaviour
             EstablecerPresagiosInicialesPendientes(PresagioRegionPendienteStore.Consumir(zonaSeleccionada));
         }
 
+        IdentidadCaravana.Pendiente = VistaAscua ? VistaAscua.IdentidadElegida : null;
         ReproducirAudioAlientoInicioPartida();
         menuController.IniciarNuevaPartidaDesdePrePartida(zonaSeleccionada);
     }
@@ -596,6 +613,14 @@ public class PrePartidaManager : MonoBehaviour
         ConfigurarConfirmacionSobreescribir();
         ConfigurarFlechasCarrusel();
         CargarMetaprogresion();
+        // Incluir zonas de campañas anteriores sin exigir completar la región.
+#if UNITY_EDITOR
+        if (string.IsNullOrEmpty(SaveGameService.DirectorioEnsayo))
+#endif
+        {
+            foreach (int id in zonasCarrusel)
+                if (ZonaMecanicasConocidas(id)) CinematicaInicio.RegistrarVisita(id);
+        }
         ActualizarTextoMetaprogresion();
         ActualizarZonaSeleccionada();
     }
@@ -662,7 +687,7 @@ public class PrePartidaManager : MonoBehaviour
 
     public static void EstablecerClaseLiderPendiente(int claseId)
     {
-        claseLiderPendiente = Mathf.Clamp(claseId, ClaseAleatoria, ClaseDuelista);
+        claseLiderPendiente = Mathf.Clamp(claseId, ClaseAleatoria, ClaseMaximaLider);
     }
 
     public static void LimpiarClaseLiderPendiente()
@@ -715,6 +740,7 @@ public class PrePartidaManager : MonoBehaviour
 
     private void GirarCarrusel(int direccion)
     {
+        if (CinematicaInicio.EnCurso) return;
         indiceCarrusel = (indiceCarrusel + direccion + zonasCarrusel.Length) % zonasCarrusel.Length;
         zonaSeleccionada = zonasCarrusel[indiceCarrusel];
         ActualizarZonaSeleccionada();
@@ -923,7 +949,7 @@ public class PrePartidaManager : MonoBehaviour
         }
     }
 
-    private bool ZonaMecanicasConocidas(int zonaId)
+    internal bool ZonaMecanicasConocidas(int zonaId)
     {
         return zonaId > 0
             && metaprogresionActual.zonasVisitadas != null
@@ -1007,24 +1033,29 @@ public class PrePartidaManager : MonoBehaviour
         ActualizarColorNombreZona();
         ActualizarDisclaimerDemo();
         ActualizarBotonNuevaZona();
+        ActualizarBotonCinematica();
         ActualizarClimasZonaSeleccionada();
         if (mostrandoInfoZona && !ActualizarTextoInfoZona())
         {
             OcultarInfoZona();
         }
 
-        if (zonaSeleccionada != ZonaBosqueArdiente)
+        ActualizarPresagiosZonaSeleccionada();
+    }
+
+    internal static bool MostrarPreviaPresagios(int zonaId)
+        => (zonaId is ZonaBosqueArdiente or ZonaPasoVientoHelado or ZonaNedukazal)
+            && ZonaDisponibleEnDemoODebug(zonaId);
+
+    private void ActualizarPresagiosZonaSeleccionada()
+    {
+        if (!MostrarPreviaPresagios(zonaSeleccionada))
         {
             AsignarTexto(txtPresagio1, string.Empty);
             AsignarTexto(txtPresagio2, string.Empty);
             return;
         }
 
-        ActualizarPresagiosZonaSeleccionada();
-    }
-
-    private void ActualizarPresagiosZonaSeleccionada()
-    {
         List<int> presagios = EsPrimeraCampaniaNormalPendiente()
             ? new List<int>()
             : PresagioRegionPendienteStore.ObtenerOCrear(zonaSeleccionada);
@@ -1156,11 +1187,6 @@ public class PrePartidaManager : MonoBehaviour
             fondoInfoZona.SetActive(true);
         }
 
-        if (textoInfoZona != null)
-        {
-            textoInfoZona.gameObject.SetActive(true);
-        }
-
         mostrandoInfoZona = true;
     }
 
@@ -1186,17 +1212,29 @@ public class PrePartidaManager : MonoBehaviour
             return false;
         }
 
-        string descripcion = ZonaMecanicaTextos.ObtenerDescripcion(
-            zonaSeleccionada,
-            0,
-            ZonaMecanicasConocidas(zonaSeleccionada));
+        bool mecanicasConocidas = ZonaMecanicasConocidas(zonaSeleccionada);
+        bool mostrarFicha = !VistaAscua && mecanicasConocidas && zonaSeleccionada == FocosIncendioBosque.IdZona;
+        if (mostrarFicha && fichaIncendios == null && fondoInfoZona != null)
+            fichaIncendios = FichaIncendiosBosque.Crear((RectTransform)fondoInfoZona.transform);
+
+        mostrarFicha &= fichaIncendios != null;
+        if (fichaIncendios != null)
+            fichaIncendios.gameObject.SetActive(mostrarFicha);
+        if (fondoInfoZona != null && fondoInfoZona.TryGetComponent<Image>(out var fondo))
+            fondo.enabled = !mostrarFicha;
+
+        textoInfoZona.gameObject.SetActive(!mostrarFicha);
+        if (mostrarFicha)
+            return true;
+
+        string descripcion = ZonaMecanicaTextos.ObtenerDescripcion(zonaSeleccionada, 0, mecanicasConocidas);
         if (string.IsNullOrWhiteSpace(descripcion))
         {
             textoInfoZona.text = string.Empty;
             return false;
         }
 
-        textoInfoZona.text = descripcion;
+        textoInfoZona.text = VistaAscua ? MenuAscua.PresentarReglas(descripcion, zonaSeleccionada, mecanicasConocidas) : descripcion;
         return true;
     }
 
@@ -1437,20 +1475,59 @@ public class PrePartidaManager : MonoBehaviour
         };
         for (int i = 0; i < nombresClases.Length; i++)
         {
-            opciones.Add(Traducir(nombresClases[i]));
+            // El Alabardero se nombra inline (sin clave en TRADU).
+            opciones.Add(i + 1 == ClaseAlabardero ? BitacoraTextos.NombreClase(ClaseAlabardero) : Traducir(nombresClases[i]));
         }
 
         dropdownLider.ClearOptions();
         dropdownLider.AddOptions(opciones);
+        AjustarAltoListaLider(opciones.Count);
         dropdownLider.SetValueWithoutNotify(Mathf.Clamp(seleccionActual, 0, cantidadOpciones - 1));
         dropdownLider.RefreshShownValue();
+    }
+
+    // La plantilla del desplegable de la escena tiene alto para 7 opciones: con el Alabardero son 8 y la
+    // ultima quedaba fuera de la vista. Se agranda la plantilla (una sola vez, desde su alto original).
+    private float altoPlantillaLiderOriginal = -1f;
+    private float altoVistaLiderOriginal = -1f;
+
+    private void AjustarAltoListaLider(int cantidadOpciones)
+    {
+        // Ascua define los márgenes en la plantilla de TMP, sin el recorte de la vista original.
+        if (VistaAscua != null) return;
+        RectTransform plantilla = dropdownLider != null ? dropdownLider.template : null;
+        if (plantilla == null)
+        {
+            return;
+        }
+
+        ScrollRect scroll = plantilla.GetComponent<ScrollRect>();
+        RectTransform contenido = scroll != null ? scroll.content : null;
+        RectTransform item = contenido != null && contenido.childCount > 0 ? contenido.GetChild(0) as RectTransform : null;
+        float altoItem = item != null ? item.rect.height : 0f;
+        if (altoItem <= 0f)
+        {
+            return;
+        }
+
+        if (altoPlantillaLiderOriginal < 0f)
+        {
+            altoPlantillaLiderOriginal = plantilla.sizeDelta.y;
+            RectTransform vista = scroll.viewport != null ? scroll.viewport : plantilla;
+            altoVistaLiderOriginal = vista.rect.height;
+        }
+
+        float faltante = Mathf.Max(0f, altoItem * cantidadOpciones - altoVistaLiderOriginal);
+        Vector2 tam = plantilla.sizeDelta;
+        tam.y = altoPlantillaLiderOriginal + faltante;
+        plantilla.sizeDelta = tam;
     }
 
     private int ObtenerClaseLiderSeleccionada()
     {
         BuscarDropdownLider();
         return dropdownLider != null
-            ? Mathf.Clamp(dropdownLider.value, ClaseAleatoria, ClaseDuelista)
+            ? Mathf.Clamp(dropdownLider.value, ClaseAleatoria, ClaseMaximaLider)
             : ClaseAleatoria;
     }
 
@@ -1593,6 +1670,75 @@ public class PrePartidaManager : MonoBehaviour
         };
     }
 
+    private Button botonCinematica;
+
+    private void ActualizarBotonCinematica()
+    {
+        BuscarInfoZona();
+        if (infoZona == null || textoZonaSeleccionada == null) return;
+
+        var info = (RectTransform)infoZona.transform;
+        bool visible = CinematicaInicio.PuedeRepetir(zonaSeleccionada);
+        if (visible && botonCinematica == null)
+        {
+            var icono = Resources.Load<Sprite>("Imagenes/ClaquetaZona");
+            if (icono == null) return;
+
+            var objeto = new GameObject("VerCinematicaZona", typeof(RectTransform), typeof(Image), typeof(Button));
+            objeto.layer = infoZona.layer;
+            var rect = (RectTransform)objeto.transform;
+            rect.SetParent(info.parent, false);
+            rect.SetSiblingIndex(info.GetSiblingIndex() + 1);
+            rect.anchorMin = info.anchorMin;
+            rect.anchorMax = info.anchorMax;
+            rect.pivot = info.pivot;
+            rect.sizeDelta = info.sizeDelta;
+            rect.localScale = info.localScale;
+
+            var imagen = objeto.GetComponent<Image>();
+            imagen.sprite = icono;
+            imagen.preserveAspect = true;
+            botonCinematica = objeto.GetComponent<Button>();
+            botonCinematica.targetGraphic = imagen;
+            var colores = botonCinematica.colors;
+            colores.normalColor = new Color(.86f, .86f, .86f);
+            colores.pressedColor = new Color(.62f, .49f, .33f);
+            botonCinematica.colors = colores;
+            botonCinematica.onClick.AddListener(VerCinematicaZona);
+        }
+
+        if (VistaAscua)
+        {
+            VistaAscua.ColocarRepeticion(botonCinematica, visible);
+            return;
+        }
+
+        // Ambos controles comparten anclas y padre con el título en el carrusel.
+        float centro = textoZonaSeleccionada.rectTransform.anchoredPosition.x;
+        float distancia = visible ? (info.rect.width + 8f) * .5f : 0f;
+        var destino = new Vector2(centro - distancia, info.anchoredPosition.y);
+        var desplazamiento = destino - info.anchoredPosition;
+        info.anchoredPosition = destino;
+
+        // El fondo y el texto emergentes son hijos de la «i». Conservar su posición en el panel.
+        if (fondoInfoZona != null && fondoInfoZona.transform.parent == info)
+            ((RectTransform)fondoInfoZona.transform).anchoredPosition -= desplazamiento;
+        if (textoInfoZona != null && textoInfoZona.transform.parent == info)
+            textoInfoZona.rectTransform.anchoredPosition -= desplazamiento;
+
+        if (botonCinematica == null) return;
+        ((RectTransform)botonCinematica.transform).anchoredPosition = new Vector2(centro + distancia, destino.y);
+        botonCinematica.gameObject.SetActive(visible);
+    }
+
+    private void VerCinematicaZona()
+    {
+        if (CinematicaInicio.EnCurso || ConfirmacionSobreescribirActiva()
+            || !CinematicaInicio.PuedeRepetir(zonaSeleccionada)) return;
+        OcultarInfoZona();
+        StartCoroutine(CinematicaInicio.Reproducir(zonaSeleccionada));
+    }
+
     private void ActualizarBotonNuevaZona()
     {
         if (btnNuevaZona != null)
@@ -1727,11 +1873,13 @@ public static class ZonaMecanicaTextos
             return ObtenerTextoMecanicasDesconocidas(idioma);
         }
 
+        if (zonaId == FocosIncendioBosque.IdZona)
+            return FichaIncendiosBosque.Descripcion(idioma);
+
         if (idioma == TRADU.IdiomaChinoSimplificado)
         {
             return zonaId switch
             {
-                1 => ChineseLocalization.Get("A medida que viajas por el bosque, <color=#ff6a1a><b>las llamas</b></color> envolverán regiones del mapa de forma inesperada.\n\nSi intentas atravesar un <color=#ff6a1a><b>Nodo prendido fuego</b></color>, perderás <color=#a0e812><b>10 de Esperanza</b></color> y <color=#c918bb><b>8-15 Civiles</b></color>.\nNo se podrá <b>descansar</b> en nodos incendiados.\n\nAdemás, las batallas que tengan lugar en un <color=#ff6a1a><b>Nodo incendiado</b></color>, tendrán <color=#ff6a1a><b>llamas</b></color> en el campo de batalla.", "As you travel through the forest, <color=#ff6a1a><b>flames</b></color> will unexpectedly engulf regions of the map.\n\nIf you try to cross a <color=#ff6a1a><b>burning Node</b></color>, you will lose <color=#a0e812><b>10 Hope</b></color> and <color=#c918bb><b>8-15 Civilians</b></color>.\nYou cannot <b>rest</b> on burning nodes.\n\nAlso, battles that take place on a <color=#ff6a1a><b>burning Node</b></color> will have <color=#ff6a1a><b>flames</b></color> on the battlefield."),
                 2 => "<color=#77c7ff><b>凯尔塔夫</b></color>人知道<color=#8b5cf6><b>黑色吐息</b></color>正在逼近。他们不清楚它究竟是什么，也不知道该如何对抗。为了在它到来前变得更强，他们在山口举行<color=#b98cff><b>仪式</b></color>。他们的<b>鼓声</b>会暴露<color=#77c7ff><b>标记节点</b></color>。\n\n初始<color=#ff4d4d><b>力量</b></color>为1。每完成一场<color=#b98cff><b>仪式</b></color>，力量+1，上限为4。每点力量使其战士获得<color=#ffcc66><b>+10%伤害、+10%生命、+1心智与坚韧豁免</b></color>，但<color=#77c7ff><b>神圣抗性-3</b></color>。\n\n力量提升时，车队需进行<b>心智豁免</b>（DC 10 + 2×力量）；失败者将承受<color=#ff4d4d><b>凯尔塔夫诅咒</b></color>，直到离开该地区。净化者免疫。\n\n在标记节点击败他们即可打断仪式并破除诅咒。\n\n<color=#77c7ff><b>凯尔塔夫力量：</b></color>" + fuerzaKaleTav,
                 3 => ChineseLocalization.Get("Debido a la invasión, <color=#b44a4a><b>Nedukazal</b></color> está envuelta en <color=#8b5cf6><b>caos y oscuridad</b></color>, por lo tanto la caravana no podrá ver claramente el camino adelante.\n\nAl depender de la <color=#ffd166><b>luz propia</b></color>, será más propensa a sufrir <color=#ff4d4d><b>emboscadas (+20%)</b></color>.\n\nMejora los <color=#77c7ff><b>Catalejos</b></color> para aumentar el <color=#77c7ff><b>rango de visión</b></color>.\nLas <color=#ffd166><b>Antorchas de Caravana</b></color> seguirán reforzando la luz propia de la caravana en esta región.\n\nEl <color=#8b5cf6><b>Aliento Negro</b></color> no será una preocupación en esta región.", "Due to the invasion, <color=#b44a4a><b>Nedukazal</b></color> is shrouded in <color=#8b5cf6><b>chaos and darkness</b></color>, so the caravan will not be able to clearly see the path ahead.\n\nBecause it relies on its <color=#ffd166><b>own light</b></color>, it will be more likely to suffer <color=#ff4d4d><b>ambushes (+20%)</b></color>.\n\nThe <color=#ffd166><b>Caravan Torches</b></color> improvement will increase the <color=#77c7ff><b>Vision Range</b></color> of the caravan.\n\nThe <color=#8b5cf6><b>Black Breath</b></color> will not be a concern in this region."),
                 _ => string.Empty
@@ -1766,8 +1914,6 @@ public static class ZonaMecanicaTextos
     {
         switch (zonaId)
         {
-            case 1:
-                return "A medida que viajas por el bosque, <color=#ff6a1a><b>las llamas</b></color> envolverán regiones del mapa de forma inesperada.\n\nSi intentas atravesar un <color=#ff6a1a><b>Nodo prendido fuego</b></color>, perderás <color=#a0e812><b>10 de Esperanza</b></color> y <color=#c918bb><b>8-15 Civiles</b></color>.\nNo se podrá <b>descansar</b> en nodos incendiados.\n\nAdemás, las batallas que tengan lugar en un <color=#ff6a1a><b>Nodo incendiado</b></color>, tendrán <color=#ff6a1a><b>llamas</b></color> en el campo de batalla.";
             case 2:
                 return "Los <color=#77c7ff><b>Kale'Tav</b></color> saben que el <color=#8b5cf6><b>Aliento Negro</b></color> se acerca. Ignoran qué es y cómo combatirlo. Hacen <color=#b98cff><b>rituales</b></color> en el Paso para fortalecerse antes de su llegada. Sus <b>tambores</b> delatan los <color=#77c7ff><b>nodos marcados</b></color>.\n\nLa <color=#ff4d4d><b>Fuerza</b></color> empieza en 1. Cada <color=#b98cff><b>ritual completado</b></color> suma 1, hasta un máximo de 4. Por punto, sus guerreros ganan <color=#ffcc66><b>+10% daño, +10% vida y +1 TS Mental y Fortaleza</b></color>, pero <color=#77c7ff><b>-3 Resistencia Divina</b></color>.\n\nAl subir la Fuerza, la caravana tira <b>TS Mental</b> (CD 10 + 2 por Fuerza); quien falle sufre la <color=#ff4d4d><b>Maldición Kale'Tav</b></color> hasta dejar la región. Las Purificadoras son inmunes.\n\nDerrótalos en un nodo marcado para interrumpir el ritual y romper la maldición.\n\n<color=#77c7ff><b>Fuerza Kale'Tav:</b></color> " + fuerzaKaleTav;
             case 3:
@@ -1781,8 +1927,6 @@ public static class ZonaMecanicaTextos
     {
         switch (zonaId)
         {
-            case 1:
-                return "As you travel through the forest, <color=#ff6a1a><b>flames</b></color> will unexpectedly engulf regions of the map.\n\nIf you try to cross a <color=#ff6a1a><b>burning Node</b></color>, you will lose <color=#a0e812><b>10 Hope</b></color> and <color=#c918bb><b>8-15 Civilians</b></color>.\nYou cannot <b>rest</b> on burning nodes.\n\nAlso, battles that take place on a <color=#ff6a1a><b>burning Node</b></color> will have <color=#ff6a1a><b>flames</b></color> on the battlefield.";
             case 2:
                 return "The <color=#77c7ff><b>Kale'Tav</b></color> know the <color=#8b5cf6><b>Black Breath</b></color> is coming. Unsure what it is or how to fight it, they perform <color=#b98cff><b>rituals</b></color> in the Pass to grow stronger before it arrives. Their <b>drums</b> reveal the <color=#77c7ff><b>marked nodes</b></color>.\n\n<color=#ff4d4d><b>Strength</b></color> starts at 1. Each <color=#b98cff><b>completed ritual</b></color> adds 1, up to a maximum of 4. Per point, their warriors gain <color=#ffcc66><b>+10% damage, +10% health and +1 Mental and Fortitude Save</b></color>, but <color=#77c7ff><b>-3 Divine Resistance</b></color>.\n\nWhen Strength rises, the caravan rolls a <b>Mental Save</b> (DC 10 + 2 per Strength); those who fail suffer the <color=#ff4d4d><b>Kale'Tav Curse</b></color> until leaving the region. Purifiers are immune.\n\nDefeat them on a marked node to interrupt the ritual and break the curse.\n\n<color=#77c7ff><b>Kale'Tav Strength:</b></color> " + fuerzaKaleTav;
             case 3:
@@ -1796,8 +1940,6 @@ public static class ZonaMecanicaTextos
     {
         switch (zonaId)
         {
-            case 1:
-                return "À medida que viaja pela floresta, <color=#ff6a1a><b>as chamas</b></color> envolverão regiões do mapa de forma inesperada.\n\nSe tentar atravessar um <color=#ff6a1a><b>Nodo em chamas</b></color>, perderá <color=#a0e812><b>10 de Esperança</b></color> e <color=#c918bb><b>8-15 Civis</b></color>.\nNão será possível <b>descansar</b> em nodos incendiados.\n\nAlém disso, as batalhas que acontecerem em um <color=#ff6a1a><b>Nodo incendiado</b></color> terão <color=#ff6a1a><b>chamas</b></color> no campo de batalha.";
             case 2:
                 return "Os <color=#77c7ff><b>Kale'Tav</b></color> sabem que o <color=#8b5cf6><b>Sopro Negro</b></color> se aproxima. Desconhecem sua natureza e como enfrentá-lo. Realizam <color=#b98cff><b>rituais</b></color> no Passo para se fortalecer antes de sua chegada. Seus <b>tambores</b> revelam os <color=#77c7ff><b>nós marcados</b></color>.\n\nA <color=#ff4d4d><b>Força</b></color> começa em 1. Cada <color=#b98cff><b>ritual concluído</b></color> soma 1, até o máximo de 4. Por ponto, seus guerreiros ganham <color=#ffcc66><b>+10% dano, +10% vida e +1 TS Mental e Fortitude</b></color>, mas <color=#77c7ff><b>-3 Resistência Divina</b></color>.\n\nQuando a Força sobe, a caravana rola <b>TS Mental</b> (CD 10 + 2 por Força); quem falhar sofre a <color=#ff4d4d><b>Maldição Kale'Tav</b></color> até deixar a região. As Purificadoras são imunes.\n\nDerrote-os em um nó marcado para interromper o ritual e quebrar a maldição.\n\n<color=#77c7ff><b>Força Kale'Tav:</b></color> " + fuerzaKaleTav;
             case 3:
@@ -1807,7 +1949,7 @@ public static class ZonaMecanicaTextos
         }
     }
 
-    private static int ObtenerIdiomaActual()
+    internal static int ObtenerIdiomaActual()
     {
         return TRADU.i != null
             ? TRADU.i.nIdioma

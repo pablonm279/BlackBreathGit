@@ -118,17 +118,10 @@ public class PrePartidaTooltipManager : MonoBehaviour
 
         Vector2 tamanoEnPantalla = rectTooltip.rect.size * Mathf.Max(0.01f, canvasTooltip.scaleFactor);
         Vector2 pivot = rectTooltip.pivot;
-        Vector2 posicion = (Vector2)Input.mousePosition + offset;
-        float margen = Mathf.Max(0f, margenPantalla);
-
-        posicion.x = Mathf.Clamp(
-            posicion.x,
-            tamanoEnPantalla.x * pivot.x + margen,
-            Screen.width - tamanoEnPantalla.x * (1f - pivot.x) - margen);
-        posicion.y = Mathf.Clamp(
-            posicion.y,
-            tamanoEnPantalla.y * pivot.y + margen,
-            Screen.height - tamanoEnPantalla.y * (1f - pivot.y) - margen);
+        float escala = canvasTooltip.scaleFactor;
+        Vector2 esquina = FichaTooltip.Esquina(canvasTooltip.pixelRect, EntradaPuntero.Posicion, tamanoEnPantalla,
+            Mathf.Max(0f, margenPantalla) * escala, new Vector2(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) * escala);
+        Vector2 posicion = esquina + Vector2.Scale(tamanoEnPantalla, pivot - Vector2.up);
 
         if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parentRect, posicion, eventCamera, out Vector3 posicionMundo))
         {

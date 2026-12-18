@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 public class UiClimaZonaMenu : MonoBehaviour
 {
+    internal int TipoClima { get; set; }
     [SerializeField] private Image iconoClima;
     [SerializeField] private TMP_Text textoChances;
     [SerializeField] private PrePartidaTooltip tooltip;

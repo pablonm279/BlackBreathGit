@@ -130,7 +130,7 @@ public class Asesinar : Habilidad
       };
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "A lethal attack that is stronger against isolated targets.",
+        "Strikes from stealth. Deals double damage to an isolated target.",
         lineas,
         proximaMejora);
       return;
@@ -147,7 +147,7 @@ public class Asesinar : Habilidad
       string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null : NIVEL < 2 ? "下一级：基础伤害 +2。" : NIVEL == 2 ? "下一级：对孤立目标的攻击检定 +1。" : NIVEL == 3 ? "选项A：击杀时获得 2 点勇气。选项B：基础伤害 +3。" : null;
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "对孤立目标威力更强的致命一击。",
+        "从潜行中发动攻击。若目标孤立，伤害翻倍。",
         new[]
         {
           LineaDescripcion("目标", "1 名敌人"),
@@ -164,11 +164,11 @@ public class Asesinar : Habilidad
     if (esPortugues)
     {
       string oculto=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto","Estado_oculto"); string oculto2=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +2 de dano base.":NIVEL==2?"Próximo nível: +1 na Rolagem de Ataque contra alvos isolados.":NIVEL==3?"Opção A: +2 de Valentia ao matar. Opção B: +3 de dano base.":null;
-      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Um ataque letal mais forte contra alvos isolados.",new[]{LineaDescripcion("Alvo","1 inimigo"),LineaDescripcion("Requisito",$"O Espreitador está {oculto}."),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}; +2 de dano contra Humanoides."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Alvo isolado",$"Sem unidades nas casas adjacentes; +{bonoAtaqueAislado} na Rolagem de Ataque e dano final dobrado."),LineaDescripcion("Ao matar",$"Recebe {oculto2}; a habilidade fica disponível após 1 turno"+(NIVEL==4?"; recebe 2 de Valentia.":"."))},prox); return;
+      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Ataca em furtividade. Causa o dobro de dano se o alvo estiver isolado.",new[]{LineaDescripcion("Alvo","1 inimigo"),LineaDescripcion("Requisito",$"O Espreitador está {oculto}."),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {agi} como {dano}; +2 de dano contra Humanoides."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Alvo isolado",$"Sem unidades nas casas adjacentes; +{bonoAtaqueAislado} na Rolagem de Ataque e dano final dobrado."),LineaDescripcion("Ao matar",$"Recebe {oculto2}; a habilidade fica disponível após 1 turno"+(NIVEL==4?"; recebe 2 de Valentia.":"."))},prox); return;
     }
     {
       string oculto=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto","Estado_oculto"); string oculto2=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +2 de daño base.":NIVEL==2?"Próximo nivel: +1 a la Tirada de Ataque contra objetivos aislados.":NIVEL==3?"Opción A: +2 de Valentía al matar. Opción B: +3 de daño base.":null;
-      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Un ataque letal más fuerte contra objetivos aislados.",new[]{LineaDescripcion("Objetivo","1 enemigo"),LineaDescripcion("Requisito",$"El Acechador está {oculto}."),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}; +2 de daño contra Humanoides."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Objetivo aislado",$"Sin unidades en casillas adyacentes; +{bonoAtaqueAislado} a la Tirada de Ataque y daño final doble."),LineaDescripcion("Al matar",$"Obtiene {oculto2}; la habilidad queda disponible después de 1 turno"+(NIVEL==4?"; obtiene 2 de Valentía.":"."))},prox); return;
+      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Ataca desde el sigilo. Si el objetivo está aislado, inflige el doble de daño.",new[]{LineaDescripcion("Objetivo","1 enemigo"),LineaDescripcion("Requisito",$"El Acechador está {oculto}."),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {agi} como {dano}; +2 de daño contra Humanoides."),LineaDescripcion("Tirada de Ataque",$"1d20 + {agi}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Objetivo aislado",$"Sin unidades en casillas adyacentes; +{bonoAtaqueAislado} a la Tirada de Ataque y daño final doble."),LineaDescripcion("Al matar",$"Obtiene {oculto2}; la habilidad queda disponible después de 1 turno"+(NIVEL==4?"; obtiene 2 de Valentía.":"."))},prox); return;
     }
 
     string cuerpo = "";
@@ -285,6 +285,114 @@ public class Asesinar : Habilidad
         
     }
     
+    private object tokenPuestaEnEscena;
+    private UnidadAnimacionIlustrada motorPuestaEnEscena;
+
+    protected override async Task ResolverInterno(List<object> objetivos, Casilla casillaOrigenTrampas)
+    {
+        var token = new object();
+        tokenPuestaEnEscena = token;
+        try
+        {
+            await base.ResolverInterno(objetivos, casillaOrigenTrampas);
+        }
+        finally
+        {
+            if (ReferenceEquals(tokenPuestaEnEscena, token))
+            {
+                if (motorPuestaEnEscena) motorPuestaEnEscena.CerrarPuestaEnEscenaAsesinar(token);
+                motorPuestaEnEscena = null;
+                tokenPuestaEnEscena = null;
+            }
+        }
+    }
+
+    private void IniciarPuestaEnEscena(List<object> objetivos)
+    {
+        var batalla = BattleManager.Instance;
+        if (tokenPuestaEnEscena == null || !scEstaUnidad || !batalla || objetivos == null || objetivos.Count != 1) return;
+        var origen = scEstaUnidad.CasillaPosicion;
+        var motor = SecuenciaAcechador.Motor(scEstaUnidad);
+        if (!origen || !motor || !motor.UsaSecuenciaAcechador || batalla.lCasillasTotal == null) return;
+
+        List<Casilla> huella;
+        GameObject blanco;
+        if (objetivos[0] is Unidad unidad && unidad && unidad.HP_actual > 0f)
+        {
+            huella = unidad.ObtenerCasillasHuella();
+            blanco = unidad.gameObject;
+        }
+        else if (objetivos[0] is Obstaculo obstaculo && obstaculo && obstaculo.CasillaPosicion && obstaculo.hpCurr > 0f)
+        {
+            huella = new List<Casilla> { obstaculo.CasillaPosicion };
+            blanco = obstaculo.gameObject;
+        }
+        else return;
+
+        float cas = VfxKit.Cas;
+        float frente = Mathf.Sign(VfxKit.Frente(scEstaUnidad));
+        Vector3 pies = VfxKit.Pies(scEstaUnidad);
+        float mejor = float.PositiveInfinity;
+        float escala = 1f;
+        Vector3 llegada = Vector3.zero;
+        foreach (var borde in huella)
+        {
+            if (!borde) continue;
+            Vector3 centro = borde.transform.position;
+            bool bordeInterior = false;
+            foreach (var otra in huella)
+            {
+                if (otra && otra != borde && otra.posY == borde.posY
+                    && (otra.transform.position.x - centro.x) * frente < -0.20f * cas)
+                {
+                    bordeInterior = true;
+                    break;
+                }
+            }
+            if (bordeInterior) continue;
+            // Solo el lado que ya mira el Acechador, sin invertir ni reemplazar su clip.
+            foreach (float lateral in DesplazamientosPuestaEnEscena)
+            {
+                var candidata = centro - Vector3.right * (frente * 0.59f * cas)
+                    + Vector3.forward * (lateral * cas);
+                bool libre = true;
+                foreach (var celda in batalla.lCasillasTotal)
+                {
+                    if (!celda || !celda.Presente || celda.Presente == scEstaUnidad.gameObject) continue;
+                    Vector3 delta = candidata - celda.transform.position;
+                    float radio = celda.Presente == blanco ? 0.46f : 0.53f;
+                    if (delta.x*delta.x + delta.z*delta.z < cas*cas*radio*radio)
+                    {
+                        libre = false;
+                        break;
+                    }
+                }
+                if (!libre) continue;
+                float costo = (candidata - pies).sqrMagnitude + Mathf.Abs(lateral)*2f*cas*cas;
+                if (costo >= mejor) continue;
+                mejor = costo;
+                llegada = candidata + Vector3.up * (pies.y - origen.transform.position.y);
+                escala = batalla.ObtenerMultiplicadorEscalaPerspectivaUnidad(borde.posY)
+                    / Mathf.Max(0.01f, batalla.ObtenerMultiplicadorEscalaPerspectivaUnidad(origen.posY));
+            }
+        }
+        // Si nada permite leer la silueta sin cubrir otro cuerpo, queda la puesta en escena original.
+        if (float.IsPositiveInfinity(mejor) || (llegada - pies).sqrMagnitude < cas*cas*0.04f) return;
+        motorPuestaEnEscena = motor;
+        motor.IniciarPuestaEnEscenaAsesinar(tokenPuestaEnEscena, pies, llegada, escala, batalla);
+        HumoAsesinar(pies);
+    }
+
+    private static readonly float[] DesplazamientosPuestaEnEscena = { 0f, -0.25f, 0.25f };
+
+    private static void HumoAsesinar(Vector3 pies)
+    {
+        var ceniza = new Color(0.35f, 0.32f, 0.39f);
+        VfxKit.Rafaga(pies + Vector3.up * VfxKit.Cas * 0.24f, ceniza, new Color(0.23f, 0.22f, 0.27f), 6,
+            new VfxKit.Particulas { radio = 0.15f, velMin = 0.08f, velMax = 0.32f, tamMin = 0.12f,
+                tamMax = 0.24f, vidaMin = 0.24f, vidaMax = 0.42f, alphaPico = 0.42f, ascenso = 0.36f });
+    }
+
     protected override Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
         float delay = 0.6f;
@@ -295,11 +403,13 @@ public class Asesinar : Habilidad
         }
 
         int ms = Mathf.RoundToInt(Mathf.Max(0.1f, delay * 0.5f) * 1000f);
+        IniciarPuestaEnEscena(objetivos);
         return BattleManager.DelayCombateAsync(ms);
     }
 
     protected override Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
+        if (motorPuestaEnEscena) motorPuestaEnEscena.IniciarRegresoAsesinar(tokenPuestaEnEscena);
         return BattleManager.DelayCombateAsync(250);
     }
 
@@ -345,7 +455,7 @@ public class Asesinar : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
         VFXAplicar(objetivo.gameObject);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -368,7 +478,7 @@ public class Asesinar : Habilidad
       {//GOLPE
         print("Golpe");
         VFXAplicar(objetivo.gameObject);
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (objetivo.TieneTag("Humanoide"))
         { 
@@ -389,7 +499,7 @@ public class Asesinar : Habilidad
       {//CRITICO
                 print("Crítico");
         VFXAplicar(objetivo.gameObject);
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarAgilidad + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         if (objetivo.TieneTag("Humanoide"))
@@ -419,7 +529,7 @@ public class Asesinar : Habilidad
       //---
 
       VFXAplicar(objetivo.gameObject);
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarAgilidad;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarAgilidad;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -461,7 +571,7 @@ public class Asesinar : Habilidad
 
     if (VFXenObjetivo != null)
     {
-      GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+      GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
       vfx.transform.parent = objetivo.transform;
       VFXSoloSonido.OcultarVisuales(vfx);
      

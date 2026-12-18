@@ -203,9 +203,9 @@ MonoBehaviour:
   mod_iniciativa: 2
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 36
-  mod_maxHP: 36
-  HP_actual: 36
+  at_maxHP: 40
+  mod_maxHP: 40
+  HP_actual: 40
   at_maxAccionP: 2
   esInmobil: 0
   mod_maxAccionP: 2
@@ -361,7 +361,7 @@ MonoBehaviour:
   esRango: 0
   bPuedeVerEscondidos: 0
   unicoEnCombate: 0
-  tierEnemigo: 1
+  tierEnemigo: 2
   siempreEnRetaguardiaInicial: 0
   costoMovimientoAP: 1
   tendenciaMovY: 0

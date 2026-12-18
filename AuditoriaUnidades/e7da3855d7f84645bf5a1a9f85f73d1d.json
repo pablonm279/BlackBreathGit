@@ -1,0 +1,23 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Vuelven a separarse el párpado, la trufa y los dientes con líneas finas dentro de la mandíbula más marcada, como ojos y perfil de Duelista 2.",
+    "sombras": "Se distinguen los dedos y la pata trasera sin romper la sombra corrida de garganta, vientre y flanco, como los solapes del manto de Alabardero 2.",
+    "textura": "Las marcas de pelo corto se concentran en ceño, cuello y patas. Quedan planos amplios en el lomo y el pecho como entre grupos de pelo del Lobo Espectral y entre pluma y capa de Duelista 1.",
+    "luces": "El borde de la trufa y las anillas recuperan acentos breves como los herrajes de Alabardero 1. El pecho sigue mate y deja el foco en la cara."
+  },
+  "auditor": "/root/auditor_arte_aliados",
+  "referencias": "tools/auditor-arte/referencias/Alabardero1.png, Alabardero2.png, Duelista1.png y Duelista2.png. Auditoria general/Definicion/R1/PerroAdiestrado_A-muestras.png y Secuencias/PerroAdiestrado_A.png",
+  "observaciones": "A escala nativa y de combate, R1 recupera la expresión del original y distingue el collar mejor que la primera corrección. Se conservan orejas, proporciones y apoyo. Conservar la definición local de cara, metal y dedos, el tono leonado y la sombra del flanco. Dictamen exclusivo de Definicion/R1. Definicion/R1 mantiene claros ceño, anillas y dedos en los cierres de Idle y Turno. En Mordida, Esquiva y Dash el pecho conserva un solo volumen y el perfil se sostiene al cambiar el apoyo. Caída mantiene la separación entre mandíbula y collar. Máximo salto del ajuste de luminosidad media de 0,224/255 en Caída 33. Cotejados los ocho SHA-256 de destino de Secuencias/PerroAdiestrado_A.json con Enemigos48/PerroAdiestrado/A/p0.png a p7.png de R1. Autorizada la transcripción para esas páginas exactas. Cinco muestras visuales por cada uno de siete clips, sin Play ni revisión manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p0.png": "cbc8e7278a7a4385bac78f3a8138e9d4f2f252c3",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p1.png": "7158a6750f72e22865e13ee5a3e0fedbda68c0f2",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p2.png": "b0fe897ca79c242275c6b703623ff8e870367312",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p3.png": "99de36e20a05c38406a6425c6e7cd39a90e34abc",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p4.png": "b0f1a31892876d45c2757f655368ce3e77951d9d",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p5.png": "d8abe729e155b4c2f40237c857906d4b34374460",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p6.png": "a364cb22a70373bbabc91bfa616786ff0ba6a661",
+    "Assets/Resources/Enemigos48/PerroAdiestrado/A/p7.png": "9dd70de4199ae39b92b5d3658ccfcb358344178e"
+  }
+}

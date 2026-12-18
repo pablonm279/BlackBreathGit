@@ -56,6 +56,9 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     private List<Resolution> resolucionesSoportadas = new List<Resolution>();
     private int resolucionActualIndex = 0;
+    // Lo que muestran los controles de resolucion / pantalla completa. La pantalla solo se toca si el jugador los cambia.
+    private int resolucionIndiceMostrado = -1;
+    private bool pantallaCompletaMostrada;
 
     public Toggle fullscreenToggle;
     public Toggle modorapidoToggle;
@@ -87,6 +90,8 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
     [NonSerialized] private SaveSlotsPanelUI panelPartidas;
     [NonSerialized] private Button botonPartidas;
     private TextMeshProUGUI textoBotonPartidas;
+    private MargenAscua margen;
+    internal SaveSlotsPanelUI PartidasMargen => panelPartidas;
 
 
     void Start()
@@ -107,8 +112,97 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         AplicarEfectosEnUI();
 
     }
+    // Cuantas ventanas de Opciones hay abiertas: con alguna abierta, LB / RB cambian de pestaña y no hacen otra cosa.
+    private static int opcionesAbiertas;
+    public static bool HayAbierta => opcionesAbiertas > 0;
+    private bool insigniasPestanas;
+
+    void OnDisable()
+    {
+        opcionesAbiertas = Mathf.Max(0, opcionesAbiertas - 1);
+    }
+
+    // Con mando: LB / RB recorren las pestañas en el orden en que se ven.
+    private void Update()
+    {
+        if (margen != null && margen.isActiveAndEnabled) return;
+        if (!EntradaMando.HayMando) { return; }
+
+        if (!insigniasPestanas) { ColocarInsigniasPestanas(); }
+
+        int delta = EntradaMando.PaginaAnteriorDown() ? -1 : (EntradaMando.PaginaSiguienteDown() ? 1 : 0);
+        if (delta == 0) { return; }
+
+        List<Button> pestanas = ObtenerPestanasVisibles();
+        if (pestanas.Count < 2) { return; }
+
+        int actual = pestanas.FindIndex(EsPestanaActiva);
+        int siguiente = actual < 0 ? 0 : (actual + delta + pestanas.Count) % pestanas.Count;
+        pestanas[siguiente].onClick.Invoke();
+    }
+
+    private List<Button> ObtenerPestanasVisibles()
+    {
+        List<Button> pestanas = new List<Button>();
+        Button botonBase = BuscarBotonPestana("bt_Gameplay");
+        if (botonBase == null || botonBase.transform.parent == null) { return pestanas; }
+
+        foreach (Transform hijo in botonBase.transform.parent)
+        {
+            Button boton = hijo.GetComponent<Button>();
+            if (boton != null && boton.gameObject.activeInHierarchy && boton.interactable) { pestanas.Add(boton); }
+        }
+
+        if (pestanas.Count < 2) { return pestanas; }
+
+        // Orden visual: de arriba hacia abajo si la botonera es vertical, de izquierda a derecha si es horizontal.
+        float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+        foreach (Button boton in pestanas)
+        {
+            Vector3 p = boton.transform.position;
+            minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
+            minY = Mathf.Min(minY, p.y); maxY = Mathf.Max(maxY, p.y);
+        }
+
+        bool vertical = (maxY - minY) >= (maxX - minX);
+        pestanas.Sort((a, b) => vertical
+            ? b.transform.position.y.CompareTo(a.transform.position.y)
+            : a.transform.position.x.CompareTo(b.transform.position.x));
+        return pestanas;
+    }
+
+    private bool EsPestanaActiva(Button boton)
+    {
+        string nombre = boton.name;
+        if (nombre == "bt_Partidas") { return panelPartidas != null && panelPartidas.gameObject.activeSelf; }
+        if (nombre == "bt_Accesibilidad") { return panelAccesibilidad != null && panelAccesibilidad.gameObject.activeSelf; }
+        if (nombre == "bt_Gameplay") { return PanelGameplay != null && PanelGameplay.activeSelf; }
+        if (nombre == "bt_Audio") { return PanelAudio != null && PanelAudio.activeSelf; }
+        if (nombre == "bt_Controles") { return PanelControles != null && PanelControles.activeSelf; }
+        if (nombre.IndexOf("Graf", StringComparison.OrdinalIgnoreCase) >= 0) { return PanelGraficos != null && PanelGraficos.activeSelf; }
+        if (nombre.IndexOf("Idioma", StringComparison.OrdinalIgnoreCase) >= 0 || nombre.IndexOf("Leng", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return PanelIdioma != null && PanelIdioma.activeSelf;
+        }
+
+        return false;
+    }
+
+    // LB en la primera pestaña y RB en la ultima (solo se ven con el mando en uso).
+    private void ColocarInsigniasPestanas()
+    {
+        List<Button> pestanas = ObtenerPestanasVisibles();
+        if (pestanas.Count < 2) { return; }
+
+        insigniasPestanas = true;
+        InsigniaGlifoMando.Asegurar(pestanas[0].gameObject, GlifoMando.HombroIzq, new Vector2(0f, 1f));
+        InsigniaGlifoMando.Asegurar(pestanas[pestanas.Count - 1].gameObject, GlifoMando.HombroDer, new Vector2(0f, 0f));
+    }
+
     void OnEnable()
     {
+        opcionesAbiertas++;
+        AsegurarBloqueoClicsFondo();
         InicializarCalibracionVisualPorDefecto();
         AsegurarControlesAudioSfx();
         AsegurarDropdownLimitadorFPS();
@@ -122,6 +216,71 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         AsegurarPanelJuego();
 
         AplicarEfectosEnUI();
+        if (!margen) margen = gameObject.AddComponent<MargenAscua>();
+        margen.Abrir(this);
+    }
+
+    // Margen sólo confirma campos editados. Abrir y cerrar Opciones no escribe
+    // valores antiguos de los controles ocultos ni reaplica el modo de vídeo.
+    internal void ConfirmarMargen(MargenAscua m)
+    {
+        if (m.Cambio("dif"))
+        {
+            dificultadDropdown.SetValueWithoutNotify(m.Valor("dif"));
+            AplicarDificultad();
+        }
+        if (m.Cambio("sync")) PlayerPrefs.SetInt(PrefVsync, m.Valor("sync"));
+        if (m.Cambio("fps")) PlayerPrefs.SetInt(PrefFpsLimit, MapearIndiceAFPS(m.Valor("fps")));
+        if (m.Cambio("brillo")) PlayerPrefs.SetFloat(PrefBrightness, m.Valor("brillo") / 100f);
+        if (m.Cambio("fondo"))
+        {
+            PlayerPrefs.SetInt("Background_Sound", m.Valor("fondo"));
+            Application.runInBackground = m.Valor("fondo") != 0;
+        }
+        if (m.Cambio("music"))
+        {
+            float volumen = m.Valor("music") / 100f;
+            AjustesAudio.EstablecerVolumenMusica(volumen);
+            AplicarVolumenMusica(volumen);
+        }
+        if (m.Cambio("fx")) AplicarVolumenSfx(m.Valor("fx") / 100f);
+        if (m.Cambio("master")) AjustesAudio.EstablecerVolumenMaestro(m.Valor("master") / 100f);
+        if (m.Cambio("modo") || m.Cambio("res"))
+        {
+            if (resolucionDropdown) resolucionDropdown.SetValueWithoutNotify(m.Valor("res"));
+            AplicarModoPantalla(m.Valor("modo"));
+        }
+        if (m.Cambio("idioma")) CambiarIdioma(m.Valor("idioma") + 1);
+        AplicarPreferenciasSyncYFPS();
+        PlayerPrefs.Save();
+    }
+
+    internal int IndiceFPSMargen => MapearFPSAIndice(PlayerPrefs.GetInt(PrefFpsLimit, 60));
+    internal bool SincronizacionMargen => PlayerPrefs.GetInt(PrefVsync, 1) == 1;
+    internal float BrilloMargen => PlayerPrefs.GetFloat(PrefBrightness, DefaultBrightness);
+
+    // Fondo invisible que cubre toda la pantalla detras de las Opciones: los clics fuera de la ventana no llegan
+    // a la interfaz de atras (y las casillas / nodos lo ven como "puntero sobre UI"). Va primero para quedar detras.
+    private RectTransform bloqueoClicsFondo;
+
+    private void AsegurarBloqueoClicsFondo()
+    {
+        if (bloqueoClicsFondo == null)
+        {
+            GameObject objeto = new GameObject("BloqueoClicsFondo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+            objeto.layer = gameObject.layer;
+            bloqueoClicsFondo = (RectTransform)objeto.transform;
+            bloqueoClicsFondo.SetParent(transform, false);
+            bloqueoClicsFondo.anchorMin = bloqueoClicsFondo.anchorMax = bloqueoClicsFondo.pivot = new Vector2(0.5f, 0.5f);
+            bloqueoClicsFondo.anchoredPosition = Vector2.zero;
+            bloqueoClicsFondo.sizeDelta = new Vector2(20000f, 20000f); // de sobra para cualquier resolucion y escala
+            objeto.GetComponent<LayoutElement>().ignoreLayout = true;
+            Image imagen = objeto.GetComponent<Image>();
+            imagen.color = new Color(0f, 0f, 0f, 0f);
+            imagen.raycastTarget = true;
+        }
+
+        bloqueoClicsFondo.SetAsFirstSibling();
     }
 
     // Panel de graficos: ordena los controles existentes y agrega las opciones de detalle (ver GraphicsOptionsPanel).
@@ -293,6 +452,16 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     public void AbrirPanelPartidas()
     {
+        if (margen && margen.isActiveAndEnabled)
+        {
+            margen.AbrirPartidas();
+            return;
+        }
+        ActivarPanelPartidas();
+    }
+
+    internal void ActivarPanelPartidas()
+    {
         AsegurarPanelPartidas();
         if (panelPartidas == null)
         {
@@ -428,8 +597,6 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
         // Volumen de la másica
         float volumenMusica = AjustesAudio.ObtenerVolumenMusica();
-        if (volumenMusica > 0.9f)
-        { volumenMusica = 0.9f; }
         if (volMusicaSlider != null)
         {
             volMusicaSlider.SetValueWithoutNotify(volumenMusica);
@@ -485,21 +652,9 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
             AplicarIdiomaPanelControles();
         }
 
-        //Pantalla y resolución
-        if (resolucionDropdown != null && resolucionesSoportadas.Count > 0)
-        {
-            int guardado = PlayerPrefs.GetInt("res_index", resolucionActualIndex);
-            guardado = Mathf.Clamp(guardado, 0, resolucionesSoportadas.Count - 1);
-
-            resolucionActualIndex = guardado;
-            resolucionDropdown.SetValueWithoutNotify(resolucionActualIndex);
-            AplicarResolucion();
-        }
-        // Pantalla completa
-        bool fs = PlayerPrefs.GetInt("fullscreen", 1) == 1;
-        if (fullscreenToggle != null)
-            fullscreenToggle.SetIsOnWithoutNotify(fs);
-        Screen.fullScreenMode = ModoVentana(fs);
+        //Pantalla y resolución: solo se muestran como estan ahora. Antes se reaplicaban cada vez que se abria
+        // Opciones (por ejemplo con Escape en batalla) y la resolucion cambiaba sin tocar nada.
+        SincronizarControlesPantalla();
 
         // Brillo
         float brillo = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefBrightness, DefaultBrightness));
@@ -572,9 +727,9 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         if (TRADU.i != null) TRADU.i.nIdioma = nIdioma;*/
         SetRestartRequiredText(string.Empty);
 
-        // Resolución y pantalla completa
-
-        AplicarResolucion();
+        // Resolución y pantalla completa: solo si el jugador las cambio. CambiarEfectos tambien se llama en cada
+        // cuadro mientras se arrastra un slider (musica, brillo...) y reaplicar ahi hacia parpadear y desaparecer el menu.
+        AplicarResolucionSiCambio();
 
 
         GuardarOpcionesVisuales();
@@ -586,7 +741,13 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private void AplicarVolumenMusica(float volumenMusica)
+    internal void PrevisualizarSfx(float? volumen)
+    {
+        AjustesAudio.PrevisualizarSfx(volumen);
+        AjustesAudio.AplicarVolumenSfxEnEscena(musicaFondo);
+    }
+
+    internal void AplicarVolumenMusica(float volumenMusica)
     {
         MusicManager managerMusica = null;
         if (musicaFondo != null)
@@ -607,7 +768,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
         if (musicaFondo != null)
         {
-            musicaFondo.volume = volumenMusica;
+            musicaFondo.volume = AjustesAudio.EscalarVolumenMusica(volumenMusica);
         }
     }
 
@@ -693,7 +854,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     public void cerrarOpciones()
     {
-         CambiarEfectos();
+        if (!margen) CambiarEfectos();
         this.gameObject.SetActive(false);
 
     }
@@ -701,9 +862,90 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
     public void VolverAlMenuPrincipal()
     {
         RuntimeAnalytics.TrackBattleAbandoned("return_to_menu");
-        CambiarEfectos();
+        if (!margen) CambiarEfectos();
         Time.timeScale = 1f;
         SceneManager.LoadScene(EscenaMenuPrincipal, LoadSceneMode.Single);
+    }
+
+    // Resoluciones típicas que queremos mostrar (si el monitor las admite): 16:9, 16:10, ultrawide 21:9 y 32:9, y
+    // las de notebooks comunes (1366x768, 1536x864 = 1920x1080 con escala de Windows al 125 %, 2880x1800).
+    private static readonly Vector2Int[] ResolucionesDeseadas =
+    {
+        new Vector2Int(1280, 720),
+        new Vector2Int(1280, 800),
+        new Vector2Int(1280, 1024),
+        new Vector2Int(1366, 768),
+        new Vector2Int(1440, 900),
+        new Vector2Int(1536, 864),
+        new Vector2Int(1600, 900),
+        new Vector2Int(1600, 1200),
+        new Vector2Int(1680, 1050),
+        new Vector2Int(1920, 1080),
+        new Vector2Int(1920, 1200),
+        new Vector2Int(2560, 1080),
+        new Vector2Int(2560, 1440),
+        new Vector2Int(2560, 1600),
+        new Vector2Int(2880, 1800),
+        new Vector2Int(3440, 1440),
+        new Vector2Int(3840, 1080),
+        new Vector2Int(3840, 1600),
+        new Vector2Int(3840, 2160),
+        new Vector2Int(5120, 1440),
+        new Vector2Int(5120, 2160)
+    };
+
+    // La lista anterior, solo para interpretar el "res_index" que guardaban las versiones viejas (ahora se guarda la
+    // resolucion misma en "res_ancho" / "res_alto", y agregar resoluciones a la lista ya no cambia la elegida).
+    private static readonly Vector2Int[] ResolucionesDeseadasAnteriores =
+    {
+        new Vector2Int(1280, 720), new Vector2Int(1280, 800), new Vector2Int(1440, 900), new Vector2Int(1600, 900),
+        new Vector2Int(1680, 1050), new Vector2Int(1920, 1080), new Vector2Int(1920, 1200), new Vector2Int(2560, 1080),
+        new Vector2Int(2560, 1440), new Vector2Int(2560, 1600), new Vector2Int(3440, 1440), new Vector2Int(3840, 1080),
+        new Vector2Int(3840, 1600), new Vector2Int(3840, 2160), new Vector2Int(5120, 1440), new Vector2Int(5120, 2160)
+    };
+
+    private const string PrefResAncho = "res_ancho";
+    private const string PrefResAlto = "res_alto";
+
+    // Indice de la lista actual para la resolucion guardada; si no hay ninguna guardada, porDefecto.
+    private int IndiceResolucionGuardada(int porDefecto)
+    {
+        int ancho = PlayerPrefs.GetInt(PrefResAncho, 0);
+        int alto = PlayerPrefs.GetInt(PrefResAlto, 0);
+        if ((ancho <= 0 || alto <= 0) && PlayerPrefs.HasKey("res_index"))
+        {
+            Vector2Int anterior = ResolucionDeIndiceAnterior(PlayerPrefs.GetInt("res_index"));
+            ancho = anterior.x;
+            alto = anterior.y;
+        }
+
+        if (ancho > 0 && alto > 0)
+        {
+            for (int i = 0; i < resolucionesSoportadas.Count; i++)
+            {
+                if (resolucionesSoportadas[i].width == ancho && resolucionesSoportadas[i].height == alto) { return i; }
+            }
+        }
+
+        return Mathf.Clamp(porDefecto, 0, Mathf.Max(0, resolucionesSoportadas.Count - 1));
+    }
+
+    // Reconstruye la lista como la armaban las versiones anteriores para saber que resolucion era su indice.
+    private static Vector2Int ResolucionDeIndiceAnterior(int indice)
+    {
+        List<Vector2Int> lista = new List<Vector2Int>();
+        foreach (Resolution r in Screen.resolutions)
+        {
+            Vector2Int valor = new Vector2Int(r.width, r.height);
+            if (System.Array.IndexOf(ResolucionesDeseadasAnteriores, valor) >= 0 && !lista.Contains(valor)) { lista.Add(valor); }
+        }
+
+        Resolution nativa = Screen.currentResolution;
+        Vector2Int valorNativa = new Vector2Int(nativa.width, nativa.height);
+        if (lista.Count > 0 && nativa.width > 0 && nativa.height > 0 && !lista.Contains(valorNativa)) { lista.Add(valorNativa); }
+        if (lista.Count == 0) { lista.Add(valorNativa); }
+
+        return lista[Mathf.Clamp(indice, 0, lista.Count - 1)];
     }
 
     void LlenarDropdownResoluciones()
@@ -714,27 +956,6 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         resolucionesSoportadas.Clear();
         resolucionDropdown.ClearOptions();
 
-        // Resoluciones típicas que queremos mostrar
-        List<Vector2Int> resolucionesDeseadas = new List<Vector2Int>()
-    {
-        new Vector2Int(1280, 720),
-        new Vector2Int(1280, 800),
-        new Vector2Int(1440, 900),
-        new Vector2Int(1600, 900),
-        new Vector2Int(1680, 1050),
-        new Vector2Int(1920, 1080),
-        new Vector2Int(1920, 1200),
-        new Vector2Int(2560, 1080),
-        new Vector2Int(2560, 1440),
-        new Vector2Int(2560, 1600),
-        new Vector2Int(3440, 1440),
-        new Vector2Int(3840, 1080),
-        new Vector2Int(3840, 1600),
-        new Vector2Int(3840, 2160),
-        new Vector2Int(5120, 1440),
-        new Vector2Int(5120, 2160)
-    };
-
         Resolution[] todas = Screen.resolutions;
         List<string> opciones = new List<string>();
 
@@ -743,7 +964,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         // Filtrar: solo agregar resoluciones deseadas que existan en el monitor
         foreach (var r in todas)
         {
-            foreach (var deseada in resolucionesDeseadas)
+            foreach (var deseada in ResolucionesDeseadas)
             {
                 if (r.width == deseada.x && r.height == deseada.y)
                 {
@@ -765,6 +986,21 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
             }
         }
 
+        // Pantallas con resolucion nativa fuera de la lista (comunes en Linux: 1366x768, 2256x1504,
+        // 2880x1800...): se agrega al final, sin correr los indices ya guardados en "res_index", y pasa a
+        // ser la opcion por defecto para que el primer arranque no baje a 1280x720.
+        if (opciones.Count > 0)
+        {
+            Resolution nativa = Screen.currentResolution;
+            string textoNativa = $"{nativa.width} x {nativa.height}";
+            if (nativa.width > 0 && nativa.height > 0 && !opciones.Contains(textoNativa))
+            {
+                opciones.Add(textoNativa);
+                resolucionesSoportadas.Add(nativa);
+                indiceActualPorDefecto = resolucionesSoportadas.Count - 1;
+            }
+        }
+
         // Si no se encontró ninguna deseada, fallback: agregar la actual
         if (opciones.Count == 0)
         {
@@ -776,20 +1012,43 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
         resolucionDropdown.AddOptions(opciones);
 
-        // Cargar índice guardado
-        int guardado = PlayerPrefs.GetInt("res_index", indiceActualPorDefecto);
-        guardado = Mathf.Clamp(guardado, 0, resolucionesSoportadas.Count - 1);
+        // Mostrar la resolucion actual (sin aplicarla: Unity ya arranca con la ultima que se eligio).
+        resolucionActualIndex = indiceActualPorDefecto;
+        SincronizarControlesPantalla();
+    }
 
-        resolucionActualIndex = guardado;
+    // Pone el desplegable de resolucion y el toggle de pantalla completa como esta corriendo el juego ahora, sin tocar la pantalla.
+    private void SincronizarControlesPantalla()
+    {
+        bool pantallaCompleta = Screen.fullScreenMode != FullScreenMode.Windowed;
+        if (fullscreenToggle != null) { fullscreenToggle.SetIsOnWithoutNotify(pantallaCompleta); }
+        pantallaCompletaMostrada = pantallaCompleta;
+        // Que "Modo de pantalla" muestre el modo real (Linux y Mac no tienen exclusivo: siempre es sin bordes).
+        if (pantallaCompleta) { PlayerPrefs.SetInt(PrefSinBordes, Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen ? 0 : 1); }
+
+        if (resolucionDropdown == null || resolucionesSoportadas.Count == 0) { return; }
+
+        int indice = -1;
+        for (int i = 0; i < resolucionesSoportadas.Count; i++)
+        {
+            if (resolucionesSoportadas[i].width == Screen.width && resolucionesSoportadas[i].height == Screen.height) { indice = i; break; }
+        }
+
+        resolucionActualIndex = indice >= 0 ? indice : IndiceResolucionGuardada(resolucionActualIndex);
         resolucionDropdown.SetValueWithoutNotify(resolucionActualIndex);
+        resolucionIndiceMostrado = resolucionActualIndex;
+    }
 
-        // Aplicar resolución inicial
+    private void AplicarResolucionSiCambio()
+    {
+        if (resolucionDropdown == null || fullscreenToggle == null) { return; }
+        if (resolucionDropdown.value == resolucionIndiceMostrado && fullscreenToggle.isOn == pantallaCompletaMostrada) { return; }
         AplicarResolucion();
     }
 
     void AplicarResolucion()
     {
-        if (resolucionesSoportadas.Count == 0)
+        if (resolucionesSoportadas.Count == 0 || resolucionDropdown == null || fullscreenToggle == null)
             return;
 
         int index = resolucionDropdown.value;
@@ -801,11 +1060,19 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
         // print($"Aplicando resolución {r.width}x{r.height} | Fullscreen = {full}");
 
-        // Aplicar TODO junto: resolución + fullscreen
-        Screen.SetResolution(r.width, r.height, ModoVentana(full));
+        // Aplicar TODO junto: resolución + fullscreen (si ya esta asi, no se toca: cambiar el modo de video parpadea)
+        FullScreenMode modo = ModoVentana(full);
+        if (Screen.width != r.width || Screen.height != r.height || Screen.fullScreenMode != modo)
+        {
+            Screen.SetResolution(r.width, r.height, modo);
+        }
+        resolucionIndiceMostrado = index;
+        pantallaCompletaMostrada = full;
 
         // Guardamos
         PlayerPrefs.SetInt("res_index", index);
+        PlayerPrefs.SetInt(PrefResAncho, r.width);
+        PlayerPrefs.SetInt(PrefResAlto, r.height);
         PlayerPrefs.SetInt("fullscreen", full ? 1 : 0);
         PlayerPrefs.Save();
     }
@@ -928,7 +1195,9 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     public void AplicarMostrarAyudas()
     {
-        if (tipsToggle == null)
+        // Sin cambios no se toca nada: CambiarEfectos corre en cada cuadro al arrastrar un slider y esto
+        // autoguardaba la campaña entera cada vez.
+        if (tipsToggle == null || tipsToggle.isOn == TutorialTooltipProgress.MostrarAyudas)
         {
             return;
         }
@@ -1318,7 +1587,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
 
     private void AplicarBanters()
     {
-        if (banterToggle != null)
+        if (banterToggle != null && banterToggle.isOn != BanterBattleUI.BantersHabilitados)
         {
             BanterBattleUI.EstablecerBantersHabilitados(banterToggle.isOn);
         }
@@ -1894,6 +2163,14 @@ public void CambiarIdioma(int idioma)
         }
 
         AsegurarControlVolumenMaestro();
+
+        // Las etiquetas de volumen son mucho mas altas que los sliders (rect escalado) y las clonadas (general y
+        // efectos) quedan dibujadas despues: si reciben clics tapan al slider de musica y no se puede arrastrar.
+        TextMeshProUGUI[] etiquetasAudio = { etiquetaVolMusica, etiquetaVolSfx, etiquetaVolMaestro };
+        for (int i = 0; i < etiquetasAudio.Length; i++)
+        {
+            if (etiquetasAudio[i] != null) { etiquetasAudio[i].raycastTarget = false; }
+        }
     }
 
     // Slider de volumen general: clon del de musica, ubicado debajo del control mas bajo del panel de audio.
@@ -2180,7 +2457,9 @@ public static class AjustesAudio
     public const string PrefVolSfx = "Vol_SFX";
     public const string PrefVolMaestro = "Vol_Maestro";
     public const float VolumenMaestroPorDefecto = 1f;
-    public const float VolumenMusicaPorDefecto = 0.8f;
+    public const float VolumenMusicaPorDefecto = 0.6f;
+    // Atenuacion general de la musica (-15%) aplicada sobre el valor del slider.
+    public const float AtenuacionMusica = 0.85f;
     public const float VolumenSfxPorDefecto = 0.8f;
     private const float AumentoVolumenSfx = 0.15f;
 
@@ -2218,8 +2497,24 @@ public static class AjustesAudio
         PlayerPrefs.SetFloat(PrefVolMusica, Mathf.Clamp01(volumen));
     }
 
+    public static float EscalarVolumenMusica(float volumen)
+    {
+        return Mathf.Clamp01(volumen) * AtenuacionMusica;
+    }
+
+    private static float? pruebaSfx;
+
+    internal static void PrevisualizarSfx(float? volumen)
+    {
+        float anterior = ObtenerVolumenSfx();
+        pruebaSfx = volumen;
+        float actual = ObtenerVolumenSfx();
+        if (anterior != actual) VolumenSfxCambiado?.Invoke(actual);
+    }
+
     public static float ObtenerVolumenSfx()
     {
+        if (pruebaSfx.HasValue) return pruebaSfx.Value;
         if (!volumenSfxCache.HasValue)
         {
             volumenSfxCache = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefVolSfx, VolumenSfxPorDefecto));
@@ -2243,7 +2538,8 @@ public static class AjustesAudio
 
     public static float EscalarVolumenSfx(float volumenBase = 1f)
     {
-        float volumenSfxEfectivo = Mathf.Clamp01(ObtenerVolumenSfx() + AumentoVolumenSfx);
+        float volumen = ObtenerVolumenSfx();
+        float volumenSfxEfectivo = volumen <= 0f ? 0f : Mathf.Clamp01(volumen + AumentoVolumenSfx);
         return Mathf.Max(0f, volumenBase) * volumenSfxEfectivo;
     }
 

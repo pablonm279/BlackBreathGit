@@ -37,6 +37,8 @@ public class CaminoConexion
   [System.NonSerialized] public EstadoVisualCamino estadoVisual = EstadoVisualCamino.Neutral;
   [System.NonSerialized] public bool hoverActivo;
   [System.NonSerialized] public float anchoVisualBase;
+  [System.NonSerialized] internal CaminoRegional regional;
+  [System.NonSerialized] internal float longitudSinSeparacion;
   [System.NonSerialized] public bool boundsCullingInicializados;
   [System.NonSerialized] public Vector2 boundsCullingMin;
   [System.NonSerialized] public Vector2 boundsCullingMax;
@@ -96,6 +98,9 @@ public class Nodo : MonoBehaviour
   const float BrilloNodoAccesible = 0.90f;
   const float DuracionSalidaVisualCaravana = 0.7f;
   const float DescensoVisualCaravana = 0.55f;
+  // Atajo subterraneo: bocas de tunel, polvo, sacudida y vision reducida (ver CaminoSubterraneoFx.cs).
+  const float IntensidadSacudidaBoca = 0.05f;        // amplitud de la sacudida respecto del tamano del carro
+  const float MultiplicadorVisionSubterranea = 0.4f; // radio de vision mientras va bajo tierra
   const float DuracionFadeVisionNodo = 0.18f;
   const float DuracionFadeVisionCamino = 0.14f;
   const float RetrasoPasoXFadeVision = 0.028f;
@@ -247,7 +252,7 @@ public class Nodo : MonoBehaviour
 
   bool PuedeTenerIncendioPersistente()
   {
-    return !EsSettlement();
+    return !EsSettlement() && !UsaConfiguracionTutorial();
   }
 
   bool PuedeTenerRitualPersistente()
@@ -264,7 +269,7 @@ public class Nodo : MonoBehaviour
   {
     bool tutorialActivo = UsaConfiguracionTutorial();
 
-    if (tutorialActivo || !PuedeTenerIncendioPersistente())
+    if (!PuedeTenerIncendioPersistente())
     {
       nodoIncendiado = false;
     }
@@ -447,7 +452,7 @@ public class Nodo : MonoBehaviour
       if (pers.PuedeRealizarActividades() && pers.ActividadSeleccionada == 9) hayExploracionExplorador = pers.sNombre;
     }
 
-    int chanceExploracion = CampaignManager.Instance.ObtenerChanceExploracionViaje();
+    int chanceExploracion = CampaignManager.Instance.ObtenerChanceExploracionViaje(duranteViaje: true);
     int alcanceExploracion = Mathf.Max(1, CampaignManager.Instance.ObtenerDistanciaVisionEfectiva());
     TiradaExploracion(chanceExploracion, true, hayExploracionExplorador, string.IsNullOrEmpty(hayExploracionExplorador), alcanceExploracion);
 
@@ -563,13 +568,14 @@ public class Nodo : MonoBehaviour
     {
       Nodo elegido = posiblesAtajos[UnityEngine.Random.Range(0, posiblesAtajos.Count)];
       ConectarConNodo(elegido, true, false);
-      elegido.Revelar(true);
-      elegido.MarcarDescubiertoPorMecanicaEspecial();
+      elegido.PrepararSalidaSubterraneaSinRevelarNodo();
       if (scMapaManager != null)
       {
         scMapaManager.RefrescarVisibilidadExploracion();
       }
-      TutorialTooltipManager.TryShow(TooltipAtajoSubterraneoId);
+      ContextualTips.Request(TooltipAtajoSubterraneoId, elegido.transform, () => elegido
+        && elegido.ObtenerCodigoMarcadorCampania() == CodigoMarcadorSalidaSubterranea
+        && !elegido.DebeOcultarGraficosPorSalidaCaravana());
       return elegido;
     }
 
@@ -657,6 +663,7 @@ public class Nodo : MonoBehaviour
 
   #region LOGICA CAMINOS
   public IReadOnlyList<CaminoConexion> ConexionesSalientes => conexionesSalientes;
+  internal int RevisionCaminos { get; private set; }
 
   public CaminoConexion ObtenerConexionHacia(Nodo destino)
   {
@@ -672,6 +679,9 @@ public class Nodo : MonoBehaviour
   {
     conexionHoverActiva = null;
     conexionLlegada = null;
+    foreach (var camino in conexionesSalientes)
+      if (camino?.destino != null) camino.destino.RevisionCaminos++;
+    RevisionCaminos++;
     conexionesSalientes.Clear();
     DestinosPosibles.Clear();
   }
@@ -843,6 +853,7 @@ public class Nodo : MonoBehaviour
     if (!ignorarRestricciones && !EstaPermitidoEnZona(nodoB, zonaId)) return;
     if (DestinosPosibles.Contains(nodoB)) return;
 
+    AsegurarMapaManagerRuntime();
     Nodo nodoA = this;
     int chanceCaminoSinuoso = 20;
     if (CampaignManager.Instance != null)
@@ -883,6 +894,8 @@ public class Nodo : MonoBehaviour
       rutaHaciaAldea = rutaHaciaAldea
     };
     conexionesSalientes.Add(conexion);
+    RevisionCaminos++;
+    nodoB.RevisionCaminos++;
     nodoA.DestinosPosibles.Add(nodoB);
     cantidadConexiones++;
 
@@ -901,8 +914,8 @@ public class Nodo : MonoBehaviour
     // Aseguramos world space para que CaminoMesh convierta bien a local
     lineRenderer.useWorldSpace = true;
 
-    Vector3 p0 = nodoA.transform.position;
-    Vector3 p3 = nodoB.transform.position;
+    Vector3 p0 = scMapaManager != null ? scMapaManager.PosicionLogicaParaViaje(nodoA) : nodoA.transform.position;
+    Vector3 p3 = scMapaManager != null ? scMapaManager.PosicionLogicaParaViaje(nodoB) : nodoB.transform.position;
     MapDecorator mapDecorator = ObtenerDecoradorMapa();
 
     // Dirección y perpendicular para "empujar" la curva
@@ -1041,11 +1054,18 @@ public class Nodo : MonoBehaviour
     caminoMesh.SetWidth(anchoCamino);
     conexion.anchoVisualBase = anchoCamino;
     caminoMesh.SetYOffset(Mathf.Max(CaminoYOffsetMallaMinimo, lineHeightOffset));
-    caminoMesh.RebuildFromLine();
+    if (!esRutaRegularHaciaAldea)
+      AcomodarExtremosDeNodosSeparados(conexion, lineRenderer, mapDecorator, offsetCaminoSobreRelieve);
+    bool tutorial = UsaConfiguracionTutorial();
+    if ((!tutorial || zonaId == 1) && !esRutaRegularHaciaAldea)
+      CaminoRegional.Vincular(conexion, caminoMesh, lineRenderer, zonaId, mapDecorator, offsetCaminoSobreRelieve, soloVisual: tutorial);
+    if (caminoMesh.Regional == null && !esRutaRegularHaciaAldea) caminoMesh.RebuildFromLine();
 
     if (esRutaRegularHaciaAldea)
     {
       EnderezarGeometriaCaminoAAldea(conexion);
+      if (!tutorial || zonaId == 1)
+        CaminoRegional.Vincular(conexion, caminoMesh, lineRenderer, zonaId, mapDecorator, offsetCaminoSobreRelieve, soloVisual: tutorial);
     }
 
     // Material según tipo (normal vs atajo)
@@ -1679,6 +1699,25 @@ public class Nodo : MonoBehaviour
       || (data.tipoNodo == 11 && data.revelado);
   }
 
+  internal void DescubrirConReliquia(bool presagio, bool luz)
+  {
+    if ((!presagio && !luz) || posXNodo <= 0 || EsNodoFinalZona() || !gameObject.activeInHierarchy) return;
+    if (tipoNodo <= 0)
+    {
+      bool previo = revelado;
+      preparandoTipoParaPresagios = true;
+      try { Revelar(false, false); }
+      finally { preparandoTipoParaPresagios = false; revelado = previo; }
+    }
+    if (tipoNodo <= 0 || (!luz && !EstadoReliquia.EsDestino(tipoNodo))) return;
+    MarcarDescubiertoPorMecanicaEspecial();
+    if (!revelado || esMisterioso)
+    {
+      misteriosoPorFueraDeVision = false;
+      RevelarCompletamente();
+    }
+  }
+
   public void AplicarPresagiosInicialesDeNodos()
   {
     CampaignManager campaign = CampaignManager.Instance;
@@ -1846,7 +1885,12 @@ public class Nodo : MonoBehaviour
 
   int ObtenerTipoNodoAlLlegar()
   {
-    if (!revelado || tipoNodo <= 0)
+    bool llegoPorAtajo = conexionLlegada != null && conexionLlegada.EsAtajoSubterraneo;
+    if (llegoPorAtajo && (!revelado || esMisterioso || tipoNodo <= 0))
+    {
+      RevelarCompletamente();
+    }
+    else if (!revelado || tipoNodo <= 0)
     {
       Revelar(false);
     }
@@ -1857,7 +1901,6 @@ public class Nodo : MonoBehaviour
       return tipoNodo;
     }
 
-    bool llegoPorAtajo = conexionLlegada != null && conexionLlegada.EsAtajoSubterraneo;
     int tipoNodoLlegada = tipoNodo;
 
     if (llegoPorAtajo && atajoSubterraneoPendiente)
@@ -1869,11 +1912,25 @@ public class Nodo : MonoBehaviour
     return tipoNodoLlegada;
   }
 
+  // Se mantiene la tirada y el tipo reservados al encontrar el túnel, pero
+  // descubrir una boca no cambia el estado de descubrimiento del lugar.
+  void PrepararSalidaSubterraneaSinRevelarNodo()
+  {
+    AsegurarMapaManagerRuntime();
+    bool previo = revelado;
+    bool preparandoAntes = preparandoTipoParaPresagios;
+    preparandoTipoParaPresagios = true;
+    try { Revelar(false, false); }
+    finally { preparandoTipoParaPresagios = preparandoAntes; revelado = previo; }
+    ConfigurarResultadoAtajoSubterraneo();
+    NodoVisualRework.Asegurar(this);
+  }
+
   void ConfigurarResultadoAtajoSubterraneo()
   {
     atajoSubterraneoPendiente = false;
 
-    if (!revelado || scMapaManager == null)
+    if (scMapaManager == null)
     {
       return;
     }
@@ -1906,7 +1963,7 @@ public class Nodo : MonoBehaviour
       }
 
       bool caminoAlcanzable = origenAlcanzable && nodosAlcanzables.Contains(conexion.destino);
-      EstadoVisualCamino estado = this == nodoActual
+      EstadoVisualCamino estado = this == nodoActual && OfreceSalida(conexion)
         ? EstadoVisualCamino.Disponible
         : conexion.recorridoPorCaravana
           ? EstadoVisualCamino.Recorrido
@@ -2823,9 +2880,20 @@ public class Nodo : MonoBehaviour
     ProcesarClickIzquierdoDesdeRaycast();
   }
 
-  public void ProcesarClickIzquierdoDesdeRaycast()
+  CaminoConexion ConexionParaClick(CaminoConexion atajo)
   {
-    if (DebeIgnorarInputMouseNodo())
+    var origen = scMapaManager != null ? scMapaManager.nodoActual : null;
+    var camino = origen != null ? origen.ObtenerConexionHacia(this) : null;
+    if (camino == null) return null;
+    if (!camino.EsAtajoSubterraneo) return atajo == null ? camino : null;
+    // Nunca deducir el uso del túnel por el nodo. Exigir el acceso vigente bajo el puntero.
+    return camino == atajo && EsAtajoSubterraneoVigente(camino) && camino.linea != null ? camino : null;
+  }
+
+  public void ProcesarClickIzquierdoDesdeRaycast(CaminoConexion atajo = null)
+  {
+    CaminoConexion conexionSeleccionada = ConexionParaClick(atajo);
+    if (conexionSeleccionada == null || DebeIgnorarInputMouseNodo(porCueva: atajo != null))
       return;
 
     TutorialDirector tutorialNuevo = TutorialDirector.Instance;
@@ -2838,50 +2906,46 @@ public class Nodo : MonoBehaviour
         return;
     }
 
-    if (!Input.GetMouseButtonDown(0) && !Input.GetMouseButton(0))
+    if (!EntradaPuntero.GetMouseButtonDown(0) && !EntradaPuntero.GetMouseButton(0))
     {
       return;
     }
 
-    CaminoConexion conexionSeleccionada = scMapaManager.nodoActual.ObtenerConexionHacia(this);
-    if (conexionSeleccionada != null)
+    if (CampaignManager.Instance != null && !CampaignManager.Instance.IntentarIniciarViajeDesdeNodoActual())
     {
-      if (CampaignManager.Instance != null && !CampaignManager.Instance.IntentarIniciarViajeDesdeNodoActual())
-      {
-        return;
-      }
+      return;
+    }
 
-      if (!tutorialNuevoActivo && tm != null && tm.tutorialActivo)
-      {
-        if (tm.pasoActual == 2)
-          tm.cerrarPasoEspecifico(2);
+    if (!tutorialNuevoActivo && tm != null && tm.tutorialActivo)
+    {
+      if (tm.pasoActual == 2)
+        tm.cerrarPasoEspecifico(2);
 
-        if (tm.pasoActual == 11 || tm.pasoActual == 17 || tm.pasoActual == 21 || tm.pasoActual == 30)
-          tm.SiguientePaso();
-      }
+      if (tm.pasoActual == 11 || tm.pasoActual == 17 || tm.pasoActual == 21 || tm.pasoActual == 30)
+        tm.SiguientePaso();
+    }
 
-      CampaignManager.Instance.MoviendoCaravana = true;
-      LimpiarPulsosMovimientoNodos();
-      RuntimeAnalytics.TrackDesign(
-        "campaign",
-        "node",
-        "selected",
-        RuntimeAnalytics.SanitizeToken("type_" + tipoNodo));
-      TutorialEvents.Emit(new TutorialEventPayload(TutorialEventNames.CampaignNodeSelected, gameObject)
-        .Add("nodeId", ObtenerTutorialTargetId())
-        .Add("type", tipoNodo)
-        .Add("x", posXNodo)
-        .Add("y", posYNodo));
-      MoverJugadorANodo(scMapaManager.nodoActual, this);
+    CampaignManager.Instance.MoviendoCaravana = true;
+    LimpiarPulsosMovimientoNodos();
+    RuntimeAnalytics.TrackDesign(
+      "campaign",
+      "node",
+      "selected",
+      RuntimeAnalytics.SanitizeToken("type_" + tipoNodo));
+    TutorialEvents.Emit(new TutorialEventPayload(TutorialEventNames.CampaignNodeSelected, gameObject)
+      .Add("nodeId", ObtenerTutorialTargetId())
+      .Add("type", tipoNodo)
+      .Add("x", posXNodo)
+      .Add("y", posYNodo));
+    MoverJugadorANodo(scMapaManager.nodoActual, this);
 
-      if (!tutorialNuevoActivo && CampaignManager.Instance.scTutorialManager.tutorialActivo && CampaignManager.Instance.scTutorialManager.pasoActual == 7)
-        CampaignManager.Instance.scTutorialManager.SiguientePaso();
+    if (!tutorialNuevoActivo && CampaignManager.Instance.scTutorialManager.tutorialActivo && CampaignManager.Instance.scTutorialManager.pasoActual == 7)
+      CampaignManager.Instance.scTutorialManager.SiguientePaso();
 
-      if (conexionSeleccionada.EsAtajoSubterraneo)
-      {
-        CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Al viajar por el atajo subterráneo, la moral de la caravana disminuye. -5 Esperanza"));
-        CampaignManager.Instance.CambiarEsperanzaActual(-5);
-      }
+    if (conexionSeleccionada.EsAtajoSubterraneo)
+    {
+      CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Al viajar por el atajo subterráneo, la moral de la caravana disminuye. -5 Esperanza"));
+      CampaignManager.Instance.CambiarEsperanzaActual(-5);
     }
   }
 
@@ -2897,7 +2961,7 @@ public class Nodo : MonoBehaviour
 
   public void ProcesarClickDerechoDesdeRaycast()
   {
-    if (!Input.GetMouseButtonDown(1))
+    if (!EntradaPuntero.GetMouseButtonDown(1))
     {
       return;
     }
@@ -2915,11 +2979,10 @@ public class Nodo : MonoBehaviour
     return CampaignManager.Instance != null && CampaignManager.Instance.UsaRaycastManualNodosCampania;
   }
 
-  bool DebeIgnorarInputMouseNodo(bool esEnvioExploradores = false)
+  bool DebeIgnorarInputMouseNodo(bool esEnvioExploradores = false, bool porCueva = false)
   {
-    if (!visiblePorVision
-        || estadoVisibilidadCampania == EstadoVisibilidadNodoCampania.DescubiertoRemoto
-        || CampaignManager.Instance == null)
+    // La boca descubierta puede seguir visible aunque la niebla oculte el nodo.
+    if ((!porCueva && (!visiblePorVision || EsDescubiertoRemoto())) || CampaignManager.Instance == null)
     {
       return true;
     }
@@ -3022,6 +3085,7 @@ public class Nodo : MonoBehaviour
     return eventId == TutorialEventNames.CampaignNodeSelected
       || eventId == TutorialEventNames.CampaignNodeArrived
       || eventId == TutorialEventNames.CampaignResourceNodeContinued
+      || eventId == TutorialEventNames.CampaignTutorialAshesContinued
       || eventId == TutorialEventNames.CampaignMissingPeopleEventContinued
       || eventId == TutorialEventNames.CampaignRestNodeContinued
       || eventId == TutorialEventNames.CampaignRestRandomEventContinued
@@ -3188,7 +3252,7 @@ public class Nodo : MonoBehaviour
     }
 
     StartCoroutine(MoverConvoyEnLinea(linea, conexion.EsAtajoSubterraneo,
-      salidaVisualYaAnimada: progresoNormalizado > 0f));
+      salidaVisualYaAnimada: progresoNormalizado > 0f, progresoAtajo: Mathf.Clamp01(progresoNormalizado)));
     return true;
   }
 
@@ -3445,6 +3509,12 @@ if (esLaLider)
 
     var lr = linea.GetComponent<LineRenderer>();
     if (lr != null) lr.sharedMaterial = materialVisual;
+
+    if (conexion != null && conexion.EsAtajoSubterraneo)
+    {
+      MarcaCaminoSubterraneo marcaSubterranea = MarcaCaminoSubterraneo.Asegurar(linea, conexion.anchoVisualBase);
+      if (marcaSubterranea != null) marcaSubterranea.SetRecorrido(recorrido);
+    }
 
     var caminoMesh = linea.GetComponent<CaminoMesh>();
     if (caminoMesh != null)
@@ -3877,6 +3947,12 @@ if (esLaLider)
     }
 
     conexion.estadoVisual = estado;
+    if (conexion.regional != null)
+    {
+      if (estado != EstadoVisualCamino.Disponible) conexion.hoverActivo = false;
+      conexion.regional.ActualizarAcabado();
+      return;
+    }
     SetMaterialCamino(conexion.linea, ResolverMaterialCamino(conexion, estado, conexion.hoverActivo));
     AplicarAnchoEstadoCamino(conexion);
   }
@@ -4137,10 +4213,22 @@ if (esLaLider)
     int cantidadPuntos = lr.positionCount;
     Vector3 inicio = lr.GetPosition(0);
     Vector3 fin = lr.GetPosition(cantidadPuntos - 1);
+    if (conexion.regional != null)
+    {
+      // Conservar el muestreo original de la aldea aunque las curvas usen otra resolución.
+      cantidadPuntos = conexion.regional.ResolucionBase;
+      lr.positionCount = cantidadPuntos;
+    }
     if (!lr.useWorldSpace)
     {
       inicio = lr.transform.TransformPoint(inicio);
       fin = lr.transform.TransformPoint(fin);
+    }
+
+    if (scMapaManager != null && conexion.longitudSinSeparacion > 0f)
+    {
+      inicio = scMapaManager.PosicionLogicaParaViaje(conexion.origen);
+      fin = scMapaManager.PosicionLogicaParaViaje(conexion.destino);
     }
 
     MapDecorator mapDecorator = ObtenerDecoradorMapa();
@@ -4156,9 +4244,19 @@ if (esLaLider)
 
       lr.SetPosition(i, lr.useWorldSpace ? punto : lr.transform.InverseTransformPoint(punto));
     }
+    AcomodarExtremosDeNodosSeparados(conexion, lr, mapDecorator, offsetCaminoSobreRelieve);
+    if (conexion.regional != null)
+    {
+      conexion.anchoVisualBase = ObtenerAnchoVisualCamino(false)
+        * (UsaAnchoAldeaPaso() ? 1.20f : CaminoAAldeaAnchoMultiplicador);
+      conexion.linea.GetComponent<CaminoMesh>().SetWidth(conexion.anchoVisualBase);
+      conexion.regional.TrasGenerarLineaBase();
+    }
+    if (conexion.origen != null) conexion.origen.RevisionCaminos++;
+    if (conexion.destino != null) conexion.destino.RevisionCaminos++;
 
     CaminoMesh caminoMesh = conexion.linea.GetComponent<CaminoMesh>();
-    if (caminoMesh != null)
+    if (caminoMesh != null && conexion.regional == null)
     {
       caminoMesh.RebuildFromLine();
     }
@@ -4166,6 +4264,34 @@ if (esLaLider)
     conexion.boundsCullingInicializados = false;
 
     OcultarDecoracionSobreCamino(conexion.linea, true);
+  }
+
+  // Preservar la longitud previa a la composición, incluidos los atajos.
+  // La línea visible y navegada se sigue posando sobre el terreno nuevo.
+  void AcomodarExtremosDeNodosSeparados(CaminoConexion conexion, LineRenderer lr, MapDecorator suelo, float offset)
+  {
+    if (scMapaManager == null || !lr.useWorldSpace) return;
+    Vector3 inicio = conexion.origen.transform.position - scMapaManager.PosicionLogicaParaViaje(conexion.origen);
+    Vector3 fin = conexion.destino.transform.position - scMapaManager.PosicionLogicaParaViaje(conexion.destino);
+    if (inicio.sqrMagnitude + fin.sqrMagnitude <= .000001f) return;
+    conexion.longitudSinSeparacion = SepararPolilinea(lr, inicio, fin, suelo, offset);
+  }
+
+  internal static float SepararPolilinea(LineRenderer lr, Vector3 inicio, Vector3 fin, MapDecorator suelo, float offset)
+  {
+    Vector3 anterior = lr.GetPosition(0);
+    float longitud = 0f;
+    for (int i = 0; i < lr.positionCount; ++i)
+    {
+      Vector3 original = lr.GetPosition(i);
+      if (i > 0) longitud += Vector3.Distance(anterior, original);
+      anterior = original;
+      Vector3 p = original + Vector3.Lerp(inicio, fin, i / (float)(lr.positionCount - 1));
+      if (suelo != null && suelo.TrySampleSurface(p, out Vector3 superficie, out _, offset))
+        p.y = superficie.y;
+      lr.SetPosition(i, p);
+    }
+    return longitud;
   }
 
   public void LimpiarCaminosAAldea()
@@ -4403,6 +4529,17 @@ if (esLaLider)
     return visualBase != null && visualBase.gameObject.activeInHierarchy ? visualBase : null;
   }
 
+  // Compartir los criterios persistentes de entrada, no los transitorios de UI.
+  // El viaje pendiente se decide sólo en el clic (puede disparar un combate).
+  bool OfreceSalida(CaminoConexion conexion)
+  {
+    if (conexion?.regional == null) return true; // Tutorial y atajos conservan su trato específico.
+    if (conexion.destino == null || conexion.linea == null ||
+        !conexion.destino.gameObject.activeInHierarchy || !DestinosPosibles.Contains(conexion.destino)) return false;
+    return !conexion.recorridoPorCaravana && conexion.destino.EstaVisiblePorVision()
+      && !conexion.destino.EsDescubiertoRemoto();
+  }
+
   void MarcarCaminosPosibles()
   {
     LimpiarPulsosMovimientoNodos();
@@ -4422,7 +4559,14 @@ if (esLaLider)
       }
 
       // Camino normal, lento o atajo
-      AplicarEstadoVisualCamino(ObtenerConexionHacia(nodoDestino), EstadoVisualCamino.Disponible);
+      var salida = ObtenerConexionHacia(nodoDestino);
+      if (!OfreceSalida(salida))
+      {
+        if (salida.estadoVisual == EstadoVisualCamino.Disponible)
+          AplicarEstadoVisualCamino(salida, salida.recorridoPorCaravana ? EstadoVisualCamino.Recorrido : EstadoVisualCamino.Inactivo);
+        continue;
+      }
+      AplicarEstadoVisualCamino(salida, EstadoVisualCamino.Disponible);
       nodoDestino.ActivarPulsoMovimientoNodo();
     }
   }
@@ -4463,7 +4607,7 @@ if (esLaLider)
     bool estabaReveladoReal = revelado && !esMisterioso;
     revelado = true;
 
-    if (estabaRevelado && !esMisterioso && !esAtajo && tipoNodo > 0)
+    if (estabaRevelado && !esMisterioso && !esAtajo && tipoNodo > 0 && !preparandoTipoParaPresagios)
     {
       if (visiblePorVision)
       {
@@ -4680,6 +4824,7 @@ if (esLaLider)
     }
 
     EvaluarTooltipZonaExpuestaRevelada(estabaRevelado);
+    EvaluarConsejoRutaIncendiada();
     EvaluarTooltipAsentamientoRevelado(estabaRevelado);
     if (!estabaReveladoReal && !esMisterioso)
     {
@@ -4687,6 +4832,11 @@ if (esLaLider)
       BanterCampaignDirector.NotificarNodoRevelado(this, esAtajo);
     }
   }
+
+  internal bool PuedeSenalarAyuda() =>
+    revelado && !esMisterioso && visiblePorVision && gameObject.activeInHierarchy &&
+    !DebeOcultarGraficosPorSalidaCaravana() && scMapaManager != null && scMapaManager.nodoActual != null &&
+    scMapaManager.nodoActual.DestinosPosibles.Contains(this);
 
   void EvaluarTooltipZonaExpuestaRevelada(bool estabaRevelado)
   {
@@ -4705,7 +4855,7 @@ if (esLaLider)
       return;
     }
 
-    TutorialTooltipManager.TryShow(TooltipZonaExpuestaId);
+    ContextualTips.Request(TooltipZonaExpuestaId, transform, () => this && PuedeSenalarAyuda() && tipoNodo == 11);
   }
 
   void EvaluarTooltipAsentamientoRevelado(bool estabaRevelado)
@@ -4715,7 +4865,7 @@ if (esLaLider)
       return;
     }
 
-    TutorialTooltipManager.TryShow(TooltipAsentamientoId);
+    ContextualTips.Request(TooltipAsentamientoId, transform, () => this && PuedeSenalarAyuda() && tipoNodo == 4);
     CampaignManager.Instance?.MarcarNodoCampaniaTemporal(this, TipoHighlightNodoCampania.Asentamiento);
   }
 
@@ -5805,17 +5955,17 @@ if (esLaLider)
     ProcesarMouseEnterDesdeRaycast();
   }
 
-  public void ProcesarMouseEnterDesdeRaycast()
+  public void ProcesarMouseEnterDesdeRaycast(CaminoConexion atajo = null)
   {
-    if (!visiblePorVision || DebeOcultarGraficosPorSalidaCaravana()) return;
+    if ((!visiblePorVision && atajo == null) || DebeOcultarGraficosPorSalidaCaravana()) return;
     if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
     cursorSobreNodo = true;
-    if (!EsDescubiertoRemoto())
+    if (atajo != null || !EsDescubiertoRemoto())
     {
-      AplicarPreviewHoverCaminosPosibles();
+      AplicarPreviewHoverCaminosPosibles(atajo);
     }
 
-    if (TooltipNodos.Instance != null) TooltipNodos.Instance.ShowTooltip(this);
+    if (TooltipNodos.Instance != null) TooltipNodos.Instance.ShowTooltip(this, atajo);
   }
 
   void OnMouseExit()
@@ -5835,7 +5985,7 @@ if (esLaLider)
     if (TooltipNodos.Instance != null) TooltipNodos.Instance.HideTooltip();
   }
 
-  void AplicarPreviewHoverCaminosPosibles()
+  void AplicarPreviewHoverCaminosPosibles(CaminoConexion atajo)
   {
     if (!gameObject.activeInHierarchy ||
         CampaignManager.Instance == null ||
@@ -5845,8 +5995,9 @@ if (esLaLider)
       return;
     }
 
-    CaminoConexion conexion = CampaignManager.Instance.scMapaManager.nodoActual.ObtenerConexionHacia(this);
-    if (conexion == null || conexion.estadoVisual != EstadoVisualCamino.Disponible)
+    CaminoConexion conexion = atajo ?? CampaignManager.Instance.scMapaManager.nodoActual.ObtenerConexionHacia(this);
+    if (conexion == null || (conexion.EsAtajoSubterraneo && atajo == null)
+        || conexion.estadoVisual != EstadoVisualCamino.Disponible)
     {
       return;
     }
@@ -5883,9 +6034,10 @@ if (esLaLider)
     lineaHoverTemporalMeshEstabaVisible = EstaMeshCaminoVisible(lineaHoverTemporalActiva);
 
     lineaHoverTemporalActiva.gameObject.SetActive(true);
-    SetMeshCaminoVisible(lineaHoverTemporalActiva, true);
+    MarcaCaminoSubterraneo marcaHover = MarcaCaminoSubterraneo.Asegurar(lineaHoverTemporalActiva, conexion.anchoVisualBase);
+    SetMeshCaminoVisible(lineaHoverTemporalActiva, false);
+    if (marcaHover != null) marcaHover.Previsualizar(conexion);
     RestaurarAlphaTransform(lineaHoverTemporalActiva);
-    OcultarDecoracionSobreCamino(lineaHoverTemporalActiva);
   }
 
   void RestaurarCaminoSubterraneoHoverTemporal()
@@ -5896,6 +6048,7 @@ if (esLaLider)
     }
 
     RestaurarAlphaTransform(lineaHoverTemporalActiva);
+    MarcaCaminoSubterraneo.Obtener(lineaHoverTemporalActiva)?.Previsualizar(null);
     SetMeshCaminoVisible(lineaHoverTemporalActiva, lineaHoverTemporalMeshEstabaVisible);
     lineaHoverTemporalActiva.gameObject.SetActive(lineaHoverTemporalEstabaActiva);
     lineaHoverTemporalActiva = null;
@@ -5939,7 +6092,7 @@ if (esLaLider)
 
   public void ActivarIncendio()
   {
-    if (UsaConfiguracionTutorial() || !PuedeTenerIncendioPersistente())
+    if (!PuedeTenerIncendioPersistente())
     {
       nodoIncendiado = false;
       if (transform.childCount > 14)
@@ -5950,9 +6103,17 @@ if (esLaLider)
     print("ActivarIncendio called");
     MarcarDescubiertoPorMecanicaEspecial();
     nodoIncendiado = true;
+    EvaluarConsejoRutaIncendiada();
     if (transform.childCount > 14)
       transform.GetChild(14).gameObject.SetActive(true);
 
+  }
+
+  void EvaluarConsejoRutaIncendiada()
+  {
+    if (nodoIncendiado && PuedeSenalarAyuda())
+      ContextualTips.Request("burning_route_first", transform,
+        () => this && nodoIncendiado && PuedeSenalarAyuda());
   }
 
   public void DesactivarIncendio()
@@ -6014,7 +6175,6 @@ if (esLaLider)
 
   public void SincronizarVFXPersistentes()
   {
-    // En tutorial nunca deberáan quedar incendios/rituales activos
     LimpiarEstadosPersistentesNoValidos();
 
     if (!visiblePorVision || !revelado || DebeOcultarGraficosPorSalidaCaravana())
@@ -6085,9 +6245,11 @@ if (esLaLider)
       return;
     }
 
+    // Nedukazal: el marcador de nodo no revelado solo se oculta con la mecanica de luces activa (apagada desde 2026-12-12).
     bool mostrarSubVisual = CampaignManager.Instance == null
       || CampaignManager.Instance.scAtributosZona == null
-      || CampaignManager.Instance.scAtributosZona.ID != 3;
+      || CampaignManager.Instance.scAtributosZona.ID != 3
+      || !AtributosZona.MecanicaLucesNedukazal;
 
     visualBase.GetChild(0).gameObject.SetActive(mostrarSubVisual);
   }
@@ -6181,7 +6343,7 @@ if (esLaLider)
 
   public void EsconderSiNedukazal()
   {
-    if (CampaignManager.Instance.scAtributosZona.ID == 3)
+    if (CampaignManager.Instance.scAtributosZona.ID == 3 && AtributosZona.MecanicaLucesNedukazal)
     {
       transform.GetChild(0).GetChild(0).gameObject.SetActive(false);
     }
@@ -6192,7 +6354,7 @@ if (esLaLider)
   [Header("Convoy")]
 public float rotSpeed = 10f;            // suavizado de rotación
 public float lookAheadDist = 0.5f;    // "mira" hacia adelante para orientar
-float gapDist = 0.66f;              // distancia entre vehículos
+internal const float gapDist = 0.66f; // distancia entre vehículos
 public void MoverConvoyIntroEnLinea(LineRenderer lr, System.Action alFinalizar, Transform rotacionLiderOverride = null, float progresoInicial = 0f)
 {
     AsegurarMapaManagerRuntime();
@@ -6446,7 +6608,7 @@ void SetWalkingFollowersIntro(bool walking)
     SetWalkingConvoyIfPresent(scMapaManager.goCaravanafollower6, walking);
 }
 
-private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = false, bool ejecutarLlegadaCaravana = true, System.Action alFinalizar = null, float velocidadOverride = -1f, Transform rotacionLiderOverride = null, bool salidaVisualYaAnimada = false)
+private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = false, bool ejecutarLlegadaCaravana = true, System.Action alFinalizar = null, float velocidadOverride = -1f, Transform rotacionLiderOverride = null, bool salidaVisualYaAnimada = false, float progresoAtajo = 0f)
 {
     AsegurarMapaManagerRuntime();
     bool nodoEraMisteriosoAlIniciarViaje = esMisterioso;
@@ -6499,14 +6661,18 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
 
     var undergroundRenderers = new List<Renderer>();
     var undergroundRendererInitialStates = new List<bool>();
-    bool convoyOculto = false;
+    var rangosRenderersVagon = new List<Vector2Int>();
+    bool[] vagonOculto = null;
+    NodoVisualRework vistaEntrada = null, vistaSalida = null;
+    BarricadaBosque.Acceso entrada = null, salida = null;
+    float largoOriginal = 0f;
+    float tamVagon = 0.5f;
+    int capaFx = lr != null ? lr.gameObject.layer : 0;
     GameObject markerGO = null;
     Vector3 markerBaseScale = new Vector3(0.24f, 0.24f, 0.24f);
     const float markerYOffset = 0.2f;
     const float markerPulseSpeed = 8f;
     const float markerPulseAmp = 0.1f;
-    const float tramoEntradaSalidaVisible = 0.18f;
-    const float profundidadSubterraneaY = 1.2f;
     const float pitchSubterraneoMax = 7f;
     const float overlayAlphaMax = 0.322f; // +15% más oscuro
     GameObject overlayGO = null;
@@ -6528,7 +6694,27 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
         pts[i] = lr.useWorldSpace ? p : lr.transform.TransformPoint(p);
     }
 
-    AjustarExtremosTrayectoConvoy(pts, convoy[0].go.transform.position, transform.position, tramoSuavizadoExtremos);
+    // En una reanudación regional, usar el origen real de la ruta, no la posición
+    // intermedia del carro: deformaría la curva y volvería a cobrar el tramo andado.
+    bool reanudaRegional = ejecutarLlegadaCaravana && progresoAtajo > 0f &&
+      conexionLlegada != null && (conexionLlegada.regional != null || conexionLlegada.longitudSinSeparacion > .001f)
+      && vieneDeNodo != null;
+    if (viajeSubterraneo && vieneDeNodo != null)
+    {
+      vistaEntrada = NodoVisualRework.Asegurar(vieneDeNodo);
+      vistaSalida = NodoVisualRework.Asegurar(this);
+      entrada = vistaEntrada.PrepararCueva(false,true);
+      salida = vistaSalida.PrepararCueva(true,true);
+      AjustarExtremosTrayectoConvoy(pts, vieneDeNodo.transform.position, transform.position, tramoSuavizadoExtremos);
+      pts = BarricadaBosque.Acceso.Trayecto(entrada,salida,pts,out largoOriginal);
+      n = pts.Length;
+    }
+    else
+    {
+      viajeSubterraneo = false;
+      var inicioReal = reanudaRegional ? vieneDeNodo.transform.position : convoy[0].go.transform.position;
+      AjustarExtremosTrayectoConvoy(pts, inicioReal, transform.position, tramoSuavizadoExtremos);
+    }
 
     // Longitudes acumuladas del tramo
     float[] segLen = new float[n - 1];
@@ -6555,7 +6741,7 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
     float duracionDesvanecidoSonido = Mathf.Lerp(0.08f, 0.2f, Mathf.InverseLerp(2.5f, 9f, totalLen));
 
     // Gap desde el Inspector (no lo pises con un local)
-    float gap = Mathf.Max(0.0001f, this.gapDist);
+    float gap = Mathf.Max(0.0001f, gapDist);
     easeInTime = Mathf.Lerp(0.24f, 0.4f, Mathf.InverseLerp(2.5f, 9f, totalLen));
     easeOutDist = Mathf.Clamp(totalLen * 0.07f, 0.2f, 0.45f);
     easeOutTailDist = Mathf.Clamp(gap * 0.28f, 0.04f, 0.12f);
@@ -6566,10 +6752,15 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
     {
       for (int i = 0; i < convoy.Count; i++)
       {
+        int inicioRango = undergroundRenderers.Count;
         RegistrarRenderersSubterraneos(convoy[i].rot, undergroundRenderers, undergroundRendererInitialStates);
+        rangosRenderersVagon.Add(new Vector2Int(inicioRango, undergroundRenderers.Count - inicioRango));
       }
+      vagonOculto = new bool[convoy.Count];
+      tamVagon = CalcularTamanoVagonSubterraneo(undergroundRenderers, rangosRenderersVagon);
       markerGO = GetOrCreateUndergroundTravelMarker();
-      overlayGO = CrearOverlayViajeSubterraneo(out overlayImage);
+      // La oscuridad bajo tierra la da la vision reducida (MapaManager.EstablecerVisionSubterranea),
+      // ya no el tinte marron de pantalla completa.
       undergroundAudioFx = PrepararAudioSubterraneo();
       ActualizarAudioSubterraneo(undergroundAudioFx, 0f);
     }
@@ -6606,7 +6797,37 @@ private IEnumerator MoverConvoyEnLinea(LineRenderer lr, bool viajeSubterraneo = 
         followerS[i] = ProjectDistanceOnTrail(trailPos, trailS, convoy[i].go.transform.position);
 
     // Arrancamos líder en su proyección al tramo nuevo
-    float leaderS = ProjectDistanceOnPolyline(pts, cumLen, convoy[0].go.transform.position);
+    float leaderS = viajeSubterraneo || reanudaRegional
+      ? totalLen * progresoAtajo : ProjectDistanceOnPolyline(pts, cumLen, convoy[0].go.transform.position);
+    // Distancia visual distinta, tiempo y avance de la simulación originales.
+    if (ejecutarLlegadaCaravana && conexionLlegada != null)
+    {
+      if (conexionLlegada.regional != null) largoOriginal = conexionLlegada.regional.LongitudLogica;
+      else if (conexionLlegada.longitudSinSeparacion > .001f) largoOriginal = conexionLlegada.longitudSinSeparacion;
+    }
+    float factorRuta = largoOriginal > .001f ? totalLen/largoOriginal : 1;
+    float umbralEntrada = viajeSubterraneo ? entrada.longitud : 0;
+    float umbralSalida = viajeSubterraneo ? totalLen-salida.longitud : totalLen;
+    float Interior(float s) => Mathf.Min(s-umbralEntrada,umbralSalida-s);
+    float inicioSenda = trailS[trailS.Count-1]-leaderS;
+    if (viajeSubterraneo && leaderS>0)
+      for (int i=1;i<m;i++) followerS[i]=Mathf.Max(inicioSenda, inicioSenda+leaderS-gap*i);
+    float inicioVisual = leaderS;
+    float distanciaVisualAnterior = leaderS;
+    bool suavizarMarcha = ejecutarLlegadaCaravana && !viajeSubterraneo && CampaignManager.Instance != null;
+    float rampaVisual = suavizarMarcha ? Mathf.Min((totalLen - leaderS) * .28f, easeOutDist * 1.6f) : 0f;
+    // La corrección se anula en los extremos y en el tramo de crucero.
+    // El reloj y los eventos siguen usando la distancia lógica del viaje.
+    static float DistanciaVisualConvoy(float distancia, float inicio, float fin, float rampa)
+    {
+        if (rampa <= .0001f) return distancia;
+        float cerca = Mathf.Min(distancia - inicio, fin - distancia);
+        if (cerca <= 0f || cerca >= rampa) return distancia;
+        float k = 1f - cerca / rampa;
+        float ajuste = .78f * cerca * k * k * k;
+        return distancia - inicio < fin - distancia ? distancia - ajuste : distancia + ajuste;
+    }
+
 
     const float minSampleDist = 0.02f;
     float maxTrailBack = gap * (m - 1) + 2.0f;
@@ -6687,17 +6908,18 @@ if (ejecutarLlegadaCaravana && CampaignManager.Instance != null)
         false);
 }
 // Velocidad de caravana elegida en opciones: la caravana avanza mas rapido y el tiempo de juego pasa en la misma proporcion,
-// asi el viaje consume las mismas horas en menos tiempo real. El tutorial siempre va a velocidad normal.
+// asi el viaje consume las mismas horas en menos tiempo real.
 float dtViaje = dt;
-if (ejecutarLlegadaCaravana && CampaignManager.Instance != null && !CampaignManager.Instance.DebeUsarConfiguracionTutorial())
+if (ejecutarLlegadaCaravana && CampaignManager.Instance != null)
 {
     dtViaje = dt * GameSpeedSettings.CaravanMultiplier;
 }
-float step = Mathf.Max(0f, velocidadDinamica) * dtViaje;
+// El desvío visual conserva la duración lógica de la conexión.
+float step = Mathf.Max(0f, velocidadDinamica) * dtViaje * factorRuta;
 
 if (ejecutarLlegadaCaravana && !leaderArrived && CampaignManager.Instance != null)
 {
-    float horasAvanzadas = Mathf.Min(dtViaje, Mathf.Max(0f, totalLen - leaderS) / Mathf.Max(0.001f, velocidadDinamica));
+    float horasAvanzadas = Mathf.Min(dtViaje, Mathf.Max(0f, totalLen - leaderS) / Mathf.Max(0.001f, velocidadDinamica * factorRuta));
     CampaignManager.Instance.AvanzarTiempoDuranteViaje(horasAvanzadas);
     horasViajeTranscurridas += horasAvanzadas;
 }
@@ -6722,7 +6944,11 @@ if (ejecutarLlegadaCaravana && !leaderArrived && CampaignManager.Instance != nul
         sonidoMovimientoDesvanecido = true;
       }
 
-      Vector3 leaderPosCamino = PointAtDistance(pts, segLen, cumLen, leaderS);
+      float distanciaVisual = DistanciaVisualConvoy(leaderS, inicioVisual, totalLen, rampaVisual);
+      float pasoSeguidores = suavizarMarcha && !leaderArrivedPrevio
+          ? Mathf.Max(0f, distanciaVisual - distanciaVisualAnterior) : step;
+      distanciaVisualAnterior = distanciaVisual;
+      Vector3 leaderPosCamino = PointAtDistance(pts, segLen, cumLen, distanciaVisual);
       float progresoLlegada = totalLen <= 0.0001f ? 1f : Mathf.Clamp01(leaderS / totalLen);
       if (nodoEraMisteriosoAlIniciarViaje
           && PuedeEspantarBandadaDuranteViaje(viajeSubterraneo, ejecutarLlegadaCaravana))
@@ -6751,14 +6977,8 @@ if (ejecutarLlegadaCaravana && !leaderArrived && CampaignManager.Instance != nul
 
       if (viajeSubterraneo)
       {
-        float progreso = totalLen <= 0.0001f ? 1f : Mathf.Clamp01(leaderS / totalLen);
-        bool ocultarAhora = progreso > tramoEntradaSalidaVisible && progreso < (1f - tramoEntradaSalidaVisible);
-
-        if (ocultarAhora != convoyOculto)
-        {
-          SetRenderersVisible(undergroundRenderers, !ocultarAhora);
-          convoyOculto = ocultarAhora;
-        }
+        float interior = Interior(leaderS);
+        bool ocultarAhora = interior > .19f;
 
         if (markerGO != null)
         {
@@ -6766,15 +6986,18 @@ if (ejecutarLlegadaCaravana && !leaderArrived && CampaignManager.Instance != nul
           if (ocultarAhora)
           {
             float pulse = 1f + markerPulseAmp * Mathf.Sin(elapsed * markerPulseSpeed);
-            markerGO.transform.localScale = markerBaseScale * pulse;
+            markerGO.transform.localScale = markerBaseScale * (pulse * Mathf.SmoothStep(0,1,Mathf.InverseLerp(.19f,.64f,interior)));
             markerGO.transform.position = leaderPosCamino + Vector3.up * markerYOffset;
           }
         }
 
-        float intensidadSubterranea = CalcularIntensidadSubterranea(progreso, tramoEntradaSalidaVisible);
-        AplicarTinteSubterraneo(overlayImage, intensidadSubterranea, overlayAlphaMax);
+        float intensidadSubterranea = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.22f,.92f,interior));
         ActualizarAudioSubterraneo(undergroundAudioFx, intensidadSubterranea);
-        offsetYSubterraneo = CalcularOffsetYSubterraneo(progreso, tramoEntradaSalidaVisible, profundidadSubterraneaY);
+        if (scMapaManager != null)
+        {
+          scMapaManager.EstablecerVisionSubterranea(Mathf.Lerp(1f, MultiplicadorVisionSubterranea, intensidadSubterranea));
+        }
+        offsetYSubterraneo = -BarricadaBosque.Acceso.Hundimiento(interior);
       }
 
       Vector3 leaderPos = leaderPosCamino;
@@ -6785,22 +7008,14 @@ if (ejecutarLlegadaCaravana && !leaderArrived && CampaignManager.Instance != nul
       Quaternion leaderRot = Quaternion.identity;
       if (convoy[0].rot != null)
       {
-        float sAtras = Mathf.Max(leaderS - lookAheadDist, 0f);
-        float sF = Mathf.Min(leaderS + lookAheadDist, totalLen);
+        float vista = viajeSubterraneo ? .13f : lookAheadDist;
+        float sAtras = Mathf.Max(distanciaVisual - vista, 0f);
+        float sF = Mathf.Min(distanciaVisual + vista, totalLen);
         Vector3 posAtras = PointAtDistance(pts, segLen, cumLen, sAtras);
         Vector3 posF = PointAtDistance(pts, segLen, cumLen, sF);
-        float pitchSubterraneo = 0f;
-
-        if (viajeSubterraneo)
-        {
-          float progresoActual = totalLen <= 0.0001f ? 1f : Mathf.Clamp01(leaderS / totalLen);
-          float progresoAtras = totalLen <= 0.0001f ? 0f : Mathf.Clamp01(sAtras / totalLen);
-          float progresoFuturo = totalLen <= 0.0001f ? 1f : Mathf.Clamp01(sF / totalLen);
-
-          posAtras.y += CalcularOffsetYSubterraneo(progresoAtras, tramoEntradaSalidaVisible, profundidadSubterraneaY);
-          posF.y += CalcularOffsetYSubterraneo(progresoFuturo, tramoEntradaSalidaVisible, profundidadSubterraneaY);
-          pitchSubterraneo = CalcularPitchSubterraneo(progresoActual, tramoEntradaSalidaVisible, pitchSubterraneoMax);
-        }
+        float pitchSubterraneo = viajeSubterraneo ? pitchSubterraneoMax *
+          (leaderS-umbralEntrada < umbralSalida-leaderS ? 1 : -1) *
+          Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.48f,0,Interior(leaderS))) : 0;
 
         Vector3 origenRotacion = leaderPos;
         Vector3 destinoRotacion = posF;
@@ -6834,7 +7049,7 @@ if (moved > 0.00001f)
 {
     trailPos.Add(leaderPos);
     trailRot.Add(leaderRot);
-    trailS.Add(trailS[trailS.Count - 1] + moved);
+    trailS.Add(viajeSubterraneo ? inicioSenda+leaderS : trailS[trailS.Count - 1]+moved);
 }
 else
 {
@@ -6854,16 +7069,20 @@ else
         float targetS = headTrailS - gap * i;
         if (targetS < trailS[0]) targetS = trailS[0];
 
-        followerS[i] = Mathf.MoveTowards(followerS[i], targetS, step);
+        followerS[i] = Mathf.MoveTowards(followerS[i], targetS, pasoSeguidores);
 
-        // OJO: no sumar offsetYSubterraneo acá. El trail ya guarda la posicion del lider
-        // con SU offset de profundidad de ese momento ya aplicado (ver arriba, se agrega
-        // "leaderPos" con Y ya hundido), asi que el sample de cada seguidor ya trae
-        // embebida la profundidad correcta para SU propio progreso en el camino. Sumar
-        // el offset actual del lider encima duplicaba el hundimiento de los carros de
-        // atras mientras el lider estaba en la parte mas profunda del tunel, y los hacia
-        // "saltar" de golpe cuando el lider cruzaba el umbral de salida.
         SampleTrail(trailPos, trailRot, trailS, followerS[i], out var p, out var r);
+        // Al cargar no hay historial de curvas. Reconstruir la pose desde el odómetro.
+        if (viajeSubterraneo && followerS[i] >= inicioSenda)
+        {
+          float s = followerS[i]-inicioSenda;
+          p = PointAtDistance(pts,segLen,cumLen,s);
+          var frente = PointAtDistance(pts,segLen,cumLen,Mathf.Min(totalLen,s+.13f));
+          r = CalcularRotacionConvoyPorRelieve(p,frente,true);
+          float inclinacion = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.48f,0,Interior(s)));
+          r *= Quaternion.Euler((s-umbralEntrada < umbralSalida-s ? 1 : -1)*pitchSubterraneoMax*inclinacion,0,0);
+          p.y -= BarricadaBosque.Acceso.Hundimiento(Interior(s));
+        }
         convoy[i].go.transform.position = p;
 
         if (convoy[i].rot != null)
@@ -6874,6 +7093,29 @@ else
 
         if (Mathf.Abs(followerS[i] - targetS) > 0.01f)
           allFollowersAtTarget = false;
+      }
+
+      // Atajo subterraneo: cada carro entra y sale por la boca del tunel segun SU avance.
+      if (viajeSubterraneo && vagonOculto != null)
+      {
+        for (int i = 0; i < m; i++)
+        {
+          float avance = i==0 ? leaderS : followerS[i]-inicioSenda;
+          bool ocultar = Interior(avance) > .19f;
+          if (ocultar == vagonOculto[i])
+          {
+            continue;
+          }
+
+          vagonOculto[i] = ocultar;
+          SetRenderersVisibleRango(undergroundRenderers, undergroundRendererInitialStates, rangosRenderersVagon[i], !ocultar);
+
+          // Al reanudar un viaje guardado los carros arrancan lejos de la boca: sin efectos ahi.
+          if (Mathf.Abs(Interior(avance)-.19f)>.46f) continue;
+          var boca = ocultar ? entrada : salida;
+          if (i==0) CaminoSubterraneoFx.Sacudir(tamVagon * IntensidadSacudidaBoca * .62f,.32f);
+          CaminoSubterraneoFx.Polvo(boca.boca+boca.frente*.14f,tamVagon,i==0?11:5,capaFx);
+        }
       }
 
       // Recorte del trail
@@ -6907,6 +7149,9 @@ else
         AplicarTinteSubterraneo(overlayImage, 0f, overlayAlphaMax);
         RestaurarAudioSubterraneo(undergroundAudioFx);
         if (overlayGO != null) Destroy(overlayGO);
+        if (vistaEntrada) vistaEntrada.TerminarCruce();
+        if (vistaSalida) vistaSalida.TerminarCruce();
+        if (scMapaManager != null) scMapaManager.EstablecerVisionSubterranea(1f);
       }
     }
 
@@ -6937,8 +7182,7 @@ bool PuedeEspantarBandadaDuranteViaje(bool viajeSubterraneo, bool ejecutarLlegad
       return false;
     }
 
-    return CampaignManager.Instance != null
-      && !CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+    return CampaignManager.Instance != null;
 }
 
 bool EsCombateConChanceEmboscada()
@@ -7162,6 +7406,49 @@ private static void SetRenderersVisible(List<Renderer> renderers, bool visible)
   }
 }
 
+private static void SetRenderersVisibleRango(List<Renderer> renderers, List<bool> enabledInicial, Vector2Int rango, bool visible)
+{
+  if (renderers == null) return;
+
+  int fin = Mathf.Min(renderers.Count, rango.x + rango.y);
+  for (int i = Mathf.Max(0, rango.x); i < fin; i++)
+  {
+    Renderer r = renderers[i];
+    if (r == null) continue;
+    bool estabaHabilitado = enabledInicial == null || i >= enabledInicial.Count || enabledInicial[i];
+    r.enabled = visible && estabaHabilitado;
+  }
+}
+
+// Tamano horizontal del carro lider: escala bocas, polvo y sacudida sin depender de las unidades del mapa.
+private static float CalcularTamanoVagonSubterraneo(List<Renderer> renderers, List<Vector2Int> rangos)
+{
+  if (renderers == null || rangos == null || rangos.Count == 0) return 0.5f;
+
+  Vector2Int rango = rangos[0];
+  bool hayBounds = false;
+  Bounds bounds = new Bounds();
+  int fin = Mathf.Min(renderers.Count, rango.x + rango.y);
+  for (int i = Mathf.Max(0, rango.x); i < fin; i++)
+  {
+    Renderer r = renderers[i];
+    if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
+    if (!hayBounds)
+    {
+      bounds = r.bounds;
+      hayBounds = true;
+    }
+    else
+    {
+      bounds.Encapsulate(r.bounds);
+    }
+  }
+
+  if (!hayBounds) return 0.5f;
+  return Mathf.Clamp(Mathf.Max(bounds.size.x, bounds.size.z), 0.15f, 3f);
+}
+
+
 private static void RestaurarRenderers(List<Renderer> renderers, List<bool> enabledInicial)
 {
   if (renderers == null || enabledInicial == null) return;
@@ -7175,49 +7462,6 @@ private static void RestaurarRenderers(List<Renderer> renderers, List<bool> enab
   }
 }
 
-private static float CalcularOffsetYSubterraneo(float progreso, float tramoEntradaSalida, float profundidadY)
-{
-  if (tramoEntradaSalida <= 0.0001f) return -Mathf.Abs(profundidadY);
-
-  float depth = Mathf.Abs(profundidadY);
-  float p = Mathf.Clamp01(progreso);
-
-  if (p <= tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01(p / tramoEntradaSalida);
-    return -Mathf.SmoothStep(0f, depth, t);
-  }
-
-  if (p >= 1f - tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01((p - (1f - tramoEntradaSalida)) / tramoEntradaSalida);
-    return -Mathf.SmoothStep(depth, 0f, t);
-  }
-
-  return -depth;
-}
-
-private static float CalcularPitchSubterraneo(float progreso, float tramoEntradaSalida, float pitchMax)
-{
-  if (tramoEntradaSalida <= 0.0001f || Mathf.Abs(pitchMax) <= 0.0001f) return 0f;
-
-  float maxPitch = Mathf.Abs(pitchMax);
-  float p = Mathf.Clamp01(progreso);
-
-  if (p <= tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01(p / tramoEntradaSalida);
-    return Mathf.Lerp(0f, maxPitch, t);
-  }
-
-  if (p >= 1f - tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01((p - (1f - tramoEntradaSalida)) / tramoEntradaSalida);
-    return Mathf.Lerp(-maxPitch, 0f, t);
-  }
-
-  return 0f;
-}
 
 public int ObtenerVisualCodeActual()
 {
@@ -7226,28 +7470,26 @@ public int ObtenerVisualCodeActual()
 
 public int ObtenerCodigoMarcadorCampania()
 {
-  if (!revelado) return 0;
-
   Nodo actual = scMapaManager != null ? scMapaManager.nodoActual : null;
-  if (actual != null && !UsaConfiguracionTutorial())
+  // La boca del túnel tiene visibilidad propia, no es el nodo normal.
+  if (actual != null && !UsaConfiguracionTutorial() && actual != this
+      && EsAtajoSubterraneoVigente(actual.ObtenerConexionHacia(this)))
+    return CodigoMarcadorSalidaSubterranea;
+
+  if (!revelado) return 0;
+  if (actual == this && !UsaConfiguracionTutorial())
   {
-    if (actual == this)
-    {
-      foreach (CaminoConexion conexion in conexionesSalientes)
-        if (EsAtajoSubterraneoVigente(conexion)) return CodigoMarcadorEntradaSubterranea;
-    }
-    else if (EsAtajoSubterraneoVigente(actual.ObtenerConexionHacia(this)))
-    {
-      return CodigoMarcadorSalidaSubterranea;
-    }
+    foreach (CaminoConexion conexion in conexionesSalientes)
+      if (EsAtajoSubterraneoVigente(conexion)) return CodigoMarcadorEntradaSubterranea;
   }
 
-  if (numVisualActual == CodigoMarcadorSalidaSubterranea && (actual == this || nodoDespejado))
+  // El código guardado de un atajo ya descartado no debe volver a crear una salida.
+  if (numVisualActual == CodigoMarcadorSalidaSubterranea)
     return tipoNodo;
   return numVisualActual > 0 ? numVisualActual : tipoNodo;
 }
 
-static bool EsAtajoSubterraneoVigente(CaminoConexion conexion)
+internal static bool EsAtajoSubterraneoVigente(CaminoConexion conexion)
 {
   return conexion != null && conexion.EsAtajoSubterraneo && !conexion.recorridoPorCaravana
     && conexion.destino != null && conexion.destino.gameObject.activeInHierarchy;
@@ -7263,25 +7505,6 @@ public bool ObtenerAtajoSubterraneoPendiente()
   return atajoSubterraneoPendiente;
 }
 
-private static float CalcularIntensidadSubterranea(float progreso, float tramoEntradaSalida)
-{
-  if (tramoEntradaSalida <= 0.0001f) return 1f;
-
-  float p = Mathf.Clamp01(progreso);
-  if (p <= tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01(p / tramoEntradaSalida);
-    return Mathf.SmoothStep(0f, 1f, t);
-  }
-
-  if (p >= 1f - tramoEntradaSalida)
-  {
-    float t = Mathf.Clamp01((p - (1f - tramoEntradaSalida)) / tramoEntradaSalida);
-    return Mathf.SmoothStep(1f, 0f, t);
-  }
-
-  return 1f;
-}
 
 private static GameObject CrearOverlayViajeSubterraneo(out Image overlayImage)
 {

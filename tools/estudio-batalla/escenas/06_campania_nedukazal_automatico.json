@@ -1,0 +1,38 @@
+{
+  "titulo": "Nedukazal a ciegas",
+  "descripcion": "Viaje automático por Nedukazal en la oscuridad: la caravana elige caminos y resuelve los eventos al azar.",
+  "modo": "campania",
+  "zona": 3,
+  "clima": 8,
+  "semilla": 0,
+  "velocidad": 1.0,
+  "heroes": [],
+  "campania": {
+    "climaFijo": true,
+    "hora": -1,
+    "peleas": false,
+    "revelarMapa": false,
+    "caravanaPropia": false,
+    "civiles": -1,
+    "esperanza": -1,
+    "suministros": -1,
+    "materiales": -1,
+    "bueyes": -1,
+    "oro": -1,
+    "viajeAutomatico": true,
+    "opcionEventos": "azar",
+    "segundosLectura": 4,
+    "segundosEntreViajes": 1.5,
+    "pasos": []
+  },
+  "grabacion": {
+    "grabar": true,
+    "fps": 30,
+    "ocultarHud": 1,
+    "segundosMax": 60,
+    "empezarEnPrimerTurno": true,
+    "salirAlTerminar": false,
+    "segundosExtraAlFinal": 2,
+    "carpeta": ""
+  }
+}

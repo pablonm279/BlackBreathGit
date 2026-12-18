@@ -33,6 +33,7 @@ public class ReaccionVengadorKadryn : Reaccion
       if (Random.value <= 0.5f) // 50% chance
       {
         TrampaAlientoNegro tr1 = casilla.gameObject.AddComponent<TrampaAlientoNegro>();
+        AudioCombateVariado.Sonar("AudioNPC/Acciones/IALiturgiaPutrefaccion", .54f, .22f);
         tr1.Inicializar();
         tr1.AsignarCreador(scEstaUnidad);
 

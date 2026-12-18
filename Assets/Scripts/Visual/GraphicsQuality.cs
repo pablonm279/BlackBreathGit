@@ -25,6 +25,10 @@ using UnityEngine;
 //
 //   (*) VeryHigh: AO tambien en campaña con intensidad completa.
 //
+// Steam Deck: usa Media (ver LinuxDeckRuntime) con texturas en resolucion completa. En la pantalla de 1280x800
+// la mitad de resolucion de Media se ve borrosa, y en el Deck las texturas cuestan memoria (le sobra), no FPS.
+// Ademas, AjusteRendimientoSteamDeck baja detalles solo si el Deck no llega a sus FPS.
+//
 // Ademas el jugador puede sobreescribir por separado AA, sombras, texturas, oclusion ambiental, bloom,
 // profundidad de campo y densidad de particulas. Si hay algun override el preset se muestra como "Personalizado".
 public static class GraphicsQuality
@@ -277,6 +281,15 @@ public static class GraphicsQuality
 
   // Valores que el jugador ve en la UI (override si existe, si no el del preset).
   public static AntiAliasing GetAntiAliasing() { return Current.aa; }
+  // Previsualización de un perfil aún sin aplicar, sin mutar QualitySettings.
+  internal static (int aa, int sombras, int texturas, int particulas, bool bloom, bool ao) PerfilMargen(int nivel)
+  {
+    var p = Presets[nivel];
+    return ((int)p.aa, nivel == Low ? 0 : nivel == Medium ? 2 : 3,
+      nivel == Low ? 0 : nivel == Medium && !PlataformaRuntime.EsSteamDeck ? 1 : 2,
+      p.particleSteps >= 1.5f ? 0 : p.particleSteps >= .5f ? 1 : 2,
+      p.bloom, p.aoBattle || p.aoCampaign);
+  }
   public static ShadowOption GetShadows()
   {
     if (PlayerPrefs.HasKey(PrefOvShadows)) { return (ShadowOption)Mathf.Clamp(PlayerPrefs.GetInt(PrefOvShadows), 0, 3); }
@@ -294,7 +307,7 @@ public static class GraphicsQuality
     switch (Level)
     {
       case Low: return TextureOption.Low;
-      case Medium: return TextureOption.Medium;
+      case Medium: return TexturasCompletasEnDeck ? TextureOption.High : TextureOption.Medium;
       default: return TextureOption.High;
     }
   }
@@ -307,6 +320,12 @@ public static class GraphicsQuality
 
   // ---------------------------------------------------------------- motor
 
+  // En el Steam Deck, Media va con texturas completas (salvo que el jugador elija otra cosa en Texturas).
+  private static bool TexturasCompletasEnDeck
+  {
+    get { return PlataformaRuntime.EsSteamDeck && Level == Medium; }
+  }
+
   // Aplica a QualitySettings el nivel guardado y los overrides de sombras / texturas.
   // Es idempotente y se llama al cargar cada escena (antes la calidad solo se aplicaba al abrir el menu de opciones).
   public static void ApplyEngine()
@@ -314,6 +333,10 @@ public static class GraphicsQuality
     int level = Level;
     int shadowOv = PlayerPrefs.GetInt(PrefOvShadows, -1);
     int textureOv = PlayerPrefs.GetInt(PrefOvTextures, -1);
+    if (textureOv < 0 && TexturasCompletasEnDeck)
+    {
+      textureOv = (int)TextureOption.High;
+    }
     string signature = level + "|" + shadowOv + "|" + textureOv;
 
     // SetQualityLevel recarga TODOS los valores del nivel desde QualitySettings.asset (tambien el vSync),

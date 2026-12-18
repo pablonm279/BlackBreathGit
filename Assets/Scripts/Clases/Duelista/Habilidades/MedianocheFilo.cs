@@ -57,26 +57,26 @@ public class MedianocheFilo : Habilidad
         if (esIngles)
         {
             txtDescripcion = "<color=#5dade2><b>Midnight Edge</b></color>\n\n" +
-                "<i>(Passive) The blade remembers every duel it has ended. +1 Critical die, +5% damage.</i>";
+                "<i>(Passive) The blade remembers every duel it has ended. +5% crit chance, +5% damage.</i>";
             return;
         }
 
         if (esChino)
         {
             txtDescripcion = "<color=#5dade2><b>午夜之刃</b></color>\n\n" +
-                "<i>（被动）这把剑记得它终结过的每一场决斗。暴击骰 +1，伤害 +5%。</i>";
+                "<i>（被动）这把剑记得它终结过的每一场决斗。暴击率 +5%，伤害 +5%。</i>";
             return;
         }
 
         if (esPortugues)
         {
             txtDescripcion = "<color=#5dade2><b>Fio da Meia-Noite</b></color>\n\n" +
-                "<i>(Passiva) A lamina lembra cada duelo que encerrou. +1 dado de critico, +5% de dano.</i>";
+                "<i>(Passiva) A lamina lembra cada duelo que encerrou. +5% de chance de crítico, +5% de dano.</i>";
             return;
         }
 
         txtDescripcion = "<color=#5dade2><b>Filo de la Medianoche</b></color>\n\n" +
-            "<i>(Pasiva) La hoja recuerda cada duelo que termino. +1 al dado de critico, +5% de daño.</i>";
+            "<i>(Pasiva) La hoja recuerda cada duelo que termino. +5% de probabilidad de crítico, +5% de daño.</i>";
     }
 
     public override void Activar()

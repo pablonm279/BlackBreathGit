@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,12 +10,7 @@ public class IACondenaFerozBruja : IAHabilidad
   private const int DuracionCondena = 3;
   private const int DuracionBuff = 3;
   private const string NombreBuff = "Condena Feroz";
-  private const float DuracionVfxLazo = 0.55f;
-  private const float DuracionVfxSello = 1.15f;
-  private const int SegmentosSello = 42;
 
-  private static Material materialVfx;
-  private static Material materialParticulasSello;
   [SerializeField] private AudioClip sfxCondenaFeroz;
   [SerializeField] private float volumenSfxCondenaFeroz = 0.85f;
 
@@ -89,8 +83,8 @@ public class IACondenaFerozBruja : IAHabilidad
     scEstaUnidad.CambiarAPActual(-costoAP);
     PrepararInicioAnimacion(null, objetivo);
     scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
-    ReproducirSfxCondenaFeroz();
-    CrearVfxLazo(scEstaUnidad, objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Condena", .525f);
+    BrujaQuemadaVfx.TejerCondena(scEstaUnidad, objetivo);
 
     await BattleManager.DelayCombateAsync(525);
 
@@ -108,7 +102,6 @@ public class IACondenaFerozBruja : IAHabilidad
 
     objetivo.estado_Condenado = Mathf.Max(objetivo.estado_Condenado, DuracionCondena);
     objetivo.GenerarTextoFlotante(TRADU.i != null ? TRADU.i.Traducir("Condenado") : "Condenado", new Color(0.78f, 0.4f, 0.95f));
-    EnemigoSoporteVfx.Condena(objetivo, new Color(0.78f, 0.4f, 0.95f), EnemigoSoporteVfx.ColorBrasa);
 
     objetivo.RemoverBuffNombre(NombreBuff);
 
@@ -129,7 +122,7 @@ public class IACondenaFerozBruja : IAHabilidad
     buff.AplicarBuff(objetivo, scEstaUnidad, true);
     ComponentCopier.CopyComponent(buff, objetivo.gameObject);
 
-    CrearVfxSello(objetivo);
+    BrujaQuemadaVfx.SellarCondena(objetivo);
     BattleManager.Instance?.scUIInfoChar?.ActualizarInfoChar(objetivo);
 
     if (BattleManager.Instance != null)
@@ -166,193 +159,6 @@ public class IACondenaFerozBruja : IAHabilidad
       .ToList();
   }
 
-  private void CrearVfxLazo(Unidad origen, Unidad objetivo)
-  {
-    if (origen == null || objetivo == null)
-    {
-      return;
-    }
-
-    GameObject lazo = new GameObject("VFX_CondenaFeroz_Lazo");
-    if (BattleManager.Instance != null)
-    {
-      lazo.transform.SetParent(BattleManager.Instance.transform, true);
-    }
-
-    LineRenderer linea = lazo.AddComponent<LineRenderer>();
-    linea.useWorldSpace = true;
-    linea.alignment = LineAlignment.View;
-    linea.material = ObtenerMaterial();
-    linea.widthMultiplier = 0.038f;
-    linea.positionCount = 5;
-    linea.textureMode = LineTextureMode.Stretch;
-    linea.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-    linea.receiveShadows = false;
-    linea.numCapVertices = 4;
-    linea.numCornerVertices = 4;
-
-    Vector3 inicio = ObtenerPosicionVisual(origen) + new Vector3(0f, 0.05f, 0f);
-    Vector3 fin = ObtenerPosicionVisual(objetivo) + new Vector3(0f, 0.08f, 0f);
-    Vector3 direccion = (fin - inicio).normalized;
-    Vector3 lateral = Vector3.Cross(direccion, Vector3.up).normalized;
-
-    linea.SetPosition(0, inicio);
-    linea.SetPosition(1, Vector3.Lerp(inicio, fin, 0.22f) + lateral * 0.11f + Vector3.up * 0.1f);
-    linea.SetPosition(2, Vector3.Lerp(inicio, fin, 0.48f) - lateral * 0.04f + Vector3.up * 0.18f);
-    linea.SetPosition(3, Vector3.Lerp(inicio, fin, 0.76f) + lateral * 0.08f + Vector3.up * 0.08f);
-    linea.SetPosition(4, fin);
-    linea.startColor = new Color(0.98f, 0.7f, 0.28f, 0.55f);
-    linea.endColor = new Color(0.7f, 0.32f, 0.9f, 0.05f);
-
-    StartCoroutine(DesvanecerLinea(linea, DuracionVfxLazo));
-  }
-
-  private void CrearVfxSello(Unidad objetivo)
-  {
-    if (objetivo == null)
-    {
-      return;
-    }
-
-    Vector3 centro = ObtenerPosicionVisual(objetivo);
-    GameObject sello = new GameObject("VFX_CondenaFeroz_Sello");
-    if (BattleManager.Instance != null)
-    {
-      sello.transform.SetParent(BattleManager.Instance.transform, true);
-    }
-
-    LineRenderer aro = sello.AddComponent<LineRenderer>();
-    aro.useWorldSpace = true;
-    aro.alignment = LineAlignment.View;
-    aro.material = ObtenerMaterial();
-    aro.widthMultiplier = 0.024f;
-    aro.loop = true;
-    aro.textureMode = LineTextureMode.Stretch;
-    aro.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-    aro.receiveShadows = false;
-    aro.numCapVertices = 4;
-    aro.numCornerVertices = 4;
-    aro.positionCount = SegmentosSello;
-
-    for (int i = 0; i < SegmentosSello; i++)
-    {
-      float angulo = i / (float)SegmentosSello * Mathf.PI * 2f;
-      float radio = 0.13f + Mathf.Sin(angulo * 4f) * 0.015f;
-      Vector3 punto = centro
-        + Vector3.up * (0.24f + Mathf.Sin(angulo * 2f) * 0.018f)
-        + new Vector3(Mathf.Cos(angulo) * radio, 0f, Mathf.Sin(angulo) * radio);
-      aro.SetPosition(i, punto);
-    }
-
-    aro.startColor = new Color(0.96f, 0.72f, 0.3f, 0.5f);
-    aro.endColor = new Color(0.56f, 0.16f, 0.78f, 0.12f);
-
-    ParticleSystem particulas = sello.AddComponent<ParticleSystem>();
-    particulas.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-    var main = particulas.main;
-    main.duration = 0.45f;
-    main.loop = false;
-    main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.45f);
-    main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.22f);
-    main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.055f);
-    main.startColor = new ParticleSystem.MinMaxGradient(
-      new Color(1f, 0.74f, 0.32f, 0.42f),
-      new Color(0.72f, 0.18f, 0.95f, 0.34f));
-    main.simulationSpace = ParticleSystemSimulationSpace.World;
-    main.playOnAwake = false;
-    main.gravityModifier = -0.02f;
-    main.maxParticles = 16;
-
-    var emission = particulas.emission;
-    emission.rateOverTime = 0f;
-
-    var shape = particulas.shape;
-    shape.enabled = true;
-    shape.shapeType = ParticleSystemShapeType.Circle;
-    shape.radius = 0.06f;
-    shape.position = centro + Vector3.up * 0.2f;
-
-    var colorOverLifetime = particulas.colorOverLifetime;
-    colorOverLifetime.enabled = true;
-    Gradient gradiente = new Gradient();
-    gradiente.SetKeys(
-      new[]
-      {
-        new GradientColorKey(new Color(1f, 0.78f, 0.35f), 0f),
-        new GradientColorKey(new Color(0.55f, 0.16f, 0.8f), 0.62f),
-        new GradientColorKey(new Color(0.14f, 0.05f, 0.1f), 1f)
-      },
-      new[]
-      {
-        new GradientAlphaKey(0.45f, 0f),
-        new GradientAlphaKey(0.18f, 0.45f),
-        new GradientAlphaKey(0f, 1f)
-      });
-    colorOverLifetime.color = new ParticleSystem.MinMaxGradient(gradiente);
-
-    var sizeOverLifetime = particulas.sizeOverLifetime;
-    sizeOverLifetime.enabled = true;
-    AnimationCurve curvaTam = new AnimationCurve();
-    curvaTam.AddKey(0f, 0.55f);
-    curvaTam.AddKey(0.35f, 1f);
-    curvaTam.AddKey(1f, 0.12f);
-    sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, curvaTam);
-
-    var velocityOverLifetime = particulas.velocityOverLifetime;
-    velocityOverLifetime.enabled = true;
-    velocityOverLifetime.space = ParticleSystemSimulationSpace.World;
-    velocityOverLifetime.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-    velocityOverLifetime.y = new ParticleSystem.MinMaxCurve(0.05f, 0.18f);
-    velocityOverLifetime.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-
-    ParticleSystemRenderer renderer = particulas.GetComponent<ParticleSystemRenderer>();
-    if (renderer != null)
-    {
-      renderer.material = ObtenerMaterialParticulasSello();
-      renderer.renderMode = ParticleSystemRenderMode.Billboard;
-      renderer.alignment = ParticleSystemRenderSpace.View;
-      renderer.minParticleSize = 0.0008f;
-      renderer.maxParticleSize = 0.03f;
-    }
-
-    particulas.Emit(12);
-    particulas.Play();
-
-    StartCoroutine(DesvanecerLinea(aro, DuracionVfxSello));
-    Destroy(sello, 1.1f);
-  }
-
-  private IEnumerator DesvanecerLinea(LineRenderer linea, float duracion)
-  {
-    if (linea == null)
-    {
-      yield break;
-    }
-
-    float anchoInicial = linea.widthMultiplier;
-    Color inicio = linea.startColor;
-    Color fin = linea.endColor;
-    float tiempo = 0f;
-
-    while (tiempo < duracion)
-    {
-      tiempo += Time.deltaTime;
-      float factor = Mathf.Clamp01(tiempo / duracion);
-      if (linea != null)
-      {
-        linea.widthMultiplier = Mathf.Lerp(anchoInicial, anchoInicial * 0.18f, factor);
-        linea.startColor = new Color(inicio.r, inicio.g, inicio.b, Mathf.Lerp(inicio.a, 0f, factor));
-        linea.endColor = new Color(fin.r, fin.g, fin.b, Mathf.Lerp(fin.a, 0f, factor));
-      }
-      yield return null;
-    }
-
-    if (linea != null)
-    {
-      Destroy(linea.gameObject);
-    }
-  }
-
   private static Vector3 ObtenerPosicionVisual(Unidad unidad)
   {
     if (unidad == null)
@@ -381,59 +187,6 @@ public class IACondenaFerozBruja : IAHabilidad
     AjustesAudio.ReproducirClipEnPunto(sfxCondenaFeroz, posicion, Mathf.Clamp01(volumenSfxCondenaFeroz));
   }
 
-  private static Material ObtenerMaterial()
-  {
-    if (materialVfx == null)
-    {
-      Shader shader = ShaderCache.Find("Sprites/Default");
-      materialVfx = new Material(shader);
-    }
-
-    return materialVfx;
-  }
-
-  private static Material ObtenerMaterialParticulasSello()
-  {
-    if (materialParticulasSello == null)
-    {
-      Shader shader = ShaderCache.Find("Particles/Standard Unlit");
-      if (shader == null)
-      {
-        shader = ShaderCache.Find("Legacy Shaders/Particles/Alpha Blended");
-      }
-      if (shader == null)
-      {
-        shader = ShaderCache.Find("Legacy Shaders/Particles/Additive");
-      }
-      if (shader == null)
-      {
-        shader = ShaderCache.Find("Sprites/Default");
-      }
-
-      materialParticulasSello = new Material(shader);
-      materialParticulasSello.name = "Mat_VFX_CondenaFeroz_Sello";
-
-      if (materialParticulasSello.HasProperty("_Color"))
-      {
-        materialParticulasSello.SetColor("_Color", new Color(0.98f, 0.76f, 0.38f, 0.38f));
-      }
-      if (materialParticulasSello.HasProperty("_TintColor"))
-      {
-        materialParticulasSello.SetColor("_TintColor", new Color(0.98f, 0.76f, 0.38f, 0.38f));
-      }
-      if (materialParticulasSello.HasProperty("_SoftParticlesNearFadeDistance"))
-      {
-        materialParticulasSello.SetFloat("_SoftParticlesNearFadeDistance", 0.08f);
-      }
-      if (materialParticulasSello.HasProperty("_SoftParticlesFarFadeDistance"))
-      {
-        materialParticulasSello.SetFloat("_SoftParticlesFarFadeDistance", 0.55f);
-      }
-    }
-
-    return materialParticulasSello;
-  }
-
   private string ObtenerTextoAplicacion()
   {
     if (TRADU.i == null)
@@ -452,5 +205,89 @@ public class IACondenaFerozBruja : IAHabilidad
       default:
         return "desata Condena Feroz sobre";
     }
+  }
+}
+
+// Solo Bruja Quemada: los estados y tiempos de combate viven en sus habilidades.
+internal static class BrujaQuemadaVfx
+{
+  static readonly Color Ascua = new Color(.94f,.43f,.13f);
+  static readonly Color Hueso = new Color(1f,.84f,.56f);
+  static readonly Color Malva = new Color(.62f,.37f,.78f);
+  static readonly Color Liquen = new Color(.48f,.77f,.57f);
+  static readonly Color Tinta = new Color(.15f,.21f,.17f);
+
+  internal static bool EsBruja(Unidad u) => u && u.GetComponent<IACondenaFerozBruja>();
+
+  internal static void Preparar(Unidad u, Color tono, float duracion)
+  {
+    var origen = VfxKit.PuntoSalida(u);
+    VfxKit.AnilloSuelo(VfxKit.Pies(u),tono,.86f,.29f,duracion,.36f);
+    VfxKit.AnilloVertical(origen,tono,.44f,.075f,duracion,.50f);
+    VfxKit.Destello(origen,Hueso,.05f,.25f,.22f,.44f,duracion*.38f);
+  }
+
+  static void Hebras(Vector3 a, Vector3 b, Color tono, float duracion, float curva)
+  {
+    VfxKit.Linea(a,b,Hueso,.026f,duracion*.68f,.75f);
+    float cas = VfxKit.Cas;
+    for(int i=-1;i<=1;i+=2)
+    {
+      var mitad=Vector3.Lerp(a,b,.5f)+Vector3.up*(i*curva*cas);
+      VfxKit.Linea(a,mitad,tono,.058f,duracion,.48f);
+      VfxKit.Linea(mitad,b,tono,.048f,duracion,.48f);
+    }
+  }
+
+  internal static void LanzarLlamarada(Unidad origen, Unidad objetivo)
+  {
+    var a=VfxKit.PuntoSalida(origen);
+    var b=VfxKit.PuntoEntrada(objetivo);
+    Hebras(a,b,Ascua,.34f,.16f);
+    VfxKit.AnilloVertical(b,Ascua,.11f,.72f,.34f,.55f);
+    VfxKit.Destello(b,Hueso,.10f,.53f,.22f,.67f);
+    VfxKit.Humo(b,Tinta,2,.16f,.15f,.32f,.31f,.15f,.12f);
+  }
+
+  internal static void TejerCondena(Unidad origen, Unidad aliado)
+  {
+    Preparar(origen,Malva,.525f);
+    Hebras(VfxKit.PuntoSalida(origen),VfxKit.PuntoEntrada(aliado),Malva,.52f,.18f);
+  }
+
+  internal static void SellarCondena(Unidad aliado)
+  {
+    var pies=VfxKit.Pies(aliado);
+    var pecho=VfxKit.Pecho(aliado,.66f);
+    VfxKit.AnilloSuelo(pies,Malva,.92f,.61f,.87f,.54f);
+    VfxKit.AnilloVertical(pecho,Malva,.62f,.32f,.70f,.53f);
+    VfxKit.Destello(pecho,Hueso,.13f,.44f,.24f,.65f);
+    VfxKit.Columna(pies,Malva,.38f,1.08f,.58f,.23f,.10f);
+  }
+
+  internal static void Brotar(Casilla casilla)
+  {
+    var piso=casilla.transform.position;
+    VfxKit.AnilloSuelo(piso,Liquen,.18f,1.0f,.64f,.62f);
+    VfxKit.AnilloSuelo(piso,Hueso,1.0f,.48f,.54f,.31f,.11f);
+    VfxKit.Columna(piso,Liquen,.37f,1.14f,.63f,.54f);
+    var centro=piso+Vector3.up*(VfxKit.Cas*.29f);
+    VfxKit.Destello(centro,Hueso,.10f,.53f,.23f,.58f);
+    VfxKit.Humo(centro,Tinta,3,.27f,.18f,.35f,.34f,.18f,.08f);
+  }
+
+  internal static void Estertor(Vector3 origen, Unidad objetivo)
+  {
+    var b=VfxKit.PuntoEntrada(objetivo);
+    Hebras(origen,b,Liquen,.41f,.19f);
+    VfxKit.AnilloVertical(b,Liquen,.15f,.73f,.44f,.64f);
+    VfxKit.Destello(b,Hueso,.10f,.41f,.19f,.59f);
+    VfxKit.Humo(b,Tinta,3,.20f,.18f,.37f,.33f,.18f,.10f);
+  }
+
+  internal static void Resistencia(Unidad objetivo)
+  {
+    // Cierre tenue, sin impacto: no confundir un salvado con daño.
+    VfxKit.AnilloVertical(VfxKit.PuntoEntrada(objetivo),Liquen,.33f,.08f,.24f,.26f);
   }
 }

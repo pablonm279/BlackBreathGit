@@ -1,0 +1,24 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Los dedos vuelven a recortarse delante de la cadera y la tibia. La tinta más fina entre nudillos recuerda las costuras del guante de la Duelista bordó.",
+    "sombras": "El pecho continúa en sombra bajo el hombro como las placas bajo el manto del Alabardero veterano. En Enredadera se distingue el muslo de la cintura.",
+    "textura": "Las grietas se definen en corona, muñeca y raíces y se atenúan bajo la axila, como el detalle de las guardas frente al paño de la Duelista azul.",
+    "luces": "El ojo y las rodillas reciben acentos breves, como los de las grebas del Alabardero original. Los ocres del costado se mantienen mates."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "tools/auditor-arte/referencias/Alabardero1.png, Alabardero2.png, Duelista1.png y Duelista2.png. Auditoria general/Definicion/R1/TreantEspectral_A-muestras.png y Secuencias/TreantEspectral_A.png",
+  "observaciones": "Frente a Prueba4 se separan mejor la mano, la pierna y las raíces. Como en la Dríada quemada, se leen las articulaciones bajo la corteza. Conservar el ojo pálido, la corona fina, el contraste recuperado en los dedos y las raíces, y la sombra común del pecho. R1 conserva las puntas de las raíces y los dedos en los extremos de Idle y Turno. Enredadera abre y recoge ambas manos sin perder el contraste con el tronco. Diferencia de ajuste luminoso entre extremos de Idle y Turno de 0,02 y 0 sobre 255. Revisión de cinco muestras por cada uno de los siete clips, sin Play ni inspección visual exhaustiva. Se autoriza transcribir el dictamen a fichas de Git únicamente para las nueve páginas p0.png a p8.png de Definicion/R1/Enemigos48/TreantEspectral/A verificadas contra el segundo SHA-256 de cada entrada de huellas en Definicion/R1/Secuencias/TreantEspectral_A.json.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p0.png": "c7b69ccc4cf1a3c484c1bf5a99208d9de65399f5",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p1.png": "64fcff3559ec161fef701848b774981ec275fd13",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p2.png": "a9c3f663663344b24ab4867bcfc480c4eb130216",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p3.png": "13ea1f68ee9e032374083b1cd70a00327a16d367",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p4.png": "896d34a99fbf7a81216c1e8bada2335d7945dd1e",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p5.png": "620fc5d04200af357cd2b363ad351cd5f0e3a325",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p6.png": "e3f2b7b4980bec5737281735ad04ce73abfdd6fc",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p7.png": "7c67f9ae3201249ed37fbe253d8ce5e33e33cd1f",
+    "Assets/Resources/Enemigos48/TreantEspectral/A/p8.png": "ece3f1198c63666bb177d0513a00c3ba96b03ae6"
+  }
+}

@@ -73,6 +73,7 @@ Shader "GDD/Campania/CaminoSueloRework"
         half _RutStrength;
         half _MacroVariation;
         half _CaminoRecorrido;
+        float4 _PasoPrecipitacion;
         half _SnowAmount;
         half _RoadStructure;
         half _PasoRusticRoad, _SettlementRoad, _BosqueCeniza;
@@ -126,6 +127,27 @@ Shader "GDD/Campania/CaminoSueloRework"
             piedra*=lerp(.84,1.03,saturate((segunda-primera)*3));
             piedra=lerp(piedra,fixed3(.13,.15,.16),junta*.78);
             return lerp(piedra,nieve,escarcha);
+        }
+
+        // Piedras semienterradas. Faceta superior iluminada y tierra de contacto en la base.
+        half3 CascajoBosque(half3 suelo, float2 p, half orilla, half grano)
+        {
+            float2 celda=floor(p);
+            float3 semilla=frac(celda.xyx*float3(.1031,.1030,.0973));
+            semilla+=dot(semilla,semilla.yzx+33.33);
+            float3 azar=frac((semilla.xxy+semilla.yzz)*semilla.zyx);
+            float2 q=frac(p)-.5+(azar.xy-.5)*.46;
+            q.x+=q.y*(azar.x-.5)*.84;
+            q.y*=.82+azar.y*.49;
+            float radio=.044+.168*azar.z;
+            float d=max(abs(q.x)*.87+abs(q.y)*.53,max(abs(q.y),abs(q.x)-.016));
+            float filtro=clamp(max(fwidth(p.x),fwidth(p.y))*.54,.024,.33);
+            half presencia=orilla*smoothstep(.18,.53,azar.z)*(1-smoothstep(.14,.32,filtro));
+            half piedra=1-smoothstep(radio-filtro,radio+filtro,d);
+            half sombra=1-smoothstep(radio,radio+.11+filtro,d);
+            half luz=smoothstep(-.07,.085,q.y-q.x*.55);
+            half3 roca=lerp(half3(.044,.033,.027),half3(.21,.177,.141),luz)*(.64+grano*.65);
+            return lerp(suelo*(1-.73*sombra*presencia),roca,piedra*presencia);
         }
 
         void surf(Input entrada, inout SurfaceOutputStandard salida)
@@ -221,10 +243,34 @@ Shader "GDD/Campania/CaminoSueloRework"
                     else colorBase *= lerp(.66,1.26,smoothstep(.012,.18,veta));
                     colorBase *= lerp(.90,1.10,grano);
 
-                    // Las rodadas y la franja de tierra entre ellas rompen la lectura de una cinta lisa.
-                    half marcasRueda = rodadas * lerp(.61,1.0,irregular) * _RutStrength * desgasteRecorrido;
-                    colorBase *= (1.0 - marcasRueda) * lerp(1.0,1.08,cresta * grano);
-                    colorBase *= .37;
+                    if (_SettlementRoad<.5)
+                    {
+                        float2 p=entrada.worldPos.xz;
+                        float avance=entrada.uv_MainTex.x;
+                        float polvo=HashSuave(p*10.6+17.2);
+                        float deriva=(HashSuave(float2(avance*1.46,3.74))-.5)*.043;
+                        float rueda=abs(coordenadaAncho-.5+deriva)-.156;
+                        rueda+=(irregular-.5)*.028+(polvo-.5)*.016;
+                        float filtro=clamp(fwidth(coordenadaAncho)*.52,.003,.048);
+                        float surco=.019+.017*grano;
+                        half huella=1-smoothstep(.004,surco+filtro,abs(rueda));
+                        half labioRueda=1-smoothstep(.003,.016+filtro,abs(rueda-surco*.94));
+                        half desgaste=lerp(.55,1,smoothstep(.23,.70,grano*.42+irregular*.58));
+                        desgaste*=lerp(.73,1,saturate(_CaminoRecorrido));
+                        half orilla=smoothstep(.34,.77,distBorde+.22*(polvo-.5)+.14*(irregular-.5));
+                        half cenizaFria=smoothstep(.29,.77,irregular*.52+polvo*.28+grano*.2);
+                        colorBase*=half3(.49,.33,.239)*lerp(.79,1.18,ruidoMacro);
+                        colorBase*=lerp(1, .46, orilla);
+                        colorBase=lerp(colorBase,half3(.11,.097,.088)*(.55+.78*polvo),cenizaFria*orilla*.65);
+                        colorBase*=1+desgaste*(.54*labioRueda-.84*huella);
+                        colorBase*=1-.24*desgaste*(1-smoothstep(.014,.064+filtro,abs(rueda)));
+                        colorBase=CascajoBosque(colorBase,p*float2(4.43,4.87)+.27*grano,orilla,polvo);
+                    }
+                    else
+                    {
+                        half marcasRueda=rodadas*lerp(.61,1.0,irregular)*_RutStrength*desgasteRecorrido;
+                        colorBase*=(1.0-marcasRueda)*lerp(1.0,1.08,cresta*grano)*.37;
+                    }
                 }
                 else if(_UsarSenderoNieve>.5 && _SettlementRoad<.5)
                 {
@@ -238,7 +284,20 @@ Shader "GDD/Campania/CaminoSueloRework"
                     colorBase=lerp(barro,blanca,cubierta);
                     half3 relieve=UnpackNormal(tex2Dbias(_SenderoNieveRelieve,uvSendero));
                     colorBase*=clamp(1.0+dot(relieve.xy,half2(-.55,.84))*.65,.62,1.38);
-                    colorBase*=1.0-rodadas*_RutStrength*desgasteRecorrido*.55;
+                    // Surcos gastados, lomo helado y un reborde irregular que acumula nieve.
+                    float lateral=distBorde+(grano-.5)*.095+(irregular-.5)*.11;
+                    half huella=1-smoothstep(.055,.195,abs(lateral-.402));
+                    half berma=smoothstep(.53,.89,lateral+(ruidoMacro-.5)*.21);
+                    half pasada=saturate(_CaminoRecorrido);
+                    half polvo=saturate(_PasoPrecipitacion.y*.12+_PasoPrecipitacion.w*.14);
+                    half3 pista=lerp(barro*half3(.78,.61,.49),blanca,.050+polvo*.73);
+                    colorBase=lerp(colorBase,pista,.76);
+                    colorBase=lerp(colorBase,blanca,saturate(berma*.91+centro*.13+polvo*.5));
+                    colorBase=lerp(colorBase,barro*half3(.35,.30,.28),huella*(.74+.21*pasada)*lerp(.73,1,grano));
+                    colorBase*=1.0-rodadas*_RutStrength*desgasteRecorrido*.34;
+                    colorBase*=1-_PasoPrecipitacion.x*.18;
+                    half bancos=smoothstep(.59,.76,lateral+(irregular-.5)*.22)*(1-smoothstep(.80,.94,lateral));
+                    colorBase=lerp(colorBase,blanca*1.48,bancos*(.52+.35*grano));
                 }
                 float junta=0;
                 bool adoquin=_SettlementRoad>.5 && _UsarPiedra>.5;
@@ -279,7 +338,14 @@ Shader "GDD/Campania/CaminoSueloRework"
                 if (adoquin) bordeOrganico += junta*.14;
                 formaRustica=(1-smoothstep(adoquin ? .72 : _BosqueCeniza>.5 ? .65 : .57,.98,bordeOrganico))*mascaraBorde;
                 if(_SettlementRoad<.5) formaRustica*=lerp(.86,1,saturate(rodadas*.75+centro*.45))*lerp(.94,1,grano);
-                if (_BosqueCeniza > .5 && !adoquin) formaRustica *= lerp(.62,.94,saturate(centro + rodadas*.23)) * lerp(.85,1,grano);
+                if (_BosqueCeniza>.5 && _SettlementRoad<.5)
+                {
+                    float rotura=(HashSuave(entrada.worldPos.xz*9.2)-.5)*.23+(grano-.5)*.17;
+                    float limite=distBorde+(irregular-.5)*.18+rotura;
+                    formaRustica=(1-smoothstep(.61,.95,limite))*(1-smoothstep(.82,1,distBorde));
+                    formaRustica*=lerp(.91,.99,grano);
+                }
+                else if (_BosqueCeniza > .5 && !adoquin) formaRustica *= lerp(.62,.94,saturate(centro + rodadas*.23)) * lerp(.85,1,grano);
             }
 
             float2 uvPantalla = entrada.screenPos.xy / max(entrada.screenPos.w, 0.0001);

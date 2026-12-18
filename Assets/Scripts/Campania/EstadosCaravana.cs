@@ -10,7 +10,9 @@ public enum TipoEstadoCaravana
     Acobardados,
     Aletargados,
     Desmotivacion,
-    Descuidados
+    Descuidados,
+    Productivos,
+    Improductivos
 }
 
 [Serializable]
@@ -24,8 +26,13 @@ public sealed class EstadosCaravanaSaveData
     public int aletargados;
     public int desmotivacion;
     public int descuidados;
+    public int productivos;
+    public int improductivos;
+    public bool descansoActualImproductivos;
     public bool viajeActualVigilante;
     public bool viajeActualDescuidados;
+    public bool viajeActualPresteza;
+    public bool viajeActualAletargados;
 }
 
 public struct EfectosViajeCaravana
@@ -65,6 +72,30 @@ public sealed class EstadosCaravana
     [SerializeField] private int aletargados;
     [SerializeField] private int desmotivacion;
     [SerializeField] private int descuidados;
+    [SerializeField] private int productivos;
+    [SerializeField] private int improductivos;
+    [NonSerialized] private bool descansoActualImproductivos;
+
+    public bool DescansoActualImpideIniciarObras => descansoActualImproductivos;
+
+    internal void IniciarDescansoActual()
+    {
+        descansoActualImproductivos = improductivos > 0;
+    }
+
+    internal void FinalizarDescansoActual()
+    {
+        if (!descansoActualImproductivos) return;
+        descansoActualImproductivos = false;
+        if (improductivos > 0) improductivos--;
+    }
+
+    internal bool ConsumirProductivos()
+    {
+        if (productivos <= 0) return false;
+        productivos--;
+        return true;
+    }
 
     [NonSerialized] private bool combateActualInspiracion;
     [NonSerialized] private bool combateActualCompromiso;
@@ -72,6 +103,8 @@ public sealed class EstadosCaravana
     [NonSerialized] private bool combateActualDesmotivacion;
     [NonSerialized] private bool viajeActualVigilante;
     [NonSerialized] private bool viajeActualDescuidados;
+    [NonSerialized] private bool viajeActualPresteza;
+    [NonSerialized] private bool viajeActualAletargados;
 
     public int InspiracionStacks => inspiracion;
     public int PrestezaStacks => presteza;
@@ -99,6 +132,8 @@ public sealed class EstadosCaravana
             case TipoEstadoCaravana.Aletargados: return "Aletargados";
             case TipoEstadoCaravana.Desmotivacion: return "Desmotivación";
             case TipoEstadoCaravana.Descuidados: return "Descuidados";
+            case TipoEstadoCaravana.Productivos: return "Productivos";
+            case TipoEstadoCaravana.Improductivos: return "Improductivos";
             default: return string.Empty;
         }
     }
@@ -153,6 +188,12 @@ public sealed class EstadosCaravana
             case TipoEstadoCaravana.Descuidados:
                 descuidados += stacks;
                 break;
+            case TipoEstadoCaravana.Productivos:
+                productivos += stacks;
+                break;
+            case TipoEstadoCaravana.Improductivos:
+                improductivos += stacks;
+                break;
         }
     }
 
@@ -168,6 +209,8 @@ public sealed class EstadosCaravana
             case TipoEstadoCaravana.Desmotivacion: return TipoEstadoCaravana.Compromiso;
             case TipoEstadoCaravana.Vigilante: return TipoEstadoCaravana.Descuidados;
             case TipoEstadoCaravana.Descuidados: return TipoEstadoCaravana.Vigilante;
+            case TipoEstadoCaravana.Productivos: return TipoEstadoCaravana.Improductivos;
+            case TipoEstadoCaravana.Improductivos: return TipoEstadoCaravana.Productivos;
             default: return null;
         }
     }
@@ -205,6 +248,12 @@ public sealed class EstadosCaravana
             case TipoEstadoCaravana.Descuidados:
                 descuidados = Mathf.Max(0, descuidados - stacks);
                 break;
+            case TipoEstadoCaravana.Productivos:
+                productivos = Mathf.Max(0, productivos - stacks);
+                break;
+            case TipoEstadoCaravana.Improductivos:
+                improductivos = Mathf.Max(0, improductivos - stacks);
+                break;
         }
     }
 
@@ -220,6 +269,8 @@ public sealed class EstadosCaravana
             case TipoEstadoCaravana.Aletargados: return aletargados;
             case TipoEstadoCaravana.Desmotivacion: return desmotivacion;
             case TipoEstadoCaravana.Descuidados: return descuidados;
+            case TipoEstadoCaravana.Productivos: return productivos;
+            case TipoEstadoCaravana.Improductivos: return improductivos;
             default: return 0;
         }
     }
@@ -229,6 +280,14 @@ public sealed class EstadosCaravana
         int mod = 0;
         if (vigilante > 0) mod += ModExploracionVigilante;
         if (descuidados > 0) mod += ModExploracionDescuidados;
+        return mod;
+    }
+
+    public int ObtenerModificadorExploracionDuranteViajeActual()
+    {
+        int mod = 0;
+        if (viajeActualVigilante) mod += ModExploracionVigilante;
+        if (viajeActualDescuidados) mod += ModExploracionDescuidados;
         return mod;
     }
 
@@ -253,8 +312,8 @@ public sealed class EstadosCaravana
         viajeActualVigilante = vigilante > 0;
         viajeActualDescuidados = descuidados > 0;
 
-        bool prestezaActiva = presteza > 0;
-        bool aletargadosActivos = aletargados > 0;
+        bool prestezaActiva = viajeActualPresteza = presteza > 0;
+        bool aletargadosActivos = viajeActualAletargados = aletargados > 0;
 
         if (presteza > 0) presteza--;
         if (aletargados > 0) aletargados--;
@@ -285,6 +344,28 @@ public sealed class EstadosCaravana
     {
         viajeActualVigilante = false;
         viajeActualDescuidados = false;
+        viajeActualPresteza = false;
+        viajeActualAletargados = false;
+    }
+
+    internal bool EstadoEnCurso(TipoEstadoCaravana tipo) => tipo switch
+    {
+        TipoEstadoCaravana.Inspiracion => combateActualInspiracion,
+        TipoEstadoCaravana.Presteza => viajeActualPresteza,
+        TipoEstadoCaravana.Compromiso => combateActualCompromiso,
+        TipoEstadoCaravana.Vigilante => viajeActualVigilante,
+        TipoEstadoCaravana.Acobardados => combateActualAcobardados,
+        TipoEstadoCaravana.Aletargados => viajeActualAletargados,
+        TipoEstadoCaravana.Desmotivacion => combateActualDesmotivacion,
+        TipoEstadoCaravana.Descuidados => viajeActualDescuidados,
+        TipoEstadoCaravana.Improductivos => descansoActualImproductivos,
+        _ => false
+    };
+
+    internal int CargasPendientesVisibles(TipoEstadoCaravana tipo)
+    {
+        int stacks = ObtenerStacks(tipo);
+        return tipo == TipoEstadoCaravana.Improductivos && descansoActualImproductivos ? Mathf.Max(0,stacks-1) : stacks;
     }
 
     public void IniciarCombateActual()
@@ -348,8 +429,13 @@ public sealed class EstadosCaravana
             aletargados = aletargados,
             desmotivacion = desmotivacion,
             descuidados = descuidados,
+            productivos = productivos,
+            improductivos = improductivos,
+            descansoActualImproductivos = descansoActualImproductivos,
             viajeActualVigilante = viajeActualVigilante,
-            viajeActualDescuidados = viajeActualDescuidados
+            viajeActualDescuidados = viajeActualDescuidados,
+            viajeActualPresteza = viajeActualPresteza,
+            viajeActualAletargados = viajeActualAletargados
         };
     }
 
@@ -363,9 +449,14 @@ public sealed class EstadosCaravana
         aletargados = Mathf.Max(0, data != null ? data.aletargados : 0);
         desmotivacion = Mathf.Max(0, data != null ? data.desmotivacion : 0);
         descuidados = Mathf.Max(0, data != null ? data.descuidados : 0);
+        productivos = Mathf.Max(0, data != null ? data.productivos : 0);
+        improductivos = Mathf.Max(0, data != null ? data.improductivos : 0);
+        descansoActualImproductivos = data != null && data.descansoActualImproductivos;
 
         viajeActualVigilante = data != null && data.viajeActualVigilante;
         viajeActualDescuidados = data != null && data.viajeActualDescuidados;
+        viajeActualPresteza = data != null && data.viajeActualPresteza;
+        viajeActualAletargados = data != null && data.viajeActualAletargados;
         FinalizarCombateActual();
     }
 }

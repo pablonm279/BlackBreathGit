@@ -22,6 +22,10 @@ public class EncounterDefinition
    public int totalBudget;
    public int initialCap;
    public int reinforcementDelay;
+   internal EnemyFactionConfig perfilComposicionVariada;
+   internal int topeTierComposicion;
+   internal int limitePresupuestoComposicion;
+   internal int primeraNormalRegionId;
    public List<EncounterUnitSlot> units = new List<EncounterUnitSlot>();
 
    public IEnumerable<GameObject> InitialUnits()
@@ -47,10 +51,18 @@ public class EncounterDefinition
    }
 }
 
-public static class EncounterGenerator
+public static partial class EncounterGenerator
 {
    const int MaxInitialUnits = 6;
    const int MaxInitialCopiesPerPrefab = 3;
+
+   // Peleas normales, defensa de caravana y rituales Kale'Tav: peso al azar por tier (indice = tier), sorteado una vez por encuentro.
+   // Asi a veces sale mas tier 1, a veces mas tier 2 y a veces mezcla, sin favorecer ninguno en promedio.
+   // Solo esta seteado mientras corre FillUnits de uno de esos encuentros.
+   static float[] pesosTierNormal;
+
+   // Lo prende MenuBatallas mientras genera un combate de ritual Kale'Tav (tipo Elite) para usar tiers neutrales.
+   public static bool ForzarTiersNeutrales;
 
    enum CompositionArchetype
    {
@@ -184,7 +196,10 @@ public static class EncounterGenerator
       int fase,
       out EncounterDefinition encounter,
       Predicate<EnemyFactionConfig> factionFilter = null,
-      int budgetModifier = 0)
+      int budgetModifier = 0,
+      bool excluirComposicionVariada = false,
+      bool primeraNormalRegion = false,
+      BattleEncounterType? fuentePool = null)
    {
       encounter = null;
       if (atributosZona == null)
@@ -198,31 +213,11 @@ public static class EncounterGenerator
       }
 
       var zoneConfig = atributosZona.GetEncounterConfig(zoneType);
-      if (zoneConfig == null)
+      var candidates = ObtenerFaccionesCandidatas(zoneConfig?.GetPool(fuentePool ?? battleType), factionFilter);
+      if (!excluirComposicionVariada && UsaComposicionVariada(atributosZona, zoneType, battleType))
       {
-         return false;
-      }
-
-      var pool = zoneConfig.GetPool(battleType);
-      if (pool == null || pool.factions == null || pool.factions.Count == 0)
-      {
-         return false;
-      }
-
-      var candidates = new List<EnemyFactionConfig>();
-      foreach (var faction in pool.factions)
-      {
-         if (!FactionHasPrefabs(faction))
-         {
-            continue;
-         }
-
-         if (factionFilter != null && !factionFilter(faction))
-         {
-            continue;
-         }
-
-         candidates.Add(faction);
+         return TryGenerarComposicionVariada(atributosZona, zoneType, battleType, fase, candidates,
+            factionFilter, budgetModifier, primeraNormalRegion && battleType == BattleEncounterType.Normal, out encounter);
       }
 
       if (candidates.Count == 0)
@@ -269,7 +264,18 @@ public static class EncounterGenerator
          reinforcementDelay = reinforcementDelay,
       };
 
-      FillUnits(generated, chosenFaction, totalBudget, initialCap, maxTierAllowed, minUnits);
+      bool tiersNeutrales = battleType == BattleEncounterType.Normal
+         || battleType == BattleEncounterType.AtaqueCaravana
+         || ForzarTiersNeutrales;
+      pesosTierNormal = tiersNeutrales ? SortearPesosTierNormal() : null;
+      try
+      {
+         FillUnits(generated, chosenFaction, totalBudget, initialCap, maxTierAllowed, minUnits);
+      }
+      finally
+      {
+         pesosTierNormal = null;
+      }
       EnforceMinimumComposition(generated, chosenFaction, battleType, maxTierAllowed, minUnits);
       EnsureMandatoryReinforcements(generated, chosenFaction, maxTierAllowed);
       EnforceUniqueUnits(generated, chosenFaction, battleType, maxTierAllowed, minUnits);
@@ -297,6 +303,30 @@ public static class EncounterGenerator
 
       encounter = generated.units.Count > 0 ? generated : null;
       return encounter != null;
+   }
+
+   internal static bool UsaComposicionVariada(AtributosZona atributos, EncounterZoneType origen, BattleEncounterType tipo)
+   {
+      // Rituales de Kale'Tav, subterráneos y zonas de prueba ajenas a la región
+      // activa se quedan en sus vías anteriores. Genérico es un origen, no una región.
+      return !ForzarTiersNeutrales && atributos != null && atributos.ID > 0
+         && (origen == atributos.GetZoneTypeById(atributos.ID) || origen == EncounterZoneType.Generico)
+         && (tipo == BattleEncounterType.Normal || tipo == BattleEncounterType.Elite
+            || tipo == BattleEncounterType.AtaqueCaravana);
+   }
+
+   static List<EnemyFactionConfig> ObtenerFaccionesCandidatas(BattleFactionPool pool, Predicate<EnemyFactionConfig> filtro)
+   {
+      var facciones = new List<EnemyFactionConfig>();
+      if (pool?.factions == null) return facciones;
+      foreach (var faccion in pool.factions)
+      {
+         if (FactionHasPrefabs(faccion) && (filtro == null || filtro(faccion)))
+         {
+            facciones.Add(faccion);
+         }
+      }
+      return facciones;
    }
 
    // Uniforme entre las facciones disponibles, salvo Espectros de Escarcha en el Paso: su probabilidad depende
@@ -338,9 +368,17 @@ public static class EncounterGenerator
       }
       int highestTier = GetHighestTierAvailable(faction, maxTierAllowed);
       int maxUnitsPossible = Mathf.Max(minUnits, budget / Mathf.Max(1, cheapestTier));
-      int maxUnits = GetSoftMaxUnits(definition.battleType, definition.fase, budget, cheapestTier, minUnits, maxUnitsPossible);
+      // Ritual: mismo presupuesto que una defensa de caravana, asi que tambien el mismo tope de unidades (el excedente entra de refuerzo).
+      BattleEncounterType tipoTope = ForzarTiersNeutrales && pesosTierNormal != null ? BattleEncounterType.AtaqueCaravana : definition.battleType;
+      int maxUnits = GetSoftMaxUnits(tipoTope, definition.fase, budget, cheapestTier, minUnits, maxUnitsPossible);
       CompositionArchetype archetype = ChooseCompositionArchetype(definition.battleType, budget, cheapestTier, highestTier, minUnits, maxUnits);
       int targetCount = ChooseTargetUnitCount(definition.battleType, archetype, budget, cheapestTier, highestTier, minUnits, maxUnits);
+      if (UsaPesosTierNormal(definition.battleType))
+      {
+         // Cantidad acorde al costo promedio que salio sorteado (mas tier 1 = mas enemigos, mismo presupuesto).
+         float costoEsperado = CostoEsperadoTierNormal(faction, maxTierAllowed);
+         targetCount = Mathf.Clamp(Mathf.RoundToInt(budget / Mathf.Max(1f, costoEsperado)), minUnits, maxUnits);
+      }
       int remaining = budget;
       int safetyCounter = 0;
       Dictionary<GameObject, int> prefabUsage = new Dictionary<GameObject, int>();
@@ -502,6 +540,11 @@ public static class EncounterGenerator
          return 0;
       }
 
+      if (UsaPesosTierNormal(battleType))
+      {
+         return ElegirTierConPesosNormal(availableTiers);
+      }
+
       int cheapestTier = availableTiers[0];
       int highestTier = availableTiers[availableTiers.Count - 1];
       float budgetPerUnit = unitsLeft > 0 ? (float)remainingBudget / unitsLeft : remainingBudget;
@@ -573,6 +616,67 @@ public static class EncounterGenerator
       }
 
       return availableTiers[availableTiers.Count - 1];
+   }
+
+   static float[] SortearPesosTierNormal()
+   {
+      float[] pesos = new float[6];
+      for (int tier = 1; tier <= 5; tier++)
+      {
+         pesos[tier] = UnityEngine.Random.Range(0f, 1f);
+      }
+
+      return pesos;
+   }
+
+   static bool UsaPesosTierNormal(BattleEncounterType battleType)
+   {
+      return pesosTierNormal != null;
+   }
+
+   static int ElegirTierConPesosNormal(List<int> availableTiers)
+   {
+      float total = 0f;
+      foreach (int tier in availableTiers)
+      {
+         total += pesosTierNormal[tier];
+      }
+
+      if (total <= 0f)
+      {
+         return availableTiers[UnityEngine.Random.Range(0, availableTiers.Count)];
+      }
+
+      float roll = UnityEngine.Random.Range(0f, total);
+      foreach (int tier in availableTiers)
+      {
+         roll -= pesosTierNormal[tier];
+         if (roll <= 0f)
+         {
+            return tier;
+         }
+      }
+
+      return availableTiers[availableTiers.Count - 1];
+   }
+
+   // Costo promedio por unidad segun los pesos sorteados y los tiers que tiene la faccion.
+   static float CostoEsperadoTierNormal(EnemyFactionConfig faction, int maxTierAllowed)
+   {
+      float suma = 0f;
+      float sumaPonderada = 0f;
+      for (int tier = 1; tier <= Mathf.Min(5, maxTierAllowed); tier++)
+      {
+         if (!HasTier(faction, tier))
+         {
+            continue;
+         }
+
+         suma += pesosTierNormal[tier];
+         sumaPonderada += pesosTierNormal[tier] * tier;
+      }
+
+      return suma > 0f ? sumaPonderada / suma : 1f;
    }
 
    static GameObject PickPrefabFromTierWithVariety(
@@ -680,9 +784,11 @@ public static class EncounterGenerator
       while (remainingBudget >= cheapestTier && safetyCounter < 80)
       {
          safetyCounter++;
-         bool preferUpgrade = archetype == CompositionArchetype.FewStrong
-            || definition.units.Count >= maxUnits
-            || remainingBudget < cheapestTier * 2;
+         bool preferUpgrade = UsaPesosTierNormal(battleType)
+            ? definition.units.Count >= maxUnits // normal: primero sumar unidades, mejorar solo si ya no entran
+            : archetype == CompositionArchetype.FewStrong
+               || definition.units.Count >= maxUnits
+               || remainingBudget < cheapestTier * 2;
 
          bool changed = preferUpgrade
             ? TryUpgradeExistingUnit(definition, faction, archetype, maxTierAllowed, ref remainingBudget, prefabUsage, uniqueUsage)

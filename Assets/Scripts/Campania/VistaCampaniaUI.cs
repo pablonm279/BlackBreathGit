@@ -73,19 +73,18 @@ internal static class VistaCampaniaUI
         TextAlignmentOptions alineación = TextAlignmentOptions.TopLeft, FontStyles estilo = FontStyles.Normal)
     {
         if (fuente == null)
-            fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
+            fuente = TipografiaInterfaz.Relato;
         if (material == null && fuente != null && fuente.material != null)
         {
-            material = new Material(fuente.material) { name = "Cardo - Inspección de campaña" };
+            material = new Material(fuente.material) { name = "Alegreya - Inspección de campaña" };
             material.SetFloat("_WeightNormal", 0);
             material.SetFloat("_WeightBold", 0.28f);
             material.SetFloat("_FaceDilate", 0.01f);
         }
 
         var texto = Rect(padre, nombre).gameObject.AddComponent<TextMeshProUGUI>();
-        if (fuente != null)
-            texto.font = fuente;
-        if (material != null)
+        texto.font = TipografiaInterfaz.FuentePanel(nombre, fuente);
+        if (texto.font == fuente && material != null)
             texto.fontSharedMaterial = material;
         texto.fontSize = tamaño;
         texto.fontStyle = estilo;

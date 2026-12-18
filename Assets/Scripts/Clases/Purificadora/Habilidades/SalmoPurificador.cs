@@ -84,7 +84,7 @@ public class SalmoPurificador : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "Cleanses debuffs and negative states from allies.",
+        "Removes debuffs and negative conditions from allies.",
         lineas,
         proximaMejora);
       return;
@@ -122,7 +122,7 @@ public class SalmoPurificador : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "净化友军身上的负面效果和不良状态。",
+        "清除友军身上的减益效果和异常状态。",
         lineasZh,
         proximaMejoraZh);
       return;
@@ -154,7 +154,7 @@ public class SalmoPurificador : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloPt,
-        "Remove debuffs e estados negativos de aliados.",
+        "Remove penalidades e estados negativos dos aliados.",
         lineas,
         proximaMejora);
       return;
@@ -185,7 +185,7 @@ public class SalmoPurificador : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloEs,
-        "Limpia debuffs y estados negativos de aliados.",
+        "Elimina penalizaciones y estados negativos de los aliados.",
         lineas,
         proximaMejora);
       return;
@@ -373,6 +373,22 @@ public class SalmoPurificador : Habilidad
       }
 
       BattleManager.Instance?.AplicarFadeHoverObjetivoHabilidad(unidadesPreviewSalmo);
+      ActualizarPreviewIconoCasillas(casilla);
+    }
+
+    // Preview: ícono sobre la casilla del objetivo y las adyacentes con unidades (las que reciben el Salmo).
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      List<Casilla> casillas = new List<Casilla>();
+      foreach (Unidad unidadPreview in unidadesPreviewSalmo)
+      {
+        if (unidadPreview != null && unidadPreview.CasillaPosicion != null)
+        {
+          casillas.Add(unidadPreview.CasillaPosicion);
+        }
+      }
+
+      return casillas;
     }
 
     public override void LimpiarPreviewCasilla()
@@ -387,6 +403,7 @@ public class SalmoPurificador : Habilidad
 
       unidadesPreviewSalmo.Clear();
       casillaPreviewActual = null;
+      LimpiarPreviewIconoCasillas();
     }
 
     private void AgregarUnidadPreview(Unidad unidad)
@@ -424,8 +441,7 @@ public class SalmoPurificador : Habilidad
        
       
        Unidad objetivo = (Unidad)obj;
-       VFXAplicar(objetivo.gameObject);
-       PurificadoraVfx.Salmo(objetivo);
+       LiturgiaFx.Salmo(objetivo);
 
        List<Unidad> aliadosAdyacentes = new List<Unidad>(); 
        aliadosAdyacentes.Add(objetivo);
@@ -437,7 +453,7 @@ public class SalmoPurificador : Habilidad
             if(c.Presente.GetComponent<Unidad>() != null)
             {
                 aliadosAdyacentes.Add(c.Presente.GetComponent<Unidad>());
-                PurificadoraVfx.SalmoAliado(c.Presente.GetComponent<Unidad>(), 0.12f);
+                LiturgiaFx.SalmoAliado(c.Presente.GetComponent<Unidad>(), 0.12f);
                 print("ADD "+c.Presente.GetComponent<Unidad>().uNombre);
             }
            
@@ -501,18 +517,6 @@ public class SalmoPurificador : Habilidad
    
     }
     
-     void VFXAplicar(GameObject objetivo)
-    {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_SalmoPurificador");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
 
     int ObtenerCantidadDebuffsARemover()
     {
@@ -650,8 +654,3 @@ public class SalmoPurificador : Habilidad
 
  
 }
-
-
-
-
-

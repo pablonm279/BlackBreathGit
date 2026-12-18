@@ -105,7 +105,7 @@ public class AtaqueEspadaCorta : Habilidad
         }
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           "Short Sword Slash",
-          "Short sword attack. Slashes one target.",
+          "Slashes one target with a short sword.",
           lineas,
           mostrarIconoMelee: true);
         return;
@@ -127,7 +127,7 @@ public class AtaqueEspadaCorta : Habilidad
         {
           lineasZh.Add(LineaDescripcion("被动", $"短剑精通（等级 {nivelMaestria}）。"));
         }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("短剑斩击", "短剑攻击。斩击一名目标。", lineasZh, mostrarIconoMelee: true);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("短剑斩击", "用短剑斩击一个目标。", lineasZh, mostrarIconoMelee: true);
         return;
       }
 
@@ -136,13 +136,13 @@ public class AtaqueEspadaCorta : Habilidad
         string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Força ({fuerzaActual})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
         if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Passiva", $"Maestria com Espada Curta (Nível {nivelMaestria})."));
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte com Espada Curta", "Ataque com espada curta. Corta um alvo.", lineas, mostrarIconoMelee: true); return;
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte com Espada Curta", "Ataca um alvo com a espada curta.", lineas, mostrarIconoMelee: true); return;
       }
       {
         string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Fuerza ({fuerzaActual})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
         var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
         if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Pasiva", $"Maestría con Espada Corta (Nivel {nivelMaestria})."));
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte con Espada Corta", "Ataque con espada corta. Corta a un objetivo.", lineas, mostrarIconoMelee: true); return;
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Corte con Espada Corta", "Ataca a un objetivo con la espada corta.", lineas, mostrarIconoMelee: true); return;
       }
 
       string cuerpo = "";
@@ -362,7 +362,7 @@ public class AtaqueEspadaCorta : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -370,27 +370,27 @@ public class AtaqueEspadaCorta : Habilidad
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo.gameObject, resultadoTirada);
       }
       else if (resultadoTirada == 2)
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo.gameObject, resultadoTirada);
       }
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioCriticoMaestria);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo.gameObject, resultadoTirada);
       }
 
       objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -401,19 +401,26 @@ public class AtaqueEspadaCorta : Habilidad
       //---
 
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     }
   }
     
-     void VFXAplicar(GameObject objetivo)
+     void VFXAplicar(GameObject objetivo, int resultado)
     {
+      UnidadAnimacionIlustrada motor = SecuenciaAcechador.Motor(scEstaUnidad);
+      bool emboscada = motor != null && motor.EsImpactoVfxEmboscada(this);
+      var unidadObjetivo = objetivo.GetComponent<Unidad>();
+      bool corteBasico = !emboscada && unidadObjetivo && motor != null && motor.EsImpactoVfxEspadaBasica(this);
+      if (emboscada) AcechadorVfx.ImpactoEspadaDesdeSigilo(unidadObjetivo, resultado);
+      if (corteBasico) AcechadorVfx.ImpactoCorteEspadaBasica(scEstaUnidad, unidadObjetivo, resultado);
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AtaqueEspadaCorta");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
+    if (emboscada || corteBasico) VFXSoloSonido.OcultarVisuales(vfx);
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
    Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
@@ -499,6 +506,13 @@ public class AtaqueEspadaCorta : Habilidad
       }
     
 
+      if (BattleManager.Instance.scTutorialCombate?.GuiandoEspadaCorta == true)
+      {
+        lObjetivosPosibles.RemoveAll(unidad => unidad.uNombre != "Rufián con Ballesta" || unidad.HP_actual <= 0f
+          || unidad.estado_Volando || unidad.ObtenerEstaEscondido() > 0);
+        lObstaculosPosibles.Clear();
+      }
+
       BattleManager.Instance.lUnidadesPosiblesHabilidadActiva.Clear();
       BattleManager.Instance.lUnidadesPosiblesHabilidadActiva = new List<Unidad>(lObjetivosPosibles);
 
@@ -527,7 +541,10 @@ public class AtaqueEspadaCorta : Habilidad
     
       foreach(Transform child in Origen.ladoOpuesto.transform) //Itera en cada casilla del lado opuesto
       {
-          Casilla cas = child.GetComponent<Casilla>();
+          if (!child.TryGetComponent(out Casilla cas))
+          {
+             continue;
+          }
 
           if(cas.posX == 3) //Columna 1 (frente)
           {
@@ -595,18 +612,8 @@ public class AtaqueEspadaCorta : Habilidad
          return 0;
       }
  
-       Casilla casillaRevisar = null;
-       foreach(Transform child in lado.transform)
-       {
-         Casilla cas = child.GetComponent<Casilla>();
-         if((cas.posY == orY)&&(cas.posX == orX+1))
-         {
-          casillaRevisar = cas;
-         }
-
-       }
-
-      if(casillaRevisar.Presente != null)
+      Casilla casillaRevisar = lado.GetComponent<LadoManager>().ObtenerCasillaPorIndex(orX + 1, orY);
+      if(casillaRevisar != null && casillaRevisar.Presente != null)
       {
         if(casillaRevisar.Presente.GetComponent<Unidad>() != null)
         {

@@ -52,6 +52,11 @@ public abstract class Trampa : MonoBehaviour
             return;
         }
 
+        // El icono de mundo y la casilla comparten una sola ficha, incluso con varios efectos.
+        if (GOvfx != null && casilla != null)
+            foreach (var icono in GOvfx.GetComponentsInChildren<TooltipTrampa>(true))
+                icono.Vincular(casilla);
+
         Invoke("AplicarEfectosUnidadEnCasilla", 0.3f);
     }
 
@@ -116,5 +121,3 @@ public abstract class Trampa : MonoBehaviour
 
     
 }
-
-

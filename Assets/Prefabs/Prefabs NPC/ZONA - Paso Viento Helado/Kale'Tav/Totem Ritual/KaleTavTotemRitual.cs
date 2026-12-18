@@ -5,12 +5,13 @@ using UnityEngine;
 // - Un Tótem Ritual aparece en la retaguardia enemiga (columna 1, filas 2-4).
 // - En cada turno suyo avanza el ritual una etapa; en la etapa 5 el ritual queda completado
 //   aunque despues se gane la batalla.
-// - Si el tótem cae antes, cada Kale'Tav en el campo tira TS Mental CD 12; si falla, huye y cuenta como destruido.
+// - Si el tótem cae antes, cada Kale'Tav en el campo tira TS Mental CD 13; si falla, huye y cuenta como destruido.
 // MenuBatallas lee RitualCompletadoEnBatalla al resolver el resultado.
 public static class KaleTavTotemRitual
 {
     public const string RutaPrefabTotem = "KaleTav/Totem Ritual Kale'Tav";
     public const int EtapaFinal = 5;
+    public const int MaxBrujas = 2;      // tope de Brujas Kale'Tav por combate de ritual (iniciales + refuerzos)
     public const int ColumnaTotem = 1;   // retaguardia enemiga
     public const int FilaMinTotem = 2;
     public const int FilaMaxTotem = 4;
@@ -20,7 +21,7 @@ public static class KaleTavTotemRitual
     public const int DanioProgresoCaras = 8;
     public const int TipoDanioArcano = 8;
     public const float CuracionKaleTavPorcentaje = 0.10f;
-    public const int DificultadTSHuida = 12;      // TS Mental de los Kale'Tav al caer el tótem
+    public const int DificultadTSHuida = 13;      // TS Mental de los Kale'Tav al caer el tótem
     public const int TipoSalvacionMental = 3;
     public const float PausaEntreHuidas = 0.45f;  // segundos entre la reacción de cada Kale'Tav al caer el tótem
 
@@ -105,6 +106,16 @@ public static class KaleTavTotemRitual
             "The Ritual Totem collapses! The Kale'Tav waver (Mental Save DC " + DificultadTSHuida + ").",
             "O Totem Ritual desmorona! Os Kale'Tav vacilam (TS Mental CD " + DificultadTSHuida + ").",
             "仪式图腾崩塌了！凯尔塔夫族人动摇了（心智豁免 DC " + DificultadTSHuida + "）。") + "</color>"));
+
+        // Sin el tótem no llegan mas Kale'Tav: se cancelan los refuerzos enemigos pendientes.
+        if (BatallaRitualActiva && bm.CancelarRefuerzosEnemigosPendientes() > 0)
+        {
+            bm.EscribirLog(CombatLogFormatter.EventoValour("<color=#FF6A3D>" + T(
+                "Sin el tótem, los refuerzos Kale'Tav no llegarán.",
+                "Without the totem, the Kale'Tav reinforcements will not come.",
+                "Sem o totem, os reforços Kale'Tav não virão.",
+                "图腾已毁，凯尔塔夫的援军不会再来。") + "</color>"));
+        }
 
         bm.StartCoroutine(RutinaHuidaEscalonada(bm, totem));
     }

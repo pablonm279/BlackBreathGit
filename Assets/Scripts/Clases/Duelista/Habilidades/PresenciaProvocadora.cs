@@ -382,7 +382,7 @@ public class PresenciaProvocadora : Habilidad
     {
         Buff buff = new Buff();
         buff.buffNombre = BuffNombreDistraido;
-        buff.buffDescr = $"Pierde foco: -2 Defensa y {ObtenerPenalidadArmadura()} Armadura.";
+        buff.buffDescr = string.Empty; // las filas ya muestran Defensa -2 y la Armadura
         buff.boolfDebufftBuff = false;
         buff.DuracionBuffRondas = 2;
         buff.cantDefensa = -2;

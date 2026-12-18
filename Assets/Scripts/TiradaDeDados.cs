@@ -22,6 +22,16 @@ public class TiradaDeDados
         return resultado;
     }
 
+    // El dado original se consume exactamente como antes si no hay uno solo de los
+    // estados de Suerte. Cada intento repite el grupo entero sin bonus ni efectos.
+    public static int TirarDanio(Unidad autor, int cantidadDados, int carasPorDado)
+    {
+        int primario = TirarDados(cantidadDados, carasPorDado);
+        var modo = SuerteCombate.Modo(autor);
+        return modo == ModoSuerteCombate.Normal ? primario
+            : SuerteCombate.Elegir(primario, TirarDados(cantidadDados, carasPorDado), modo);
+    }
+
     public static void Main()
     {
         // Ejemplo de uso

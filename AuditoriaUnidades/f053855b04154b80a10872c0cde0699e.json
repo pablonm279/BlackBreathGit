@@ -1,0 +1,107 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "En Níquel, las líneas finas de ceja y falanges se recortan dentro del borde de peso variable como en el perfil y el guante de Duelista 1. La diagonal conserva la tinta estrecha.",
+    "sombras": "Los huecos negros bajo la gola y entre las placas forman masas conectadas como las de cuello, capa y hombrera de Caballero 2 pelirrojo.",
+    "textura": "La cota de malla concentra el detalle frente a los pliegues amplios de la capa ocre, igual que en Caballero 1. No aparece grano nuevo en la hoja.",
+    "luces": "El plano claro de la hoja contrasta con la cara gris. Conserva los reflejos interrumpidos de Caballero 1 y la separación de metales que se ve en el ribete de Caballero 2.",
+    "definicion": "Prueba/original y Final, 336 celdas de 392 × 400, inspección nativa de 0 y 249, reducción a 230 px y Unity BC7 con ambas orientaciones. Se conservan la ceja, las falanges, la unión de la guarda y la separación de los dos planos de metal. No aparecen halos en los cierres ni durante las reacciones.",
+    "conjunto": "Fila sin etiquetas a 230 px en gris común. El candidato mantiene la línea del perfil de Duelista 1, las placas y el manto ocre de Caballero 1 y los negros recortados de la hombrera de Caballero 2 pelirrojo. Las diferencias de color y silueta son de diseño. Pertenece al conjunto."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/Duelista1.png, Caballero1.png y Caballero2.png. Captura de Pablo, CaballeroV1/NiquelRecta/Prueba/original, Final, orig.png, primer.png y Control/capturas de Unity, 0000 a 1119.",
+  "observaciones": "Corrección de la diagonal en el reposo de Níquel exclusivamente. Los catorce atlas del proyecto coinciden byte a byte con las páginas de la prueba. No cambia ningún píxel fuera del corredor diagonal en los 336 cuadros. Aprobada la continuidad de este cambio en ensayo aislado con Unity, sin extender el dictamen al repertorio previo ni a una partida completa.",
+  "archivos": {
+    "Assets/Resources/CaballeroV1/1/i0.png": "207cd3eba7011f7cd7426dddc6882b5e00e18671",
+    "Assets/Resources/CaballeroV1/1/i1.png": "ffa7a4499f702d70106d7fc4db9975a71ad991bc",
+    "Assets/Resources/CaballeroV1/1/i2.png": "f1637f46e98ca657d021f7a801609e40661475d6",
+    "Assets/Resources/CaballeroV1/1/i3.png": "6ea120a38b7b6c507008f32eb7c7576f75dc72a2",
+    "Assets/Resources/CaballeroV1/1/i4.png": "01d2bf7fab5b05cc92420df1602a34140d80f783",
+    "Assets/Resources/CaballeroV1/1/i5.png": "f3c9571223b77f91c3b3e377fc9a41b4c6604e9a",
+    "Assets/Resources/CaballeroV1/1/i6.png": "c7dd7cad15e72b3b5ad62afb1814857eb0967e4f",
+    "Assets/Resources/CaballeroV1/1/i7.png": "d9da3479d82d7d5baf440fac94692574284a282a",
+    "Assets/Resources/CaballeroV1/1/i8.png": "fc32d3069a1c95fc41455bd61097ee289ce0890b",
+    "Assets/Resources/CaballeroV1/1/i9.png": "f3ef7546d6dbf4d4dddcef1529d450710d3145c4",
+    "Assets/Resources/CaballeroV1/1/i10.png": "a0d95c644b66e8ef2e450a147e946cb2928befc7",
+    "Assets/Resources/CaballeroV1/1/i11.png": "9687d3b1499da7e4b704e1d37de01ff2ec72e42c",
+    "Assets/Resources/CaballeroV1/1/i12.png": "0b39a107418b758dfb7d5e21a850cb668505f542",
+    "Assets/Resources/CaballeroV1/1/i13.png": "3d5ba792f231d2e205395ffa2c5d5e3eaf099d93"
+  },
+  "animacion": {
+    "unidad": "Caballero",
+    "apariencia": "Caballero 1, Níquel, alineación en reposo i0 a i13",
+    "fuentes": "UnidadCaballero.prefab, CaballeroApariencia1.asset, UnidadPoseController.cs, Unidad.cs, UnidadAmbientMotionFx.cs, SecuenciaCaballero.cs, SecuenciaDuelista.cs. Revisión acotada al trazo en las 336 celdas de reposo y su continuidad al entrar y salir. No se han modificado los movimientos, las poses de acción ni Apoyos. Control de Unity aislado con las dos Secuencia idénticas al proyecto, resolución de pose y respiración del juego, controlador y batalla de prueba. Capturas de VerReposo.Run en CaballeroV1/NiquelRecta/Control/capturas, 0000 a 1119, y planilla.txt. Comparación temporal de los 1120 cuadros a 48 Hz durante 23,34 s, inspección visual de fases y enlaces en original, corrección, espejo y dos Duelistas a 230 px. Comprueba la secuencia importada en el ensayo. No acredita la campaña, el tutorial ni la ejecución de un combate completo.",
+    "dictamen": "APROBADO",
+    "previstos": [
+      "Reposo y vuelta del ciclo",
+      "Salida y regreso por turno propio",
+      "Salida y regreso por selección hostil",
+      "Daño en reposo",
+      "Esquiva en reposo",
+      "Pausa y continuación del reposo"
+    ],
+    "casos": [
+      {
+        "caso": "Reposo y vuelta del ciclo",
+        "movimiento": "El pecho respira y la mano acompaña la elevación del conjunto mientras el manto oscila con su propio ritmo. La línea corregida se conserva en ambas orientaciones.",
+        "duelista": "Las Duelistas 1 y 2 elevan el pecho con los pies estables y un movimiento fino del pelo o la pluma. El Caballero lleva ese movimiento secundario en el manto y sostiene el peso de la armadura.",
+        "calidad": "En ambos ciclos se conservan los pies inmóviles. En las 336 celdas de 392 × 400 el máximo cambio de orientación del tramo central es 0,039 grados entre cuadros y 0,015 en el cierre. Sin vibración en la reducción BC7.",
+        "sincronia": "La fase de 336 pasos a 48 Hz al 80 % ocupa 420 cuadros por vuelta, 8,75 s.",
+        "transicion": "Los pasos 419 a 420 y 839 a 840 recuperan i0 desde i13 sin corte de silueta ni cambio de tamaño.",
+        "prueba": "Control/capturas 0000 a 0849, planilla.txt e inspección de Prueba/original y Final para las catorce páginas.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Salida y regreso por turno propio",
+        "movimiento": "La unidad pasa de sostener la diagonal alta a quedar atenta con la mano baja. La capa se abre y el cuerpo termina de asentarse.",
+        "duelista": "Las dos Duelistas levantan en progresión el brazo al entrar en Turno. El Caballero cambia directamente de pose al activar la clave 15, tal como ocurría en la versión previa.",
+        "calidad": "El apoyo conserva altura, los guantes y la diagonal quedan definidos de vuelta al reposo. El corte de pose preexistente está fuera del retoque y no se evalúa como animación nueva.",
+        "sincronia": "Unidad activa en 850 a 927 con respiración al 100 % y vuelta al 80 % en 928.",
+        "transicion": "Paso directo a a1 y salida a i3 sobre la fase que siguió corriendo. No aparece una celda residual de la corrección.",
+        "prueba": "Control/capturas 0849, 0850, 0852, 0861, 0875, 0927 y 0928 dentro del tramo 0849 a 0947.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Salida y regreso por selección hostil",
+        "movimiento": "Al seleccionarlo adopta la postura atenta aun fuera de turno. Al liberarlo recupera el reposo de dos manos.",
+        "duelista": "Ambas Duelistas responden a la selección elevando el brazo con su entrada de Turno. En el Caballero se conserva el cambio de estado compartido con el turno propio.",
+        "calidad": "El tabardo y las placas mantienen la misma escala en las dos versiones, sin residuos en la diagonal al salir. Persiste el intercambio inmediato de dibujos original.",
+        "sincronia": "EnterPoseObjetivoHostil en 948 y ExitPoseObjetivoHostil en 1000. Al no ser turno propio continúa al 80 %.",
+        "transicion": "La selección parte de i4, pasa a a1 y devuelve la fase de i5 sin reiniciar el ciclo.",
+        "prueba": "Control/capturas 0947 a 1001, incluidas 0948, 0963, 0999 y 1000, y planilla de texturas.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Daño en reposo",
+        "movimiento": "Retroceso corto con torso y brazos solidarios mientras se sostiene la base.",
+        "duelista": "El impulso de las Duelistas dura 0,40 s y se distingue en cabeza y hombros. El Caballero devuelve el peso antes y con menor amplitud.",
+        "calidad": "El metal y la mano siguen unidos durante el retroceso. Sin nueva pérdida de detalle ni arrastre en el tramo corregido al invertir la dirección.",
+        "sincronia": "Reaccion(false) en 1020, máxima desviación en torno a 1027 y recuperación a los 0,29 s.",
+        "transicion": "La reacción transcurre sobre la respiración en curso y se disipa hacia 1034 sin cambiar de pose de base.",
+        "prueba": "Control/capturas 1019 a 1036 con control de la misma fase en ambas versiones, espejo y Duelistas.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Esquiva en reposo",
+        "movimiento": "Retirada más amplia e inclinada que el daño, con descenso del pecho y regreso sobre el apoyo.",
+        "duelista": "Frente al desplazamiento más lateral de las Duelistas en 0,45 s el Caballero bascula con el manto y las manos juntas en 0,42 s.",
+        "calidad": "Al máximo de la inclinación continúan legibles el borde iluminado y la zona oscura. La trayectoria invertida es consistente con el original.",
+        "sincronia": "Reaccion(true) en 1060, retiro máximo alrededor de 1070 y fin hacia 1081.",
+        "transicion": "Vuelta a la oscilación de reposo sin quedar inclinado ni congelar el ciclo.",
+        "prueba": "Control/capturas 1059 a 1083 con especial atención a 1063, 1070, 1076 y 1081.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Pausa y continuación del reposo",
+        "movimiento": "La misma postura queda detenida con la tela y el brazo en la fase alcanzada y vuelve a respirar al reanudar.",
+        "duelista": "Ambas Duelistas detienen también rostro y prendas. La continuidad del Caballero conserva la misma fase visual sin adelantar el manto.",
+        "calidad": "Diferencia temporal nula entre cuadros consecutivos detenidos en las tres unidades. Al reanudar se conserva el contorno.",
+        "sincronia": "El ensayo omite el avance de reloj desde 1090 hasta 1099 inclusive. Modela la detención del reloj, sin probar la interfaz de pausa.",
+        "transicion": "Continúa sobre la fase retenida después de 1100, sin regresar al primer cuadro.",
+        "prueba": "Control/capturas 1089 a 1119 y llamada condicional a Paso en VerReposo.Run.",
+        "dictamen": "APROBADO"
+      }
+    ]
+  }
+}

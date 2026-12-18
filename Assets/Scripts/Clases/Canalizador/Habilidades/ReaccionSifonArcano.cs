@@ -1,13 +1,8 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-//using UnityEditor.SearchService;
 using UnityEngine;
-using System.Threading.Tasks;
 
 public class ReaccionSifonArcano : Reaccion
 {
-  [System.NonSerialized]
-  public SifonArcanoObjetivoFx vfxSifon;
+  private CanalizadorVfx marca;
 
   void Start()
   {
@@ -18,6 +13,7 @@ public class ReaccionSifonArcano : Reaccion
 
     permanente = true;
     scEstaUnidad = gameObject.GetComponent<Unidad>();
+    marca = CanalizadorVfx.Marcar(scEstaUnidad);
     nombre = "Sifón Arcano";
 
 
@@ -40,88 +36,61 @@ public class ReaccionSifonArcano : Reaccion
 
   public async override void AplicarEfectos(Unidad uTriggerer, bool melee, float variableFlexible1 = 0, float variableFlexible2 = 0)
   {
-
-    if (variableUnidad is ClaseCanalizador cana)
+    if (usos <= 0 || !(variableUnidad is ClaseCanalizador canalizador) || canalizador == null)
     {
+      return;
+    }
 
-
-      int cantidadResiduos = 0;
-      // Buscar en todas las casillas de ambos lados
-      List<Casilla> todasLasCasillas = BattleManager.Instance.lCasillasTotal;
-
-      foreach (var casilla in todasLasCasillas)
+    int cantidadResiduos = 0;
+    foreach (Casilla casilla in BattleManager.Instance.lCasillasTotal)
+    {
+      Trampa trampa = casilla.GetComponent<Trampa>();
+      if (trampa != null && trampa.nombre == "Residuo Energetico")
       {
-        Trampa trampa = casilla.GetComponent<Trampa>();
-        if (trampa != null && trampa.nombre == "Residuo Energetico")
-        {
-          cantidadResiduos++;
-        }
+        cantidadResiduos++;
       }
-      // Sumar el daño base por la cantidad de residuos encontrados
-      float danioBase = UnityEngine.Random.Range(1, 11) + SifonArcano.ObtenerBonusDanioBase(NIVEL);
-      float danioExtra = 1 + cantidadResiduos;
+    }
 
-      float daniofinal = danioBase * danioExtra;
+    Unidad objetivo = scEstaUnidad;
+    bool ultimoPulso = --usos == 0;
+    if (objetivo != null && objetivo.HP_actual >= 1f)
+    {
+      float danioBase = SuerteCombate.TirarDanioUnity(scEstaUnidad, 1, 10) + SifonArcano.ObtenerBonusDanioBase(NIVEL);
+      Vector3 origenAbsorcion = VfxKit.Pecho(objetivo, 0.55f);
+      CanalizadorVfx.Pulso(objetivo, 0.72f);
+      objetivo.RecibirDanio(danioBase * (1 + cantidadResiduos), 8, false, canalizador);
 
-
-      if (scEstaUnidad.HP_actual > 0)
+      // En el último pulso, esperar el resultado del daño antes de quitar la reacción.
+      await BattleManager.DelayCombateAsync(1150);
+      if (this != null && objetivo != null && canalizador != null && objetivo.HP_actual < 1f
+          && objetivo.ultimaUnidadQueLeHizoDanio == canalizador)
       {
-
-        scEstaUnidad.RecibirDanio(daniofinal, 8, false, variableUnidad);
-        CanalizadorVfx.SifonTick(scEstaUnidad, variableUnidad);
-        Invoke("ChequearMurio", 1.15f);
+        OtorgarEnergiaAbsorbida(canalizador);
+        CanalizadorVfx.Absorber(origenAbsorcion, canalizador);
       }
+    }
 
-
-
-
-      usos--;
-      if (usos == 0)
-      {
-        Destroy(this);
-      }
+    if (ultimoPulso && this != null)
+    {
+      Destroy(this);
     }
   }
 
-  void ChequearMurio()
-  { 
-    
-
-        if (scEstaUnidad.HP_actual < 1)
-        {
-           /////////////////////////////////////////////
-          //BUFF ---- Así se aplica un buff/debuff
-          Buff buff2 = new Buff();
-          buff2.buffNombre = "Energía Absorbida";
-          buff2.boolfDebufftBuff = true;
-          buff2.DuracionBuffRondas = -1;
-          buff2.cantDanioPorcentaje += 10;
-          buff2.cantAPMax += 1;
-          buff2.AplicarBuff(variableUnidad);
-          CanalizadorVfx.SifonAbsorcion(variableUnidad);
-          // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
-          Buff buffComponent2 = ComponentCopier.CopyComponent(buff2, variableUnidad.gameObject);
-
-          if (variableUnidad is ClaseCanalizador cana)
-          { cana.CambiarEnergia(1); }         
-  
-         }
-      
-
-
-
-  }
-   
-  void OnDestroy()
+  private void OnDestroy()
   {
-    if (vfxSifon != null)
-    {
-      vfxSifon.Detener();
-    }
+    if (marca != null) { marca.LiberarMarca(); }
   }
 
-
+  private static void OtorgarEnergiaAbsorbida(ClaseCanalizador canalizador)
+  {
+    Buff buff = new Buff();
+    buff.buffNombre = "Energía Absorbida";
+    buff.boolfDebufftBuff = true;
+    buff.DuracionBuffRondas = -1;
+    buff.cantDanioPorcentaje += 10;
+    buff.cantAPMax += 1;
+    buff.AplicarBuff(canalizador);
+    ComponentCopier.CopyComponent(buff, canalizador.gameObject);
+    canalizador.CambiarEnergia(1);
+  }
 }
-
-
-

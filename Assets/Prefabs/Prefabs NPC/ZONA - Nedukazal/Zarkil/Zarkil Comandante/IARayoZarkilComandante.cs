@@ -61,10 +61,11 @@ public class IARayoZarkilComandante : IAHabilidad
     //scEstaUnidad.ReproducirAnimacionAtaque();
 
     PrepararInicioAnimacion(null, objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Rayo", .45f);
 
 
     await BattleManager.DelayCombateAsync(450);
-   scEstaUnidad.GetComponent<AudioSource>().PlayOneShot(rayosonido);
+   AudioNPC.Accion(this);
 
     AplicarEfectosHabilidad(objetivo);
 
@@ -80,7 +81,7 @@ public class IARayoZarkilComandante : IAHabilidad
 
     DibujarRayo(unidadObjetivo);
 
-    float danio = TiradaDeDados.TirarDados(DadosCantidad, DadosCaras);
+    float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosCantidad, DadosCaras);
     danio = danio / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
     unidadObjetivo.RecibirDanio(danio, TipoDanioNecrotico, false, scEstaUnidad);

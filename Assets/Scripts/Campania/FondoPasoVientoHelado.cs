@@ -23,6 +23,7 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         var existente = padre.Find("Valle y contrafuertes del Paso");
         if (existente != null)
         {
+            existente.GetComponent<FondoPasoVientoHelado>()?.SincronizarExtension();
             return;
         }
         var shader = Resources.Load<Shader>("PasoVientoHeladoRelieveFondo");
@@ -32,6 +33,8 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         go.transform.SetParent(padre, true);
         var fondo = go.AddComponent<FondoPasoVientoHelado>();
         fondo.Construir(zona, shader, niebla);
+        // La primera tanda de árboles consulta el apoyo antes del primer LateUpdate.
+        fondo.SincronizarExtension();
     }
 
     void Construir(AtributosZona zona, Shader shader, Shader niebla)
@@ -62,6 +65,9 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         float semilla = zona.FASE * 13.71f + 47.3f;
         const int columnas = 100, filas = 60;
         const float ancho = 280f, fondo = 170f;
+        var principal = zona.TexturaTerreno.bounds;
+        float xAldea = principal.min.x+principal.size.x*.33f+9.7f;
+        float zAldea = principal.max.z+41.2f;
         var vertices = new Vector3[(columnas + 1) * (filas + 1)];
         var indices = new int[columnas * filas * 6];
         for (int z = 0; z <= filas; z++)
@@ -76,7 +82,30 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
             // La cámara mira hacia abajo: el valle desciende para que las cumbres lejanas sigan visibles.
             float altura = 17f - pz * .64f + entrada * ((1f - valle) * (6f + cresta * 14f) + pz * .025f);
             altura += entrada * fractura * fractura * 3f;
+            // Contrafuertes oblicuos en masas grandes, escalonadas por fracturas; se pierde el patrón recto
+            // sin levantar el centro del valle ni el collado de Kale'Tav. Misma malla y subdivisión.
+            float lateral = Mathf.SmoothStep(0,1,Mathf.InverseLerp(29f,72f,Mathf.Abs(px)));
+            float profundidad = Mathf.SmoothStep(0,1,Mathf.InverseLerp(24f,49f,pz))
+                * (1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(119f,168f,pz)));
+            var sitio = new Vector3(px+transform.position.x,0,pz+transform.position.z);
+            float radioAldea = new Vector2((sitio.x-xAldea)/38f,(sitio.z-zAldea)/19f).magnitude;
+            float despeje = Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.05f,1.58f,radioAldea));
+            float dorsal = Mathf.PerlinNoise(px*.056f+pz*.037f+semilla,pz*.062f-px*.016f+19f);
+            float placas = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.78f,dorsal*.78f+fractura*.22f));
+            // Dos familias de roca: placas longitudinales y resaltes más cortos a sotavento.
+            // El paisaje no jugable gana volumen sin modificar el suelo ni añadir renderers.
+            float veta = Mathf.PerlinNoise(px*.097f+pz*.032f+39.2f-semilla,pz*.043f-px*.039f+semilla);
+            float riscos = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,.78f,veta*.71f+placas*.29f));
+            altura += profundidad*lateral*despeje*((placas-.37f)*11.1f+(cresta-.5f)*2.6f+riscos*(1.1f+5.4f*placas));
             altura += 5f * Mathf.Exp(-Mathf.Pow((pz - 15f) / 10f, 2f));
+            // Masa rocosa a la derecha: tres espolones a distintas distancias, con
+            // cauces entre ellos. Se esculpen en la malla que ya existe, detrás de la bruma.
+            float derecha = Mathf.SmoothStep(0,1,Mathf.InverseLerp(15f,42f,px));
+            float falda = Espolon(px,pz,43f,35f,16f,13f,.69f)
+                +.88f*Espolon(px,pz,61f,55f,20f,18f,.58f)
+                +.74f*Espolon(px,pz,80f,72f,22f,19f,.44f);
+            float corte = Mathf.SmoothStep(.44f,.75f,veta);
+            altura += despeje*derecha*falda*(5.2f+4.8f*corte)-despeje*derecha*falda*(1f-corte)*.9f;
             // Esculpir la altura visible: el shader entierra los primeros seis metros del fondo.
             float enterrado = 12f * (1f - Mathf.SmoothStep(0, 1, pz / 6f));
             altura = AlturaSueloAldea(new Vector3(px + transform.position.x, altura, pz + transform.position.z), altura - enterrado) + enterrado;
@@ -116,6 +145,23 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         AgregarRenderer(nieblaGO, bancos, bruma);
     }
 
+    internal static bool QuedaSuspendido(AtributosZona zona, MeshCollider sueloPrincipal, Vector3 posicion)
+    {
+        const float toleranciaApoyo = .25f;
+        if (sueloPrincipal != null
+            && sueloPrincipal.Raycast(new Ray(posicion + Vector3.up * 50f, Vector3.down), out var apoyo, 100f)
+            && posicion.y - apoyo.point.y <= toleranciaApoyo) return false;
+
+        var fondo = zona.pasovientoheladoContenedorGameObjects?.GetComponentInChildren<FondoPasoVientoHelado>();
+        if (fondo == null || fondo.extensionVisual == null) return false;
+
+        // El collider de la extensión conserva el relieve anterior al descenso visual hacia el valle.
+        float sueloVisible = float.NegativeInfinity;
+        fondo.Muestrear(fondo.extensionVisual, fondo.filtroExtension.transform, posicion, ref sueloVisible, false);
+        fondo.Muestrear(fondo.relieve, fondo.transform, posicion, ref sueloVisible, true);
+        return posicion.y - sueloVisible > toleranciaApoyo;
+    }
+
     public static void ActualizarSueloAldea(AtributosZona zona, Mesh fuente)
     {
         if (zona == null || zona.ID != 2 || zona.pasovientoheladoContenedorGameObjects == null) return;
@@ -125,7 +171,9 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         fondo.ApoyarObjetos();
     }
 
-    void LateUpdate()
+    void LateUpdate() => SincronizarExtension();
+
+    void SincronizarExtension()
     {
         if (zonaActual == null) zonaActual = GetComponentInParent<AtributosZona>();
         if (zonaActual == null || zonaActual.ID != 2 || zonaActual.TexturaTerrenoExtension == null) return;
@@ -158,6 +206,32 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
             (areaAldea.y - areaAldea.x) * .5f + 17f, (areaAldea.w - areaAldea.z) * .5f + 10f);
     }
 
+    static float Espolon(float x, float z, float cx, float cz, float ancho, float fondo, float giro)
+    {
+        float dz=(z-cz)/fondo, dx=(x-cx-(z-cz)*giro)/ancho;
+        return Mathf.SmoothStep(0,1,1f-dx*dx-dz*dz);
+    }
+
+    float ModelarQuiebreTrasero(Vector3 p,Bounds principal)
+    {
+        float z=p.z-principal.max.z;
+        // No tocar ni clonar la superficie jugable. Ataque gradual en la junta y
+        // corte abrupto hacia el valle, con varios contrafuertes y una escotadura ancha.
+        if (z<=.15f || z>=27f) return 0f;
+        float u=(p.x-principal.min.x)/principal.size.x;
+        float costilla=1f-Mathf.Abs(Mathf.PerlinNoise(p.x*.154f+7.1f,z*.117f+zonaActual.FASE)*2f-1f);
+        float fractura=Mathf.PerlinNoise(p.x*.211f+13.2f,z*.148f+25.7f);
+        float giro = Mathf.Sin(u*13.9f+.4f)*1.15f + (fractura-.5f)*2.65f;
+        float izquierda = Espolon(u,z,.14f,7.6f,.19f,7.2f,.008f);
+        float valle = Espolon(u,z,.32f,8.4f,.14f,8.9f,.004f);
+        float hombro = Espolon(u,z,.48f,7.5f+giro,.21f,8.8f,.008f)
+            +.86f*Espolon(u,z,.69f,10.7f+giro,.19f,8.5f,.012f)
+            +.63f*Espolon(u,z,.86f,13.3f+giro,.16f,8.7f,.005f);
+        float borde=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.15f,3.4f,z));
+        float falla=1f-Mathf.SmoothStep(.61f,.89f,fractura)*.84f;
+        return borde*((izquierda*3.55f+hombro*2.9f)*falla*(.65f+.35f*costilla)-valle*(.88f+.69f*fractura));
+    }
+
     void AdaptarExtension(AtributosZona zona, Mesh fuente)
     {
         if (zona.TexturaTerrenoExtension == null) return;
@@ -172,11 +246,13 @@ public sealed class FondoPasoVientoHelado : MonoBehaviour
         // Densifica por interpolacion: conserva el relieve existente fuera de la aldea.
         for (int nivel = 0; nivel < 3; nivel++) Subdividir(extensionVisual);
         var vertices = extensionVisual.vertices;
-        float inicio = zona.TexturaTerreno.bounds.max.z + 1f;
+        var principal=zona.TexturaTerreno.bounds;
+        float inicio = principal.max.z + 1f;
         for (int i = 0; i < vertices.Length; i++)
         {
             var p = filtroExtension.transform.TransformPoint(vertices[i]);
             p.y -= Mathf.Max(0, p.z - inicio) * 1.1f;
+            p.y += ModelarQuiebreTrasero(p,principal);
             p.y = AlturaSueloAldea(p, p.y);
             vertices[i] = filtroExtension.transform.InverseTransformPoint(p);
         }

@@ -48,29 +48,13 @@ public class GolpeMiliciano1 : IAHabilidad
       prioridad = pPrioridad;
     }
 
-    void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeDesertor");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
    public async override Task ActivarHabilidad()
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-      await BattleManager.DelayCombateAsync(450);
-      object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-          PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      AplicarEfectosHabilidad(Objetivo);
+      object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Estocada");
      
    }
 
@@ -83,6 +67,7 @@ public class GolpeMiliciano1 : IAHabilidad
           float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
           int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.Lanza, scEstaUnidad, objetivo, resultadoTirada);
 
 
 
@@ -104,9 +89,8 @@ public class GolpeMiliciano1 : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
-       VFXAplicar(objetivo.gameObject);
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -115,8 +99,7 @@ public class GolpeMiliciano1 : IAHabilidad
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
-        VFXAplicar(objetivo.gameObject);
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -128,10 +111,9 @@ public class GolpeMiliciano1 : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
-        VFXAplicar(objetivo.gameObject);
 
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -144,7 +126,7 @@ public class GolpeMiliciano1 : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

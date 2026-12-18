@@ -47,7 +47,8 @@ Shader "Campania/Bosque Ardiente/Fuego"
             half4 LlamaFlipbook(v2f i)
             {
                 float y = saturate(i.uv.y);
-                float x = frac(i.color.r * 37.3) > .5 ? 1 - i.uv.x : i.uv.x;
+                float u = i.uv.x;
+                float x = frac(i.color.r * 37.3) > .5 ? 1 - u : u;
                 float n = _Reloj * 19 + frac(i.color.r * 13.7) * 64;
                 float2 uv = float2(clamp(x, .015, .985), clamp(y, .01, .99));
                 half4 muestra = lerp(Cuadro(floor(n), uv), Cuadro(floor(n) + 1, uv), frac(n));

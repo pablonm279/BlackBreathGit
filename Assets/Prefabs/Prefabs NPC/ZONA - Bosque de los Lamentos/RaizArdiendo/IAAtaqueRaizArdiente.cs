@@ -46,18 +46,6 @@ public class IAAtaqueRaizArdiente : IAHabilidad
     {
       prioridad = pPrioridad;
     }
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AtaqueLiana");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
 
    public async override Task ActivarHabilidad()
    {
@@ -66,7 +54,9 @@ public class IAAtaqueRaizArdiente : IAHabilidad
       
       scEstaUnidad.ReproducirAnimacionAtaque();
       object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-         PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+         PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Ataque", .45f);
+      VfxKit.Destello(VfxKit.Pecho(scEstaUnidad,.55f),EnemigoSoporteVfx.ColorBrasa,.04f,.42f,.19f,.25f,.35f);//Despues de establecer objetivo
 
 
       await BattleManager.DelayCombateAsync(450);
@@ -105,7 +95,7 @@ public class IAAtaqueRaizArdiente : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
@@ -113,33 +103,30 @@ public class IAAtaqueRaizArdiente : IAHabilidad
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
          
 
-            VFXAplicar(objetivo.gameObject);
           }
           else if (resultadoTirada == 2)
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
 
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
-             int danio2 = UnityEngine.Random.Range(1,7);
-            VFXAplicar(objetivo.gameObject);
+             int danio2 = SuerteCombate.TirarDanioUnity(scEstaUnidad, 1, 6);
 
           }
           else if (resultadoTirada == 3)
           {//CRITICO
           //  print("Critico");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             
-            VFXAplicar(objetivo.gameObject);
             
             objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-             int danio2 = UnityEngine.Random.Range(1,7);
+             int danio2 = SuerteCombate.TirarDanioUnity(scEstaUnidad, 1, 6);
             
           }
           
@@ -149,7 +136,7 @@ public class IAAtaqueRaizArdiente : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

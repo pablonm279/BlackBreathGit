@@ -39,6 +39,9 @@ public class Actividades : MonoBehaviour
   public Sprite spriteActDuelistaSiempreAlerta;
   public Sprite spriteActDuelistaSocializar;
   public Sprite spriteActDuelistaConsuelo;
+  public Sprite spriteActAlabarderoCostearBanquete;
+  public Sprite spriteActAlabarderoPresuncion;
+  public Sprite spriteActAlabarderoDonaciones;
 
   void Awake()
   {
@@ -57,6 +60,22 @@ public class Actividades : MonoBehaviour
     if (spriteActDuelistaConsuelo == null)
     {
       spriteActDuelistaConsuelo = Resources.Load<Sprite>("Imagenes/actividades_consuelo");
+    }
+
+    // Alabardero: iconos desde Resources (PROVISORIOS hasta el arte definitivo; si faltan se usa el de Guardia).
+    if (spriteActAlabarderoCostearBanquete == null)
+    {
+      spriteActAlabarderoCostearBanquete = Resources.Load<Sprite>("Imagenes/actividades_costearbanquete");
+    }
+
+    if (spriteActAlabarderoPresuncion == null)
+    {
+      spriteActAlabarderoPresuncion = Resources.Load<Sprite>("Imagenes/actividades_presuncion");
+    }
+
+    if (spriteActAlabarderoDonaciones == null)
+    {
+      spriteActAlabarderoDonaciones = Resources.Load<Sprite>("Imagenes/actividades_donaciones");
     }
   }
 
@@ -435,6 +454,9 @@ public class Actividades : MonoBehaviour
       case 19: return spriteActDuelistaSiempreAlerta ?? spriteActGuardia;
       case 20: return spriteActDuelistaSocializar ?? spriteActGuardia;
       case 21: return spriteActDuelistaConsuelo ?? spriteActGuardia;
+      case 22: return spriteActAlabarderoCostearBanquete ?? spriteActGuardia;
+      case 23: return spriteActAlabarderoPresuncion ?? spriteActGuardia;
+      case 24: return spriteActAlabarderoDonaciones ?? spriteActGuardia;
       default: return null;
     }
   }
@@ -446,7 +468,9 @@ public class Actividades : MonoBehaviour
       return string.Empty;
     }
 
-    string textoPlano = RichTextRegex.Replace(descripcionOriginal, string.Empty).Trim();
+    string textoPlano = RichTextRegex.Replace(descripcionOriginal, string.Empty);
+    // Los textos de TRADU traen los saltos como "\n" literal; sin esto no se separa el bloque mecanico (marron).
+    textoPlano = textoPlano.Replace("\r\n", "\n").Replace("\\n", "\n").Trim();
     if (string.IsNullOrWhiteSpace(textoPlano))
     {
       return string.Empty;

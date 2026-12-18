@@ -81,6 +81,32 @@ public static class AccessibilitySettings
     set { EscaladoFuentesGlobal.EstablecerEscalaTexto(value); RaiseChanged(); }
   }
 
+  public const int InterfazMin = 85, InterfazMax = 120;
+  public const int InterfazPorDefecto = 100;
+  public const float BaseInterfaz = 0.90f;
+  public static float FactorInterfaz(int porcentaje) => BaseInterfaz * porcentaje / 100f;
+  private const string PrefInterfazAnterior = "ui_escala_interfaz";
+  private const string PrefInterfaz = "ui_escala_interfaz_v2";
+  public static int EscalaInterfaz
+  {
+    get
+    {
+      // Conservar el tamaño visual de los ajustes guardados en la escala anterior.
+      int valor = PlayerPrefs.HasKey(PrefInterfazAnterior) && !PlayerPrefs.HasKey(PrefInterfaz)
+        ? Mathf.RoundToInt(PlayerPrefs.GetInt(PrefInterfazAnterior) / BaseInterfaz)
+        : PlayerPrefs.GetInt(PrefInterfaz, InterfazPorDefecto);
+      return Mathf.Clamp(valor, InterfazMin, InterfazMax);
+    }
+    set
+    {
+      int porcentaje = Mathf.Clamp(value, InterfazMin, InterfazMax);
+      if (porcentaje == EscalaInterfaz) { return; }
+      PlayerPrefs.SetInt(PrefInterfaz, porcentaje);
+      EscalaInterfazCanvas.Actualizar();
+      Commit();
+    }
+  }
+
   public static void ResetAll()
   {
     Load();
@@ -95,7 +121,10 @@ public static class AccessibilitySettings
     PlayerPrefs.DeleteKey(PrefReduceSway);
     PlayerPrefs.DeleteKey(PrefEdgeScrolling);
     PlayerPrefs.DeleteKey(PrefContrast);
-    EscaladoFuentesGlobal.EstablecerEscalaTexto(EscaladoFuentesGlobal.EscalaPorDefecto);
+    PlayerPrefs.DeleteKey(PrefInterfaz);
+    PlayerPrefs.DeleteKey(PrefInterfazAnterior);
+    EscalaInterfazCanvas.Actualizar();
+    EscaladoFuentesGlobal.EstablecerEscalaTexto(EscaladoFuentesGlobal.EscalaPorDefectoPlataforma);
     Commit();
   }
 

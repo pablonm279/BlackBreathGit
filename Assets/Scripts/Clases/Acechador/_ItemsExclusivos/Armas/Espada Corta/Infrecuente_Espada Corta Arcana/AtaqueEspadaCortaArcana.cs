@@ -291,12 +291,12 @@ public class AtaqueEspadaCortaArcana : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         danio -= danio / 2; //Reduce 50% por roce
 
         //Arcano 1d4
-        float danioArcano = TiradaDeDados.TirarDados(1, 4);
+        float danioArcano = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 4);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
         objetivo.RecibirDanioSinBonusElemental(danioArcano, 8, false, scEstaUnidad, 200);
@@ -306,11 +306,11 @@ public class AtaqueEspadaCortaArcana : Habilidad
       { //GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         //Arcano 1d4
-        float danioArcano = TiradaDeDados.TirarDados(1, 4);
+        float danioArcano = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 4);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
         
@@ -322,12 +322,12 @@ public class AtaqueEspadaCortaArcana : Habilidad
       { //CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioCriticoMaestria);
 
 
         //Arcano 1d8
-        float danioArcano = TiradaDeDados.TirarDados(1, 8);
+        float danioArcano = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 8);
         danioArcano = danioArcano / 100 * (100 + danioCriticoMaestria);
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
         objetivo.RecibirDanioSinBonusElemental(danioArcano, 8, true, scEstaUnidad, 200);
@@ -342,10 +342,10 @@ public class AtaqueEspadaCortaArcana : Habilidad
       //---
 
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       //Arcano 1d4
-      float danioArcano = TiradaDeDados.TirarDados(1, 4);
+      float danioArcano = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 4);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
       objetivo.RecibirDanio(danioArcano, 8, false, scEstaUnidad);

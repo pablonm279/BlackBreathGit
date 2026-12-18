@@ -374,6 +374,7 @@ public class Rafaga : Habilidad
     {
       Unidad objetivo = (Unidad)obj;
       ClaseExplorador scEstaUnidadExp = Usuario.GetComponent<ClaseExplorador>();
+      bool blancoImpuesto = scEstaUnidad.ObtenerFuenteProvocacionEnCurso() != null;
       while(scEstaUnidad.ObtenerAPActual() > 0 && scEstaUnidadExp.ObtenerCantidadFlechas() > 0)
       {
 
@@ -381,12 +382,13 @@ public class Rafaga : Habilidad
           BattleManager.Instance.scUIContadorAP.ActualizarAPCirculos();
 
       scEstaUnidad.CambiarAPActual(-1);  //Gasta 1 AP por cada ataque
-          int tir = UnityEngine.Random.Range(1,21); 
+          int tir = SuerteCombate.TirarD20(scEstaUnidad); 
           await Atacar(objetivo, tir);
           await BattleManager.DelayCombateAsync(800);
 
           if(objetivo.HP_actual < 1)
           {
+            if (blancoImpuesto) break; // otro disparo no es daño colateral del ataque ya confirmado
             List<Unidad> lEnemigos = new List<Unidad>();
             lEnemigos = objetivo.ObtenerListaAliados(false);
             if(lEnemigos.Count > 0)
@@ -474,7 +476,7 @@ public class Rafaga : Habilidad
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
@@ -488,7 +490,7 @@ public class Rafaga : Habilidad
        {//GOLPE
          print("Golpe");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -498,7 +500,7 @@ public class Rafaga : Habilidad
        {//CRITICO
          print("Crítico");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje+danioMarca);
       
          objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -512,7 +514,7 @@ public class Rafaga : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -535,7 +537,10 @@ public class Rafaga : Habilidad
 
     private async Task LanzarProyectilAsync(object objetivo)
     {
+        var secuencia=SecuenciaExplorador.De(scEstaUnidad);
+        secuencia?.Preparar(true);
         await BattleManager.DelayCombateAsync(200);
+        secuencia?.rig.Soltar();
 
         GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.Flecha;
         if (flechaPrefab == null)
@@ -543,7 +548,7 @@ public class Rafaga : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(Rafaga), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -559,6 +564,7 @@ public class Rafaga : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.7f, 4.9f);
+            flight.parabola *= 0.68f; // Arco 32% mas bajo
             await flight.EsperarImpactoAsync();
         }
         else

@@ -89,7 +89,7 @@ public class EscudodeFe : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Places ward tiles that protect allies using current Fervor.",
+          "Protects allies on the chosen tile and adjacent tiles. Requires Fervor without consuming it.",
           new[]
           {
             LineaDescripcion("Target", "1 Tile"),
@@ -134,7 +134,7 @@ public class EscudodeFe : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloZh,
-          "放置以当前狂热强度保护友军的护佑格。",
+          "保护选定格及相邻格内的友军。需要狂热，但不消耗狂热。",
           new[]
           {
             LineaDescripcion("目标", "1 个格子"),
@@ -173,7 +173,7 @@ public class EscudodeFe : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloPt,
-          "Coloca proteções que defendem aliados usando o Fervor atual.",
+          "Protege os aliados na casa escolhida e nas adjacentes. Exige Fervor sem consumi-lo.",
           new[]
           {
             LineaDescripcion("Alvo", "1 célula"),
@@ -211,7 +211,7 @@ public class EscudodeFe : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloEs,
-          "Coloca zonas protectoras que defienden aliados usando el Fervor actual.",
+          "Protege a los aliados en la casilla elegida y las adyacentes. Requiere Fervor y no lo consume.",
           new[]
           {
             LineaDescripcion("Objetivo", "1 casilla"),
@@ -380,6 +380,12 @@ public class EscudodeFe : Habilidad
 
     }
 
+    // Preview: casilla elegida + casillas adyacentes.
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return lCasillasafectadas.Contains(objetivo) ? CasillasPreviewConAlrededor(objetivo, 1) : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {
@@ -420,6 +426,7 @@ public class EscudodeFe : Habilidad
 
         int fervorActual = Usuario.GetComponent<ClasePurificadora>().ObtenerFervor();
         trampa.Inicializar(NIVEL, fervorActual);
+        LiturgiaFx.Barrera(c, c == cas);
         trampa.AsignarCreador(scEstaUnidad);
       }
 
@@ -490,7 +497,3 @@ public class EscudodeFe : Habilidad
 
  
 }
-
-
-
-

@@ -44,6 +44,8 @@ public class ReaccionPosturaDefensiva : Reaccion
        uTriggerer.EstablecerAPActualA(0); //Cuando a una IA le reacciona un personaje, se queda sin AP, para que no haga cosas mientras el pj reacciona
 
         scEstaUnidad.ReproducirAnimacionAtaque();
+        var motorCaballero = SecuenciaCaballero.Motor(scEstaUnidad);
+        motorCaballero?.AccionCaballero(SecuenciaCaballero.Clip.Respuesta, true);
         PosturaDefensivaVFX.Contraataque(scEstaUnidad);
 
         float delay = 0.6f;
@@ -55,8 +57,13 @@ public class ReaccionPosturaDefensiva : Reaccion
 
         int ms = Mathf.RoundToInt(Mathf.Max(0.1f, delay * 0.5f) * 1000f);
         await BattleManager.DelayCombateAsync(ms);
+        if (motorCaballero != null && motorCaballero.UsaSecuenciaCaballero)
+        {
+            motorCaballero.ConfirmarImpactoHabilidad();
+            CaballeroVfx.Replica(uTriggerer);
+        }
 
-        int tirada =  UnityEngine.Random.Range(1,21);
+        int tirada =  SuerteCombate.TirarD20(scEstaUnidad);
         // Contraataque: sesion de ataque marcada como tal (armas procedurales).
         bool sesionContraataque = scEstaUnidad.modsArma != null && scEstaUnidad.modsArma.IniciarAtaque(true, false, true);
         try

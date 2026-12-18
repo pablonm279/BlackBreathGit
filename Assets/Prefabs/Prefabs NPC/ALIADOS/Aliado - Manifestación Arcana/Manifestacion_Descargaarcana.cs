@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 public class Manifestacion_Descargaarcana : IAHabilidad
 {
+    private const int PreparacionVisualMs = 250;
 
     [SerializeField] public int pPrioridad;
 
@@ -51,7 +52,8 @@ public class Manifestacion_Descargaarcana : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
 
       Objetivo = EstablecerObjetivoPrioritario();
-      PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+      PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Descarga", PreparacionVisualMs / 1000f);//Despues de establecer objetivo
 
       Task impactoPendiente = Objetivo != null ? CrearProyectil(Objetivo) : Task.CompletedTask;
       await impactoPendiente;
@@ -74,7 +76,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
 
     private async Task LanzarProyectilAsync(object objetivo)
     {
-        await BattleManager.DelayCombateAsync(50);
+        await BattleManager.DelayCombateAsync(PreparacionVisualMs);
 
         GameObject proyectilPrefab = BattleManager.Instance.contenedorPrefabs.DescargaArcana;
         if (proyectilPrefab == null)
@@ -82,7 +84,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(proyectilPrefab);
+        GameObject proyectil = AudioNPC.Proyectil(this, proyectilPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -117,6 +119,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
         int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarPoder, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+          ImpactoDescarga(objetivo, resultadoTirada);
 
 
 
@@ -135,7 +138,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -148,7 +151,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -159,7 +162,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -173,7 +176,7 @@ public class Manifestacion_Descargaarcana : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
 
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -181,6 +184,27 @@ public class Manifestacion_Descargaarcana : IAHabilidad
 
     }
 
+
+    private void ImpactoDescarga(Unidad objetivo, int resultado)
+    {
+      if (objetivo == null) return;
+      Vector3 punto = VfxKit.Pecho(objetivo, .53f);
+      Color azul = new Color(.37f, .61f, .78f);
+      Color nucleo = new Color(.63f, .75f, .82f);
+      if (resultado <= 0)
+      {
+        Vector3 fuga = punto + Vector3.right * (VfxKit.Frente(scEstaUnidad) * VfxKit.Cas * .34f);
+        VfxKit.Rafaga(fuga, azul, nucleo, 2,
+          new VfxKit.Particulas { radio = .025f, velMin = .16f, velMax = .38f, tamMin = .012f,
+            tamMax = .020f, vidaMin = .10f, vidaMax = .18f, alphaPico = .35f });
+        return;
+      }
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.24f : 1f;
+      VfxKit.Destello(punto, nucleo, .075f, .33f * intensidad, .15f, .42f);
+      VfxKit.Rafaga(punto, nucleo, azul, resultado == 3 ? 5 : resultado == 2 ? 3 : 2,
+        new VfxKit.Particulas { radio = .04f, velMin = .26f, velMax = .63f, tamMin = .012f,
+          tamMax = .025f, vidaMin = .12f, vidaMax = .23f, alphaPico = .54f });
+    }
 
     public override object EstablecerObjetivoPrioritario() //Cuando hay 1 solo objetivo posible para la habilidad, determinar a cual prioritiza segun lógica
    {

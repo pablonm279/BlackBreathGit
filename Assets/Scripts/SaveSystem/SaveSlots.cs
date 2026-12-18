@@ -1,3 +1,6 @@
+#if UNITY_EDITOR
+using PlayerPrefs = PreferenciasPruebaTutorial;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -56,7 +59,7 @@ public static class SaveSlots
       return SaveGameService.GetDefaultSavePath();
     }
 
-    return System.IO.Path.Combine(Application.persistentDataPath, "campaign_save_slot" + slot + ".json");
+    return System.IO.Path.Combine(SaveGameService.DirectorioPartidas, "campaign_save_slot" + slot + ".json");
   }
 
   public static string GetPreviewPath(int slot)
@@ -201,6 +204,7 @@ public static class SaveSlots
   // Guarda la vista previa de forma atomica (temporal + reemplazo) para no dejar jpg a medias.
   public static bool TryWritePreview(int slot, byte[] jpgBytes)
   {
+    if (EstudioBatalla.ModoEstudio.Activo) { return false; } // Estudio de Batalla
     if (!IsValidSlot(slot) || jpgBytes == null || jpgBytes.Length == 0) { return false; }
 
     string previewPath = GetPreviewPath(slot);

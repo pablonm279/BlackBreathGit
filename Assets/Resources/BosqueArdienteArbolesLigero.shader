@@ -14,7 +14,8 @@ Shader "Campania/Bosque Ardiente/Ligero/Sprites carbonizados"
         Cull Off
         LOD 150
         CGPROGRAM
-        #pragma surface surf Lambert alphatest:_Cutoff addshadow
+        // noforwardadd: sin redibujar cada árbol por cada luz puntual.
+        #pragma surface surf Lambert alphatest:_Cutoff addshadow noforwardadd
         #pragma target 3.0
         sampler2D _MainTex;
         // Compresion del sol segun la hora; la fija AmbienteBosqueArdiente (en diferido no se puede por luz).

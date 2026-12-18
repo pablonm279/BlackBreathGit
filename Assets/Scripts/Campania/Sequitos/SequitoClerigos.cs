@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using static BitacoraTextos;
+using static SequitoPanelVisual;
 
 public class SequitoClerigos : MonoBehaviour
 {
@@ -16,56 +18,81 @@ public class SequitoClerigos : MonoBehaviour
 
     TextMeshProUGUI txtBotonPlegaria;
 
+    const int CostoPlegaria = 150;
+
     int zonaIdUltimaPlegaria = -1;
 
+    internal void PrepararVista(SequitoPanelVisual.Ficha ficha)
+    {
+        ficha.Efecto("+15 / -20", T("Esperanza", "Hope", "Esperança", "希望"),
+            T("Ganas 15 de Esperanza cuando los clérigos se unen a la caravana. Si los pierdes, pierdes 20 de Esperanza.", "Gain 15 Hope when the clerics join the caravan. Lose 20 Hope if you lose them.", "Ganhe 15 de Esperança quando os clérigos se juntarem à caravana. Se perdê-los, perca 20 de Esperança.", "神职人员加入车队时，获得15点希望。失去他们时，损失20点希望。"), 94);
+        ficha.Efecto("21 %", T("Durante el viaje", "On the road", "Durante a viagem", "旅途中"),
+            T("En cada viaje hay un 21% de probabilidad de reducir en 5 h el avance del Aliento Negro.", "Each journey has a 21% chance to reduce the Black Breath’s advance by 5 h.", "A cada viagem, há 21% de chance de reduzir em 5 h o avanço do Sopro Negro.", "每次行程有21%的概率使黑息少推进5小时。"), 94);
+        ficha.Efecto("!", T("El Aliento Negro", "The Black Breath", "O Sopro Negro", "黑息"),
+            T("Si el Aliento Negro sobrepasa a la caravana, los clérigos mueren.", "The clerics die if the Black Breath overtakes the caravan.", "Se o Sopro Negro ultrapassar a caravana, os clérigos morrem.", "黑息一旦越过车队，神职人员就会死亡。"), 94, riesgo: true);
+        PrepararPlegaria(ficha);
+    }
 
+    Button donar;
+    TextMeshProUGUI oro;
+
+    void PrepararPlegaria(Ficha ficha)
+    {
+        var panel = ficha.panel;
+        Banda(panel, "SeqPlegaria", 30, 504, 520, 201, ficha.tinta).SetAsFirstSibling();
+        Texto(panel, "SeqOracion", T("Plegaria", "Prayer", "Oração", "祈祷"), 46, 512, 270, 32, 22, ficha.tinta);
+        oro = Texto(panel, "Oro", "", 325, 512, 208, 32, 18, Bronce, TextAlignmentOptions.MidlineRight);
+        txtPlegaria.gameObject.SetActive(true);
+        Ubicar(txtPlegaria, panel, 46, 550, 488, 71, 18, Marfil, TextAlignmentOptions.TopLeft);
+        if (ficha.consulta) return;
+        donar = Accion((RectTransform)panel.Find("Plegaria"), 45, 637, 220, 48);
+        costooroplegaria.gameObject.SetActive(true);
+        Ubicar(costooroplegaria, panel, 276, 630, 256, 60, 17, Aviso, TextAlignmentOptions.Center);
+        Actualizar();
+    }
 
     void OnEnable()
     {
         Actualizar();
     }
 
-    void Actualizar()
+    internal void Actualizar()
     {
 
-
         ActualizarTextoBotonPlegaria();
-        txtDesc.text = TRADU.i.Traducir("Los Clérigos del Sol Radiante Purificador participaron como apoyo en el combate contra el Liche. La mayoría murieron en la onda expansiva en ese momento, pero todavía quedan algunos grupos tratando de llegar al puerto y sobrevivir mientras luchan por retrasar al Aliento Negro.\n\n");
-        txtMecanica.text = TRADU.i.nIdioma switch
+        txtDesc.text = TRADU.i.nIdioma switch
         {
-            TRADU.IdiomaIngles => "PASSIVE EFFECTS:\n\n-Grant 15 Hope when joining the Caravan, -20 Hope when lost.\n\n-20% chance on each journey to prevent the Black Breath from accumulating 5 h.\n\n-If the Black Breath reaches a distance below 0 h, the Clerics die.",
-            TRADU.IdiomaPortugues => "EFEITOS PASSIVOS:\n\n-Concedem 15 de Esperança ao entrar na Caravana, -20 de Esperança ao serem perdidos.\n\n-20% de chance em cada viagem de impedir que o Sopro Negro acumule 5 h.\n\n-Se o Sopro Negro chegar a uma distância menor que 0 h, os Clérigos morrem.",
-            TRADU.IdiomaChinoSimplificado => "被动效果：\n\n-加入车队时获得15点希望，若失去他们则 -20 希望。\n\n-每次旅行有20%几率阻止黑息累积5小时。\n\n-若黑息的距离降到0小时以下，神职人员将会死亡。",
-            _ => "EFECTOS PASIVOS:\n\n-Otorgan 15 Esperanza al unirse a la Caravana, -20 Esperanza al perderse.\n\n-20% de probabilidades en cada viaje de evitar que el Aliento Negro acumule 5 h.\n\n-Si el Aliento Negro llega a una distancia menor a 0 h, los Clérigos mueren."
+            TRADU.IdiomaIngles => "The clerics of the Purifying Radiant Sun stood against the Lich. Few survived. Some are still making for the port, holding back the Black Breath as they go.",
+            TRADU.IdiomaPortugues => "Os clérigos do Sol Radiante Purificador enfrentaram o Lich. Poucos sobreviveram. Alguns ainda seguem rumo ao porto, contendo o avanço do Sopro Negro pelo caminho.",
+            TRADU.IdiomaChinoSimplificado => "净化耀阳的神职人员曾与巫妖交战。幸存者寥寥无几。有人仍在赶往港口，沿途阻挡黑息。",
+            _ => "Los clérigos del Sol Radiante Purificador se enfrentaron al Liche. Pocos sobrevivieron. Algunos aún van rumbo al puerto, conteniendo el avance del Aliento Negro."
         };
+
         txtPlegaria.text = TRADU.i.nIdioma switch
         {
-            TRADU.IdiomaIngles => "The Prayer pushes the Black Breath back 5 h and blesses the characters for 72 h. Once per region.",
-            TRADU.IdiomaPortugues => "A Oração afasta o Sopro Negro em 5 h e abençoa os personagens por 72 h. Uma vez por região.",
-            TRADU.IdiomaChinoSimplificado => "祈祷会使黑息后退5小时，并为角色赋予持续72小时的祝福。每个区域限一次。",
-            _ => "La Plegaria retrasa 5 h el Aliento Negro y bendice a los personajes por 72 h. Una vez por región."
+            TRADU.IdiomaIngles => "Push back the Black Breath by 5 h, gain 10 Hope, and bless the party for 72 h. Once per region.",
+            TRADU.IdiomaPortugues => "Faça o Sopro Negro recuar 5 h, ganhe 10 de Esperança e abençoe o grupo por 72 h. Uma vez por região.",
+            TRADU.IdiomaChinoSimplificado => "使黑息后退5小时，获得10点希望，并为队伍施加持续72小时的祝福。每个区域限一次。",
+            _ => "Haz retroceder el Aliento Negro 5 h, gana 10 de Esperanza y bendice al grupo durante 72 h. Una vez por región."
         };
 
-        int oroActual = CampaignManager.Instance.GetOroActuales(); // Ajusta según tu implementación real
-        int costo = 250;
-
-
-        if (YaSeHizoPlegariaEnRegionActual())
-        {
-            costooroplegaria.text = TRADU.i.Traducir("<color=red>La plegaria ya fue realizada.</color>");
-        }
-        else
-        {
-            if (oroActual < costo)
-            {
-                costooroplegaria.text = TRADU.i.Traducir("<color=red>No hay oro suficiente para una donación de 150 Oro.</color>")  ;
-            }
-            else
-            {
-                costooroplegaria.text = TRADU.i.Traducir("Se hará una donación de 150 Oro.");
-            }
-        }
+        if (donar == null) return;
+        int saldo = CampaignManager.Instance.GetOroActuales();
+        bool usada = YaSeHizoPlegariaEnRegionActual();
+        oro.text = T("Oro", "Gold", "Ouro", "金币") + "  " + saldo;
+        donar.interactable = !usada && saldo >= CostoPlegaria;
+        costooroplegaria.text = usada
+            ? T("Ya rezaste en esta región.", "Already prayed in this region.", "Você já fez a oração nesta região.", "已在本区域祈祷。")
+            : saldo < CostoPlegaria ? OroInsuficiente : "";
     }
+
+    internal static string NombreFicha => TRADU.i?.nIdioma switch
+    {
+        TRADU.IdiomaIngles => "Cleric Retinue",
+        TRADU.IdiomaPortugues => "Clérigos do Sol Radiante",
+        TRADU.IdiomaChinoSimplificado => "耀阳神职人员",
+        _ => "Clérigos del Sol Radiante"
+    };
 
     // El texto del boton "Plegaria" estaba fijo en el prefab: se traduce aca igual que las demas descripciones.
     void ActualizarTextoBotonPlegaria()
@@ -86,19 +113,19 @@ public class SequitoClerigos : MonoBehaviour
 
         txtBotonPlegaria.text = TRADU.i.nIdioma switch
         {
-            TRADU.IdiomaIngles => "Prayer",
-            TRADU.IdiomaPortugues => "Oração",
-            TRADU.IdiomaChinoSimplificado => "祈祷",
-            _ => "Plegaria"
+            TRADU.IdiomaIngles => $"Donate {CostoPlegaria} Gold",
+            TRADU.IdiomaPortugues => $"Doar {CostoPlegaria} de ouro",
+            TRADU.IdiomaChinoSimplificado => $"捐献{CostoPlegaria}金币",
+            _ => $"Donar {CostoPlegaria} de oro"
         };
     }
 
     public void HacerPlegaria()
     {
         int oroActual = CampaignManager.Instance.GetOroActuales();
-        if (!YaSeHizoPlegariaEnRegionActual() && oroActual >= 150)
+        if (!YaSeHizoPlegariaEnRegionActual() && oroActual >= CostoPlegaria)
         {
-            CampaignManager.Instance.CambiarOroActual(-150);
+            CampaignManager.Instance.CambiarOroActual(-CostoPlegaria);
             CampaignManager.Instance.CambiarEsperanzaActual(10);
             CampaignManager.Instance.CambiarValorAlientoNegroHoras(-5f);
             List<Personaje> personajes = CampaignManager.Instance.scMenuPersonajes.listaPersonajes;
@@ -110,7 +137,6 @@ public class SequitoClerigos : MonoBehaviour
              zonaIdUltimaPlegaria = ObtenerZonaActualId();
         }
 
-       
         Actualizar();
     }
 
@@ -148,6 +174,4 @@ public class SequitoClerigos : MonoBehaviour
         Actualizar();
     }
 }
-
-
 

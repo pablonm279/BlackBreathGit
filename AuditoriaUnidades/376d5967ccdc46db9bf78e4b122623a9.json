@@ -1,0 +1,19 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El borde quebrado del ceño y el perfil del pelo varían de grosor como en Caballero 1.",
+    "sombras": "La barba descarga en una masa de sombra conectada con la gola como en Caballero 2.",
+    "textura": "Los galones y el brocado contrastan con el centro despejado de la prenda como en el jubón de Duelista 1.",
+    "luces": "Los cierres dorados reciben acentos delimitados como las hebillas de Caballero 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. La versión V2, frente a la original y a V1, recupera el corte del párpado, la barba y la orla interior sin halo. Runa y coleta se distinguen en las dos vistas.",
+    "conjunto": "Canalizador 1 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La cabeza vuelve a la escala de la clase. La marca azul identifica la afinidad con Canalizador 2 y se mantiene el cuello alto."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Canalizador1.png y Correccion/V2/Unity.png. También Correccion/V1/Control/Canalizador1.png y Correccion/V1/Unity.png.",
+  "observaciones": "Canalizador 1 · Barra y hoja aprobadas. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Canalizador/Canalizador_Retrato1.png": "9830b92951a96951b51b4ce1e78346a7b98ede84",
+    "Assets/Resources/Visual/FichaCanalizador1.png": "03f63941df1ce267589f26b73a64d728865e58a6"
+  }
+}

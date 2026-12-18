@@ -39,14 +39,19 @@ public class RefuerzoAliadoCaravanaOrdenItem
    public GameObject prefabRefuerzo;
    public string nombreVisible;
    public Sprite retrato;
+   public bool esIconoMilicia;
+   // Id del miliciano propio (MiliciaCaravana). Vacio para refuerzos que no son de la milicia de la caravana.
+   public string idMiliciano;
 
    public bool EsPersonaje => tipo == TipoRefuerzoAliadoCaravana.Personaje && personaje != null;
+   public bool EsMiliciano => !string.IsNullOrEmpty(idMiliciano);
    public bool EsUnidadPrefab => tipo == TipoRefuerzoAliadoCaravana.UnidadPrefab && prefabRefuerzo != null;
 }
 
-public class MenuBatallas : MonoBehaviour
+public partial class MenuBatallas : MonoBehaviour
 {
  ResultadoCampamentoEnCamino resultadoCampamentoPendiente;
+ bool premioEstadoVictoriaPendiente;
  const string TooltipPersonajeHeridoId = "campania_personaje_herido";
  const string TooltipPersonajeCorruptoId = "campania_personaje_corrupto";
  const string TooltipPersonajeFatigadoBatallaLargaId = "campania_personaje_fatigado_batalla_larga";
@@ -304,7 +309,9 @@ bool TryGenerarEncuentro(
    int faseOverride = 0,
    bool aplicarAjustePrimeraBatallaRun = false,
    bool permitirRepetirFaccion = false,
-   int presupuestoExtra = 0)
+   int presupuestoExtra = 0,
+   BattleEncounterType? fuentePool = null,
+   bool excluirComposicionVariada = false)
 {
    definition = null;
    var atributosZona = CampaignManager.Instance != null ? CampaignManager.Instance.scAtributosZona : null;
@@ -316,9 +323,18 @@ bool TryGenerarEncuentro(
    int fase = faseOverride > 0 ? faseOverride : Mathf.Max(1, atributosZona.FASE);
    Predicate<EnemyFactionConfig> filtroEfectivo = CombinarFiltroFacciones(
       AgregarFiltroFaccionPrimeraPelea(tipo, factionFilter, permitirRepetirFaccion));
-   int budgetModifier = aplicarAjustePrimeraBatallaRun ? ObtenerModificadorPoolEnemigoPrimeraBatallaRun() : 0;
-   budgetModifier += presupuestoExtra;
    CampaignManager campaignManager = CampaignManager.Instance;
+   // La ruta de respaldo de un ritual sigue siendo parte de su batalla guionada.
+   bool reglasVariadas = !excluirComposicionVariada && UsaComposicionVariadaCampania(campaignManager)
+      && EncounterGenerator.UsaComposicionVariada(atributosZona, zona, tipo)
+      && (tipo != BattleEncounterType.Elite || !EsNodoActualRitualKaleTav());
+   bool primeraNormalRegion = reglasVariadas && tipo == BattleEncounterType.Normal
+      && aplicarAjustePrimeraBatallaRun && campaignManager.EsPrimeraNormalProceduralDeRegion();
+   int budgetModifier = presupuestoExtra;
+   if ((!reglasVariadas || tipo != BattleEncounterType.Normal) && aplicarAjustePrimeraBatallaRun)
+   {
+      budgetModifier += ObtenerModificadorPoolEnemigoPrimeraBatallaRun();
+   }
    if (campaignManager != null
        && campaignManager.EsCombatePendienteNocturno()
        && !campaignManager.DebeUsarConfiguracionTutorial())
@@ -328,7 +344,7 @@ bool TryGenerarEncuentro(
 
    if (EstaActivoDebugFaccionesCombate() && tipo == BattleEncounterType.Subterraneo)
    {
-      if (EncounterGenerator.TryGenerateEncounter(atributosZona, EncounterZoneType.Generico, BattleEncounterType.Normal, fase, out definition, filtroEfectivo, budgetModifier))
+      if (EncounterGenerator.TryGenerateEncounter(atributosZona, EncounterZoneType.Generico, BattleEncounterType.Normal, fase, out definition, filtroEfectivo, budgetModifier, excluirComposicionVariada: true))
       {
          definition.zoneType = EncounterZoneType.Subterraneo;
          definition.battleType = BattleEncounterType.Subterraneo;
@@ -336,7 +352,31 @@ bool TryGenerarEncuentro(
       }
    }
 
-  return EncounterGenerator.TryGenerateEncounter(atributosZona, zona, tipo, fase, out definition, filtroEfectivo, budgetModifier);
+   return EncounterGenerator.TryGenerateEncounter(atributosZona, zona, tipo, fase, out definition,
+      filtroEfectivo, budgetModifier, excluirComposicionVariada: !reglasVariadas, primeraNormalRegion: primeraNormalRegion,
+      fuentePool: fuentePool);
+}
+
+static bool UsaComposicionVariadaCampania(CampaignManager campaignManager)
+{
+   return campaignManager != null && campaignManager.scAtributosZona != null
+      && campaignManager.scAtributosZona.ID > 0 && !campaignManager.DebeUsarConfiguracionTutorial();
+}
+
+bool LiberarEncuentroProceduralSinPool()
+{
+   CampaignManager campania = CampaignManager.Instance;
+   if (esBatallaFinal || EventoBatallaID != 0 || encuentroGeneradoActual != null || !UsaComposicionVariadaCampania(campania))
+   {
+      return false;
+   }
+
+   // Última salida ante un pool vacío o un filtro sin ningún prefab. No crear una
+   // batalla vacía, otorgar premios ni inventar una facción que incumpla el filtro.
+   Debug.LogError($"[Encuentro variado] No hay enemigos elegibles para {encuentroTipoActual} en región {campania.scAtributosZona.ID}, fase {campania.scAtributosZona.FASE}.");
+   gameObject.SetActive(false);
+   campania.LiberarEncuentroProceduralMalConfigurado();
+   return true;
 }
 
 Predicate<EnemyFactionConfig> AgregarFiltroFaccionPrimeraPelea(
@@ -443,7 +483,8 @@ Predicate<EnemyFactionConfig> ObtenerFiltroFaccionScoutNodoActual()
       string.Equals(faction.factionId, factionId, StringComparison.OrdinalIgnoreCase);
 }
 
-bool TryGenerarEncuentroScoutForzado(BattleEncounterType tipo, EncounterZoneType zonaActual, out EncounterDefinition definition)
+bool TryGenerarEncuentroScoutForzado(BattleEncounterType tipo, EncounterZoneType zonaActual,
+   out EncounterDefinition definition, bool excluirComposicionVariada = false)
 {
    definition = null;
    Predicate<EnemyFactionConfig> filtroScout = ObtenerFiltroFaccionScoutNodoActual();
@@ -452,13 +493,13 @@ bool TryGenerarEncuentroScoutForzado(BattleEncounterType tipo, EncounterZoneType
       return false;
    }
 
-   if (TryGenerarEncuentro(tipo, zonaActual, filtroScout, out definition, 0, true))
+   if (TryGenerarEncuentro(tipo, zonaActual, filtroScout, out definition, 0, true, excluirComposicionVariada: excluirComposicionVariada))
    {
       encuentroZonaActual = zonaActual;
       return true;
    }
 
-   if (TryGenerarEncuentro(tipo, EncounterZoneType.Generico, filtroScout, out definition, 0, true))
+   if (TryGenerarEncuentro(tipo, EncounterZoneType.Generico, filtroScout, out definition, 0, true, excluirComposicionVariada: excluirComposicionVariada))
    {
       encuentroZonaActual = EncounterZoneType.Generico;
       return true;
@@ -515,6 +556,18 @@ bool TryGenerarEncuentroDefensaCampamento(EncounterZoneType zonaActual)
    {
       encuentroZonaActual = EncounterZoneType.Generico;
       return true;
+   }
+
+   // La facción anunciada se conserva. Si falta su pool de asalto, se
+   // reutilizan las unidades del Normal, no el presupuesto ni las reglas de ese tipo.
+   if (UsaComposicionVariadaCampania(CampaignManager.Instance))
+   {
+      bool armado = TryGenerarEncuentro(BattleEncounterType.AtaqueCaravana, zonaActual, filtro,
+         out encuentroGeneradoActual, 0, true, true, fuentePool: BattleEncounterType.Normal)
+         || TryGenerarEncuentro(BattleEncounterType.AtaqueCaravana, EncounterZoneType.Generico, filtro,
+            out encuentroGeneradoActual, 0, true, true, fuentePool: BattleEncounterType.Normal);
+      if (armado) encuentroZonaActual = encuentroGeneradoActual.zoneType;
+      return armado;
    }
 
    // La faccion sorteada no tiene pool de ataque a caravana: se arma con su pool de combate normal y se marca como defensa de caravana.
@@ -785,7 +838,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
     if (scAdministradorEscenas.Personaje2 != null) count++;
     if (scAdministradorEscenas.Personaje3 != null) count++;
     if (scAdministradorEscenas.Personaje4 != null) count++;
-    return count;
+    return count + ContarMilicianosEnFormacion();
  }
 
  void AgregarSiNoEsta(List<Personaje> lista, Personaje pers)
@@ -884,6 +937,11 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
  void AsignarPersonajeEnSlot(int indice, Personaje pers)
  {
+    if (pers != null)
+    {
+       Milicia?.VaciarPosicion(indice); // una posicion tiene personaje o miliciano, nunca ambos
+    }
+
     switch (indice)
     {
        case 0:
@@ -963,6 +1021,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
     scAdministradorEscenas.Personaje2 = null;
     scAdministradorEscenas.Personaje3 = null;
     scAdministradorEscenas.Personaje4 = null;
+    Milicia?.LimpiarFormacion(); // sin milicianos en la formacion: todos quedan como refuerzos
 
     List<Personaje> candidatos = new List<Personaje>();
     foreach (Personaje pers in CampaignManager.Instance.scMenuPersonajes.listaPersonajes)
@@ -993,7 +1052,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
  {
     for (int i = 0; i < maxAliados; i++)
     {
-       if (ObtenerPersonajeEnSlot(i) == null)
+       if (PosicionLibre(i))
        {
           return i;
        }
@@ -1006,7 +1065,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
  {
     for (int i = maxAliados - 1; i >= 0; i--)
     {
-       if (ObtenerPersonajeEnSlot(i) != null)
+       if (!PosicionLibre(i))
        {
           return i;
        }
@@ -1118,13 +1177,21 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
     string nombreVisible = unidad != null && !string.IsNullOrWhiteSpace(unidad.uNombre)
       ? unidad.uNombre
       : prefabRefuerzo.name;
-    Sprite retrato = unidad != null ? unidad.uRetrato : null;
+    ContenedorPrefabs prefabs = scAdministradorEscenas.ContenedorPrefabsBatalla;
+    Sprite retrato;
+    if (prefabRefuerzo == prefabs.Miliciano2)
+       retrato = Resources.Load<Sprite>("Imagenes/RefuerzoBallesta");
+    else if (prefabRefuerzo == prefabs.Miliciano1)
+       retrato = Resources.Load<Sprite>("Imagenes/RefuerzoLanza");
+    else
+       retrato = unidad != null ? unidad.uRetrato : null;
 
     return new RefuerzoAliadoCaravanaOrdenItem
     {
        id = "unidad:" + indice + ":" + prefabRefuerzo.name,
        tipo = TipoRefuerzoAliadoCaravana.UnidadPrefab,
        prefabRefuerzo = prefabRefuerzo,
+       esIconoMilicia = prefabRefuerzo == prefabs.Miliciano1 || prefabRefuerzo == prefabs.Miliciano2,
        nombreVisible = nombreVisible,
        retrato = retrato
     };
@@ -1157,29 +1224,8 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
        return candidatos;
     }
 
-    int cantidadMilicianos = (int)CampaignManager.Instance.GetMiliciasActual() / 10;
-    if (cantidadMilicianos <= 0)
-    {
-       return candidatos;
-    }
-
-    bool tieneDesertores = CampaignManager.Instance.scMenuSequito != null
-      && CampaignManager.Instance.scMenuSequito.TieneSequito(6);
-    ContenedorPrefabs prefabs = scAdministradorEscenas.ContenedorPrefabsBatalla;
-
-    for (int i = 0; i < cantidadMilicianos; i++)
-    {
-       GameObject prefabRefuerzo = tieneDesertores
-         ? (i % 2 == 0 ? prefabs.Desertor2 : prefabs.Desertor1)
-         : (i % 2 == 0 ? prefabs.Miliciano2 : prefabs.Miliciano1);
-
-       RefuerzoAliadoCaravanaOrdenItem refuerzoMilicia = CrearRefuerzoCaravanaDesdePrefab(prefabRefuerzo, i);
-       if (refuerzoMilicia != null)
-       {
-          candidatos.Add(refuerzoMilicia);
-       }
-    }
-
+    // Cada miliciano propio fuera de la formacion inicial es un refuerzo.
+    candidatos.AddRange(ObtenerRefuerzosMilicia());
     return candidatos;
  }
 
@@ -1319,6 +1365,12 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
  public void ConfirmarOrdenRefuerzosCaravanaDesdeUI()
  {
+    // La formación E ya mantiene el orden del modelo, incluso con varias páginas.
+    if (formacion != null && formacion.Visible)
+    {
+       SincronizarOrdenRefuerzosCaravana();
+       return;
+    }
     if (contenedorUIPersonajesFuera == null)
     {
        return;
@@ -1450,23 +1502,8 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
 
  void AjustarSeleccionAlMaximo(int maxPermitidos)
  {
-    int max = Mathf.Clamp(maxPermitidos, 1, 4);
-
-    var seleccion = new List<Personaje>(4);
-    AgregarSiNoEsta(seleccion, scAdministradorEscenas.Personaje1);
-    AgregarSiNoEsta(seleccion, scAdministradorEscenas.Personaje2);
-    AgregarSiNoEsta(seleccion, scAdministradorEscenas.Personaje3);
-    AgregarSiNoEsta(seleccion, scAdministradorEscenas.Personaje4);
-
-    if (seleccion.Count > max)
-    {
-       seleccion.RemoveRange(max, seleccion.Count - max);
-    }
-
-    scAdministradorEscenas.Personaje1 = seleccion.Count > 0 ? seleccion[0] : null;
-    scAdministradorEscenas.Personaje2 = seleccion.Count > 1 ? seleccion[1] : null;
-    scAdministradorEscenas.Personaje3 = seleccion.Count > 2 ? seleccion[2] : null;
-    scAdministradorEscenas.Personaje4 = seleccion.Count > 3 ? seleccion[3] : null;
+    // Personajes y milicianos comparten las posiciones: se compactan juntos respetando el orden.
+    CompactarFormacion(Mathf.Clamp(maxPermitidos, 1, 4));
  }
 
 
@@ -1498,7 +1535,8 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
     bool todosVacios = scAdministradorEscenas.Personaje1 == null &&
                        scAdministradorEscenas.Personaje2 == null &&
                        scAdministradorEscenas.Personaje3 == null &&
-                       scAdministradorEscenas.Personaje4 == null;
+                       scAdministradorEscenas.Personaje4 == null &&
+                       ContarMilicianosEnFormacion() == 0;
 
         if (DebeExigirTresParticipantesBatallaFinalTutorial()
             || (CampaignManager.Instance.scTutorialManager.tutorialActivo && CampaignManager.Instance.scTutorialManager.pasoActual == 50))
@@ -1527,6 +1565,7 @@ float AjustarChanceEncuentroPropioPresagioEnemigos(float chanceBase)
     ActualizarTextoFaccionBatalla();
     ActualizarClimaPreparacion();
     ActualizarVisibilidadListasBatalla();
+    MostrarFormacion();
     return;
 
 
@@ -1829,6 +1868,8 @@ public void DejanEnListaParticipantesSolo()
   ColocarInsigniasCaidas(); // resultado de la tirada de Gravedad sobre el retrato de cada caido
   }
 
+ internal int ParticipantesTutorial => scAdministradorEscenas ? ContarAliadosSeleccionados() : 0;
+
  public void Seleccionar(Personaje pers)
  {
      // Verificar si el personaje ya está seleccionado en alguna posición
@@ -1905,31 +1946,9 @@ public void DejanEnListaParticipantesSolo()
     {
         return;
     }
-    // Verificar si la primera posición está disponible
-    if (scAdministradorEscenas.Personaje1 == null)
-    {
-        scAdministradorEscenas.Personaje1 = pers;
-    }
-    // Verificar si la segunda posición está disponible
-    else if (scAdministradorEscenas.Personaje2 == null)
-    {
-        scAdministradorEscenas.Personaje2 = pers;
-    }
-    // Verificar si la tercera posición está disponible
-    else if (scAdministradorEscenas.Personaje3 == null)
-    {
-        scAdministradorEscenas.Personaje3 = pers;
-    }
-    // Verificar si la cuarta posición está disponible
-    else if (scAdministradorEscenas.Personaje4 == null)
-    {
-        scAdministradorEscenas.Personaje4 = pers;
-    }
-    // Si todas están ocupadas, reemplazar al cuarto scAdministradorEscenas.Personaje
-    else
-    {
-        scAdministradorEscenas.Personaje4 = pers;
-    }
+    // Primera posicion libre (sin personaje ni miliciano); si no hay, reemplaza la cuarta.
+    int indiceLibreCaravana = ObtenerIndicePrimerSlotLibre(4);
+    AsignarPersonajeEnSlot(indiceLibreCaravana >= 0 ? indiceLibreCaravana : 3, pers);
 
     ActualizarLista();
     RuntimeAnalytics.TrackDesign("battle", "party_select", RuntimeAnalytics.ClassToken(pers));
@@ -2001,12 +2020,16 @@ public void DejanEnListaParticipantesSolo()
 
             if (forzarBandidos)
             {
-                generado = TryGenerarEncuentro(BattleEncounterType.Normal, zonaActual, filtroBandidos, out encuentroGeneradoActual, 0, true, true);
+                // Las emboscadas guionadas por evento conservan su vía anterior fuera del Bosque.
+                bool eventoGuionado = atributosZona != null && atributosZona.ID != 1;
+                generado = TryGenerarEncuentro(BattleEncounterType.Normal, zonaActual, filtroBandidos,
+                   out encuentroGeneradoActual, 0, true, true, excluirComposicionVariada: eventoGuionado);
                 if (generado)
                 {
                     encuentroZonaActual = zonaActual;
                 }
-                else if (TryGenerarEncuentro(BattleEncounterType.Normal, EncounterZoneType.Generico, filtroBandidos, out encuentroGeneradoActual, 0, true, true))
+                else if (TryGenerarEncuentro(BattleEncounterType.Normal, EncounterZoneType.Generico, filtroBandidos,
+                   out encuentroGeneradoActual, 0, true, true, excluirComposicionVariada: eventoGuionado))
                 {
                     encuentroZonaActual = EncounterZoneType.Generico;
                     generado = true;
@@ -2014,7 +2037,14 @@ public void DejanEnListaParticipantesSolo()
 
                 if (!generado)
                 {
-                    EventoBatallaID = ObtenerEncuentroBandidoFallback();
+                    if (!UsaComposicionVariadaCampania(CampaignManager.Instance) || atributosZona.ID != 1)
+                    {
+                        EventoBatallaID = ObtenerEncuentroBandidoFallback();
+                    }
+                    else
+                    {
+                        EventoBatallaID = 0;
+                    }
                     encuentroGeneradoActual = null;
                 }
             }
@@ -2077,6 +2107,7 @@ public void DejanEnListaParticipantesSolo()
             encuentroGeneradoActual = null;
         }
 
+        if (LiberarEncuentroProceduralSinPool()) return;
         ActualizarLista();
     }
     public void EventoBatallaElite(int n, int esEmboscada = 0, bool forzarRitualKaleTav = false)
@@ -2123,16 +2154,25 @@ public void DejanEnListaParticipantesSolo()
 
                 // Mas enemigos que una elite normal (presupuesto de defensa de caravana); el excedente entra como refuerzo.
                 int presupuestoExtraRitual = ObtenerPresupuestoExtraRitualKaleTav(atributosZona);
-                generado = TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, kaleFilter, out encuentroGeneradoActual, 0, true, true, presupuestoExtraRitual);
-                if (!generado && TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, kaleFilter, out encuentroGeneradoActual, 0, true, true, presupuestoExtraRitual))
+                EncounterGenerator.ForzarTiersNeutrales = true; // ritual: tiers al azar sin favorecer ninguno
+                try
                 {
-                    encuentroZonaActual = EncounterZoneType.Generico;
-                    generado = true;
+                    generado = TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, kaleFilter, out encuentroGeneradoActual, 0, true, true, presupuestoExtraRitual);
+                    if (!generado && TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, kaleFilter, out encuentroGeneradoActual, 0, true, true, presupuestoExtraRitual))
+                    {
+                        encuentroZonaActual = EncounterZoneType.Generico;
+                        generado = true;
+                    }
+                }
+                finally
+                {
+                    EncounterGenerator.ForzarTiersNeutrales = false;
                 }
 
                 if (generado)
                 {
                     GarantizarBrujaEnRitualKaleTav(encuentroGeneradoActual, atributosZona);
+                    LimitarBrujasEnRitualKaleTav(encuentroGeneradoActual, atributosZona);
                     PrepararFormatoBatallaRitualKaleTav();
                 }
             }
@@ -2143,7 +2183,7 @@ public void DejanEnListaParticipantesSolo()
                 generado = true;
             }
 
-            if (!generado && TryGenerarEncuentroScoutForzado(BattleEncounterType.Elite, zonaActual, out encuentroGeneradoActual))
+            if (!generado && TryGenerarEncuentroScoutForzado(BattleEncounterType.Elite, zonaActual, out encuentroGeneradoActual, esRitualKaleTav))
             {
                 generado = true;
             }
@@ -2153,12 +2193,12 @@ public void DejanEnListaParticipantesSolo()
                 bool intentarZonaPrimero = UnityEngine.Random.Range(0f, 100f) < chanceEncuentroPropio;
                 if (intentarZonaPrimero)
                 {
-                    generado = TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, null, out encuentroGeneradoActual, 0, true);
+                    generado = TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, null, out encuentroGeneradoActual, 0, true, excluirComposicionVariada: esRitualKaleTav);
                     if (generado)
                     {
                         encuentroZonaActual = zonaActual;
                     }
-                    else if (TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, null, out encuentroGeneradoActual, 0, true))
+                    else if (TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, null, out encuentroGeneradoActual, 0, true, excluirComposicionVariada: esRitualKaleTav))
                     {
                         encuentroZonaActual = EncounterZoneType.Generico;
                         generado = true;
@@ -2166,12 +2206,12 @@ public void DejanEnListaParticipantesSolo()
                 }
                 else
                 {
-                    generado = TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, null, out encuentroGeneradoActual, 0, true);
+                    generado = TryGenerarEncuentro(BattleEncounterType.Elite, EncounterZoneType.Generico, null, out encuentroGeneradoActual, 0, true, excluirComposicionVariada: esRitualKaleTav);
                     if (generado)
                     {
                         encuentroZonaActual = EncounterZoneType.Generico;
                     }
-                    else if (TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, null, out encuentroGeneradoActual, 0, true))
+                    else if (TryGenerarEncuentro(BattleEncounterType.Elite, zonaActual, null, out encuentroGeneradoActual, 0, true, excluirComposicionVariada: esRitualKaleTav))
                     {
                         encuentroZonaActual = zonaActual;
                         generado = true;
@@ -2186,6 +2226,7 @@ public void DejanEnListaParticipantesSolo()
             encuentroGeneradoActual = null;
         }
 
+        if (!forzarRitualKaleTav && !EsNodoActualRitualKaleTav() && LiberarEncuentroProceduralSinPool()) return;
         ActualizarLista();
     }
 
@@ -2222,6 +2263,7 @@ public void DejanEnListaParticipantesSolo()
             Debug.LogWarning("[MenuBatallas] No se pudo generar una batalla elite de Corruptos.");
         }
 
+        if (LiberarEncuentroProceduralSinPool()) return;
         ActualizarLista();
     }
 
@@ -2244,7 +2286,7 @@ public void DejanEnListaParticipantesSolo()
         UITerminarBatalla.SetActive(false);
         if (txtMilicianosDisponibles != null)
         {
-            txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ") + (int)CampaignManager.Instance.GetMiliciasActual() / 10;
+            txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ") + (Milicia != null ? Milicia.Cantidad : 0);
         }
 
         encuentroGeneradoActual = null;
@@ -2286,7 +2328,7 @@ public void DejanEnListaParticipantesSolo()
 
         if (txtMilicianosDisponibles != null)
         {
-            txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ") + (int)CampaignManager.Instance.GetMiliciasActual() / 10;
+            txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ") + (Milicia != null ? Milicia.Cantidad : 0);
         }
 
         PreseleccionarHeroesMenosHeridosParaBatallaConRefuerzos();
@@ -2357,6 +2399,7 @@ public void DejanEnListaParticipantesSolo()
             encuentroGeneradoActual = null;
         }
 
+        if (LiberarEncuentroProceduralSinPool()) return;
         ReiniciarOrdenRefuerzosCaravana();
         ActualizarLista();
     }
@@ -2368,6 +2411,13 @@ public void DejanEnListaParticipantesSolo()
             return;
 
         bool esCampamento = CampaignManager.Instance.campamentoEnCamino.DefensaEnCurso;
+        var titulo = UIEmpezarBatallaACaravana.transform.Find("txtBatalla")?.GetComponent<TextMeshProUGUI>();
+        if (titulo != null)
+            titulo.text = esCampamento
+                ? VistaCampaniaUI.L("¡El campamento está bajo ataque!", "The camp is under attack!",
+                    "O acampamento está sob ataque!", "营地遭到袭击！")
+                : VistaCampaniaUI.T("¡Ataque a la Caravana!");
+
         aviso.text = esCampamento
             ? VistaCampaniaUI.L("Si perdés la defensa, el campamento se pierde.", "If you lose the defense, the camp is lost.",
                 "Se perder a defesa, o acampamento será perdido.", "防守失败将失去营地。")
@@ -2388,7 +2438,7 @@ public void DejanEnListaParticipantesSolo()
 
     if (txtMilicianosDisponibles != null)
     {
-        txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ")  + (int)CampaignManager.Instance.GetMiliciasActual() / 10;
+        txtMilicianosDisponibles.text = TRADU.i.Traducir("Milicianos disponibles: ") + (Milicia != null ? Milicia.Cantidad : 0);
     }
 
     encuentroGeneradoActual = null;
@@ -2596,6 +2646,7 @@ void OtorgarEstadoNegativoPorDerrota()
 
 public void EfectosDeBatallaEnCampaña(int resultado)
 {
+   CerrarFormacion();
    resultadoBatallaParaHeridas = resultado;
    UIEmpezarBatalla.SetActive(false);
    UITerminarBatalla.SetActive(true);
@@ -2614,6 +2665,9 @@ public void EfectosDeBatallaEnCampaña(int resultado)
    string battleTypeToken = RuntimeAnalytics.SanitizeToken(encuentroTipoActual.ToString());
    string encounterToken = ObtenerAnalyticsEncounterToken();
    bool fueVictoria = EsResultadoVictoria(resultado);
+   bool otorgarEstadoVictoria = premioEstadoVictoriaPendiente && fueVictoria
+       && (fueDefensaCaravana || encuentroTipoActual == BattleEncounterType.Elite);
+   premioEstadoVictoriaPendiente = false;
 
     RuntimeAnalytics.EndBattle(
       fueVictoria,
@@ -2656,6 +2710,8 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     if (CampaignManager.Instance != null)
     {
         CampaignManager.Instance.RegistrarBatallaLibrada();
+        if (EsResultadoVictoria(resultado)) CampaignManager.Instance.victoriasRegion++;
+        else if (EsResultadoDerrota(resultado)) CampaignManager.Instance.derrotasRegion++;
     }
 
     int aumentochancesitem = 0;
@@ -2703,6 +2759,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
             {
                 if (CampaignManager.Instance.scMenuSequito.SequitoAlAzarPerdido(out string nombre))
                 {
+                    if (parte != null) parte.sequito = nombre;
                     txtRecompensa.text += TRADU.i.Traducir("\n\n-Los enemigos han eliminado al ") + nombre + TRADU.i.Traducir(" luego de la Batalla.");
                 }
             }
@@ -2723,6 +2780,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
                     CampaignManager.Instance.scMenuPersonajes.scEquipo.listInventario.Add(recompensa.gameObject);
                     RuntimeAnalytics.TrackItemAcquired(recompensa, "battle_reward");
                     MostrarItemReward(recompensa);
+                    if (parte != null) parte.objeto = recompensa;
                     txtRecompensa.text += TRADU.i.Traducir("\n\n- Has encontrado un objeto de recompensa: ") + TraducirNombreVisibleRecompensa(recompensa) + ".";
                 }
 
@@ -2772,6 +2830,21 @@ public void EfectosDeBatallaEnCampaña(int resultado)
    }
    KaleTavTotemRitual.Reiniciar();
 
+   if (otorgarEstadoVictoria && CampaignManager.Instance != null)
+   {
+       var campania = CampaignManager.Instance;
+       const TipoEstadoCaravana estado = TipoEstadoCaravana.Inspiracion;
+       campania.AgregarEstadoCaravana(estado, 1);
+       string nombre = ManagerListaEstadosCaravana.NombreTraducido(estado);
+       bool quedoActivo = campania.estadosCaravana.ObtenerStacks(estado) > 0;
+       campania.EscribirLog(quedoActivo
+           ? BitacoraTextos.T("-La victoria otorga 1 carga de ", "-The victory grants 1 stack of ",
+               "-A vitória concede 1 acúmulo de ", "-战斗胜利，获得1层") + nombre + "."
+           : BitacoraTextos.T("-La victoria otorga una carga que reduce el estado opuesto a ",
+               "-The victory grants a stack that reduces the condition opposed to ",
+               "-A vitória concede um acúmulo que reduz o estado oposto a ", "-战斗胜利，获得1层抵消对立状态：") + nombre + ".");
+   }
+
    //Resetear
             EventoBatallaID = 0;
             esBatallaFinal = false;
@@ -2817,7 +2890,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
        return;
     }
 
-    scBtnItem.imageMuestraItem.sprite = item.imItem;
+    scBtnItem.imageMuestraItem.sprite = item.IconoVisible;
     scBtnItem.itemRepresentado = item;
     scBtnItem.scMenuPersonajes = menuPersonajes;
     scBtnItem.mostrarComparacionAlPasarMouse = false;
@@ -2907,13 +2980,13 @@ public void EfectosDeBatallaEnCampaña(int resultado)
  void DarExperiencia(int cant)
  {
     if( scAdministradorEscenas.Personaje1 != null)
-   { scAdministradorEscenas.Personaje1.RecibirExperiencia(cant);}
+   { scAdministradorEscenas.Personaje1.RecibirExperiencia(cant, combate: true);}
     if( scAdministradorEscenas.Personaje2 != null)
-   { scAdministradorEscenas.Personaje2.RecibirExperiencia(cant);}
+   { scAdministradorEscenas.Personaje2.RecibirExperiencia(cant, combate: true);}
     if( scAdministradorEscenas.Personaje3 != null)
-   { scAdministradorEscenas.Personaje3.RecibirExperiencia(cant);}
+   { scAdministradorEscenas.Personaje3.RecibirExperiencia(cant, combate: true);}
     if( scAdministradorEscenas.Personaje4 != null)
-   { scAdministradorEscenas.Personaje4.RecibirExperiencia(cant);}
+   { scAdministradorEscenas.Personaje4.RecibirExperiencia(cant, combate: true);}
  }
 
  int AplicarBonusExperienciaPrimeraBatallaRun(int experienciaBase)
@@ -2943,6 +3016,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     {
         resultadoBatallaParaHeridas = resultado;
         caidasUltimaBatalla.Clear();
+        parte = new Parte(this, EsResultadoVictoria(resultado));
     }
 
     void ColocarInsigniasCaidas()
@@ -2979,7 +3053,8 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     bool EsTutorialParaHeridas()
     {
         CampaignManager cm = CampaignManager.Instance;
-        return cm != null
+        // Sólo se protege al personaje imprescindible para los pasos guiados posteriores.
+        return EventoBatallaID == 700 && cm != null
             && ((cm.scTutorialManager != null && cm.scTutorialManager.tutorialActivo)
                 || cm.DebeUsarConfiguracionTutorial()
                 || (TutorialDirector.Instance != null && TutorialDirector.Instance.IsRunning));
@@ -2990,6 +3065,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
        
         if (pers != null)
         {
+            parte?.Incluir(pers);
             bool estabaMuerto = pers.Camp_Muerto;
             bool estabaHerido = pers.Camp_Herido;
             bool estabaCorrupto = pers.Camp_Corrupto;
@@ -3220,6 +3296,18 @@ public void EfectosDeBatallaEnCampaña(int resultado)
     }
 
     AjustarSeleccionAlMaximo();
+    if (!PermiteMilicianosEnFormacion())
+    {
+      Milicia?.LimpiarFormacion();
+    }
+    bool esDefensaCaravanaInicio = UIEmpezarBatallaACaravana != null && UIEmpezarBatallaACaravana.activeInHierarchy;
+    if (!esDefensaCaravanaInicio && ContarAliadosSeleccionados() < 1)
+    {
+      bloqueoComenzarBatalla = false;
+      SetBotonComenzarInteractable(true);
+      ActualizarLista();
+      return;
+    }
     if (DebeExigirTresParticipantesBatallaFinalTutorial() && ContarAliadosSeleccionados() < 3)
     {
       bloqueoComenzarBatalla = false;
@@ -3258,7 +3346,7 @@ public void EfectosDeBatallaEnCampaña(int resultado)
         if (scAdministradorEscenas.Personaje4 != null) seleccionados.Add(scAdministradorEscenas.Personaje4);
 
         int maxAliadosPermitidos = ObtenerMaxAliadosPermitidos();
-        int countSel = seleccionados.Count;
+        int countSel = seleccionados.Count + ContarMilicianosEnFormacion();
         if (countSel < maxAliadosPermitidos)
         {
             // Candidatos: vivos, con vida > 1, no repetidos
@@ -3290,25 +3378,25 @@ public void EfectosDeBatallaEnCampaña(int resultado)
             }
 
             // Rellenar huecos en orden 1..4 respetando el límite
-            if (maxAliadosPermitidos >= 1 && scAdministradorEscenas.Personaje1 == null && candidatos.Count > 0)
+            if (maxAliadosPermitidos >= 1 && PosicionLibre(0) && candidatos.Count > 0)
             {
                 var p = candidatos[0]; candidatos.RemoveAt(0);
                 scAdministradorEscenas.Personaje1 = p;
                 AgregarSorprendidoSiCorresponde(p);
             }
-            if (maxAliadosPermitidos >= 2 && scAdministradorEscenas.Personaje2 == null && candidatos.Count > 0)
+            if (maxAliadosPermitidos >= 2 && PosicionLibre(1) && candidatos.Count > 0)
             {
                 var p = candidatos[0]; candidatos.RemoveAt(0);
                 scAdministradorEscenas.Personaje2 = p;
                 AgregarSorprendidoSiCorresponde(p);
             }
-            if (maxAliadosPermitidos >= 3 && scAdministradorEscenas.Personaje3 == null && candidatos.Count > 0)
+            if (maxAliadosPermitidos >= 3 && PosicionLibre(2) && candidatos.Count > 0)
             {
                 var p = candidatos[0]; candidatos.RemoveAt(0);
                 scAdministradorEscenas.Personaje3 = p;
                 AgregarSorprendidoSiCorresponde(p);
             }
-            if (maxAliadosPermitidos >= 4 && scAdministradorEscenas.Personaje4 == null && candidatos.Count > 0)
+            if (maxAliadosPermitidos >= 4 && PosicionLibre(3) && candidatos.Count > 0)
             {
                 var p = candidatos[0]; candidatos.RemoveAt(0);
                 scAdministradorEscenas.Personaje4 = p;
@@ -3342,6 +3430,12 @@ public void EfectosDeBatallaEnCampaña(int resultado)
       }
 
       campaignManager?.RegistrarFaccionCombatidaEnZonaActual(encuentroGeneradoActual.factionId);
+      if (encuentroGeneradoActual.primeraNormalRegionId > 0)
+      {
+         // Después del autosave precombate: si se carga para repetir la pelea,
+         // el mismo encuentro sigue siendo el primero. El postcombate persiste la marca.
+         campaignManager?.RegistrarPrimeraNormalProceduralDeRegion(encuentroGeneradoActual.primeraNormalRegionId);
+      }
     }
     string battleTypeToken = RuntimeAnalytics.SanitizeToken(encuentroTipoActual.ToString());
     string encounterToken = ObtenerAnalyticsEncounterToken();
@@ -3358,14 +3452,9 @@ public void EfectosDeBatallaEnCampaña(int resultado)
           RuntimeAnalytics.PhaseToken(CampaignManager.Instance.scAtributosZona.FASE));
     }
     PrepararContextoBitacoraBatalla();
-    if (encuentroGeneradoActual != null)
-    {
-        scAdministradorEscenas.CargarBatalla(EventoBatallaID, esEmboscadaEnemiga, encuentroGeneradoActual, usarRefuerzosAliadosCaravana);
-    }
-    else
-    {
-        scAdministradorEscenas.CargarBatalla(EventoBatallaID, esEmboscadaEnemiga, null, usarRefuerzosAliadosCaravana);
-    }
+    premioEstadoVictoriaPendiente = true;
+    scAdministradorEscenas.CargarBatalla(EventoBatallaID, esEmboscadaEnemiga, encuentroGeneradoActual,
+        usarRefuerzosAliadosCaravana, formacion?.CopiarColumnas());
     
  }
 
@@ -3660,6 +3749,130 @@ void ProcesarEncuentroLegacy(int resultado, ref int aumentochancesitem)
     {
         encuentro.units.Add(new EncounterUnitSlot { prefab = prefabBruja, tierCost = tierBruja, spawnAsReinforcement = false });
     }
+ }
+
+ // Combates de ritual: como mucho KaleTavTotemRitual.MaxBrujas Brujas (iniciales + refuerzos).
+ // Las que sobran se reemplazan por otro Kale'Tav no unico del mismo tier (o el mas cercano).
+ void LimitarBrujasEnRitualKaleTav(EncounterDefinition encuentro, AtributosZona atributosZona)
+ {
+    if (encuentro == null || encuentro.units == null)
+    {
+        return;
+    }
+
+    int brujas = 0;
+    List<EncounterUnitSlot> sobrantes = new List<EncounterUnitSlot>();
+    // Primero las iniciales, despues los refuerzos: se conservan las Brujas que arrancan en el campo.
+    for (int pasada = 0; pasada < 2; pasada++)
+    {
+        foreach (EncounterUnitSlot slot in encuentro.units)
+        {
+            if (slot == null || slot.spawnAsReinforcement != (pasada == 1) || !EsPrefabBrujaKaleTav(slot.prefab))
+            {
+                continue;
+            }
+
+            brujas++;
+            if (brujas > KaleTavTotemRitual.MaxBrujas)
+            {
+                sobrantes.Add(slot);
+            }
+        }
+    }
+
+    if (sobrantes.Count == 0)
+    {
+        return;
+    }
+
+    List<GameObject>[] tiers = null;
+    if (atributosZona != null)
+    {
+        EncounterZoneType[] zonas = { atributosZona.GetZoneTypeById(atributosZona.ID), EncounterZoneType.Generico };
+        foreach (EncounterZoneType zona in zonas)
+        {
+            BattleFactionPool pool = atributosZona.GetEncounterConfig(zona)?.GetPool(BattleEncounterType.Elite);
+            EnemyFactionConfig faccion = pool?.factions?.Find(f => f != null
+                && string.Equals(f.factionId, KaleTavFactionId, StringComparison.OrdinalIgnoreCase));
+            if (faccion != null && faccion.tiers != null)
+            {
+                tiers = new List<GameObject>[] { faccion.tiers.tier1, faccion.tiers.tier2, faccion.tiers.tier3, faccion.tiers.tier4, faccion.tiers.tier5 };
+                break;
+            }
+        }
+    }
+
+    AdministradorEscenas admin = null;
+    foreach (EncounterUnitSlot slot in sobrantes)
+    {
+        int tierReemplazo = slot.tierCost;
+        GameObject reemplazo = ElegirReemplazoBrujaKaleTav(tiers, slot.tierCost, out tierReemplazo);
+        if (reemplazo == null)
+        {
+            if (admin == null)
+            {
+                admin = FindFirstObjectByType<AdministradorEscenas>(FindObjectsInactive.Include);
+            }
+
+            if (admin != null && admin.ContenedorPrefabsBatalla != null)
+            {
+                GameObject[] basicos = { admin.ContenedorPrefabsBatalla.GuerreroKaleTav, admin.ContenedorPrefabsBatalla.LanceroKaleTav, admin.ContenedorPrefabsBatalla.CanibalKaleTav };
+                reemplazo = basicos[UnityEngine.Random.Range(0, basicos.Length)];
+            }
+            tierReemplazo = slot.tierCost;
+        }
+
+        if (reemplazo != null)
+        {
+            slot.prefab = reemplazo;
+            slot.tierCost = tierReemplazo;
+        }
+        else
+        {
+            encuentro.units.Remove(slot);
+        }
+    }
+ }
+
+ // Kale'Tav no Bruja, no unico y no Totem, del tier pedido; si no hay, el tier mas cercano (primero hacia abajo).
+ static GameObject ElegirReemplazoBrujaKaleTav(List<GameObject>[] tiers, int tierPreferido, out int tierElegido)
+ {
+    tierElegido = tierPreferido;
+    if (tiers == null)
+    {
+        return null;
+    }
+
+    int indicePreferido = Mathf.Clamp(tierPreferido, 1, tiers.Length) - 1;
+    for (int distancia = 0; distancia < tiers.Length; distancia++)
+    {
+        int[] indices = { indicePreferido - distancia, indicePreferido + distancia };
+        foreach (int i in indices)
+        {
+            if (i < 0 || i >= tiers.Length || tiers[i] == null || (distancia == 0 && i != indicePreferido))
+            {
+                continue;
+            }
+
+            List<GameObject> candidatos = tiers[i].FindAll(p => p != null
+                && !EsPrefabBrujaKaleTav(p)
+                && p.name.IndexOf("Totem", StringComparison.OrdinalIgnoreCase) < 0
+                && p.name.IndexOf("Tótem", StringComparison.OrdinalIgnoreCase) < 0
+                && (p.GetComponent<IAUnidad>() == null || !p.GetComponent<IAUnidad>().unicoEnCombate));
+            if (candidatos.Count > 0)
+            {
+                tierElegido = i + 1;
+                return candidatos[UnityEngine.Random.Range(0, candidatos.Count)];
+            }
+
+            if (distancia == 0)
+            {
+                break;
+            }
+        }
+    }
+
+    return null;
  }
 
  static bool EsPrefabBrujaKaleTav(GameObject prefab)

@@ -30,6 +30,9 @@ public class MenuCiudadPuerto : MonoBehaviour
      void OnEnable()
     {
         CrearResumenPartida();
+        if (!TryGetComponent<SerriaInterfaz>(out var vista))
+            vista = gameObject.AddComponent<SerriaInterfaz>();
+        vista.Abrir(this);
     }
 
 

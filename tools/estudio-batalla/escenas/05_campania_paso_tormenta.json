@@ -1,0 +1,95 @@
+{
+  "titulo": "Caravana en la tormenta",
+  "descripcion": "De noche en el Paso, con tormenta de nieve: la caravana cruza hielo quebradizo, llega a un claro y amanece.",
+  "modo": "campania",
+  "zona": 2,
+  "clima": 10,
+  "semilla": 0,
+  "velocidad": 1.0,
+  "heroes": [
+    {
+      "clase": 6,
+      "nivel": 6,
+      "apariencia": -1
+    },
+    {
+      "clase": 1,
+      "nivel": 6,
+      "apariencia": -1
+    },
+    {
+      "clase": 3,
+      "nivel": 5,
+      "apariencia": -1
+    }
+  ],
+  "campania": {
+    "climaFijo": true,
+    "hora": 22,
+    "peleas": false,
+    "revelarMapa": false,
+    "caravanaPropia": true,
+    "civiles": -1,
+    "esperanza": 70,
+    "suministros": -1,
+    "materiales": -1,
+    "bueyes": -1,
+    "oro": -1,
+    "viajeAutomatico": false,
+    "opcionEventos": "A",
+    "segundosLectura": 4,
+    "segundosEntreViajes": 1.5,
+    "pasos": [
+      {
+        "accion": "viajar",
+        "destino": "auto",
+        "tipoNodo": 2,
+        "evento": 85,
+        "opcion": "A",
+        "valor": 0
+      },
+      {
+        "accion": "esperar",
+        "destino": "",
+        "tipoNodo": 0,
+        "evento": 0,
+        "opcion": "",
+        "valor": 1.5
+      },
+      {
+        "accion": "viajar",
+        "destino": "auto",
+        "tipoNodo": 3,
+        "evento": 0,
+        "opcion": "",
+        "valor": 0
+      },
+      {
+        "accion": "hora",
+        "destino": "",
+        "tipoNodo": 0,
+        "evento": 0,
+        "opcion": "",
+        "valor": 6
+      },
+      {
+        "accion": "viajar",
+        "destino": "auto",
+        "tipoNodo": 0,
+        "evento": 0,
+        "opcion": "",
+        "valor": 0
+      }
+    ]
+  },
+  "grabacion": {
+    "grabar": true,
+    "fps": 30,
+    "ocultarHud": 1,
+    "segundosMax": 90,
+    "empezarEnPrimerTurno": true,
+    "salirAlTerminar": false,
+    "segundosExtraAlFinal": 2.5,
+    "carpeta": ""
+  }
+}

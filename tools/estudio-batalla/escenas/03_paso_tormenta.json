@@ -1,0 +1,115 @@
+{
+  "titulo": "Tormenta en el Paso",
+  "descripcion": "Canalizador y Alabardero con milicia contra los Kale'Tav en plena tormenta de nieve.",
+  "zona": 2,
+  "subterraneo": false,
+  "clima": 10,
+  "emboscada": 0,
+  "fondo": -1,
+  "quitarObstaculos": true,
+  "saltarIntro": true,
+  "semilla": 0,
+  "rondasRefuerzo": 2,
+  "velocidad": 1.0,
+  "heroes": [
+    {
+      "clase": 5,
+      "nivel": 7,
+      "apariencia": -1,
+      "nombre": "",
+      "columna": 1,
+      "fila": 3,
+      "vida": 1.0,
+      "todasLasHabilidades": true,
+      "nivelHabilidades": 1,
+      "habilidades": [],
+      "sinCooldown": false,
+      "actuaPrimero": false
+    },
+    {
+      "clase": 7,
+      "nivel": 7,
+      "apariencia": -1,
+      "nombre": "",
+      "columna": 3,
+      "fila": 3,
+      "vida": 1.0,
+      "todasLasHabilidades": true,
+      "nivelHabilidades": 1,
+      "habilidades": [],
+      "sinCooldown": false,
+      "actuaPrimero": false
+    },
+    {
+      "clase": 2,
+      "nivel": 7,
+      "apariencia": -1,
+      "nombre": "",
+      "columna": 1,
+      "fila": 2,
+      "vida": 1.0,
+      "todasLasHabilidades": true,
+      "nivelHabilidades": 1,
+      "habilidades": [],
+      "sinCooldown": false,
+      "actuaPrimero": false
+    }
+  ],
+  "enemigos": [
+    {
+      "prefab": "Guerrero Kale'Tav",
+      "columna": 3,
+      "fila": 3,
+      "refuerzo": false,
+      "vida": 1.0
+    },
+    {
+      "prefab": "Lancero Kale'Tav",
+      "columna": 3,
+      "fila": 2,
+      "refuerzo": false,
+      "vida": 1.0
+    },
+    {
+      "prefab": "Bruja Kale'Tav",
+      "columna": 1,
+      "fila": 3,
+      "refuerzo": false,
+      "vida": 1.0
+    },
+    {
+      "prefab": "Caníbal Kale'Tav",
+      "columna": 0,
+      "fila": 0,
+      "refuerzo": true,
+      "vida": 1.0
+    }
+  ],
+  "milicianos": [
+    {
+      "tipo": 1,
+      "columna": 3,
+      "fila": 4
+    },
+    {
+      "tipo": 2,
+      "columna": 1,
+      "fila": 1
+    }
+  ],
+  "autopiloto": true,
+  "suerteHeroes": "normal",
+  "suerteEnemigos": "normal",
+  "guion": [],
+  "grabacion": {
+    "grabar": false,
+    "fps": 30,
+    "ocultarHud": 1,
+    "segundosMax": 90,
+    "empezarEnPrimerTurno": true,
+    "salirAlTerminar": false,
+    "segundosExtraAlFinal": 2.5,
+    "carpeta": ""
+  },
+  "recargasIniciales": false
+}

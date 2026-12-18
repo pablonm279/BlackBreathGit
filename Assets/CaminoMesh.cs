@@ -52,7 +52,7 @@ public class CaminoMesh : MonoBehaviour
     private const float ReworkEndpointInsetMin = 0.42f;
     private const float ReworkEndpointInsetVisualWidthScale = 0.52f;
     private const float ReworkEndpointCapFade = 0.12f;
-    private const float PasoWidthFactor = 1.035f; // 0.90 ensanchado un 15%.
+    private const float PasoWidthFactor = 1.12f;
     private const float BosqueWidthFactor = 1.22f; // Mantiene la huella a escala de la caravana.
     private const float PasoWidthEndScale = 0.65f;
     private const float PasoEdgeVariation = 0.11f;
@@ -93,6 +93,8 @@ public class CaminoMesh : MonoBehaviour
     Texture2D _villageRoadAlbedo;
 
     public bool VisibleParaDecoracion => _visibleParaDecoracion;
+    internal bool AdmiteCaminoRegional => usarReworkVisual;
+    internal CaminoRegional Regional { get; set; }
 
     void Awake()
     {
@@ -108,8 +110,11 @@ public class CaminoMesh : MonoBehaviour
             _mesh.MarkDynamic();
         }
 
-        EnsureUnderlay();
-        EnsureRuts();
+        if (!usarReworkVisual)
+        {
+            EnsureUnderlay();
+            EnsureRuts();
+        }
     }
 
     public void RebuildFromLine()
@@ -117,6 +122,8 @@ public class CaminoMesh : MonoBehaviour
         if (_lr == null) _lr = GetComponent<LineRenderer>();
         int n = _lr.positionCount;
         if (n < 2) return;
+        // Un tramo aún oculto puede armarse antes de que Unity llame a Awake.
+        if (_mesh == null || _mr == null || _mf == null) Awake();
 
         // La línea conserva los puntos para movimiento y lógica, pero la visual la dibuja la malla.
         _lr.enabled = false;
@@ -124,14 +131,18 @@ public class CaminoMesh : MonoBehaviour
         // El LineRenderer define la curva; ambas mallas comparten esos puntos.
         var tmp = new Vector3[n];
         _lr.GetPositions(tmp);
+        // Avisar también al construir rutas ocultas o enderezar un camino de aldea.
+        var zona = CampaignManager.Instance != null ? CampaignManager.Instance.scAtributosZona : null;
+        if (zona != null && zona.ID == 3 && zona.nedukazalContenedorGameObjects != null)
+            zona.nedukazalContenedorGameObjects.GetComponent<AmbienteNedukazal>()?.ComprobarRuta(_lr, width);
 
-        var ptsLocal = new Vector3[n];
-        if (_lr.useWorldSpace)
+        var ptsLocal = Regional == null ? new Vector3[n] : null;
+        if (Regional == null && _lr.useWorldSpace)
         {
             for (int i = 0; i < n; i++)
                 ptsLocal[i] = transform.InverseTransformPoint(tmp[i]) + Vector3.up * yOffset;
         }
-        else
+        else if (Regional == null)
         {
             for (int i = 0; i < n; i++)
                 ptsLocal[i] = tmp[i] + Vector3.up * yOffset;
@@ -139,7 +150,8 @@ public class CaminoMesh : MonoBehaviour
 
         if (usarReworkVisual)
         {
-            BuildIntegratedRoad(ptsLocal, _mesh);
+            if (Regional != null) Regional.Construir(_mesh, tmp, width, transform, GraphicsQuality.IsLow);
+            else BuildIntegratedRoad(ptsLocal, _mesh);
             DisableLegacyLayers();
         }
         else
@@ -178,7 +190,8 @@ public class CaminoMesh : MonoBehaviour
 
         // Paso: huella rustica, con bordes irregulares; solo modifica la franja visual.
         bool paso = UsaEstiloCaminosPaso();
-        float anchoRework = ReworkWidthScale * (paso ? (UsaEstiloBosque() ? BosqueWidthFactor : PasoWidthFactor) : 1f);
+        bool bosque = paso && UsaEstiloBosque();
+        float anchoRework = ReworkWidthScale * (paso ? (bosque ? BosqueWidthFactor : PasoWidthFactor) : 1f);
         float endpointInset = paso
             ? PasoEndpointInset
             : Mathf.Max(
@@ -191,6 +204,32 @@ public class CaminoMesh : MonoBehaviour
             return;
         }
 
+        var relieveCamino = paso ? CampaignManager.Instance.scAtributosZona.GetComponent<MapDecorator>() : null;
+        // Solo la franja gráfica. Conserva extremos, altura y posiciones del LineRenderer de campaña.
+        if (paso && ptsLocal.Count > 2)
+        {
+            var curva = new Vector3[ptsLocal.Count];
+            curva[0] = ptsLocal[0];
+            curva[curva.Length - 1] = ptsLocal[curva.Length - 1];
+            for (int i = 1; i < curva.Length - 1; i++)
+            {
+                Vector3 a = ptsLocal[i - 1] - ptsLocal[i], b = ptsLocal[i + 1] - ptsLocal[i];
+                a.y = b.y = 0f;
+                float tramo = Mathf.Min(a.magnitude, b.magnitude);
+                curva[i] = ptsLocal[i] + Vector3.ClampMagnitude((a.normalized + b.normalized) * (tramo * .26f),
+                    Mathf.Min(width * .12f, tramo * .28f));
+            }
+            ptsLocal = curva;
+        }
+
+        ConstruirFranja(ptsLocal, targetMesh, width, anchoRework, paso, bosque, relieveCamino, transform, yOffset);
+    }
+
+    // Misma sección, bordes y UV para tramos de llegada sin nodos ni estados de exploración.
+    internal static void ConstruirFranja(IList<Vector3> ptsLocal, Mesh targetMesh, float width,
+        float anchoRework = ReworkWidthScale, bool paso = false, bool bosque = false,
+        MapDecorator relieveCamino = null, Transform espacio = null, float yOffset = 0f)
+    {
         int pointCount = ptsLocal.Count;
         int railCount = ReworkCrossSection.Length;
         int vertexCount = pointCount * railCount;
@@ -244,15 +283,35 @@ public class CaminoMesh : MonoBehaviour
                 Mathf.InverseLerp(0f, paso ? PasoEndpointCapFade : ReworkEndpointCapFade, distanceToEndpoint));
             Vector3 center = ptsLocal[i] + side * centerNoise;
 
+            // La franja se apoya en ambas orillas de la ladera. No se altera el eje de movimiento.
+            float AlturaOrilla(float signo)
+            {
+                if (relieveCamino == null) return 0f;
+                Vector3 p = espacio.TransformPoint(center + side * (signo * halfWidth));
+                if (!relieveCamino.TrySampleTerrainMesh(p, out var pie) || Mathf.Abs(pie.y - p.y) > .5f)
+                    return 0f;
+                pie.y += Mathf.Max(bosque ? .055f : .076f, yOffset);
+                return Mathf.Clamp(espacio.InverseTransformPoint(pie).y - center.y, -.22f, .42f);
+            }
+            float izquierda = AlturaOrilla(-1f), derecha = AlturaOrilla(1f);
+
             for (int rail = 0; rail < railCount; rail++)
             {
                 float cross = ReworkCrossSection[rail];
                 float edgeDirection = Mathf.Sign(cross);
                 float edgeInfluence = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.68f, 1f, Mathf.Abs(cross)));
                 float adjustedCross = cross + edgeDirection * edgeNoise * edgeInfluence;
+                if (paso)
+                {
+                    // El desgaste de una orilla no se refleja en la contraria ni desplaza el eje.
+                    float erosion = EvaluateMicroNoise(distance, edgePhase + edgeDirection * .23f);
+                    adjustedCross += cross * cross * cross * erosion * .15f * endpointEnvelope;
+                }
                 int vertexIndex = i * railCount + rail;
 
                 vertices[vertexIndex] = center + side * (halfWidth * adjustedCross);
+                if (relieveCamino != null)
+                    vertices[vertexIndex].y += Mathf.Abs(adjustedCross) * (cross < 0 ? izquierda : derecha);
                 normals[vertexIndex] = normal;
                 tangents[vertexIndex] = new Vector4(forward.x, forward.y, forward.z, 1f);
                 uvs[vertexIndex] = new Vector2(uvOffset + distance * uvScale, cross * 0.5f + 0.5f);
@@ -809,7 +868,8 @@ public class CaminoMesh : MonoBehaviour
         bool esPaso = usarReworkVisual && UsaEstiloCaminosPaso();
         int zonaActual = CampaignManager.Instance != null && CampaignManager.Instance.scAtributosZona != null
             ? CampaignManager.Instance.scAtributosZona.ID : 0;
-        if (esPaso) preservarMaterial = false;
+        bool calzada = zonaActual == 3 && usarReworkVisual && !name.Contains("Subterraneo");
+        if (esPaso || calzada) preservarMaterial = false;
         // Si la zona cambio desde que se configuro el material, hay que reconstruirlo.
         if (_displaySourceMaterial == source && _displayPreservaMaterial == preservarMaterial && _displayConfiguradoComoPaso == esPaso && _displayZona == zonaActual
             && (_displayMaterial != null || preservarMaterial && _mr.sharedMaterial == source))
@@ -824,6 +884,22 @@ public class CaminoMesh : MonoBehaviour
         {
             _mr.sharedMaterial = null;
             return;
+        }
+
+        if (calzada)
+        {
+            var shader = Resources.Load<Shader>("Boveda/Calzada");
+            if (shader != null && shader.isSupported)
+            {
+                _displayMaterial = new Material(shader) { name = "Calzada de Nedukazal" };
+                _displayMaterial.mainTexture = Resources.Load<Texture2D>("Boveda/Losas");
+                _displayMaterial.color = source.HasProperty("_Color") ? source.color : Color.white;
+                if (source.HasProperty("_EmissionColor"))
+                    _displayMaterial.SetColor("_EmissionColor", source.GetColor("_EmissionColor"));
+                _displayMaterial.SetFloat("_CaminoRecorrido", _caminoRecorrido ? 1f : 0f);
+                _mr.sharedMaterial = _displayMaterial;
+                return;
+            }
         }
 
         if (preservarMaterial)
@@ -1265,8 +1341,11 @@ public class CaminoMesh : MonoBehaviour
         _cullingVisionInicializado = true;
         if (_lr == null) _lr = GetComponent<LineRenderer>();
         if (_mr == null) _mr = GetComponent<MeshRenderer>();
-        EnsureUnderlay();
-        EnsureRuts();
+        if (!usarReworkVisual)
+        {
+            EnsureUnderlay();
+            EnsureRuts();
+        }
 
         if (_lr != null) _lr.forceRenderingOff = culled;
         if (_mr != null) _mr.forceRenderingOff = culled;
@@ -1305,7 +1384,8 @@ public class CaminoMesh : MonoBehaviour
     public void SetMaterial(Material material, bool preservarMaterial = false)
     {
         if (_mr == null) _mr = GetComponent<MeshRenderer>();
-        UpdateDisplayMaterial(material, preservarMaterial);
+        if (Regional != null) Regional.ActualizarAcabado();
+        else UpdateDisplayMaterial(material, preservarMaterial);
         if (usarReworkVisual)
         {
             DisableLegacyLayers();
@@ -1343,6 +1423,7 @@ public class CaminoMesh : MonoBehaviour
 
     void OnDestroy()
     {
+        Regional?.Soltar();
         ReleaseDisplayMaterial();
         ReleaseUnderlayMaterial();
         ReleaseRutsMaterial();

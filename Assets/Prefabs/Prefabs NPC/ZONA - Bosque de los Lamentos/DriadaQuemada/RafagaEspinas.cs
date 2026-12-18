@@ -53,7 +53,8 @@ public class RafagaEspinas : IAHabilidad
      // scEstaUnidad.ReproducirAnimacionAtaque();
 
       Objetivo = EstablecerObjetivoPrioritario();
-      PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+      PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Espinas", .05f);
 
       Task impactoPendiente = Objetivo != null ? CrearProyectil(Objetivo) : Task.CompletedTask;
       await impactoPendiente;
@@ -78,15 +79,6 @@ public class RafagaEspinas : IAHabilidad
     {
         await BattleManager.DelayCombateAsync(50);
 
-        GameObject proyectilPrefab = BattleManager.Instance.contenedorPrefabs.DriadaQuemada_Espina;
-        if (proyectilPrefab == null)
-        {
-            return;
-        }
-
-        GameObject proyectil = Instantiate(proyectilPrefab);
-        ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
-
         Transform destino = null;
         if (objetivo is Unidad unidad)
         {
@@ -97,15 +89,15 @@ public class RafagaEspinas : IAHabilidad
             destino = obstaculo.transform;
         }
 
-        if (flight != null && destino != null)
-        {
-            flight.Configure(transform, destino, 0.35f, 4.9f);
-            await flight.EsperarImpactoAsync();
-        }
-        else
-        {
-            await BattleManager.DelayCombateAsync(200);
-        }
+        if (destino == null) return;
+
+        AudioNPC.Accion(this);
+        var proyectil = new GameObject("Ráfaga de espinas");
+        GraficoBosqueFx.CopiarSonido(BattleManager.Instance.contenedorPrefabs.DriadaQuemada_Espina, proyectil);
+        ArrowFlight flight = proyectil.AddComponent<ArrowFlight>();
+        flight.Configure(transform, destino, 0.35f, 4.9f);
+        EspinasDriadaFx.Lanzar(flight);
+        await flight.EsperarImpactoAsync();
     }
     public override void EjecutarEfectosHabilidad(object obj)
     {
@@ -119,7 +111,7 @@ public class RafagaEspinas : IAHabilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
 
         int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
-        EnemigoVfx.Golpe(EnemigoVfx.Estilo.Espinas, scEstaUnidad, objetivo, resultadoTirada);
+        EspinasDriadaFx.Impacto(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), resultadoTirada);
 
 
 
@@ -138,7 +130,7 @@ public class RafagaEspinas : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -151,7 +143,7 @@ public class RafagaEspinas : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -162,7 +154,7 @@ public class RafagaEspinas : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -175,8 +167,9 @@ public class RafagaEspinas : IAHabilidad
       else if(obj is Obstaculo)
      {
           Obstaculo objetivo = (Obstaculo)obj;
+          EspinasDriadaFx.Impacto(scEstaUnidad, objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position, 2);
 
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

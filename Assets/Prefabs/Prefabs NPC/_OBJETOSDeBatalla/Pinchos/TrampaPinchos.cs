@@ -22,6 +22,7 @@ public class TrampaPinchos : Trampa
   {
     
          int danio =UnityEngine.Random.Range(1,5)+2;
+         AudioCombateVariado.Sonar("AudioNPC/Acciones/CrecimientoEspinoso", .54f, .22f);
          objetivo.RecibirDanio(danio,1,false, null, 0, true);
 
           ReducirUsos();

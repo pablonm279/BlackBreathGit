@@ -303,7 +303,7 @@ public class TiroconArcoAcido : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -311,8 +311,9 @@ public class TiroconArcoAcido : Habilidad
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
-        float danioAcido = TiradaDeDados.TirarDados(1, 2); //1d2 de
+        float danioAcido = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 2); //1d2 de
         objetivo.RecibirDanioSinBonusElemental(danioAcido, 7, false, scEstaUnidad);
+        ImpactoAcido(objetivo, resultadoTirada);
 
 
 
@@ -321,26 +322,28 @@ public class TiroconArcoAcido : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
-        float danioAcido = TiradaDeDados.TirarDados(1, 6); //1d6 de
+        float danioAcido = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 6); //1d6 de
         objetivo.RecibirDanioSinBonusElemental(danioAcido, 7, false, scEstaUnidad);
+        ImpactoAcido(objetivo, resultadoTirada);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
-        float danioAcido = TiradaDeDados.TirarDados(1, 6); //1d6 de 
+        float danioAcido = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 6); //1d6 de 
         objetivo.RecibirDanioSinBonusElemental(danioAcido, 7, true, scEstaUnidad);
+        ImpactoAcido(objetivo, resultadoTirada);
 
       }
      
@@ -352,7 +355,7 @@ public class TiroconArcoAcido : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -361,6 +364,19 @@ public class TiroconArcoAcido : Habilidad
 
  
     
+    private static void ImpactoAcido(Unidad objetivo, int resultado)
+    {
+      if (objetivo == null) return;
+      Vector3 punto = VfxKit.Pecho(objetivo, .51f);
+      Color oliva = new Color(.43f, .54f, .26f);
+      Color gota = new Color(.58f, .64f, .32f);
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.24f : 1f;
+      VfxKit.Destello(punto, gota, .045f, .26f * intensidad, .16f, .32f);
+      VfxKit.Rafaga(punto, gota, oliva, resultado == 3 ? 5 : resultado == 2 ? 3 : 2,
+        new VfxKit.Particulas { radio = .04f, velMin = .16f, velMax = .46f, tamMin = .013f,
+          tamMax = .025f, vidaMin = .15f, vidaMax = .25f, gravedad = .70f, alphaPico = .47f });
+    }
+
     private Task CrearProyectil(object objetivo)
     {
         if (objetivo == null)
@@ -374,6 +390,7 @@ public class TiroconArcoAcido : Habilidad
     private async Task LanzarProyectilAsync(object objetivo)
     {
         await BattleManager.DelayCombateAsync(200);
+        SecuenciaExplorador.De(scEstaUnidad)?.rig.Soltar();
 
         GameObject flechaPrefab = null;
         if (scEstaUnidad.bonusdam_fuego > 0)
@@ -390,7 +407,7 @@ public class TiroconArcoAcido : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(TiroconArcoAcido), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -406,6 +423,7 @@ public class TiroconArcoAcido : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.45f, 5.8f);
+            flight.parabola *= 0.68f; // Arco 32% mas bajo
             await flight.EsperarImpactoAsync();
         }
         else

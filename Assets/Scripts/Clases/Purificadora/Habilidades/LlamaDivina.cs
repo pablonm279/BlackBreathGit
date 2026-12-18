@@ -117,7 +117,7 @@ public class LlamaDivina : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Launches a Divine projectile that burns or destroys impure targets.",
+          "A failed save sets the target on fire. Undead and Ethereal targets die instantly if they fail.",
           lineas,
           proximaMejora);
         return;
@@ -162,7 +162,7 @@ public class LlamaDivina : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloZh,
-          "发射一枚神圣弹体，灼烧或摧毁不洁的目标。",
+          "目标豁免失败会燃烧。不死者和虚体目标若豁免失败，则立即死亡。",
           lineasZh,
           proximaMejoraZh);
         return;
@@ -201,7 +201,7 @@ public class LlamaDivina : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloPt,
-          "Lança um projétil Divino que queima ou destrói alvos impuros.",
+          "Se falhar na salvaguarda, o alvo pega fogo. Mortos-vivos e Etéreos que falharem morrem na hora.",
           lineas,
           proximaMejora);
         return;
@@ -239,7 +239,7 @@ public class LlamaDivina : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloEs,
-          "Lanza un proyectil Divino que quema o destruye objetivos impuros.",
+          "Si el objetivo falla la salvación, empieza a arder. Los No Muertos y Etéreos que la fallan mueren al instante.",
           lineas,
           proximaMejora);
         return;
@@ -447,7 +447,7 @@ public class LlamaDivina : Habilidad
        if(resultadoTirada == -1)
        {//PIFIA 
          print("Pifia");
-         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, -1);
+         LiturgiaFx.LlamaDivina(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), -1);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
          //BattleManager.Instance.TerminarTurno(); //Al ser Pifia, termina el turno.
        scEstaUnidad.EstablecerAPActualA(0);
@@ -455,15 +455,15 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 0)
        {//FALLO
          print("Fallo");
-         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 0);
+         LiturgiaFx.LlamaDivina(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), 0);
          objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
 
        }
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 1);
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
+         LiturgiaFx.LlamaDivina(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), 1);
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          EfectoAdicional(objetivo);
@@ -477,9 +477,9 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 2)
        {//GOLPE
          print("Golpe");
-         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 2);
+         LiturgiaFx.LlamaDivina(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), 2);
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          EfectoAdicional(objetivo);
          
@@ -490,9 +490,9 @@ public class LlamaDivina : Habilidad
        else if (resultadoTirada == 3)
        {//CRITICO
          print("Crítico");
-         PurificadoraVfx.LlamaDivina(scEstaUnidad, objetivo, 3);
+         LiturgiaFx.LlamaDivina(scEstaUnidad, VfxKit.PuntoEntrada(objetivo), 3);
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          EfectoAdicional(objetivo);
       
@@ -513,10 +513,11 @@ public class LlamaDivina : Habilidad
      else if (obj is Obstaculo) //Acá van los efectos a Obstaculos
      {
        Obstaculo objetivo = (Obstaculo)obj;
+       LiturgiaFx.LlamaDivina(scEstaUnidad, LiturgiaFx.Centro(objetivo), 2);
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+danioFijo+scEstaUnidad.mod_CarPoder;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -565,8 +566,9 @@ public class LlamaDivina : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
-        PurificadoraVfx.AdornarLlama(proyectil);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(LlamaDivina), flechaPrefab);
+        SecuenciaPurificadora.Motor(scEstaUnidad)?.purificadora?.SoltarLlama();
+        VFXSoloSonido.OcultarVisuales(proyectil);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -582,6 +584,7 @@ public class LlamaDivina : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.22f, 5.7f);
+            LiturgiaFx.Vuelo(scEstaUnidad, proyectil.transform);
             await flight.EsperarImpactoAsync();
         }
         else
@@ -696,7 +699,3 @@ public class LlamaDivina : Habilidad
 
    
 }
-
-
-
-

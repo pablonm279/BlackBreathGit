@@ -151,6 +151,10 @@ public class UnidadPoseController : MonoBehaviour
         return ResolverPoseIdle();
     }
 
+    internal bool EsObjetivoHostil => contadorObjetivoHostilActivo > 0;
+    internal bool PuedeMostrarObjetivoHostil => poseTurnoActivo != null ||
+        (animacionIlustrada != null && animacionIlustrada.npc != null);
+
     public void EnterPoseObjetivoHostil()
     {
         contadorObjetivoHostilActivo++;

@@ -23,7 +23,7 @@ public enum HotkeyAction
 
   // ---- Batalla
   BattleEndTurn = 20,
-  BattleTacticalView,
+  BattleUnitDisplay,
   BattleEnemyInfo,
   BattleFastMode,
   BattlePreviewHostile,
@@ -95,14 +95,15 @@ public static class Hotkeys
   {
     if (Suppressed()) { return false; }
     KeyCode[] keys = Resolve(action);
-    return IsKeyDown(keys[0]) || IsKeyDown(keys[1]);
+    // Los atajos fijos del mando se suman a las teclas (ver EntradaMando).
+    return IsKeyDown(keys[0]) || IsKeyDown(keys[1]) || EntradaMando.AccionDown(action);
   }
 
   public static bool Held(HotkeyAction action)
   {
     if (Suppressed()) { return false; }
     KeyCode[] keys = Resolve(action);
-    return IsKeyHeld(keys[0]) || IsKeyHeld(keys[1]);
+    return IsKeyHeld(keys[0]) || IsKeyHeld(keys[1]) || EntradaMando.AccionHeld(action);
   }
 
   public static KeyCode GetKey(HotkeyAction action, int slot)
@@ -328,7 +329,7 @@ public static class Hotkeys
     return current[action];
   }
 
-  private static bool ContextsOverlap(HotkeyContext a, HotkeyContext b)
+  internal static bool ContextsOverlap(HotkeyContext a, HotkeyContext b)
   {
     return a == b || a == HotkeyContext.General || b == HotkeyContext.General;
   }
@@ -359,7 +360,7 @@ public static class Hotkeys
     for (int i = 0; i < 7; i++) { Def(HotkeyAction.CampChar1 + i, KeyCode.Alpha1 + i); }
 
     Def(HotkeyAction.BattleEndTurn, KeyCode.Space);
-    Def(HotkeyAction.BattleTacticalView, KeyCode.Tab);
+    Def(HotkeyAction.BattleUnitDisplay, KeyCode.Tab);
     Def(HotkeyAction.BattleEnemyInfo, KeyCode.I);
     Def(HotkeyAction.BattleFastMode, KeyCode.F);
     Def(HotkeyAction.BattlePreviewHostile, KeyCode.LeftShift, KeyCode.RightShift);

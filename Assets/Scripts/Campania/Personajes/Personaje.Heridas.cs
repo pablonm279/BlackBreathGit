@@ -71,6 +71,8 @@ public partial class Personaje
 
     public void AplicarHerida(GravedadHeridaCampania gravedad, float horas, string causa, string faccionId)
     {
+        if (gravedad != GravedadHeridaCampania.Ninguna)
+            DiarioPersonal.Herida(this, gravedad, horas, causa);
         campHeridaGravedad = gravedad;
         campHeridaHorasRestantes = Mathf.Max(0f, horas);
         campCamillaEventoEnHoras = -1f;
@@ -93,6 +95,8 @@ public partial class Personaje
 
     public void LimpiarHerida()
     {
+        if (campHeridaGravedad != GravedadHeridaCampania.Ninguna && !Camp_Muerto)
+            DiarioPersonal.Anotar(this, sNombre + BitacoraTextos.T(" se recuperó de sus heridas. Por fin puede dejar las vendas.", " recovered from the wounds and put the bandages aside.", " se recuperou dos ferimentos e deixou as ataduras de lado.", "伤势痊愈，终于可以拆掉绷带了。"));
         campHeridaGravedad = GravedadHeridaCampania.Ninguna;
         campHeridaHorasRestantes = 0f;
         campMoribundoHorasLimite = 0f;

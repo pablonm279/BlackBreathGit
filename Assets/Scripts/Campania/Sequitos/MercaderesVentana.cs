@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public class MercaderesVentana : MonoBehaviour, IFilaItemListener
 {
     private const float Margen = 18f;
-    private const float AltoFila = 62f;
+    private const float AltoFila = 74f;
     private const float SeparacionFila = 4f;
     private const float AnchoBarra = 8f;
     private const float SegundosConfirmacion = 3.5f;
@@ -41,14 +41,9 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
     private bool construida;
 
     private TextMeshProUGUI txtRecursos;
-    private TextMeshProUGUI txtNivel;
-    private TextMeshProUGUI txtOferta;
-    private TextMeshProUGUI txtVenta;
     private TextMeshProUGUI txtVacio;
-    private TextMeshProUGUI txtEfectoMejora;
     private TextMeshProUGUI txtAyuda;
-    private readonly List<Image> pips = new List<Image>();
-    private InventarioBoton btnMejorar;
+    private SequitoPanelVisual.Mejora mejora;
     private InventarioBoton btnComprar;
     private InventarioBoton btnVender;
     private readonly List<InventarioBoton> chips = new List<InventarioBoton>();
@@ -62,7 +57,6 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
 
     private TMP_FontAsset fuenteTitulo;
     private TMP_FontAsset fuenteTexto;
-    private TMP_SpriteAsset iconos;
 
     private bool modoVender;
     private int categoria = 5;
@@ -99,10 +93,10 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
 
     private static int Idioma() { return CatalogoModificadoresArma.IdiomaActual(); }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int i = Idioma();
-        return i == 1 ? en : i == 2 ? pt : es;
+        return i == 1 ? TextosEquipoZh.Z(en, zh) : i == 2 ? pt : es;
     }
 
     private void OnEnable()
@@ -144,8 +138,6 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         TooltipItems tt = TooltipItems.Instance;
         fuenteTitulo = sc != null && sc.txtNombre != null ? sc.txtNombre.font : TMP_Settings.defaultFontAsset;
         fuenteTexto = sc != null && sc.txtdesc != null ? sc.txtdesc.font : (tt != null && tt.tooltipText != null ? tt.tooltipText.font : TMP_Settings.defaultFontAsset);
-        iconos = Resources.Load<TMP_SpriteAsset>("Imagenes/RecursosSprites/IconosTextoCombate/ICONOS_COMBATE");
-        TextoIconosCombate.NormalizarSpriteAsset(iconos);
 
         // Los objetos viejos de la tienda quedan apagados; el encabezado comun (nombre y separador) se conserva.
         for (int i = 0; i < panel.childCount; i++)
@@ -154,36 +146,22 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
             if (!hijo.name.StartsWith("Seq")) { hijo.gameObject.SetActive(false); }
         }
 
-        float W = SequitoPanelVisual.TamanioPanel.x;
-        float H = SequitoPanelVisual.TamanioPanel.y;
-        float M = (W - SequitoPanelVisual.AnchoCuerpo) * 0.5f;
-        float ancho = SequitoPanelVisual.AnchoCuerpo;
+        float W = !LibroUI.TutorialClasico && panel.GetComponentInParent<MenuSequitos>(true) ? 880 : SequitoPanelVisual.TamanioPanel.x;
+        float M = 30;
+        float ancho = W - M * 2;
         anchoFila = ancho - AnchoBarra - 6f;
 
-        // Recursos
-        txtRecursos = InventarioVentana.Texto("MercRecursos", panel, string.Empty, 19f, InventarioVentana.ColorTexto, TextAlignmentOptions.Center, FontStyles.Normal, fuenteTitulo, M, 64f, ancho, 28f);
-
-        // Tamano de tiendas (sin caja: texto directo sobre el marco)
-        txtNivel = InventarioVentana.Texto("MercNivel", panel, string.Empty, 17f, InventarioVentana.ColorBronce, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTitulo, M, 98f, 300f, 24f);
-        for (int i = 0; i < 3; i++)
-        {
-            RectTransform pip = InventarioVentana.Rect("MercPip" + i, panel, M + i * 24f, 126f, 20f, 7f);
-            Image pipImg = pip.gameObject.AddComponent<Image>();
-            pipImg.raycastTarget = false;
-            pips.Add(pipImg);
-        }
-        txtOferta = InventarioVentana.Texto("MercOferta", panel, string.Empty, 14f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTexto, M, 140f, 300f, 20f);
-        txtVenta = InventarioVentana.Texto("MercVenta", panel, string.Empty, 14f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuenteTexto, M, 158f, 300f, 20f);
-        btnMejorar = InventarioBoton.Crear("MercMejorar", panel, string.Empty, W - M - 214f, 98f, 214f, 62f, 14f, fuenteTitulo, () => { sequito.MejorarTiendas(); Refrescar(); });
-        EstiloBotonConSprite(btnMejorar);
-        txtEfectoMejora = InventarioVentana.Texto("MercEfectoMejora", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, W - M - 214f, 162f, 214f, 18f);
-        SequitoPanelVisual.CrearSeparador(panel, "MercSeparador1", 0f, 181f, ancho - 24f, 12f);
+        txtRecursos = SequitoPanelVisual.Texto(panel, "MercRecursos", "", M + 12, 142, ancho - 24, 29, 17,
+            SequitoPanelVisual.Marfil, TextAlignmentOptions.Center);
+        if(W>800)txtRecursos.gameObject.SetActive(false);
+        mejora = new SequitoPanelVisual.Mejora(panel, "MercMejorar", BitacoraTextos.T("Tamaño de tiendas", "Shop size",
+            "Tamanho das lojas", "店铺规模"), SelloSequito.Tinta(3), sequito.MejorarTiendas);
 
         // Pestanas Comprar / Vender
-        const float anchoTab = 158f;
+        float anchoTab = ancho*.5f-4;
         float centro = W * 0.5f;
-        btnComprar = InventarioBoton.Crear("MercTabComprar", panel, string.Empty, centro - anchoTab - 4f, 196f, anchoTab, 36f, 17f, fuenteTitulo, () => CambiarModo(false));
-        btnVender = InventarioBoton.Crear("MercTabVender", panel, string.Empty, centro + 4f, 196f, anchoTab, 36f, 17f, fuenteTitulo, () => CambiarModo(true));
+        btnComprar = InventarioBoton.Crear("MercTabComprar", panel, string.Empty, centro - anchoTab - 4f, SequitoPanelVisual.Inicio, anchoTab, 40f, 17f, fuenteTitulo, () => CambiarModo(false));
+        btnVender = InventarioBoton.Crear("MercTabVender", panel, string.Empty, centro + 4f, SequitoPanelVisual.Inicio, anchoTab, 40f, 17f, fuenteTitulo, () => CambiarModo(true));
         btnComprar.ModoPestania(InventarioVentana.ColorBronce);
         btnVender.ModoPestania(InventarioVentana.ColorBronce);
         SequitoPanelVisual.AplicarArteBoton(btnComprar.GetComponent<Image>());
@@ -199,25 +177,25 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         for (int i = 0; i < tiposChip.Length; i++)
         {
             int tipo = tiposChip[i];
-            InventarioBoton b = InventarioBoton.Crear("MercChip" + tipo, panel, nombres[i], M + anchoChip * i, 240f, anchoChip - 2f, 24f, 14f, fuenteTexto, () => { categoria = tipo; volverArriba = true; Refrescar(); });
+            InventarioBoton b = InventarioBoton.Crear("MercChip" + tipo, panel, nombres[i], M + anchoChip * i, 221f, anchoChip - 2f, 25f, 16f, fuenteTexto, () => { categoria = tipo; volverArriba = true; Refrescar(); });
             b.Datos = nombres[i];
             b.ModoTexto();
-            b.AutoAjustar(10f);
+            b.AutoAjustar(12f);
             chips.Add(b);
         }
 
         // Herramientas
-        busqueda = CrearBusqueda(panel, M, 272f, 202f, 28f);
-        btnOrden = InventarioBoton.Crear("MercOrden", panel, string.Empty, M + 212f, 272f, 130f, 28f, 14f, fuenteTexto, () => { modoOrden = (modoOrden + 1) % 4; Refrescar(); });
-        btnPagables = InventarioBoton.Crear("MercPagables", panel, string.Empty, M + 352f, 272f, ancho - 352f, 28f, 14f, fuenteTexto, () => { soloPagables = !soloPagables; Refrescar(); });
+        busqueda = CrearBusqueda(panel, M, 250f, 202f, 28f);
+        btnOrden = InventarioBoton.Crear("MercOrden", panel, string.Empty, M + 212f, 250f, 130f, 28f, 16f, fuenteTexto, () => { modoOrden = (modoOrden + 1) % 4; Refrescar(); });
+        btnPagables = InventarioBoton.Crear("MercPagables", panel, string.Empty, M + 352f, 250f, ancho - 352f, 28f, 16f, fuenteTexto, () => { soloPagables = !soloPagables; volverArriba = true; Refrescar(); });
         btnOrden.ModoTexto();
         btnPagables.ModoTexto();
         btnOrden.AutoAjustar(11f);
         btnPagables.AutoAjustar(11f);
 
         // Lista
-        float yLista = 309f;
-        float altoLista = H - yLista - 44f;
+        float yLista = 284f;
+        float altoLista = SequitoPanelVisual.PieMejora - yLista - 40f;
         GameObject vpGo = new GameObject("MercViewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
         viewport = (RectTransform)vpGo.transform;
         viewport.SetParent(panel, false);
@@ -251,19 +229,8 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         txtVacio = InventarioVentana.Texto("MercVacio", viewport, string.Empty, 17f, InventarioVentana.ColorApagado, TextAlignmentOptions.Center, FontStyles.Italic, fuenteTexto, 0f, 70f, anchoFila, 60f);
         txtVacio.textWrappingMode = TextWrappingModes.Normal;
 
-        // Pie
-        SequitoPanelVisual.CrearSeparador(panel, "MercSeparador2", 0f, H - 43f);
-        txtAyuda = InventarioVentana.Texto("MercAyuda", panel, string.Empty, 12.5f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Italic, fuenteTexto, M + 4f, H - 34f, ancho - 8f, 30f);
-        txtAyuda.textWrappingMode = TextWrappingModes.Normal;
-    }
-
-    private void EstiloBotonConSprite(InventarioBoton b)
-    {
-        SequitoPanelVisual.AplicarArteBoton(b.GetComponent<Image>());
-
-        Outline borde = b.GetComponent<Outline>();
-        if (borde != null) { borde.enabled = false; }
-        b.SetColores(new Color(0.92f, 0.9f, 0.86f, 1f), Color.white, new Color(0.94f, 0.89f, 0.78f, 1f));
+        txtAyuda = SequitoPanelVisual.Texto(panel, "MercAyuda", "", M, SequitoPanelVisual.PieMejora - 38, ancho,
+            36, 17, SequitoPanelVisual.Suave, TextAlignmentOptions.Center);
     }
 
     private TMP_InputField CrearBusqueda(Transform padre, float x, float y, float w, float h)
@@ -295,7 +262,7 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         input.lineType = TMP_InputField.LineType.SingleLine; input.pointSize = 14f;
         input.caretColor = InventarioVentana.ColorBronce;
         input.selectionColor = new Color(0.79f, 0.66f, 0.42f, 0.35f);
-        input.onValueChanged.AddListener(v => { textoBusqueda = v ?? string.Empty; Refrescar(); });
+        input.onValueChanged.AddListener(v => { textoBusqueda = v ?? string.Empty; volverArriba = true; Refrescar(); });
         input.onSelect.AddListener(_ => CapturarTeclado());
         input.onDeselect.AddListener(_ => LiberarTeclado());
         input.onEndEdit.AddListener(_ => LiberarTeclado());
@@ -340,7 +307,7 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
 
         int id = item.GetInstanceID();
         ItemTooltipFormatter.TextoInventarioItem t;
-        if (!cacheTextos.TryGetValue(id, out t))
+        if (!cacheTextos.TryGetValue(id, out t) || t.mejora != item.nivelMejora)
         {
             t = ItemTooltipFormatter.ConstruirTextoInventario(item);
             cacheTextos[id] = t;
@@ -503,39 +470,31 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
     private void ActualizarCabecera(CampaignManager cm, int totalComprar, int totalVender, int[] conteoCategoria)
     {
         int tier = Mathf.Clamp(cm.sequitoMercaderesTier, 0, 3);
-        txtRecursos.text = "<color=#e6b50f>" + T3("Oro", "Gold", "Ouro") + " " + ultimoOro + "</color>   <color=#b9c4d2>" + T3("Mat.", "Mat.", "Mat.") + " " + ultimosMateriales + "</color>";
-
-        txtNivel.text = T3("Tamaño de tiendas", "Shop size", "Tamanho das lojas") + "  <color=#c9a86a>" + tier + "/3</color>";
-        for (int i = 0; i < pips.Count; i++) { pips[i].color = i < tier ? InventarioVentana.ColorBronce : new Color(0.2f, 0.19f, 0.17f, 1f); }
-        txtOferta.text = T3("Oferta por renovación: ", "Stock per refresh: ", "Oferta por renovação: ") + "<b>" + (6 + 3 * tier) + "</b> " + T3("ítems", "items", "itens");
+        txtRecursos.text = SequitoPanelVisual.Recursos(ultimoOro, ultimosMateriales);
         int pct = Mathf.RoundToInt(sequito.PorcentajeVenta() * 100f);
-        txtVenta.text = T3("Venta: ", "Selling: ", "Venda: ") + "<color=#7fd6a8><b>" + pct + "%</b></color> " + T3("del valor", "of value", "do valor");
+        int stock = 6 + tier * 3;
+        string detalle = BitacoraTextos.T($"Oferta por renovación · {stock} objetos\nVentas · {pct}% del valor",
+            $"Stock per refresh · {stock} items\nSelling · {pct}% of value",
+            $"Oferta por renovação · {stock} itens\nVendas · {pct}% do valor", $"每次补货 · {stock}件物品\n出售 · 价值的{pct}%");
+        if (tier < 3)
+            detalle += BitacoraTextos.T($"\nPróximo nivel · {stock + 3} objetos y {pct + 10}%",
+                $"\nNext tier · {stock + 3} items and {pct + 10}%", $"\nPróximo nível · {stock + 3} itens e {pct + 10}%",
+                $"\n下一级 · {stock + 3}件物品，{pct + 10}%");
+        mejora.Actualizar(tier, 3, sequito.CostoMejoraTiendas(), ultimosMateriales, detalle);
 
-        bool puedeMejorar = tier < 3;
-        btnMejorar.gameObject.SetActive(puedeMejorar);
-        if (puedeMejorar)
-        {
-            int costo = sequito.CostoMejoraTiendas();
-            bool alcanza = ultimosMateriales >= costo;
-            btnMejorar.SetTexto(T3("Mejorar tiendas", "Upgrade shops", "Melhorar lojas") + "\n<size=90%>"
-                + (alcanza ? "<color=#e6b50f>" : "<color=#e60f0f>") + costo + " " + T3("Materiales", "Materials", "Materiais") + "</color></size>");
-            txtEfectoMejora.text = "+3 " + T3("ítems por renovación", "items per refresh", "itens por renovação") + "  ·  +10% " + T3("de venta", "selling", "de venda");
-        }
-        txtEfectoMejora.gameObject.SetActive(puedeMejorar);
-
-        btnComprar.SetTexto(T3("Comprar", "Buy", "Comprar") + "  <size=80%>" + totalComprar + "</size>");
-        btnVender.SetTexto(T3("Vender", "Sell", "Vender") + "  <size=80%>" + totalVender + "</size>");
+        btnComprar.SetTexto(T3("Comprar", "Buy", "Comprar") + "  <size=90%>" + totalComprar + "</size>");
+        btnVender.SetTexto(T3("Vender", "Sell", "Vender") + "  <size=90%>" + totalVender + "</size>");
         btnComprar.SetSeleccionado(!modoVender);
         btnVender.SetSeleccionado(modoVender);
 
         for (int i = 0; i < chips.Count; i++)
         {
             int tipo = tiposChip[i];
-            chips[i].SetTexto(chips[i].Datos + " <size=80%>" + conteoCategoria[tipo] + "</size>");
+            chips[i].SetTexto(chips[i].Datos + " <size=90%>" + conteoCategoria[tipo] + "</size>");
             chips[i].SetSeleccionado(tipo == categoria);
         }
 
-        btnOrden.SetTexto(T3("Orden: ", "Sort: ", "Ordem: ") + "<color=#c9a86a>" + NombreOrden(modoOrden) + "</color>");
+        btnOrden.SetTexto("<color=#c9a86a>" + NombreOrden(modoOrden) + "</color>");
         btnPagables.gameObject.SetActive(!modoVender);
         btnPagables.SetTexto(T3("Pagables", "Affordable", "Acessíveis") + "  " + (soloPagables ? "<color=#7fd6a8>[x]</color>" : "<color=#8c98a3>[ ]</color>"));
         btnPagables.SetSeleccionado(soloPagables);
@@ -547,12 +506,13 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         }
 
         txtAyuda.text = modoVender
-            ? T3("Clic: vender el ítem por " + pct + "% de su valor. Los Épicos o superiores piden confirmación.",
-                 "Click: sell the item for " + pct + "% of its value. Epic or better items ask for confirmation.",
-                 "Clique: vender o item por " + pct + "% do valor. Itens Épicos ou superiores pedem confirmação.")
-            : T3("Clic: comprar  ·  Clic derecho: fijar ítem (1).",
-                 "Click: buy  ·  Right click: pin item (1).",
-                 "Clique: comprar  ·  Clique direito: fixar item (1).");
+            ? T3("Venta al " + pct + "%   ·   Confirmá los épicos o superiores",
+                 "Sell for " + pct + "%   ·   Confirm Epic items and above",
+                 "Venda por " + pct + "%   ·   Confirme épicos ou superiores",
+                 "点击：以价值的 " + pct + "% 出售物品。史诗及以上的物品需要确认。")
+            : T3("Clic: comprar   ·   Clic derecho: reservar un objeto",
+                 "Click: buy   ·   Right-click: reserve one item",
+                 "Clique: comprar   ·   Botão direito: reservar um item", "点击购买   ·   右键保留一件物品");
     }
 
     private void PintarFilas(List<Entrada> entradas)
@@ -563,7 +523,7 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
             if (i < filas.Count) { fila = filas[i]; }
             else
             {
-                fila = MercaderesFila.Crear(contenido, this, fuenteTexto, iconos, anchoFila, AltoFila);
+                fila = MercaderesFila.Crear(contenido, this, fuenteTexto, anchoFila, AltoFila);
                 filas.Add(fila);
             }
 
@@ -591,7 +551,9 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         {
             txtVacio.text = modoVender
                 ? T3("No tenés ítems para vender.", "You have no items to sell.", "Você não tem itens para vender.")
-                : T3("No hay ítems para mostrar.", "No items to show.", "Não há itens para mostrar.");
+                : (soloPagables
+                    ? T3("Sin coincidencias. Desactivá «Pagables» para ver todos los precios.", "No matches. Turn off Affordable to see all prices.", "Sem resultados. Desative Acessíveis para ver todos os preços.", "无匹配物品。关闭价格筛选可查看全部价格。")
+                    : T3("No hay ítems para mostrar.", "No items to show.", "Não há itens para mostrar."));
         }
     }
 
@@ -606,7 +568,7 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
         {
             if (derecho || sequito.PrecioVenta(item) <= 0) { return; }
 
-            if (item.iRareza >= 3 && ventaPendiente != item)
+            if (item.iRareza >= 3 && (ventaPendiente != item || Time.unscaledTime > ventaPendienteHasta))
             {
                 ventaPendiente = item;
                 ventaPendienteHasta = Time.unscaledTime + SegundosConfirmacion;
@@ -637,7 +599,14 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
             return;
         }
 
-        if (sequito.IntentarComprar(item)) { Refrescar(); }
+        int costo = Campania.ObtenerCostoCompraConPresagios(item.iPrecio);
+        if (Campania.GetOroActuales() < costo)
+        {
+            avisoTexto = MercaderesFila.FaltaOro(costo, Campania.GetOroActuales());
+            avisoHasta = Time.unscaledTime + 3f;
+        }
+        else sequito.IntentarComprar(item);
+        Refrescar();
     }
 }
 
@@ -647,7 +616,7 @@ public interface IFilaItemListener
     void AlHacerClic(MercaderesFila fila, bool derecho);
 }
 
-// Fila del mercader: icono con marco de rareza, nombre, tipo, estadisticas clave y precio.
+// Fila del mercader: icono con marco de rareza, nombre y precio.
 public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     public RectTransform Rect;
@@ -660,8 +629,7 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private Image icono;
     private Image pin;
     private TextMeshProUGUI nombre;
-    private TextMeshProUGUI tipo;
-    private TextMeshProUGUI resumen;
+    private TextMeshProUGUI categoriaItem;
     private TextMeshProUGUI precio;
     private TextMeshProUGUI detallePrecio;
     private static readonly Color ColorFilaNormal = new Color(0f, 0f, 0f, 0f);
@@ -670,7 +638,7 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private bool sobre;
     private bool interactuable;
 
-    internal static MercaderesFila Crear(Transform padre, IFilaItemListener ventana, TMP_FontAsset fuente, TMP_SpriteAsset iconos, float ancho, float alto)
+    internal static MercaderesFila Crear(Transform padre, IFilaItemListener ventana, TMP_FontAsset fuente, float ancho, float alto)
     {
         RectTransform rt = InventarioVentana.Rect("MercFila", padre, 0f, 0f, ancho, alto);
         MercaderesFila f = rt.gameObject.AddComponent<MercaderesFila>();
@@ -683,23 +651,33 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         f.franja = Imagen("Franja", rt, 3f, Mathf.Round((alto - altoCuna) * 0.5f), 6f, altoCuna, Color.white);
         f.franja.sprite = InventarioVentana.SpriteCunaRareza();
         Imagen("LineaInferior", rt, 6f, alto - 1f, ancho - 12f, 1f, new Color(0.49f, 0.4f, 0.25f, 0.4f));
-        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 14f, 7f, 48f, 48f);
+        RectTransform marco = InventarioVentana.Rect("MarcoIcono", rt, 14f, 7f, 60f, 60f);
         Image marcoImg = marco.gameObject.AddComponent<Image>();
         marcoImg.color = new Color(0.03f, 0.03f, 0.035f, 1f);
         marcoImg.raycastTarget = false;
-        f.icono = Imagen("Icono", marco, 0f, 0f, 48f, 48f, Color.white);
+        f.icono = Imagen("Icono", marco, 0f, 0f, 60f, 60f, Color.white);
         f.icono.preserveAspect = true;
 
-        float anchoTexto = ancho - 72f - 150f;
-        f.nombre = InventarioVentana.Texto("Nombre", rt, string.Empty, 16.5f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Bold, fuente, 72f, 3f, anchoTexto, 26f);
-        f.nombre.overflowMode = TextOverflowModes.Ellipsis;
-        f.tipo = InventarioVentana.Texto("Tipo", rt, string.Empty, 12f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuente, 72f, 27f, anchoTexto, 18f);
-        f.resumen = InventarioVentana.Texto("Resumen", rt, string.Empty, 12.5f, InventarioVentana.ColorTexto, TextAlignmentOptions.TopLeft, FontStyles.Normal, fuente, 72f, 43f, anchoTexto - 40f, 20f);
-        f.resumen.overflowMode = TextOverflowModes.Ellipsis;
-        if (iconos != null) { f.resumen.spriteAsset = iconos; }
-        f.precio = InventarioVentana.Texto("Precio", rt, string.Empty, 20f, InventarioVentana.ColorBronce, TextAlignmentOptions.TopRight, FontStyles.Bold, fuente, ancho - 150f, 8f, 138f, 26f);
-        f.detallePrecio = InventarioVentana.Texto("DetallePrecio", rt, string.Empty, 12f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Normal, fuente, ancho - 190f, 36f, 178f, 20f);
-        f.pin = Imagen("Pin", rt, ancho - 30f, 4f, 22f, 22f, Color.white);
+        // Reservar el ancho del detalle de precio, incluida la confirmacion de venta.
+        f.nombre = InventarioVentana.Texto("Nombre", rt, string.Empty, 21f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, fuente, 84f, 2f, ancho - 84f - 164f, alto - 30f);
+        f.categoriaItem = InventarioVentana.Texto("TipoRareza", rt, string.Empty, 18f, InventarioVentana.ColorApagado, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, fuente, 84f, alto - 33f, ancho - 84f - 164f, 30f);
+        f.categoriaItem.textWrappingMode = TextWrappingModes.NoWrap;
+        f.categoriaItem.enableAutoSizing = true;
+        f.categoriaItem.fontSizeMin = 14f;
+        f.categoriaItem.fontSizeMax = 18f;
+        f.categoriaItem.overflowMode = TextOverflowModes.Ellipsis;
+        f.categoriaItem.raycastTarget = false;
+        f.nombre.textWrappingMode = TextWrappingModes.Normal;
+        f.precio = InventarioVentana.Texto("Precio", rt, string.Empty, 20f, InventarioVentana.ColorBronce, TextAlignmentOptions.TopRight, FontStyles.Bold, fuente, ancho - 154f, 9f, 142f, 30f);
+        f.detallePrecio = InventarioVentana.Texto("DetallePrecio", rt, string.Empty, 16f, InventarioVentana.ColorApagado, TextAlignmentOptions.TopRight, FontStyles.Normal, fuente, ancho - 164f, 39f, 152f, 29f);
+        f.pin = Imagen("Pin", rt, 55f, 3f, 22f, 22f, Color.white);
+        foreach (var t in new[] { f.nombre, f.precio, f.detallePrecio })
+        {
+            t.enableAutoSizing = true;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Max(11, t.fontSize - 4);
+            t.overflowMode = TextOverflowModes.Ellipsis;
+        }
         f.pin.gameObject.SetActive(false);
 
         f.hover = rt.gameObject.AddComponent<btnItemInventario>();
@@ -717,8 +695,8 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         return img;
     }
 
-    // Fila con textos propios (Herreria): precio, detalle y, opcionalmente, tipo y resumen.
-    internal void LlenarCon(Item item, ItemTooltipFormatter.TextoInventarioItem texto, string precioTexto, string detalleTexto, string tipoTexto, string resumenTexto, bool atenuado, bool resaltado)
+    // Fila con textos propios (Herreria): precio, detalle y vista previa en el tooltip.
+    internal void LlenarCon(Item item, ItemTooltipFormatter.TextoInventarioItem texto, string precioTexto, string detalleTexto, string vistaPreviaMejora, bool atenuado, bool resaltado, string origen = null)
     {
         Item = item;
         interactuable = !atenuado;
@@ -728,20 +706,25 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = rareza;
-        icono.sprite = item.imItem;
+        icono.sprite = item.IconoVisible;
         icono.color = atenuado ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
 
-        string colorRareza = ItemTooltipFormatter.ColorRarezaHex(item.iRareza);
-        nombre.text = "<color=" + colorRareza + ">" + texto.titulo + "</color>"
-            + (string.IsNullOrEmpty(texto.epiteto) ? string.Empty : "  <size=82%><i><color=" + colorRareza + ">" + texto.epiteto + "</color></i></size>");
-        tipo.text = tipoTexto ?? texto.meta;
-        resumen.text = resumenTexto ?? texto.resumen;
+        nombre.text = texto.NombreFila;
+        categoriaItem.text = string.IsNullOrEmpty(origen) ? texto.meta : origen + "   ·   " + texto.meta;
+        hover.detalleAdicionalTooltip = vistaPreviaMejora;
         precio.text = precioTexto;
         detallePrecio.text = detalleTexto;
         pin.gameObject.SetActive(false);
         fondoResaltado = resaltado;
         sobre = false;
         Pintar();
+    }
+
+    internal static string FaltaOro(int costo, int oro)
+    {
+        int falta = Mathf.Max(0, costo - oro);
+        return "<color=#F29A80>" + T3($"Faltan {falta} de oro", $"Need {falta} more gold",
+            $"Faltam {falta} de ouro", $"还差 {falta} 金币") + "</color>";
     }
 
     private bool fondoResaltado;
@@ -756,14 +739,13 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
         Color rareza = ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza);
         franja.color = rareza;
-        icono.sprite = item.imItem;
+        icono.sprite = item.IconoVisible;
         icono.color = vender && !disponible ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
 
-        string colorRareza = ItemTooltipFormatter.ColorRarezaHex(item.iRareza);
-        nombre.text = "<color=" + colorRareza + ">" + texto.titulo + "</color>"
-            + (string.IsNullOrEmpty(texto.epiteto) ? string.Empty : "  <size=82%><i><color=" + colorRareza + ">" + texto.epiteto + "</color></i></size>");
-        tipo.text = texto.meta;
-        resumen.text = texto.resumen;
+        nombre.text = texto.NombreFila;
+        categoriaItem.text = texto.meta;
+        if (fijado) categoriaItem.text = T3("Reservado", "Reserved", "Reservado", "已保留") + "   ·   " + texto.meta;
+        hover.detalleAdicionalTooltip = null;
 
         if (vender)
         {
@@ -775,18 +757,20 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
             else if (pendiente)
             {
                 precio.text = "<color=#e89a3c>+" + monto + "</color>";
-                detallePrecio.text = "<color=#e89a3c>" + T3("¿Vender? Clic para confirmar", "Sell? Click to confirm", "Vender? Clique para confirmar") + "</color>";
+                detallePrecio.text = "<color=#e89a3c>" + T3("Confirmar venta", "Confirm sale", "Confirmar venda", "确认出售") + "</color>";
             }
             else
             {
-                precio.text = "<color=#7fd6a8>+" + monto + "</color>";
-                detallePrecio.text = porcentajeVenta + "% " + T3("de", "of", "de") + " " + item.iPrecio;
+                precio.text = "<color=#7fd6a8>+" + monto + " " + T3("oro", "gold", "ouro", "金币") + "</color>";
+                detallePrecio.text = TextosEquipoZh.EsChino ? item.iPrecio + " 的 " + porcentajeVenta + "%" : porcentajeVenta + "% " + T3("de", "of", "de") + " " + item.iPrecio;
             }
         }
         else
         {
-            precio.text = "<color=" + (disponible ? "#e6b50f" : "#e60f0f") + ">" + monto + "</color>";
-            detallePrecio.text = disponible ? T3("de oro", "gold", "de ouro") : "<color=#e60f0f>" + T3("Oro insuficiente", "Not enough gold", "Ouro insuficiente") + "</color>";
+            precio.text = SequitoPanelVisual.Precio(monto, disponible);
+            detallePrecio.text = disponible
+                ? T3("Comprar", "Buy", "Comprar", "购买")
+                : FaltaOro(monto, MercaderesVentana.Campania.GetOroActuales());
         }
 
         fondoResaltado = false;
@@ -796,10 +780,10 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         Pintar();
     }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int i = CatalogoModificadoresArma.IdiomaActual();
-        return i == 1 ? en : i == 2 ? pt : es;
+        return i == 1 ? TextosEquipoZh.Z(en, zh) : i == 2 ? pt : es;
     }
 
     private void Pintar()
@@ -819,6 +803,7 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     public void OnPointerEnter(PointerEventData e)
     {
         sobre = true;
+        SonidoInterfaz.Pedir("Roce");
         Pintar();
         if (hover != null && hover.itemRepresentado != null) { hover.HoverItem(1); }
     }
@@ -834,6 +819,7 @@ public class MercaderesFila : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     {
         if (e.button == PointerEventData.InputButton.Middle) { return; }
         sobre = false;
+        SonidoInterfaz.Pedir("Pulso");
         ventana.AlHacerClic(this, e.button == PointerEventData.InputButton.Right);
     }
 }

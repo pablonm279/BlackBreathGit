@@ -51,6 +51,8 @@ public class Perdicion : IAHabilidad
 
     Objetivo = EstablecerObjetivoPrioritario();
     PrepararInicioAnimacion(null, Objetivo);
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Perdicion",1.3f);
+    PerdicionEspectroObjetivoFx.Cargar(scEstaUnidad);
 
     hActualCooldown = hCooldownMax;
 
@@ -80,38 +82,10 @@ public class Perdicion : IAHabilidad
     buff.cantResNec = -10;
     buff.AplicarBuff(objetivo);
 
-    GameObject goVFX = CrearVfxEstadoPerdicion(objetivo);
-    EnemigoSoporteVfx.Condena(objetivo, new Color(0.35f, 0.55f, 1f), EnemigoSoporteVfx.ColorNecro);
-    buff.goVFX = goVFX;
+    buff.goVFX = PerdicionEspectroObjetivoFx.Crear(objetivo, VFXEstadoPrefab);
+    VfxKit.AnilloSuelo(VfxKit.Pies(objetivo), EnemigoSoporteVfx.ColorNecro, 1.04f, .32f, .55f, .35f);
 
     ComponentCopier.CopyComponent(buff, objetivo.gameObject);
-  }
-
-  GameObject CrearVfxEstadoPerdicion(Unidad objetivo)
-  {
-    if (objetivo == null)
-    {
-      return null;
-    }
-
-    GameObject contenedor = new GameObject("PerdicionEstadoVFX");
-    contenedor.transform.SetParent(objetivo.transform, false);
-    contenedor.transform.localPosition = Vector3.zero;
-    contenedor.transform.localRotation = Quaternion.identity;
-    contenedor.transform.localScale = Vector3.one;
-
-    if (VFXEstadoPrefab != null)
-    {
-      GameObject sonidoVfx = Instantiate(VFXEstadoPrefab, contenedor.transform);
-      sonidoVfx.transform.localPosition = Vector3.zero;
-      sonidoVfx.transform.localRotation = Quaternion.identity;
-      sonidoVfx.transform.localScale = Vector3.one;
-      VFXSoloSonido.OcultarVisuales(sonidoVfx);
-    }
-
-    Canvas canvasVisual = PerdicionEspectroObjetivoFx.Crear(contenedor.transform, objetivo);
-    RenderOrderHelper.OrdenarCanvasEncima(canvasVisual, objetivo.transform, 3);
-    return contenedor;
   }
 
   public override object EstablecerObjetivoPrioritario()
@@ -140,399 +114,105 @@ public class Perdicion : IAHabilidad
   }
 }
 
-public class PerdicionEspectroObjetivoFx : MonoBehaviour
+public sealed class PerdicionEspectroObjetivoFx : GraficoBosqueFx
 {
-  private const float DuracionEntrada = 0.24f;
-  private const float OpacidadBase = 0.9f;
-  private const float VelocidadVisual = 0.68f;
-  private const int CantidadFragmentos = 6;
-  private const int CantidadMotas = 4;
+  static readonly Color Alma = new Color32(171, 180, 192, 255);
+  static readonly Color Lila = new Color32(137, 117, 157, 255);
 
-  private RectTransform root;
-  private CanvasGroup canvasGroup;
-  private Image haloExterior;
-  private Image nucleoSombra;
-  private Image selloExterior;
-  private Image selloInterior;
-  private Image anilloSuperior;
-  private Image anilloInferior;
-  private readonly Image[] fragmentos = new Image[CantidadFragmentos];
-  private readonly float[] faseFragmento = new float[CantidadFragmentos];
-  private readonly float[] velocidadFragmento = new float[CantidadFragmentos];
-  private readonly float[] radioFragmento = new float[CantidadFragmentos];
-  private readonly Image[] motas = new Image[CantidadMotas];
-  private readonly float[] faseMota = new float[CantidadMotas];
-  private Vector2 tamanoBase;
-  private float tiempo;
-
-  private static Sprite spriteSuave;
-  private static Sprite spriteAnillo;
-  private static Sprite spriteRombo;
-  private static Sprite spriteFragmento;
-  private static Texture2D texturaSuave;
-  private static Texture2D texturaAnillo;
-  private static Texture2D texturaRombo;
-  private static Texture2D texturaFragmento;
-
-  public static Canvas Crear(Transform padre, Unidad unidad)
+  public static void Cargar(Unidad emisor)
   {
-    if (padre == null || unidad == null)
+    Vector3 origen = VfxKit.Pecho(emisor, .63f);
+    VfxKit.AnilloVertical(origen, Alma, .7f, .09f, .57f, .38f, .72f);
+    VfxKit.Rafaga(origen, Alma, Lila, 10, new VfxKit.Particulas
     {
-      return null;
-    }
-
-    GameObject go = new GameObject(
-      "PerdicionEspectroObjetivoFx",
-      typeof(RectTransform),
-      typeof(Canvas),
-      typeof(CanvasGroup),
-      typeof(PerdicionEspectroObjetivoFx));
-
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(padre, false);
-
-    Canvas canvas = go.GetComponent<Canvas>();
-    canvas.renderMode = RenderMode.WorldSpace;
-    canvas.overrideSorting = true;
-
-    PerdicionEspectroObjetivoFx fx = go.GetComponent<PerdicionEspectroObjetivoFx>();
-    fx.Inicializar(unidad, rect, go.GetComponent<CanvasGroup>());
-    return canvas;
+      radio = .38f, velMin = -.72f, velMax = -.48f, tamMin = .025f, tamMax = .065f,
+      vidaMin = .38f, vidaMax = .63f, alphaPico = .56f, picoEn = .58f
+    }, .69f);
   }
 
-  private void Inicializar(Unidad unidad, RectTransform rootTransform, CanvasGroup group)
+  public static GameObject Crear(Unidad unidad, GameObject prefab)
   {
-    root = rootTransform;
-    canvasGroup = group;
-    canvasGroup.interactable = false;
-    canvasGroup.blocksRaycasts = false;
+    if (!unidad || !unidad.gameObject.activeInHierarchy) return null;
+    // Cada aplicación conserva su propio goVFX y su audio. Solo se dibuja el sello más reciente.
+    foreach (var marca in unidad.GetComponentsInChildren<PerdicionEspectroObjetivoFx>())
+      marca.enabled = false;
 
-    tamanoBase = unidad.uImage != null ? unidad.uImage.rectTransform.rect.size : Vector2.zero;
-    if (tamanoBase.x <= 0.01f || tamanoBase.y <= 0.01f)
-    {
-      tamanoBase = unidad.uImage != null ? NormalizarTamano(unidad.uImage.rectTransform.sizeDelta) : Vector2.zero;
-    }
-    if (tamanoBase.x <= 0.01f || tamanoBase.y <= 0.01f)
-    {
-      tamanoBase = new Vector2(36f, 42f);
-    }
-
-    root.anchorMin = new Vector2(0.5f, 0.5f);
-    root.anchorMax = new Vector2(0.5f, 0.5f);
-    root.pivot = new Vector2(0.5f, 0.5f);
-    root.localPosition = new Vector3(0f, 1.42f, -0.04f);
-    root.localRotation = Quaternion.identity;
-    root.localScale = new Vector3(0.05f, 0.05f, 1f);
-    root.sizeDelta = new Vector2(tamanoBase.x * 1.7f, tamanoBase.y * 1.95f);
-
-    haloExterior = CrearImagen("HaloExterior", ObtenerSpriteSuave(), root);
-    nucleoSombra = CrearImagen("NucleoSombra", ObtenerSpriteSuave(), root);
-    selloExterior = CrearImagen("SelloExterior", ObtenerSpriteRombo(), root);
-    selloInterior = CrearImagen("SelloInterior", ObtenerSpriteRombo(), root);
-    anilloSuperior = CrearImagen("AnilloSuperior", ObtenerSpriteAnillo(), root);
-    anilloInferior = CrearImagen("AnilloInferior", ObtenerSpriteAnillo(), root);
-
-    for (int i = 0; i < fragmentos.Length; i++)
-    {
-      fragmentos[i] = CrearImagen("Fragmento" + i, ObtenerSpriteFragmento(), root);
-      faseFragmento[i] = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-      velocidadFragmento[i] = UnityEngine.Random.Range(0.72f, 1.18f);
-      radioFragmento[i] = UnityEngine.Random.Range(0.84f, 1.16f);
-    }
-
-    for (int i = 0; i < motas.Length; i++)
-    {
-      motas[i] = CrearImagen("Mota" + i, ObtenerSpriteSuave(), root);
-      faseMota[i] = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-    }
-
-    ActualizarVisual(0f);
+    var fx = SobreUnidad<PerdicionEspectroObjetivoFx>(unidad.transform, unidad, 3);
+    GameObject raiz = fx.canvas.gameObject;
+    CopiarSonido(prefab, raiz);
+    return raiz;
   }
 
-  private static Vector2 NormalizarTamano(Vector2 valor)
+  protected override void OnDestroy()
   {
-    return new Vector2(Mathf.Abs(valor.x), Mathf.Abs(valor.y));
-  }
-
-  private Image CrearImagen(string nombre, Sprite sprite, RectTransform padre)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.SetParent(padre, false);
-    rect.anchorMin = new Vector2(0.5f, 0.5f);
-    rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.pivot = new Vector2(0.5f, 0.5f);
-
-    Image image = go.GetComponent<Image>();
-    image.sprite = sprite;
-    image.raycastTarget = false;
-    image.maskable = false;
-    image.preserveAspect = false;
-    return image;
-  }
-
-  private void Update()
-  {
-    tiempo += Time.deltaTime;
-    float intensidad = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tiempo / DuracionEntrada));
-    ActualizarVisual(intensidad * OpacidadBase);
-  }
-
-  private void ActualizarVisual(float intensidad)
-  {
-    if (root == null || canvasGroup == null)
+    // Si se disipa la última aplicación antes que las demás, recuperar la marca anterior.
+    if (enabled && objetivo != null && objetivo.gameObject.activeInHierarchy)
     {
-      return;
-    }
-
-    float t = Time.time * VelocidadVisual;
-    float pulso = 1f + (Mathf.Sin(t * 6.2f) * 0.04f) + (Mathf.Sin(t * 13.4f + 0.8f) * 0.025f);
-    float respiracion = 0.94f + (Mathf.Sin(t * 4.1f + 0.35f) * 0.05f);
-    float derivaX = Mathf.Sin(t * 2.6f) * tamanoBase.x * 0.025f;
-    float derivaY = Mathf.Cos(t * 2.1f) * tamanoBase.y * 0.012f;
-
-    canvasGroup.alpha = intensidad;
-    root.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(t * 2.3f) * 2.8f);
-    root.localPosition = new Vector3(0f, 1.42f, -0.04f);
-
-    Configurar(
-      haloExterior,
-      new Vector2(derivaX, derivaY),
-      new Vector2(tamanoBase.x * 0.96f * pulso, tamanoBase.y * 1.34f * respiracion),
-      Mathf.Sin(t * 3.1f) * 4f,
-      new Color(0.32f, 0.07f, 0.42f, 0.18f * intensidad));
-
-    Configurar(
-      nucleoSombra,
-      new Vector2(derivaX * 0.65f, 0f),
-      new Vector2(tamanoBase.x * 0.24f, tamanoBase.y * 1.1f * (0.96f + (Mathf.Sin(t * 5.2f) * 0.04f))),
-      Mathf.Sin(t * 2f) * 1.5f,
-      new Color(0.03f, 0.01f, 0.05f, 0.38f * intensidad));
-
-    Configurar(
-      selloExterior,
-      new Vector2(0f, tamanoBase.y * 0.02f),
-      new Vector2(tamanoBase.x * 0.5f * pulso, tamanoBase.x * 0.5f * respiracion),
-      45f + (Mathf.Sin(t * 4.2f) * 7f),
-      new Color(0.45f, 0.14f, 0.56f, 0.19f * intensidad));
-
-    Configurar(
-      selloInterior,
-      new Vector2(0f, tamanoBase.y * 0.02f),
-      new Vector2(tamanoBase.x * 0.24f * respiracion, tamanoBase.x * 0.24f * pulso),
-      -45f + (Mathf.Sin(t * 5.4f + 0.5f) * 10f),
-      new Color(0.06f, 0.03f, 0.08f, 0.28f * intensidad));
-
-    Configurar(
-      anilloSuperior,
-      new Vector2(Mathf.Sin(t * 3.6f) * tamanoBase.x * 0.03f, tamanoBase.y * 0.37f),
-      new Vector2(tamanoBase.x * 0.72f, tamanoBase.y * 0.16f),
-      Mathf.Sin(t * 2.8f) * 10f,
-      new Color(0.52f, 0.2f, 0.66f, 0.16f * intensidad));
-
-    Configurar(
-      anilloInferior,
-      new Vector2(Mathf.Sin(t * 3.1f + 0.8f) * tamanoBase.x * 0.025f, -tamanoBase.y * 0.34f),
-      new Vector2(tamanoBase.x * 0.64f, tamanoBase.y * 0.13f),
-      -Mathf.Sin(t * 3f + 0.6f) * 12f,
-      new Color(0.07f, 0.03f, 0.08f, 0.24f * intensidad));
-
-    for (int i = 0; i < fragmentos.Length; i++)
-    {
-      float angulo = faseFragmento[i] + (t * velocidadFragmento[i]);
-      float radioX = tamanoBase.x * 0.34f * radioFragmento[i];
-      float radioY = tamanoBase.y * 0.46f * (0.88f + (0.05f * Mathf.Sin(t * (2.2f + i))));
-      Vector2 posicion = new Vector2(
-        Mathf.Cos(angulo) * radioX,
-        Mathf.Sin(angulo * 1.08f) * radioY);
-      float alpha = (0.1f + (0.1f * Mathf.Sin((t * 4.6f) + i))) * intensidad;
-      bool tonoOscuro = (i % 2) == 0;
-
-      Configurar(
-        fragmentos[i],
-        posicion,
-        new Vector2(tamanoBase.x * 0.22f, tamanoBase.y * 0.08f),
-        (angulo * Mathf.Rad2Deg) + 90f,
-        tonoOscuro
-          ? new Color(0.08f, 0.03f, 0.1f, alpha * 1.15f)
-          : new Color(0.52f, 0.17f, 0.68f, alpha));
-    }
-
-    for (int i = 0; i < motas.Length; i++)
-    {
-      float angulo = faseMota[i] + (t * (0.45f + (i * 0.08f)));
-      Vector2 posicion = new Vector2(
-        Mathf.Sin(angulo) * tamanoBase.x * 0.16f,
-        Mathf.Cos(angulo * 1.35f) * tamanoBase.y * 0.24f);
-      float escala = 0.16f + (0.04f * Mathf.Sin((t * 4.2f) + i));
-      float alpha = (0.05f + (0.035f * Mathf.Sin((t * 5.4f) + i))) * intensidad;
-
-      Configurar(
-        motas[i],
-        posicion,
-        new Vector2(tamanoBase.x * escala, tamanoBase.x * escala),
-        0f,
-        new Color(0.4f, 0.16f, 0.54f, alpha));
-    }
-  }
-
-  private static void Configurar(Image image, Vector2 posicion, Vector2 tamano, float rotacionZ, Color color)
-  {
-    if (image == null)
-    {
-      return;
-    }
-
-    RectTransform rect = image.rectTransform;
-    rect.anchoredPosition = posicion;
-    rect.sizeDelta = tamano;
-    rect.localEulerAngles = new Vector3(0f, 0f, rotacionZ);
-    rect.localScale = Vector3.one;
-    image.color = color;
-  }
-
-  private static Sprite ObtenerSpriteSuave()
-  {
-    if (spriteSuave != null)
-    {
-      return spriteSuave;
-    }
-
-    const int size = 64;
-    texturaSuave = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaSuave.name = "PerdicionSoftRuntime";
-    texturaSuave.wrapMode = TextureWrapMode.Clamp;
-    texturaSuave.filterMode = FilterMode.Bilinear;
-    texturaSuave.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
+      foreach (var otra in objetivo.GetComponentsInChildren<PerdicionEspectroObjetivoFx>())
       {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - distancia), 2.2f);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
+        if (otra == this) continue;
+        otra.tiempo = tiempo;
+        otra.enabled = true;
+        break;
       }
     }
-
-    texturaSuave.SetPixels(pixels);
-    texturaSuave.Apply(false, true);
-    spriteSuave = Sprite.Create(texturaSuave, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteSuave.name = "PerdicionSoftRuntime";
-    return spriteSuave;
+    base.OnDestroy();
   }
 
-  private static Sprite ObtenerSpriteAnillo()
+  protected override void OnPopulateMesh(VertexHelper vh)
   {
-    if (spriteAnillo != null)
+    vh.Clear();
+    float pulso = AccessibilitySettings.ReduceFlashes ? .5f : .5f + .5f * Mathf.Sin(tiempo * 2.5f);
+    float golpe = 1f - Mathf.SmoothStep(0, 1, tiempo / .69f);
+    float reposo = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.26f, .92f, tiempo));
+    Vector2 centro = Vector2.Lerp(Vector2.up * .035f, new Vector2(.26f, .26f + .018f * Mathf.Sin(tiempo * 2.8f)), reposo);
+    float escala = Mathf.Lerp(.485f + .05f * Mathf.Sin(Mathf.Clamp01(tiempo / .32f) * Mathf.PI),
+      .22f + .01f * pulso, reposo);
+
+    for (int i = 0; i < 10; i++)
     {
-      return spriteAnillo;
+      float lado = i % 2 == 0 ? 1f : -1f;
+      float u = Mathf.Repeat(tiempo * (.39f + .018f * i) + i * .618f, 1f);
+      float fase = i * 2.4f + u * 5f;
+      float ancho = .16f + .058f * u + .095f * golpe;
+      float x = lado * (.22f + .085f * Mathf.Sin(fase) + golpe * .11f);
+      Vector2 p = new Vector2(x, -.36f + .71f * u);
+      Vector2 eje = new Vector2(lado, .42f * Mathf.Cos(fase)).normalized * ancho;
+      Estampa(vh, Humo, p, eje, ancho * 1.48f, new Color(.91f,.85f,1f, Mathf.Sin(u * Mathf.PI) * (.18f + golpe * .23f)));
     }
-
-    const int size = 64;
-    texturaAnillo = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaAnillo.name = "PerdicionRingRuntime";
-    texturaAnillo.wrapMode = TextureWrapMode.Clamp;
-    texturaAnillo.filterMode = FilterMode.Bilinear;
-    texturaAnillo.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
+    if (golpe > 0f)
     {
-      for (int x = 0; x < size; x++)
+      for (int i = 0; i < 15; i++)
       {
-        float dx = (x - centro) / radio;
-        float dy = (y - centro) / radio;
-        float distancia = Mathf.Sqrt((dx * dx) + (dy * dy));
-        float borde = Mathf.Abs(distancia - 0.58f);
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - (borde / 0.16f)), 1.75f) * Mathf.Clamp01(1f - (Mathf.Abs(dy) * 0.6f));
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
+        float a = i * 2.4f;
+        Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+        Vector2 p = dir * (.12f + (1f - golpe) * (.32f + .11f * Mathf.Cos(i))) + Vector2.up * tiempo * .19f;
+        Astilla(vh, p, dir * (.056f * golpe), .009f * golpe, new Color(.57f,.55f,.75f,golpe));
       }
     }
-
-    texturaAnillo.SetPixels(pixels);
-    texturaAnillo.Apply(false, true);
-    spriteAnillo = Sprite.Create(texturaAnillo, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteAnillo.name = "PerdicionRingRuntime";
-    return spriteAnillo;
+    float luz = .85f + .15f * pulso;
+    Brillo(vh, centro, escala * .69f, .21f * luz);
+    Estampa(vh, Craneo, centro, Vector2.right * escala, escala * 1.27f, new Color(.95f,.94f,1f,.63f + golpe * .15f));
+    // Centros de las cuencas en el recorte del atlas.
+    for (int lado = -1; lado <= 1; lado += 2)
+    {
+      Vector2 ojo = centro + new Vector2(.046f + lado * .121f, .267f) * escala;
+      Brillo(vh, ojo, escala * .145f, .45f * luz);
+      Brillo(vh, ojo, escala * .048f, .92f * luz);
+    }
   }
 
-  private static Sprite ObtenerSpriteRombo()
+  static void Brillo(VertexHelper vh, Vector2 centro, float radio, float intensidad)
   {
-    if (spriteRombo != null)
+    int n = vh.currentVertCount;
+    Vector2 blanco = UV(444, 247);
+    vh.AddVert(centro, new Color(.83f,.90f,1f,intensidad), blanco);
+    for (int i = 0; i <= 20; i++)
     {
-      return spriteRombo;
+      float a = i * Mathf.PI / 10f;
+      Vector2 p = centro + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radio;
+      vh.AddVert(p, new Color(.58f,.58f,1f,0), blanco);
+      if (i > 0) vh.AddTriangle(n, n+i, n+i+1);
     }
-
-    const int size = 64;
-    texturaRombo = new Texture2D(size, size, TextureFormat.ARGB32, false);
-    texturaRombo.name = "PerdicionDiamondRuntime";
-    texturaRombo.wrapMode = TextureWrapMode.Clamp;
-    texturaRombo.filterMode = FilterMode.Bilinear;
-    texturaRombo.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[size * size];
-    float centro = (size - 1) * 0.5f;
-    float radio = size * 0.5f;
-    for (int y = 0; y < size; y++)
-    {
-      for (int x = 0; x < size; x++)
-      {
-        float dx = Mathf.Abs(x - centro) / radio;
-        float dy = Mathf.Abs(y - centro) / radio;
-        float distancia = dx + dy;
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - distancia), 1.75f);
-        pixels[(y * size) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaRombo.SetPixels(pixels);
-    texturaRombo.Apply(false, true);
-    spriteRombo = Sprite.Create(texturaRombo, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteRombo.name = "PerdicionDiamondRuntime";
-    return spriteRombo;
-  }
-
-  private static Sprite ObtenerSpriteFragmento()
-  {
-    if (spriteFragmento != null)
-    {
-      return spriteFragmento;
-    }
-
-    const int width = 64;
-    const int height = 18;
-    texturaFragmento = new Texture2D(width, height, TextureFormat.ARGB32, false);
-    texturaFragmento.name = "PerdicionShardRuntime";
-    texturaFragmento.wrapMode = TextureWrapMode.Clamp;
-    texturaFragmento.filterMode = FilterMode.Bilinear;
-    texturaFragmento.hideFlags = HideFlags.HideAndDontSave;
-
-    Color[] pixels = new Color[width * height];
-    float centroY = (height - 1) * 0.5f;
-    for (int y = 0; y < height; y++)
-    {
-      for (int x = 0; x < width; x++)
-      {
-        float nx = x / (width - 1f);
-        float distanciaY = Mathf.Abs(y - centroY) / centroY;
-        float taper = 1f - Mathf.Abs((nx * 2f) - 1f);
-        float alpha = Mathf.Pow(Mathf.Clamp01(1f - distanciaY), 1.8f) * Mathf.Pow(taper, 1.25f);
-        pixels[(y * width) + x] = new Color(1f, 1f, 1f, alpha);
-      }
-    }
-
-    texturaFragmento.SetPixels(pixels);
-    texturaFragmento.Apply(false, true);
-    spriteFragmento = Sprite.Create(texturaFragmento, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-    spriteFragmento.name = "PerdicionShardRuntime";
-    return spriteFragmento;
   }
 }

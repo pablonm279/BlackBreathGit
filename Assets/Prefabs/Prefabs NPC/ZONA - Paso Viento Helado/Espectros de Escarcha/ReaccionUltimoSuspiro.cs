@@ -24,6 +24,8 @@ public class ReaccionUltimoSuspiro : Reaccion
         }
 
         usos--;
+        SecuenciaNPC.De(uTriggerer)?.Lanzar("Caida");
+        VfxKit.AnilloVertical(VfxKit.Pecho(uTriggerer,.48f),new Color(.53f,.87f,1f),.68f,.09f,.72f,.55f);
         Casilla casillaMuerte = uTriggerer.CasillaPosicion;
         if (casillaMuerte == null)
         {
@@ -34,6 +36,7 @@ public class ReaccionUltimoSuspiro : Reaccion
         destinos.AddRange(casillaMuerte.ObtenerCasillasAdyacentesEnColumna());
 
         // La casilla del muerto se libera un instante despues de las reacciones de muerte.
+        AudioCombateVariado.Sonar("AudioNPC/Acciones/IAAbrazoInvierno", .54f, .22f);
         await BattleManager.DelayCombateAsync(800);
         if (BattleManager.Instance == null)
         {

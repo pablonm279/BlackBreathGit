@@ -5,9 +5,10 @@ using UnityEngine;
 
 public static class ItemIconGeneratorTools
 {
-    private const string MenuRoot = "Tools/Items/";
+    private const string MenuRoot = "Tools/Items/Legacy/";
     private const string DefaultConfigPath = "Assets/Data/ItemIconGeneratorConfig.asset";
     private const string DefaultOutputFolder = "Assets/Generated/ItemIcons";
+    private const string ConsumibleArtFolder = "Assets/Generated/Iconositems/Consumibles";
     private const string DatabaseAssetPath = "Assets/Data/ItemDatabase.asset";
 
     [MenuItem(MenuRoot + "Create Item Icon Generator Config")]
@@ -113,9 +114,18 @@ public static class ItemIconGeneratorTools
             string fileName = $"{Path.GetFileNameWithoutExtension(prefabPath)}_{guid.Substring(0, 8)}.png";
             string outputPath = Path.Combine(outputFolder, fileName).Replace("\\", "/");
 
-            if (onlyMissing && item.imItem != null)
+            // No sobrescribir arte asignado a mano ni los iconos de reserva del Alabardero.
+            if (item.imItem != null && (onlyMissing || ((item is Arma || item is Armadura) && ObtenerClasePrincipal(item) == 7)))
             {
                 itemsSaltadosConIcono++;
+                continue;
+            }
+
+            // Un icono junto a su consumible se asigna como sprite completo.
+            if (item is Consumible && item.imItem != null &&
+                Path.GetDirectoryName(AssetDatabase.GetAssetPath(item.imItem)) == Path.GetDirectoryName(prefabPath))
+            {
+                cambiosDatabase += ActualizarIconoEnDatabase(database, item, item.imItem);
                 continue;
             }
 
@@ -141,7 +151,7 @@ public static class ItemIconGeneratorTools
                 itemsSinFondo++;
             }
 
-            Sprite overlay = ResolverOverlay(config, item);
+            Sprite overlay = ResolverOverlay(config, item, fileName);
             if (overlay == null)
             {
                 itemsSinOverlay++;
@@ -207,6 +217,46 @@ public static class ItemIconGeneratorTools
         EditorUtility.DisplayDialog("Item Icons", msg, "OK");
     }
 
+    // Compone un arte propio del item sobre el fondo (marco) de su rareza, igual que Generate Auto Icons,
+    // y actualiza su entrada en el ItemDatabase. La usa GenerarRecursosAlabardero (arte distinto por item).
+    // Devuelve null si falta la config, el fondo o el arte.
+    public static Sprite GenerarIconoConMarcoRareza(Item item, Sprite arte, string nombreArchivo)
+    {
+        if (item == null || arte == null || string.IsNullOrEmpty(nombreArchivo))
+        {
+            return null;
+        }
+
+        ItemIconGeneratorConfig config = AssetDatabase.LoadAssetAtPath<ItemIconGeneratorConfig>(DefaultConfigPath);
+        Sprite fondo = config != null ? ResolverFondo(config, item.iRareza) : null;
+        if (fondo == null)
+        {
+            return null;
+        }
+
+        string outputFolder = NormalizarCarpetaSalida(config.carpetaSalida);
+        EnsureFolder(outputFolder);
+        string outputPath = outputFolder + "/" + nombreArchivo + ".png";
+
+        Texture2D textura = ComponerIcono(fondo, arte, config, new Dictionary<Sprite, SpritePixelsData>(), new Dictionary<string, bool>());
+        if (textura == null)
+        {
+            return null;
+        }
+
+        File.WriteAllBytes(outputPath, textura.EncodeToPNG());
+        Object.DestroyImmediate(textura);
+        AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceUpdate);
+        ConfigurarImportadorSprite(outputPath);
+        Sprite icono = AssetDatabase.LoadAssetAtPath<Sprite>(outputPath);
+        if (icono != null)
+        {
+            ActualizarIconoEnDatabase(AssetDatabase.LoadAssetAtPath<ItemDatabase>(DatabaseAssetPath), item, icono);
+        }
+
+        return icono;
+    }
+
     private static int ActualizarIconoEnDatabase(ItemDatabase database, Item item, Sprite icono)
     {
         if (database == null || database.items == null || item == null || icono == null)
@@ -266,7 +316,7 @@ public static class ItemIconGeneratorTools
         }
     }
 
-    private static Sprite ResolverOverlay(ItemIconGeneratorConfig config, Item item)
+    private static Sprite ResolverOverlay(ItemIconGeneratorConfig config, Item item, string fileName)
     {
         if (config == null || item == null)
         {
@@ -299,7 +349,8 @@ public static class ItemIconGeneratorTools
 
         if (item is Consumible)
         {
-            return config.iconoConsumible != null ? config.iconoConsumible : config.iconoFallback;
+            Sprite arte = AssetDatabase.LoadAssetAtPath<Sprite>(ConsumibleArtFolder + "/" + fileName);
+            return arte != null ? arte : (config.iconoConsumible != null ? config.iconoConsumible : config.iconoFallback);
         }
 
         return config.iconoFallback;

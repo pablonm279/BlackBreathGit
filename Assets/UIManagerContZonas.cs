@@ -22,6 +22,7 @@ public class UIManagerContZonas : MonoBehaviour
     [SerializeField] private Sprite climaNedukazalMasacre;
 
     private readonly List<UiClimaZonaMenu> instancias = new List<UiClimaZonaMenu>();
+    internal IReadOnlyList<UiClimaZonaMenu> Instancias => instancias;
     private readonly List<UiClimaZonaMenu> plantillasIniciales = new List<UiClimaZonaMenu>();
     private bool plantillasInicialesCapturadas;
     private int zonaActual = -1;
@@ -68,6 +69,7 @@ public class UIManagerContZonas : MonoBehaviour
                 continue;
             }
 
+            item.TipoClima = clima.tipoClima;
             bool descubierto = EstaDescubierto(clima.tipoClima);
             Sprite sprite = ObtenerSpriteClima(clima.tipoClima);
             string textoTooltip = descubierto
@@ -192,6 +194,7 @@ public class UIManagerContZonas : MonoBehaviour
         chancesRect.sizeDelta = new Vector2(120f, 32f);
 
         TextMeshProUGUI texto = chancesGo.GetComponent<TextMeshProUGUI>();
+        texto.font = TipografiaInterfaz.Datos;
         texto.alignment = TextAlignmentOptions.Center;
         texto.fontSize = 24f;
         texto.raycastTarget = false;
@@ -251,6 +254,9 @@ public class UIManagerContZonas : MonoBehaviour
 
     private Sprite ObtenerSpriteClima(int tipoClima)
     {
+        if (tipoClima == ClimaZonaCatalog.ClimaFuegoFurioso) return ClimaZonaCatalog.IconoFuegoFurioso();
+        if (tipoClima == ClimaZonaCatalog.ClimaAlmasDanzantes) return ClimaZonaCatalog.IconoFantasma();
+        if (tipoClima == CampaignManager.ClimaDerrumbe) return ClimaZonaCatalog.IconoDerrumbe();
         CampaignManager campaign = CampaignManager.Instance;
         if (campaign != null)
         {
@@ -262,7 +268,6 @@ public class UIManagerContZonas : MonoBehaviour
                 case ClimaZonaCatalog.ClimaNieve: return campaign.clima_nieve;
                 case ClimaZonaCatalog.ClimaTormentaNieve: return campaign.ObtenerSpriteTormentaNieve();
                 case ClimaZonaCatalog.ClimaNiebla: return campaign.clima_niebla;
-                case ClimaZonaCatalog.ClimaAlmasDanzantes: return campaign.clima_almasDanzantes;
                 case ClimaZonaCatalog.ClimaAuroraBoreal: return campaign.clima_auroraboreal;
                 case ClimaZonaCatalog.ClimaNedukazalNormal: return campaign.clima_NedukazalNormal;
                 case ClimaZonaCatalog.ClimaNedukazalMasacre: return campaign.clima_NedukazalMasacre;
@@ -283,8 +288,6 @@ public class UIManagerContZonas : MonoBehaviour
                 return Resources.Load<Sprite>("Imagenes/clima_tormenta_nieve");
             case ClimaZonaCatalog.ClimaNiebla:
                 return climaNiebla != null ? climaNiebla : Resources.Load<Sprite>("Imagenes/clima_niebla 1");
-            case ClimaZonaCatalog.ClimaAlmasDanzantes:
-                return climaAlmasDanzantes != null ? climaAlmasDanzantes : Resources.Load<Sprite>("Imagenes/Clima_almas");
             case ClimaZonaCatalog.ClimaAuroraBoreal:
                 return climaAuroraBoreal != null ? climaAuroraBoreal : Resources.Load<Sprite>("Clima_Aurora");
             case ClimaZonaCatalog.ClimaNedukazalNormal:
@@ -321,6 +324,11 @@ public static class ClimaZonaCatalog
     public const int ClimaNedukazalNormal = 8;
     public const int ClimaNedukazalMasacre = 9;
     public const int ClimaTormentaNieve = 10;
+    public const int ChancesDerrumbeNedukazal = 20;
+    public const int ClimaFuegoFurioso = 12;
+    public static Sprite IconoFuegoFurioso() => Resources.Load<Sprite>("Ascua/Almas");
+    public static Sprite IconoFantasma() => Resources.Load<Sprite>("Ascua/Fantasma");
+    public static Sprite IconoDerrumbe() => Resources.Load<Sprite>("Imagenes/clima_derrumbe");
     // Tormenta de Nieve: tirada independiente antes del clima del Paso (ver MenuDescanso.TiradaClima).
     public const int ChancesTormentaNieveBase = 20;
     public const int BonusTormentaNieveTrasNieve = 20;
@@ -355,37 +363,37 @@ public static class ClimaZonaCatalog
                 atributosZona.Clima_chances_EspecialZona2,
                 tipoEspecial1,
                 tipoEspecial2);
-            AgregarTormentaNieveIndependiente(climas, zonaId);
+            AgregarClimaIndependiente(climas, zonaId);
             return climas;
         }
 
         switch (zonaId)
         {
             case PrePartidaManager.ZonaBosqueArdiente:
-                AgregarDesdeUmbrales(climas, 40, 50, 60, 60, 80, 100, 0, ClimaAlmasDanzantes, 0);
+                AgregarDesdeUmbrales(climas, 40, 60, 70, 70, 85, 100, 0, ClimaAlmasDanzantes, 0);
                 break;
             case PrePartidaManager.ZonaPasoVientoHelado:
                 AgregarDesdeUmbrales(climas, 40, 40, 43, 75, 91, 100, 0, ClimaAuroraBoreal, ClimaTormentaNieve);
                 break;
             case PrePartidaManager.ZonaNedukazal:
-                AgregarDesdeUmbrales(climas, 0, 0, 0, 0, 0, 60, 100, ClimaNedukazalNormal, ClimaNedukazalMasacre);
+                AgregarDesdeUmbrales(climas, 0, 0, 0, 0, 0, 62, 100, ClimaNedukazalNormal, ClimaNedukazalMasacre);
                 break;
         }
 
-        AgregarTormentaNieveIndependiente(climas, zonaId);
+        AgregarClimaIndependiente(climas, zonaId);
         return climas;
     }
 
-    // La Tormenta se tira antes que el clima: el resto de los climas se reparte el porcentaje restante (chance base, sin el bonus por Nieve).
-    private static void AgregarTormentaNieveIndependiente(List<ClimaZonaProbabilidad> climas, int zonaId)
+    // Probabilidades base de las tiradas independientes, sin modificadores del día anterior.
+    private static void AgregarClimaIndependiente(List<ClimaZonaProbabilidad> climas, int zonaId)
     {
-        if (zonaId != PrePartidaManager.ZonaPasoVientoHelado)
-        {
-            return;
-        }
+        bool derrumbe = zonaId == PrePartidaManager.ZonaNedukazal;
+        if (!derrumbe && zonaId != PrePartidaManager.ZonaPasoVientoHelado) return;
 
-        climas.RemoveAll(c => c.tipoClima == ClimaTormentaNieve);
-        int restante = 100 - ChancesTormentaNieveBase;
+        int tipo = derrumbe ? CampaignManager.ClimaDerrumbe : ClimaTormentaNieve;
+        int chance = derrumbe ? ChancesDerrumbeNedukazal : ChancesTormentaNieveBase;
+        climas.RemoveAll(c => c.tipoClima == tipo);
+        int restante = 100 - chance;
         int asignado = 0;
         int indiceMayor = -1;
         for (int i = 0; i < climas.Count; i++)
@@ -407,7 +415,7 @@ public static class ClimaZonaCatalog
             climas[indiceMayor] = mayor;
         }
 
-        climas.Add(new ClimaZonaProbabilidad(ClimaTormentaNieve, ChancesTormentaNieveBase));
+        climas.Add(new ClimaZonaProbabilidad(tipo, chance));
     }
 
     private static void ObtenerTiposEspeciales(int zonaId, out int tipoEspecial1, out int tipoEspecial2)
@@ -433,10 +441,11 @@ public static class ClimaZonaCatalog
 
     public static bool EsClimaExclusivoRegion(int tipoClima)
     {
-        return tipoClima == ClimaAlmasDanzantes
+        return tipoClima == ClimaFuegoFurioso || tipoClima == ClimaAlmasDanzantes
             || tipoClima == ClimaAuroraBoreal
             || tipoClima == ClimaNedukazalNormal
             || tipoClima == ClimaNedukazalMasacre
+            || tipoClima == CampaignManager.ClimaDerrumbe
             || tipoClima == ClimaTormentaNieve;
     }
 
@@ -452,6 +461,12 @@ public static class ClimaZonaCatalog
                     "Clear: +10% Vision Range during the day.",
                     "Céu limpo: +10% Alcance de Visão durante o dia.",
                     "晴天：白天视野范围 +10%。");
+            case ClimaFuegoFurioso:
+                return LocalizarTooltip(idioma,
+                    "Durante 12 horas, los incendios del Bosque Ardiente se intensifican y los focos crecen un 30 % más rápido.",
+                    "For 12 hours, fires in the Burning Forest intensify and spread 30% faster.",
+                    "Durante 12 horas, os incêndios na Floresta Ardente se intensificam e os focos se alastram 30% mais rápido.",
+                    "在这12小时内，燃烧森林的火势加剧，蔓延速度提高30%。");
             case ClimaCalor:
                 return LocalizarTooltip(
                     idioma,
@@ -476,10 +491,10 @@ public static class ClimaZonaCatalog
             case ClimaTormentaNieve:
                 return LocalizarTooltip(
                     idioma,
-                    "Tormenta de Nieve: solo permite Descansar o Guardia. -20% velocidad de viaje, -20% Recolecciones, -25% Emboscada. Cada tramo recorrido da -3 Esperanza.",
-                    "Snowstorm: only Rest or Guard is allowed. -20% travel speed, -20% Gathering, -25% Ambush chance. Each traveled segment causes -3 Hope.",
-                    "Tempestade de Neve: só permite Descansar ou Vigiar. -20% de velocidade de viagem, -20% de Coletas, -25% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
-                    "暴风雪：仅允许休息或警戒。旅行速度 -20%，采集 -20%，伏击 -25%。每经过一段路程 -3 希望。");
+                    "Tormenta de Nieve: solo permite Descansar, Guardia o la Barrera contra la Intemperie. -20% velocidad de viaje, -20% Recolecciones, -25% Emboscada. Cada tramo recorrido da -3 Esperanza.",
+                    "Snowstorm: only Rest, Guard or Weather Ward is allowed. -20% travel speed, -20% Gathering, -25% Ambush chance. Each traveled segment causes -3 Hope.",
+                    "Tempestade de Neve: só permite Descansar, Vigiar ou a Barreira contra as Intempéries. -20% de velocidade de viagem, -20% de Coletas, -25% de Emboscada. Cada trecho percorrido causa -3 Esperança.",
+                    "暴风雪：仅允许休息、警戒或风雨屏障。旅行速度 -20%，采集 -20%，伏击 -25%。每经过一段路程 -3 希望。");
             case ClimaNiebla:
                 return LocalizarTooltip(
                     idioma,
@@ -501,6 +516,12 @@ public static class ClimaZonaCatalog
                     "Aurora Borealis: +10 Hope.",
                     "Aurora Boreal: +10 Esperança.",
                     "北极光：+10 希望。");
+            case CampaignManager.ClimaDerrumbe:
+                return LocalizarTooltip(idioma,
+                    "Derrumbe: -40% Visión, los viajes tardan +10%, -20% Emboscada. Dura hasta el próximo amanecer.",
+                    "Cave-in: -40% Vision, travel takes +10% longer, -20% Ambush. Lasts until the next dawn.",
+                    "Desabamento: -40% Visão, viagens demoram +10%, -20% Emboscada. Dura até o próximo amanhecer.",
+                    "塌方：视野 -40%，旅行耗时 +10%，伏击 -20%。持续到下一次黎明。");
             case ClimaNedukazalNormal:
                 return LocalizarTooltip(
                     idioma,
@@ -564,6 +585,7 @@ public static class ClimaZonaCatalog
         switch (tipoClima)
         {
             case ClimaSol: return "Despejado";
+            case ClimaFuegoFurioso: return "FuegoFurioso";
             case ClimaCalor: return "Calor";
             case ClimaLluvia: return "Lluvia";
             case ClimaNieve: return "Nieve";
@@ -571,6 +593,7 @@ public static class ClimaZonaCatalog
             case ClimaNiebla: return "Niebla";
             case ClimaAlmasDanzantes: return "AlmasDanzantes";
             case ClimaAuroraBoreal: return "AuroraBoreal";
+            case CampaignManager.ClimaDerrumbe: return "NedukazalDerrumbe";
             case ClimaNedukazalNormal: return "NedukazalOscuridad";
             case ClimaNedukazalMasacre: return "NedukazalMasacre";
             default: return "Desconocido";
@@ -591,7 +614,7 @@ public static class ClimaZonaCatalog
     {
         int anterior = 0;
         anterior = AgregarTramo(climas, ClimaSol, anterior, sol);
-        anterior = AgregarTramo(climas, ClimaCalor, anterior, calor);
+        anterior = AgregarTramo(climas, tipoEspecial1 == ClimaAlmasDanzantes ? ClimaFuegoFurioso : ClimaCalor, anterior, calor);
         anterior = AgregarTramo(climas, ClimaLluvia, anterior, lluvia);
         anterior = AgregarTramo(climas, ClimaNieve, anterior, nieve);
         anterior = AgregarTramo(climas, ClimaNiebla, anterior, niebla);

@@ -9,6 +9,7 @@ Shader "UI/Bitacora/Grafito"
         _StencilWriteMask ("Stencil Write Mask", Float) = 255
         _StencilReadMask ("Stencil Read Mask", Float) = 255
         _ColorMask ("Color Mask", Float) = 15
+        _TintaDesdeVertice ("Use UI ink color", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -55,6 +56,7 @@ Shader "UI/Bitacora/Grafito"
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
             float4 _ClipRect;
+            float _TintaDesdeVertice;
 
             Varying vert(Entrada v)
             {
@@ -116,7 +118,10 @@ Shader "UI/Bitacora/Grafito"
                 float opacidad = saturate(0.70 * tono + 0.24 * bordeInterior * lerp(0.2, 1.0, tono)
                     + 0.18 * bordeExterior + 0.12 * trama + 0.075 * cruzada);
 
-                fixed4 resultado = fixed4(0.035, 0.031, 0.028, opacidad * sprite.a * i.color.a);
+                // Material del Bestiario: exactamente la tinta de texto de esa página.
+                // Los materiales de Obituario y demás conservan el tono histórico.
+                fixed3 tinta = lerp(fixed3(0.035, 0.031, 0.028), i.color.rgb, _TintaDesdeVertice);
+                fixed4 resultado = fixed4(tinta, opacidad * sprite.a * i.color.a);
                 #ifdef UNITY_UI_CLIP_RECT
                 resultado.a *= UnityGet2DClipping(i.posicionUI, _ClipRect);
                 #endif

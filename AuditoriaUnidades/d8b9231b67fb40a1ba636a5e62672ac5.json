@@ -1,0 +1,19 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La línea fina del labio y el párpado se engrosa en la mandíbula como en el perfil de Duelista 1. La tinta se afina entre los dedos sobre el peto.",
+    "sombras": "El negro une barbilla y garganta. Reaparece en cuñas profundas bajo la capa y entre manga y coraza, como bajo la barba y entre placas de Caballero 2.",
+    "textura": "Rizos, barba corta y pespuntes concentran el detalle. Sien y peto mantienen planos despejados como la alternancia de piel, pelo y metal de Caballero 1.",
+    "luces": "Destellos cortos en los eslabones y la melena del león como en el broche de Caballero 2. Reflejo quebrado del acero como en Caballero 1, con paño mate.",
+    "definicion": "Comparé Historico y Fuente de 1122 × 1402, Antes y V1 a tamaño nativo de ficha 512 × 644 y retrato 320 × 392, Conjunto a 230 px y Control a 245 y 230 px. Se conservan párpado y labio, mentón separado del cuello, guante contra el peto y cadena sobre pliegues. El recorte mantiene león y rizos enteros. Sin halos ni fusión al reducir.",
+    "conjunto": "Conjunto.png a 230 px visibles en las dos filas de ficha y retrato. Perfil nítido como en Duelista 1, peto y sombra del cuello como Caballero 1 y juego de pliegues y joya como Caballero 2 pelirrojo. Comparte el corte del peto de Alabardero 1. El paño más saturado y la cadena individualizan al Alabardero 2 sin cambiar de técnica. Encaja en el conjunto."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png, Assets/Resources/Visual/Ficha{Duelista1,Caballero1,Caballero2,Alabardero1}.png y C:/Users/Pablo/Documents/ChatGPT/Black Breath/Fichas/Alabardero2-Linaje/{Historico.png,Antes/,Fuente.png,Conjunto.png,Control.png}",
+  "observaciones": "Alabardero 2 V1. Ficha y retrato estáticos APROBADOS. Recupera al joven del original con mentón alto, crespo corto, guante al pecho y riqueza legible en el bordado, león y cadena. Revisados ambos originales finales de Assets con hashes idénticos a los candidatos. Simulación de escala, sin validar importación en escena, atlas ni movimiento.",
+  "archivos": {
+    "Assets/Resources/Visual/FichaAlabardero2.png": "d1ca133a756a69c4c5f94038845702d19c1114cf",
+    "Assets/Resources/Alabardero/Apariencia2/retrato.png": "73ac06d65ba7a835c07ac12121f5a8b395e7a908"
+  }
+}

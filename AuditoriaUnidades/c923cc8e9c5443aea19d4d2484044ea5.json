@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El corte fuerte de ceja y el contorno del guante dejan leer líneas menores en pómulo y dedos como el perfil y puño de Duelista 1.",
+    "sombras": "La sombra de axilas y cintura une el torso sin perder los escalones del peto en Pose0, como entre placas de Alabardero 1.",
+    "textura": "Se mantiene desgaste fino en hombro y remiendo, con paños rojos continuos entre pliegues como los campos de azul entre bordados de Duelista 2.",
+    "luces": "En Pose3 los brillos longitudinales de los antebrazos se cortan en las juntas como en las grebas de Alabardero 1. Se distinguen las facetas del metal a 230 px."
+  },
+  "auditor": "/root/auditor_arte_aliados",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/Caballero_2-Idle.png y Secuencias/Caballero_2-0.png y Caballero_2-1.png",
+  "observaciones": "Águila, barba cobriza y parche se leen en ambas poses. El detalle extra de desgaste frente al reposo ya no rompe la continuidad a escala de combate. Conservar cortes de luz, capa y heráldica. Revisados solo los cuerpos de Pose0 y Pose3 del atlas, falta comprobar el montaje en movimiento. Las tres páginas de Salida coinciden por SHA-256 con Secuencias/Caballero_2.json. En los cortes, Partir y los retornos a reposo persisten el parche de capa, las facetas del acero y el águila. El máximo de 1,309/255 del ajuste de luminosidad media compara poses de atlas, no tiempos de reproducción. Muestreo de poses y 15 acciones montadas, con Dash de una sola toma y revisión adicional de tiras WebP. Resuelto el alargamiento del rostro en el corte horizontal de ambas apariencias. Verificados los cuadros 21–26 del Caballero 1 y 12–35 del Caballero 2, desde cero, contra el original y las cuatro referencias. En 22–25 la mandíbula conserva proporción al bajar los brazos, con sombra continua de cuello, pliegues limpios y luces de guantes estables hasta el giro de espalda. Aprobadas las mallas de esa acción según SecuenciaCaballero.cs de prueba, SHA-256 BD1E8DC83E65BC8BEC5FFFEF45E6DE3D8CBDADE29FC41744C97E4168694F68BC. Sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/CaballeroV1/2/a0.png": "70fcc4fd802abed7b7ce9212abb2669a1856b860",
+    "Assets/Resources/CaballeroV1/2/a1.png": "87fea4f90272c623f2544e4fc5999f548ed03823",
+    "Assets/Resources/CaballeroV1/2/a2.png": "dd5558109a1657ff442436a41965c6bf6aac555a"
+  }
+}

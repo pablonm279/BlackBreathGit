@@ -88,7 +88,7 @@ public class PrimerosAuxilios : Habilidad
         var lineas = new List<LineaDescripcionNormalizada>
         {
           LineaDescripcion("Target", "Self or 1 ally"),
-          LineaDescripcion("Effect", $"Restores {CuracionBase} + ({curacionPorAP} × current {ap}) {curacion}; consumes all current AP."),
+          LineaDescripcion("Effect", $"Restores {CuracionBase} {curacion} plus {curacionPorAP} per remaining {ap}. Spends all AP."),
           LineaDescripcion("Removes", $"{sangrado} and {veneno}.", 1),
           LineaDescripcion("Uses", $"{usos} per battle")
         };
@@ -99,7 +99,7 @@ public class PrimerosAuxilios : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Treats one ally, scaling with current AP.",
+          "Spend all remaining AP to heal yourself or a nearby ally.",
           lineas,
           proximaMejora);
         return;
@@ -121,7 +121,7 @@ public class PrimerosAuxilios : Habilidad
         var lineasZh = new List<LineaDescripcionNormalizada>
         {
           LineaDescripcion("目标", "自身或 1 名友军"),
-          LineaDescripcion("效果", $"恢复 {CuracionBase} + （{curacionPorAP} × 当前{apZh}）点{curacionZh}；消耗全部当前行动点。"),
+          LineaDescripcion("效果", $"恢复{CuracionBase}点{curacionZh}，每点剩余{apZh}额外恢复{curacionPorAP}点。消耗全部行动点。"),
           LineaDescripcion("移除", $"{sangradoZh}与{venenoZh}。", 1),
           LineaDescripcion("使用次数", $"每场战斗 {usos} 次")
         };
@@ -129,7 +129,7 @@ public class PrimerosAuxilios : Habilidad
         {
           lineasZh.Add(LineaDescripcion("战役", "启用其战役转移效果。"));
         }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "根据当前行动点治疗一名友军。", lineasZh, proximaMejoraZh);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "消耗全部剩余行动点，治疗自己或一名附近的友军。", lineasZh, proximaMejoraZh);
         return;
       }
 
@@ -149,12 +149,12 @@ public class PrimerosAuxilios : Habilidad
         var lineas = new List<LineaDescripcionNormalizada>
         {
           LineaDescripcion("Alvo", "O próprio usuário ou 1 aliado"),
-          LineaDescripcion("Efeito", $"Restaura {CuracionBase} + ({curacionPorAP} × {ap} atual) de {cura}; consome todo o AP atual."),
+          LineaDescripcion("Efeito", $"{cura} base de {CuracionBase} mais {curacionPorAP} por {ap} restante. Consome todos os AP."),
           LineaDescripcion("Remove", $"{sangramento} e {veneno}.", 1),
           LineaDescripcion("Usos", $"{usos} por batalha")
         };
         if (trasladaCampania) { lineas.Add(LineaDescripcion("Campanha", "Habilita seu efeito de transferência na campanha.")); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Trata um aliado, escalando com o AP atual.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Gaste todos os AP restantes para curar a si mesmo ou um aliado próximo.", lineas, proximaMejora);
         return;
       }
 
@@ -173,12 +173,12 @@ public class PrimerosAuxilios : Habilidad
         var lineas = new List<LineaDescripcionNormalizada>
         {
           LineaDescripcion("Objetivo", "Uno mismo o 1 aliado"),
-          LineaDescripcion("Efecto", $"Restaura {CuracionBase} + ({curacionPorAP} × {ap} actual) de {curacion}; consume todo el AP actual."),
+          LineaDescripcion("Efecto", $"{curacion} base de {CuracionBase} más {curacionPorAP} por cada {ap} restante. Consume todos los AP."),
           LineaDescripcion("Elimina", $"{sangrado} y {veneno}.", 1),
           LineaDescripcion("Usos", $"{usos} por batalla")
         };
         if (trasladaCampania) { lineas.Add(LineaDescripcion("Campaña", "Habilita su efecto de transferencia en campaña.")); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Trata a un aliado y escala con el AP actual.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Gasta todos los AP restantes para curarte o curar a un aliado cercano.", lineas, proximaMejora);
         return;
       }
 
@@ -405,7 +405,7 @@ public class PrimerosAuxilios : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_PrimerosAuxilios");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

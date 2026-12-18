@@ -29,6 +29,13 @@ public class MeleeApproachMover : MonoBehaviour
   private bool retornoTemporalmenteBloqueado;
   private TaskCompletionSource<bool> desbloqueoRetorno;
 
+  // Orden de dibujado: mientras dura el ataque melee el atacante se dibuja encima del receptor.
+  private const int OffsetOrdenSobreReceptor = 10;
+  private GameObject receptorOrden;
+  private bool ordenElevado;
+  private int ordenNatural;
+  private int ordenAplicado;
+
   // Pose
   private UnidadPoseController poseController;
 
@@ -51,11 +58,18 @@ public class MeleeApproachMover : MonoBehaviour
     if (!habilidad.esMelee || habilidad.esZonal || habilidad.enArea > 0) return Task.FromResult(false);
 
     object objetivo = ElegirObjetivoVisualParaHabilidad(habilidad, objetivos);
+    // Alabardero contra un objetivo detras del frente (columna extra de la alabarda): se acerca como si atacara
+    // al frente de esa fila. En cualquier otro caso, approach normal hacia el objetivo.
+    if (habilidad is HabilidadAtaqueAlabarda ataqueAlabarda && objetivo is Unidad blancoAlabarda)
+    {
+      Casilla frente = ataqueAlabarda.ObtenerDestinoApproach(blancoAlabarda);
+      if (frente != null) { return MoverHaciaObjetivoAsync(frente.transform, false, receptor: blancoAlabarda.gameObject); }
+    }
     if (!TryObtenerDatosObjetivo(objetivo, out Transform objetivoTransform))
     {
       return Task.FromResult(false);
     }
-    return MoverHaciaObjetivoAsync(objetivoTransform, false);
+    return MoverHaciaObjetivoAsync(objetivoTransform, false, receptor: ObtenerReceptorOrden(objetivo));
   }
 
   object ElegirObjetivoVisualParaHabilidad(Habilidad habilidad, List<object> objetivos)
@@ -140,7 +154,7 @@ public class MeleeApproachMover : MonoBehaviour
   public Task<bool> PrepararAproximacionAlCentroAsync(Casilla centro)
   {
     if (centro == null) return Task.FromResult(false);
-    return MoverHaciaObjetivoAsync(centro.transform, false, centrarEnDestino: true);
+    return MoverHaciaObjetivoAsync(centro.transform, false, centrarEnDestino: true, receptor: centro.Presente);
   }
 
   public Task<bool> PrepararAproximacionIAAsync(bool esMelee, int ancho, object objetivo, bool mantenerAdelanteDespues)
@@ -151,6 +165,7 @@ public class MeleeApproachMover : MonoBehaviour
     if (adelantado && posicionRetorno.HasValue)
     {
       mantenerAdelante = mantenerAdelanteDespues;
+      ActualizarReceptorOrden(objetivo);
       return Task.FromResult(true);
     }
 
@@ -158,7 +173,7 @@ public class MeleeApproachMover : MonoBehaviour
     {
       return Task.FromResult(false);
     }
-    return MoverHaciaObjetivoAsync(objetivoTransform, mantenerAdelanteDespues);
+    return MoverHaciaObjetivoAsync(objetivoTransform, mantenerAdelanteDespues, receptor: ObtenerReceptorOrden(objetivo));
   }
 
   // Aproximacion visual "leve" para unidades grandes: avanza solo una fraccion del camino hacia el objetivo
@@ -168,6 +183,7 @@ public class MeleeApproachMover : MonoBehaviour
     if (adelantado && posicionRetorno.HasValue)
     {
       mantenerAdelante = mantenerAdelanteDespues;
+      ActualizarReceptorOrden(objetivo);
       return Task.FromResult(true);
     }
 
@@ -176,7 +192,7 @@ public class MeleeApproachMover : MonoBehaviour
       return Task.FromResult(false);
     }
 
-    return MoverHaciaObjetivoAsync(objetivoTransform, mantenerAdelanteDespues, fraccion, distanciaMaxima);
+    return MoverHaciaObjetivoAsync(objetivoTransform, mantenerAdelanteDespues, fraccion, distanciaMaxima, receptor: ObtenerReceptorOrden(objetivo));
   }
 
   public async Task VolverAPosicionInicialAsync(bool forzar = false)
@@ -245,7 +261,7 @@ public class MeleeApproachMover : MonoBehaviour
   }
 
   async Task<bool> MoverHaciaObjetivoAsync(Transform objetivoTransform, bool mantenerLuego, float fraccionRecorrido = 1f,
-    float distanciaMaxima = 0f, bool centrarEnDestino = false)
+    float distanciaMaxima = 0f, bool centrarEnDestino = false, GameObject receptor = null)
   {
     if (unidad == null || objetivoTransform == null) return false;
     await lockMovimiento.WaitAsync();
@@ -279,6 +295,8 @@ public class MeleeApproachMover : MonoBehaviour
       posicionRetorno = origen;
       mantenerAdelante = mantenerLuego;
       adelantado = true;
+      receptorOrden = receptor;
+      MantenerOrdenSobreReceptor();
 
       AplicarPoseMovimiento();
 
@@ -300,6 +318,77 @@ public class MeleeApproachMover : MonoBehaviour
         LiberarLock();
       }
     }
+  }
+
+  void LateUpdate()
+  {
+    if (adelantado)
+    {
+      MantenerOrdenSobreReceptor();
+    }
+    else if (ordenElevado)
+    {
+      RestaurarOrdenNatural();
+    }
+  }
+
+  static GameObject ObtenerReceptorOrden(object objetivo)
+  {
+    if (objetivo is Unidad unidadObjetivo) return unidadObjetivo.gameObject;
+    if (objetivo is Obstaculo obstaculoObjetivo) return obstaculoObjetivo.gameObject;
+    if (objetivo is Casilla casillaObjetivo) return casillaObjetivo.Presente;
+    return null;
+  }
+
+  void ActualizarReceptorOrden(object objetivo)
+  {
+    GameObject receptor = ObtenerReceptorOrden(objetivo);
+    if (receptor != null)
+    {
+      receptorOrden = receptor;
+    }
+  }
+
+  // Sube el orden del atacante por encima del receptor del golpe, sin bajarlo nunca de su orden natural.
+  // Si otro sistema reordena la unidad en el medio (oscurecedor, reorden por fila), toma ese valor como nuevo natural.
+  void MantenerOrdenSobreReceptor()
+  {
+    if (!RenderOrderHelper.TryObtenerOrdenBase(gameObject, out int ordenActual))
+    {
+      return;
+    }
+
+    if (!ordenElevado || ordenActual != ordenAplicado)
+    {
+      ordenNatural = ordenActual;
+    }
+
+    int ordenDeseado = ordenNatural;
+    if (receptorOrden != null && receptorOrden != gameObject
+      && RenderOrderHelper.TryObtenerOrdenBase(receptorOrden, out int ordenReceptor))
+    {
+      ordenDeseado = Mathf.Max(ordenDeseado, ordenReceptor + OffsetOrdenSobreReceptor);
+    }
+
+    if (ordenDeseado != ordenActual)
+    {
+      RenderOrderHelper.AplicarOrdenBase(gameObject, ordenDeseado);
+    }
+
+    ordenAplicado = ordenDeseado;
+    ordenElevado = true;
+  }
+
+  void RestaurarOrdenNatural()
+  {
+    if (ordenElevado && ordenAplicado != ordenNatural
+      && RenderOrderHelper.TryObtenerOrdenBase(gameObject, out int ordenActual) && ordenActual == ordenAplicado)
+    {
+      RenderOrderHelper.AplicarOrdenBase(gameObject, ordenNatural);
+    }
+
+    ordenElevado = false;
+    receptorOrden = null;
   }
 
   object ElegirObjetivoVisual(IEnumerable<object> objetivos)
@@ -365,21 +454,30 @@ public class MeleeApproachMover : MonoBehaviour
       return;
     }
 
-    float tiempo = 0f;
-    while (tiempo < duracion)
+    var npc = SecuenciaNPC.De(unidad);
+    if (npc != null) npc.desplazamientoMelee = true;
+    try
     {
-      if (respetarBloqueoRetorno)
+      float tiempo = 0f;
+      while (tiempo < duracion)
       {
-        await EsperarDesbloqueoRetornoAsync();
+        if (respetarBloqueoRetorno)
+        {
+          await EsperarDesbloqueoRetornoAsync();
+        }
+
+        tiempo += Time.deltaTime;
+        float tLerp = Mathf.Clamp01(tiempo / duracion);
+        t.position = Vector3.Lerp(origen, destino, tLerp);
+        await Task.Yield();
       }
 
-      tiempo += Time.deltaTime;
-      float tLerp = Mathf.Clamp01(tiempo / duracion);
-      t.position = Vector3.Lerp(origen, destino, tLerp);
-      await Task.Yield();
+      t.position = destino;
     }
-
-    t.position = destino;
+    finally
+    {
+      if (npc != null) npc.desplazamientoMelee = false;
+    }
   }
 
   void AplicarPoseMovimiento()

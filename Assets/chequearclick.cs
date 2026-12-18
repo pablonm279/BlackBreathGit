@@ -7,7 +7,7 @@ public class chequearclick : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     void Update()
     {
-        if (!Input.GetMouseButtonDown(0)) return;
+        if (!EntradaPuntero.GetMouseButtonDown(0)) return;
 
         var es = EventSystem.current;
         if (es == null)
@@ -18,7 +18,7 @@ public class chequearclick : MonoBehaviour
 
         var data = new PointerEventData(es)
         {
-            position = Input.mousePosition
+            position = EntradaPuntero.Posicion
         };
 
         var results = new List<RaycastResult>();

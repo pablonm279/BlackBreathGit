@@ -1,0 +1,23 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Las líneas del abdomen disminuyen hacia el flanco y pesa más el contorno de los dedos, como en el guante de la Duelista bordó.",
+    "sombras": "La sombra bajo el pecho reúne costillas y abdomen hasta la axila verde, como el manto sobre las placas del Alabardero veterano.",
+    "textura": "Las estrías se concentran en la garra. El pecho tiene la pausa que deja la Duelista azul entre bordados de la capa.",
+    "luces": "La luz del hombro verde cae hacia el codo sin perfilar cada fibra, como la manga mate junto al brazal del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/GuerreroCorrompido_A-Idle.png y Secuencias/GuerreroCorrompido_A.png",
+  "observaciones": "En Turno la garra se separa del torso y en Barrido se conserva la asimetría, más marcada que en el Devorador. Conservar la sombra del tórax, la mano desmesurada, el faldón y los dos apoyos. Idle y Turno recuperan la posición propia de la garra. En Barrido 22–26 la mano cruza el pecho sin romper la sombra del torso. El pico de cambio medio en 24 es 1,557 sobre 255. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0 y 0,05 sobre 255, respectivamente. Solo las 8 páginas de Salida verificadas por SHA-256 en Secuencias/GuerreroCorrompido_A.json. Muestreo de cinco momentos por cada uno de 7 clips y detalle de cinco cuadros consecutivos, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p0.png": "9dcbee64471b7a95b419ae3f402f728215d4dabe",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p1.png": "df6f43d0ac847736a097f8704f12f64a9ee2ec4f",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p2.png": "19703164c7e68f39394004d753d7768b27e9d054",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p3.png": "9a877977fd49f679d0b4d68285c1384339bd2f33",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p4.png": "6b60aad8e5a7749a72f499143c394020a220b022",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p5.png": "b099235c1067200ff5335e49c8f7a25d345972db",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p6.png": "8901338b96b1ac8ebbb951ef140a55e42670d716",
+    "Assets/Resources/Enemigos48/GuerreroCorrompido/A/p7.png": "b40f51566fc1abe7afa0f4e8f0178cc0c3259d1c"
+  }
+}

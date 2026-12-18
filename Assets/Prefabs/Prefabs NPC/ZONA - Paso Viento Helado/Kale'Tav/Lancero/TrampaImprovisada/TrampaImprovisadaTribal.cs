@@ -22,6 +22,7 @@ public class TrampaImprovisadaTribal : Trampa
   {
     
          int danio =UnityEngine.Random.Range(1,10)+2;
+         AudioCombateVariado.Sonar("AudioNPC/Acciones/IAImprovisarTrampas", .54f, .22f);
          objetivo.RecibirDanio(danio,2,false, null);
 
     if (objetivo.TiradaSalvacion(2, 12))

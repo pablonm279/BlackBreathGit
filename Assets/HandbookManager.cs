@@ -45,10 +45,14 @@ public class HandbookManager : MonoBehaviour
 
         GameObject hijoActivado = ActivarContenidoPorIdioma(target, nIdioma);
 
-        if (nIdioma == TRADU.IdiomaChinoSimplificado && hijoActivado != null)
+        if (hijoActivado != null)
         {
             foreach (TextMeshProUGUI texto in hijoActivado.GetComponentsInChildren<TextMeshProUGUI>(true))
-                texto.text = LeerTexto(texto, nIdioma);
+            {
+                string actual = ManualCaravana.Reemplazo(this, texto);
+                if (actual != null) texto.text = actual;
+                else if (nIdioma == TRADU.IdiomaChinoSimplificado) texto.text = LeerTexto(texto, nIdioma);
+            }
         }
 
         if (target.transform.childCount > 0)
@@ -112,15 +116,17 @@ public class HandbookManager : MonoBehaviour
 
     public string LeerTexto(TextMeshProUGUI texto, int idioma)
     {
+        string actualizado = ManualCaravana.Reemplazo(this, texto);
+        if (actualizado != null) return actualizado;
         if (idioma != TRADU.IdiomaChinoSimplificado || TRADU.i == null)
-            return HeridasManualTexto.ReemplazarSeccionVieja(texto.text);
+            return ResistenciasManualTexto.Aclarar(HeridasManualTexto.ReemplazarSeccionVieja(texto.text));
 
         if (!textosOriginalesHandbook.TryGetValue(texto, out string original))
         {
             original = texto.text;
             textosOriginalesHandbook[texto] = original;
         }
-        return string.IsNullOrEmpty(original) ? original : HeridasManualTexto.ReemplazarSeccionVieja(TRADU.i.Traducir(original));
+        return string.IsNullOrEmpty(original) ? original : ResistenciasManualTexto.Aclarar(HeridasManualTexto.ReemplazarSeccionVieja(TRADU.i.Traducir(original)));
     }
 
     private GameObject ObtenerSolapa(int id)

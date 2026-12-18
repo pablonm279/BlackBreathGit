@@ -101,7 +101,7 @@ public class CorteVerticalSagrado : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           titulo,
-          "A sacred strike that punishes Undead and Ethereal targets.",
+          "Deals extra damage to Undead and Ethereal targets.",
           new[]
           {
             LineaDescripcion("Target", ObjetivoMeleeUnitarioIngles),
@@ -120,7 +120,7 @@ public class CorteVerticalSagrado : Habilidad
         string cortanteZh = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "斩击伤害", "dano_cortante");
         string divinoZh = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "神圣伤害", "dano_divino");
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "对不死者和虚体目标施以惩戒的神圣一击。", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "对不死者和虚体目标造成额外伤害。", new[]
         {
           LineaDescripcion("目标", "1 名近战范围内的敌人"), LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{cortanteZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defensaZh}。大失败：10%。{criticoZh}：{criticoPorcentaje}%。", 1),
@@ -132,7 +132,7 @@ public class CorteVerticalSagrado : Habilidad
       {
         string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Força ({stats.Fuerza})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa");
         string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante"); string divino = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "dano Divino", "dano_divino"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Um golpe sagrado que pune alvos Mortos-vivos e Etéreos.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Causa mais dano a Mortos-vivos e Etéreos.", new[]
         {
           LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {cortante}."),
           LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 10%. {critico}: {criticoPorcentaje}%.", 1),
@@ -142,7 +142,7 @@ public class CorteVerticalSagrado : Habilidad
       {
         string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Fuerza ({stats.Fuerza})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa");
         string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante"); string divino = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "daño Divino", "dano_divino"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Un golpe sagrado que castiga a objetivos No Muertos y Etéreos.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Inflige más daño a No Muertos y Etéreos.", new[]
         {
           LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {cortante}."),
           LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 10%. {critico}: {criticoPorcentaje}%.", 1),
@@ -220,6 +220,8 @@ public class CorteVerticalSagrado : Habilidad
         
        }
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaqueTotal, criticoRango, objetivo, 1); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Sagrado", resultadoTirada);
+       bool divinoAplicado = false;
        print("Resultado tirada "+resultadoTirada);
 
 
@@ -239,7 +241,7 @@ public class CorteVerticalSagrado : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -250,18 +252,19 @@ public class CorteVerticalSagrado : Habilidad
         if (objetivo.TieneTag("Nomuerto") || objetivo.TieneTag("Etereo"))
         {//Si es NoMuerto o Etereo, inflige daño divino
 
-          int daniodivino = TiradaDeDados.TirarDados(1, 4);
+          int daniodivino = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 4);
           objetivo.RecibirDanioSinBonusElemental(daniodivino, 11, false, scEstaUnidad); //11: Daño Divino
+          divinoAplicado = true;
         }
 
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, divinoAplicado);
 
       }
       else if (resultadoTirada == 2)
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -269,18 +272,19 @@ public class CorteVerticalSagrado : Habilidad
         if (objetivo.TieneTag("Nomuerto") || objetivo.TieneTag("Etereo"))
         {//Si es NoMuerto o Etereo, inflige daño divino
 
-          int daniodivino = TiradaDeDados.TirarDados(1, 8);
+          int daniodivino = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 8);
           objetivo.RecibirDanioSinBonusElemental(daniodivino, 11, false, scEstaUnidad); //11: Daño Divino
+          divinoAplicado = true;
         }
 
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, divinoAplicado);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -288,11 +292,12 @@ public class CorteVerticalSagrado : Habilidad
          if (objetivo.TieneTag("Nomuerto") || objetivo.TieneTag("Etereo"))
         {//Si es NoMuerto o Etereo, inflige daño divino
         
-          int daniodivino = TiradaDeDados.TirarDados(1, 8);
+          int daniodivino = TiradaDeDados.TirarDanio(scEstaUnidad, 1, 8);
           objetivo.RecibirDanioSinBonusElemental(daniodivino, 11, true, scEstaUnidad); //11: Daño Divino
+          divinoAplicado = true;
         }
 
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, divinoAplicado);
       }
      
         objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -303,23 +308,34 @@ public class CorteVerticalSagrado : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
     }
     
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(Unidad u, int resultado, bool divino)
     {
+      if (u == null) return;
+      GameObject objetivo = u.gameObject;
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteVertical");
       if (VFXenObjetivo == null || objetivo == null) { return; }
 
-      GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+      GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
       vfx.transform.parent = objetivo.transform;
 
       Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
       RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, objetivo.transform, 500);
+
+      if (!divino) return;
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.22f : 1f;
+      Vector3 punto = VfxKit.Pecho(u, .56f);
+      Color oro = new Color(.78f, .66f, .43f);
+      VfxKit.Destello(punto, oro, .05f, .24f * intensidad, .16f, .34f);
+      VfxKit.Rafaga(punto, oro, new Color(.82f, .78f, .64f), resultado == 3 ? 4 : 2,
+          new VfxKit.Particulas { radio = .045f, velMin = .18f, velMax = .43f, tamMin = .012f,
+            tamMax = .022f, vidaMin = .15f, vidaMax = .24f, ascenso = .15f, alphaPico = .47f });
     }
     bool ChequearTieneSiguesTu(Unidad obj)
     { 

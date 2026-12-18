@@ -129,23 +129,27 @@ public class TooltipNodos : MonoBehaviour
         return texto;
     }
 
-    public void ShowTooltip(Nodo nodo)
+    public void ShowTooltip(Nodo nodo, CaminoConexion atajo = null)
     {
         PrepararVista();
         if (tooltipAnim == null || nodo == null) return;
 
-        ActualizarContenido(nodo);
-        Vector2 posicion = CalcularPosicionInicial(nodo);
+        ActualizarContenido(nodo, atajo);
+        Vector2 posicion = CalcularPosicionInicial(nodo, atajo != null);
         tooltipAnim.ShowAtScreenPosition(posicion);
         Posicionar(posicion);
         ReproducirAudioHover();
     }
 
-    void ActualizarContenido(Nodo nodo)
+    void ActualizarContenido(Nodo nodo, CaminoConexion atajo)
     {
         int codigo = nodo.ObtenerCodigoMarcadorCampania();
-        if (nodo.revelado && nodo.ObtenerEstadoMisterioso() && codigo != Nodo.CodigoMarcadorSalidaSubterranea)
+        if (atajo != null)
+            codigo = atajo.destino == nodo ? Nodo.CodigoMarcadorSalidaSubterranea : Nodo.CodigoMarcadorEntradaSubterranea;
+        else if (nodo.revelado && nodo.ObtenerEstadoMisterioso())
             codigo = 12;
+        else if (codigo == Nodo.CodigoMarcadorEntradaSubterranea || codigo == Nodo.CodigoMarcadorSalidaSubterranea)
+            codigo = nodo.revelado ? nodo.tipoNodo : 0;
         (titulo.text, leyenda.text) = ObtenerTextos(codigo);
         icono.sprite = NodoVisualRework.ObtenerSpriteMarcadorCampania(codigo);
         icono.enabled = icono.sprite != null;
@@ -185,6 +189,7 @@ public class TooltipNodos : MonoBehaviour
         Nodo actual = nodo.scMapaManager != null ? nodo.scMapaManager.nodoActual : null;
         CaminoConexion conexion = nodo.revelado && actual != null && actual != nodo
             ? actual.ObtenerConexionHacia(nodo) : null;
+        if (atajo != null || conexion?.EsAtajoSubterraneo == true) conexion = atajo;
         ActualizarFranjaViaje(conexion != null && campaña != null
             ? (campaña.ObtenerDuracionViajeFormateada(conexion), conexion.tipo)
             : (string.Empty, TipoCaminoCampania.Normal));
@@ -317,15 +322,15 @@ public class TooltipNodos : MonoBehaviour
         };
     }
 
-    Vector2 CalcularPosicionInicial(Nodo nodo)
+    Vector2 CalcularPosicionInicial(Nodo nodo, bool sobreCueva)
     {
-        Camera camara = Camera.main;
+        Camera camara = sobreCueva ? null : Camera.main;
         SpriteRenderer placa = nodo.transform.Find("MarcadorCampaniaRework/Contenido/Placa del nodo")
             ?.GetComponent<SpriteRenderer>();
         Vector3 centro = placa != null && placa.enabled ? placa.transform.position : nodo.transform.position;
         float superior = 0f;
         float inferior = 0f;
-        Vector2 pantalla = Input.mousePosition;
+        Vector2 pantalla = EntradaPuntero.Posicion;
         if (camara != null)
         {
             Vector3 proyectado = camara.WorldToScreenPoint(centro);

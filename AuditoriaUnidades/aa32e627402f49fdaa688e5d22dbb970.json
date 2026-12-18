@@ -1,0 +1,26 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La silueta oscura de brazos y garras domina los trazos interiores más finos como en las mangas y los guantes de la Duelista.",
+    "sombras": "Las costillas ahora comparten sombra con el vientre como las placas del Alabardero veterano y el costado del Acechador.",
+    "textura": "Las estrías aún describen el muslo pero ceden al plano mate de la pierna, como los pliegues recortados junto al paño liso del pantalón de la Duelista azul.",
+    "luces": "La luz se concentra en frente y cantos superiores de hombros y rodillas como en las grebas del Alabardero. Las fibras internas quedan en medios tonos."
+  },
+  "auditor": "/root/auditor_arte_escarcha",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/ZarkilVociferador_A-Idle.png y Secuencias/ZarkilVociferador_A.png",
+  "observaciones": "Los cuatro brazos se separan al abrirse en Garra. Ojos rojos, lengua curva, cuernos y flexión de las patas permanecen reconocibles. Conservar la quitina oscura, la separación de las cuatro manos y la luz contenida del tórax. En los cierres de Idle y Turno coinciden apoyo, cuernos y posición de los cuatro brazos. Garra 21–22 y Grito conservan la separación de dedos y la sombra común del tórax, con luces breves en la quitina. Salto máximo del cambio de luminosidad media de 0,505/255. Verificados 11 SHA-256 de Salida. Cinco muestras por cada uno de 9 clips más cierres y pares puntuales a tamaño nativo. Sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p0.png": "dcc9240d9c0b67c146a8484f10a1e2842e299fb1",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p1.png": "2f0038c8a7bbccd17dcc9787f11f387f13fdd6db",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p10.png": "7513bb95e7715ee7c4de54328197a2e91dd06720",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p2.png": "659da96e3a1de00f58dd2aebc68bbfa629e6092d",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p3.png": "c922e5709103a38cf3daf6cf5a0c04c4a54f3da0",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p4.png": "382eec55cbb2a83ff0c9f84112f99b16b9739694",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p5.png": "05e0c4d5db0a04c2be1821ecfd0ea64a48cc6a0d",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p6.png": "7d9f98dfc5ceff7cca0aed2c1c0a0ad8f5448651",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p7.png": "7512bdf4e1cdbe2c0335d85609814071384e75a0",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p8.png": "8a749f0a3d6c4e873004b5c5496cdaf6ba742ba6",
+    "Assets/Resources/Enemigos48/ZarkilVociferador/A/p9.png": "0424ac7925faa8522675733a40c3c74f6905e25d"
+  }
+}

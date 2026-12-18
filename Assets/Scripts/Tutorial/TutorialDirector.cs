@@ -1,3 +1,6 @@
+#if UNITY_EDITOR
+using PlayerPrefs = PreferenciasPruebaTutorial;
+#endif
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -85,6 +88,7 @@ public class TutorialDirector : MonoBehaviour
 
   private void Start()
   {
+    if (running) return;
     if (activeDefinition == null)
     {
       activeDefinition = Resources.Load<TutorialDefinition>(DefaultDefinitionPath);
@@ -301,7 +305,7 @@ public class TutorialDirector : MonoBehaviour
       "skipped",
       activeDefinition != null ? activeDefinition.tutorialId : "unknown",
       CurrentStepId);
-    CompleteTutorial(false, true);
+    CompleteTutorial(activeDefinition != null && activeDefinition.tutorialId == DefaultTutorialId, true);
   }
 
   public bool AllowsInput(string targetId)
@@ -526,12 +530,12 @@ public class TutorialDirector : MonoBehaviour
         RuntimeAnalytics.TrackDesign("tutorial", "completed", activeDefinition.tutorialId);
       }
 
-      PlayerPrefs.SetInt(GetCompletedKey(activeDefinition.tutorialId), 1);
+      if (!skipped) PlayerPrefs.SetInt(GetCompletedKey(activeDefinition.tutorialId), 1);
     }
 
     PlayerPrefs.DeleteKey(PendingStartAfterZoneDescriptionKey);
 
-    if (volverAlMenuPrincipal)
+    if (volverAlMenuPrincipal && !skipped)
     {
       PlayerPrefs.SetInt(LegacyTutorialCompletedKey, 1);
     }

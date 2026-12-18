@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Fondo cubierto por humo de incendio, sin terreno ni colisiones adicionales.
+// Fondo cubierto por humo de incendio.
 [DisallowMultipleComponent]
 public sealed class FondoBosqueArdiente : MonoBehaviour
 {
@@ -15,9 +15,41 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
     // Cuanto se corren la pared de humo y las luces mas alla del borde del terreno jugable.
     const float AvanceFondo = 4f, CorrimientoCopia = 17.3f;
     MeshRenderer terreno, extension;
+    Bounds limitesTerreno;
+    static readonly int IdPerfilCorteBosque = Shader.PropertyToID("_PerfilCorteBosque");
     ParticleSystemRenderer humoProvisional;
     static readonly int IdLimiteHumoZ = Shader.PropertyToID("_LimiteHumoZ");
     bool humoProvisionalVisible, humoProvisionalEmitia, humoProvisionalSilenciado;
+
+    internal static float PosicionParedHumoZ(Bounds terreno) => terreno.max.z + AvanceFondo - .6f;
+
+    const float FinCrestasIzquierdas = .29f;
+    const float InicioTransicionHumo = .10f;
+    const float RetrocesoHumoIzquierdo = 10f;
+
+    static float RetrocesoIzquierdo(float x)
+        => Mathf.SmoothStep(RetrocesoHumoIzquierdo, 0f, Mathf.InverseLerp(InicioTransicionHumo, FinCrestasIzquierdas, x));
+
+    internal static float ElevacionCrestasIzquierdas(Bounds terreno, Vector3 punto)
+    {
+        if (terreno.size.x <= 0f) return 0f;
+        float x = (punto.x - terreno.min.x) / terreno.size.x;
+        float z = punto.z - terreno.max.z;
+        if (x <= -.27f || x >= FinCrestasIzquierdas || z <= 0f || z >= AvanceFondo + RetrocesoHumoIzquierdo) return 0f;
+
+        float borde = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.27f, -.16f, x))
+            * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.21f, FinCrestasIzquierdas, x));
+        float ondulacion = Mathf.PerlinNoise(punto.x * .17f, 12.81f);
+        float primera = Cresta(z, 1.7f + .6f * ondulacion, 2.7f);
+        float segunda = Cresta(z, 2.4f + RetrocesoIzquierdo(x) * .72f + ondulacion, 3.25f);
+        float frente = Mathf.Lerp(.45f, 1.6f, Mathf.PerlinNoise(punto.x * .19f, 37.61f));
+        float fondo = Mathf.Lerp(.65f, 3.3f, Mathf.PerlinNoise(punto.x * .23f, 29.43f));
+        return borde * (primera * frente + segunda * fondo)
+            * Mathf.SmoothStep(0f, 1f, z / 1.25f);
+    }
+
+    static float Cresta(float profundidad, float centro, float ancho)
+        => Mathf.SmoothStep(1f, 0f, Mathf.Abs(profundidad - centro) / ancho);
 
     public static FondoBosqueArdiente Preparar(AtributosZona zona, Transform padre)
     {
@@ -65,6 +97,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         terreno = zona.TexturaTerreno;
         extension = zona.TexturaTerrenoExtension;
         var bounds = terreno.bounds;
+        limitesTerreno = bounds;
         // Altura real del suelo junto a la pared: el relieve cambia en cada mapa y el brillo se mide desde ahi.
         float alturaSuelo = bounds.min.y + 1.4f;
         var decorador = zona.GetComponent<MapDecorator>();
@@ -80,7 +113,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
             if (muestras > 0) alturaSuelo = suma / muestras;
         }
         RepartirLucesDelBorde(decorador, bounds, alturaSuelo);
-        transform.position = new Vector3(bounds.center.x, bounds.min.y, bounds.max.z + AvanceFondo - .6f);
+        transform.position = new Vector3(bounds.center.x, bounds.min.y, PosicionParedHumoZ(bounds));
         var material = new Material(shaderHumo) { name = "Pared de humo negro a contraluz", hideFlags = HideFlags.DontSave };
         material.SetFloat("_Deriva", AmbienteBosqueArdiente.Viento.x);
         material.SetFloat("_BaseY", alturaSuelo - .2f);
@@ -92,14 +125,39 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
             material.SetTexture("_Nube", nube);
             material.SetFloat("_UsarNube", 1);
         }
+        var horizonte=Resources.Load<Texture2D>("BosqueArdienteHorizonte");
+        if(horizonte!=null)
+        {
+            material.SetTexture("_Horizonte",horizonte);
+            material.SetTexture("_Copas",Resources.Load<Texture2D>("BosqueArdienteArbolesCarbonizados"));
+            material.SetFloat("_Panorama",1f);
+        }
         materiales.Add(material);
 
         float semiancho = Mathf.Max(bounds.size.x * 3f, 180f);
         const float pie = -16f, techo = 160f;
         var mesh = new Mesh { name = "Pared de humo negro", hideFlags = HideFlags.DontSave };
-        mesh.vertices = new[] { new Vector3(-semiancho, pie, 0), new Vector3(semiancho, pie, 0),
-            new Vector3(-semiancho, techo, 0), new Vector3(semiancho, techo, 0) };
-        mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+        // La pared y el corte del suelo siguen el mismo perfil. El centro conserva la posición del incendio.
+        const int segmentosIzquierda = 24;
+        var vertices = new Vector3[(segmentosIzquierda + 3) * 2];
+        var triangulos = new int[(segmentosIzquierda + 2) * 6];
+        for (int i = 0; i <= segmentosIzquierda + 2; i++)
+        {
+            float xNormalizado = Mathf.Lerp(InicioTransicionHumo, FinCrestasIzquierdas, (i - 1f) / segmentosIzquierda);
+            float x = (xNormalizado - .5f) * bounds.size.x;
+            if (i == 0) x = -semiancho;
+            if (i == segmentosIzquierda + 2) x = semiancho;
+            float z = RetrocesoIzquierdo(xNormalizado);
+            int v = i * 2;
+            vertices[v] = new Vector3(x, pie, z);
+            vertices[v + 1] = new Vector3(x, techo, z);
+            if (i == 0) continue;
+            int t = (i - 1) * 6;
+            triangulos[t] = v - 2; triangulos[t + 1] = v - 1; triangulos[t + 2] = v;
+            triangulos[t + 3] = v; triangulos[t + 4] = v - 1; triangulos[t + 5] = v + 1;
+        }
+        mesh.vertices = vertices;
+        mesh.triangles = triangulos;
         mesh.RecalculateBounds();
         mallas.Add(mesh);
 
@@ -184,15 +242,20 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
                 || !original.TryGetComponent(out MeshFilter filtro) || filtro.sharedMesh == null) continue;
             var destino = centro + Vector3.forward * AvanceFondo;
             destino.x = bounds.min.x + Mathf.Repeat(centro.x - bounds.min.x + CorrimientoCopia, bounds.size.x);
-            if (decorador.TrySampleSurface(centro, out var sueloOrigen, out _)
-                && decorador.TrySampleSurface(destino, out var sueloDestino, out _))
-                destino.y += sueloDestino.y - sueloOrigen.y;
-            CopiarVisual(original, filtro.sharedMesh, destino - centro, franja.transform);
+            if (destino.z >= transform.position.z - .12f
+                || !decorador.TrySampleTerrainMesh(centro, out var sueloOrigen)
+                || !decorador.TrySampleTerrainMesh(destino, out var sueloDestino)) continue;
+            destino.y += sueloDestino.y - sueloOrigen.y;
+            var copia = CopiarVisual(original, filtro.sharedMesh, destino - centro, franja.transform);
+            if (EsArbol(original)) copia.enabled = AdornosBosqueArdiente.ApoyarSiluetaEnSuelo(copia, decorador, .065f);
         }
         PoblarUnionConElHumo(zona, decorador, originales, franja.transform);
     }
 
-    static void CopiarVisual(MeshRenderer original, Mesh malla, Vector3 desplazamiento, Transform padre)
+    static bool EsArbol(MeshRenderer renderer) => renderer.sharedMaterial != null
+        && renderer.sharedMaterial.shader.name.EndsWith("Sprites carbonizados");
+
+    static MeshRenderer CopiarVisual(MeshRenderer original, Mesh malla, Vector3 desplazamiento, Transform padre)
     {
         var copia = new GameObject(original.name) { layer = original.gameObject.layer };
         copia.transform.SetPositionAndRotation(original.transform.position + desplazamiento, original.transform.rotation);
@@ -204,6 +267,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         nuevo.shadowCastingMode = original.shadowCastingMode;
         nuevo.receiveShadows = original.receiveShadows;
         nuevo.sortingOrder = original.sortingOrder;
+        return nuevo;
     }
 
     // Grupos apretados de arboles donde el suelo se junta con el humo, a lo ancho del recorrido
@@ -221,12 +285,12 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         }
         if (derecha - izquierda < 1f) { izquierda = bounds.min.x; derecha = bounds.max.x; }
 
-        var arboles = originales.FindAll(r => r.sharedMaterial != null && r.sharedMaterial.shader.name.EndsWith("Sprites carbonizados")
-            && r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null);
+        var arboles = originales.FindAll(r => EsArbol(r) && r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null);
         if (arboles.Count == 0) return;
         var azar = new System.Random(decorador.GetReliefSeed() ^ 0x5a17);
         float Entre(float a, float b) => Mathf.Lerp(a, b, (float)azar.NextDouble());
         float pared = transform.position.z;
+        float finCrestas = Mathf.Lerp(bounds.min.x, bounds.max.x, FinCrestasIzquierdas);
         for (float x = izquierda - 1f; x <= derecha + 1f; x += Entre(.8f, 1.3f))
         {
             float fondoGrupo = pared - Entre(.5f, 1.9f);
@@ -236,11 +300,53 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
                 var centro = original.bounds.center;
                 var punto = new Vector3(x + Entre(-.65f, .65f), centro.y,
                     Mathf.Min(fondoGrupo + Entre(-.55f, .55f), pared - .1f));
-                if (!decorador.TrySampleSurface(punto, out var suelo, out _)) continue;
-                punto.y = suelo.y + centro.y - original.bounds.min.y - .065f;
-                CopiarVisual(original, original.GetComponent<MeshFilter>().sharedMesh, punto - centro, padre);
+                if (punto.x < finCrestas) continue;
+                // Alternar ejemplares adultos y restos bajos sin aumentar la cantidad del fondo.
+                float claro = Mathf.PerlinNoise(x*.41f, 8.765f);
+                float alto = i == 1 ? Mathf.Lerp(.58f, 2.52f, claro)
+                    : i == 2 ? Mathf.Lerp(.42f, 1.68f, claro) : original.bounds.size.y;
+                if (original.sharedMaterial.mainTextureOffset.y < .1f && original.sharedMaterial.mainTextureScale.y < .44f)
+                    alto = Mathf.Min(alto,.73f);
+                PlantarSilueta(original, punto, decorador, padre, alto / Mathf.Max(.24f, original.bounds.size.y));
             }
         }
+
+        // Dos líneas de arboledas fuera del recorrido. Los claros de la primera
+        // dejan ver los troncos más altos a contraluz en la segunda.
+        var altos = arboles.FindAll(a => a.bounds.size.y > .65f);
+        if (altos.Count == 0) altos = arboles;
+        for (int fila = 0; fila < 2; fila++)
+        {
+            for (float eje = bounds.min.x - bounds.size.x * .13f; eje < finCrestas; eje += Entre(3.1f, 5.6f))
+            {
+                float altura = .82f * (fila == 0 ? Entre(1.25f, 2.6f) : Entre(2.1f, 3.5f));
+                float radio = Entre(1.1f, 2.4f);
+                int cantidad = fila == 0 ? azar.Next(4, 8) : azar.Next(9, 14);
+                if (GraphicsQuality.Current.IsLow) cantidad = (cantidad + 1) / 2;
+                for (int i = 0; i < cantidad; i++)
+                {
+                    float lateral = i == 0 ? 0f : Entre(-1f, 1f);
+                    float x = eje + lateral * radio;
+                    if (x >= finCrestas) continue;
+                    float retiro = RetrocesoIzquierdo((x - bounds.min.x) / bounds.size.x);
+                    float z = fila == 0 ? Entre(.55f, 2.35f) : 2.4f + retiro * .72f + Entre(-.6f, .65f);
+                    float alto = altura * (i == 0 ? 1f : Entre(.32f, .87f) * (1f - .36f * Mathf.Abs(lateral)));
+                    var origen = altos[azar.Next(altos.Count)];
+                    var punto = new Vector3(x, origen.bounds.center.y, bounds.max.z + z);
+                    PlantarSilueta(origen, punto, decorador, padre, alto / Mathf.Max(.4f, origen.bounds.size.y));
+                }
+            }
+        }
+    }
+
+    static void PlantarSilueta(MeshRenderer original, Vector3 punto, MapDecorator decorador, Transform padre, float escala)
+    {
+        if (!decorador.TrySampleTerrainMesh(punto, out var suelo)) return;
+        var centro = original.bounds.center;
+        punto.y = suelo.y + centro.y - original.bounds.min.y;
+        var copia = CopiarVisual(original, original.GetComponent<MeshFilter>().sharedMesh, punto - centro, padre);
+        copia.transform.localScale *= escala;
+        copia.enabled = AdornosBosqueArdiente.ApoyarSiluetaEnSuelo(copia, decorador, .065f);
     }
 
     public static Gradient GradienteFuego()
@@ -251,11 +357,12 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         return g;
     }
 
-    public void Actualizar(float reloj, float dia)
+    public void Actualizar(float reloj, float dia, Vector4 clima = default)
     {
         foreach (var material in materiales)
         {
             material.SetFloat("_Reloj", reloj);
+            if (material.HasProperty("_Panorama")) material.SetVector("_ClimaBosque",clima);
             if (material.HasProperty("_Dia")) material.SetFloat("_Dia", dia);
         }
         if (isActiveAndEnabled) ParpadearLucesDelBorde(reloj);
@@ -337,11 +444,14 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
             : new Vector4(centro.y / cantidad, centro.z / cantidad, alcance / cantidad, FuerzaResplandorArbol));
     }
 
-    static void FijarLimiteTerreno(MeshRenderer renderer, float limite)
+    void FijarLimiteTerreno(MeshRenderer renderer, float limite)
     {
         var material = renderer != null ? renderer.sharedMaterial : null;
-        if (material != null && material.HasProperty(IdLimiteHumoZ))
-            material.SetFloat(IdLimiteHumoZ, limite);
+        if (material == null || !material.HasProperty(IdLimiteHumoZ)) return;
+        material.SetFloat(IdLimiteHumoZ, limite);
+        float inicio = Mathf.Lerp(limitesTerreno.min.x, limitesTerreno.max.x, InicioTransicionHumo);
+        float fin = Mathf.Lerp(limitesTerreno.min.x, limitesTerreno.max.x, FinCrestasIzquierdas);
+        material.SetVector(IdPerfilCorteBosque, new Vector4(inicio, Mathf.Max(fin - inicio, .01f), RetrocesoHumoIzquierdo, 0f));
     }
 
     void OnEnable() { AplicarLimiteFondo(true); }

@@ -164,7 +164,7 @@ public class TiroBallestaDeMano : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         "Hand Crossbow Shot",
-        "Hand crossbow attack. Fires at one target.",
+        "Fires a hand crossbow at one target.",
         lineas);
       return;
     }
@@ -185,7 +185,7 @@ public class TiroBallestaDeMano : Habilidad
       {
         lineasZh.Add(LineaDescripcion("被动", $"手弩精通（等级 {nivelMaestria}）。"));
       }
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("手弩射击", "手弩攻击。向一名目标射击。", lineasZh);
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("手弩射击", "用手弩射击一个目标。", lineasZh);
       return;
     }
 
@@ -194,13 +194,13 @@ public class TiroBallestaDeMano : Habilidad
       string agilidade = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agilidade ({agilidadActual})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "dano Perfurante", "dano_perforante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
       var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Alvo", "1 alvo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {agilidade} como {dano}."), LineaDescripcion("Rolagem de Ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.") };
       if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Passiva", $"Maestria com Besta de Mão (Nível {nivelMaestria})."));
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Besta de Mão", "Ataque com besta de mão. Dispara contra um alvo.", lineas); return;
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Besta de Mão", "Dispara a besta de mão contra um alvo.", lineas); return;
     }
     {
       string agilidad = TerminoDescripcion(TerminoDescripcionId.Agilidad, $"Agilidad ({agilidadActual})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string dano = TerminoDescripcion(TerminoDescripcionId.DanioPerforante, "daño Perforante", "dano_perforante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico");
       var lineas = new List<LineaDescripcionNormalizada> { LineaDescripcion("Objetivo", "1 objetivo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {agilidad} como {dano}."), LineaDescripcion("Tirada de Ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.") };
       if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Pasiva", $"Maestría con Ballesta de Mano (Nivel {nivelMaestria})."));
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Ballesta de Mano", "Ataque con ballesta de mano. Dispara a un objetivo.", lineas); return;
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Disparo de Ballesta de Mano", "Dispara a un objetivo con la ballesta de mano.", lineas); return;
     }
 
     string cuerpo = "";
@@ -330,7 +330,7 @@ public class TiroBallestaDeMano : Habilidad
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
@@ -344,7 +344,7 @@ public class TiroBallestaDeMano : Habilidad
        {//GOLPE
          print("Golpe");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -354,7 +354,7 @@ public class TiroBallestaDeMano : Habilidad
        {//CRITICO
          print("Crítico");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje+danioMarca);
       
          objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -368,7 +368,7 @@ public class TiroBallestaDeMano : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+damExtra+scEstaUnidad.mod_CarAgilidad;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -394,7 +394,7 @@ public class TiroBallestaDeMano : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(TiroBallestaDeMano), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;

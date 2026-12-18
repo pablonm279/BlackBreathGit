@@ -33,7 +33,7 @@ public  class PilarDeLuz : Obstaculo
   private Image glowHazInterior;
   private Image glowResplandorBase;
   private Image glowHaloCentral;
-  private float fasePulsoGlow;
+  private float fasePulsoGlow, relojGlow;
   private bool fasePulsoInicializada;
 
   private static Sprite spriteSuaveGlow;
@@ -62,7 +62,7 @@ public  class PilarDeLuz : Obstaculo
   {
     if (!fasePulsoInicializada)
     {
-      fasePulsoGlow = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+      fasePulsoGlow = Mathf.Abs(GetInstanceID()%997)*.017f;
       fasePulsoInicializada = true;
     }
 
@@ -200,9 +200,11 @@ public  class PilarDeLuz : Obstaculo
       overlayGlowRoot.gameObject.SetActive(true);
     }
 
-    float pulso = 0.92f + (0.08f * Mathf.Sin((Time.time * velocidadPulsoGlow) + fasePulsoGlow));
-    float respiracion = 0.94f + (0.06f * Mathf.Sin((Time.time * (velocidadPulsoGlow * 0.63f)) + (fasePulsoGlow * 0.7f)));
-    float derivaY = 0.18f * Mathf.Sin((Time.time * 0.55f) + fasePulsoGlow);
+    if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva) return;
+    relojGlow += Time.deltaTime;
+    float pulso = 0.92f + (0.08f * Mathf.Sin((relojGlow * velocidadPulsoGlow) + fasePulsoGlow));
+    float respiracion = 0.94f + (0.06f * Mathf.Sin((relojGlow * (velocidadPulsoGlow * 0.63f)) + (fasePulsoGlow * 0.7f)));
+    float derivaY = 0.18f * Mathf.Sin((relojGlow * 0.55f) + fasePulsoGlow);
 
     Vector2 tamano = rectImagenPilar.rect.size;
     if (tamano.x <= 0.01f || tamano.y <= 0.01f)

@@ -279,8 +279,7 @@ public sealed class BandadasBosqueArdiente : MonoBehaviour
             return false;
         }
 
-        return campaignManager.scTutorialManager == null
-            || !campaignManager.scTutorialManager.tutorialActivo;
+        return true;
     }
 
     bool PuedeGenerarBandada()

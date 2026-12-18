@@ -48,36 +48,21 @@ public class IAGarraDracoHielo : IAHabilidad
     }
 
 
-   public async override Task ActivarHabilidad()
-   {
-    gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
-      hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-                PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
-
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
-     
-   }
-
-      void VFXAplicar(GameObject objetivo, bool critico = false)
+    public override async Task ActivarHabilidad()
     {
-      // Esquirlas de hielo en el punto del zarpazo.
-      DracoHieloVfx.ImpactoHielo(objetivo.transform.position, critico ? 1.2f : 0.7f, false);
+      object objetivo = EstablecerObjetivoPrioritario();
+      if (objetivo == null) { return; }
 
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GarraFaagdan"); // tajo reutilizado
-      if (VFXenObjetivo == null) { return; }
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
-
+      scEstaUnidad.CambiarAPActual(-costoAP);
+      hActualCooldown = hCooldownMax;
+      await PrepararInicioAnimacionConImpactoAsync(objetivo);
     }
+
+    void VFXAplicar(Unidad objetivo, bool critico = false)
+    {
+      DracoHieloVfx.ImpactoHielo(VfxKit.PuntoEntrada(objetivo), critico ? 1.2f : 0.7f);
+    }
+
     public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
@@ -108,34 +93,34 @@ public class IAGarraDracoHielo : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         //AplicaDerribado(objetivo, -2);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo);
 
       }
       else if (resultadoTirada == 2)
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
        // AplicaDerribado(objetivo, 0);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo);
 
       }
       else if (resultadoTirada == 3)
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
@@ -144,7 +129,7 @@ public class IAGarraDracoHielo : IAHabilidad
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
        // AplicaDerribado(objetivo, 1);
-         VFXAplicar(objetivo.gameObject, true);
+         VFXAplicar(objetivo, true);
       }
           
             objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -153,7 +138,7 @@ public class IAGarraDracoHielo : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

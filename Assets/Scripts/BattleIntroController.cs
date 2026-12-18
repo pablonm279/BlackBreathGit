@@ -20,6 +20,8 @@ public class BattleIntroController : MonoBehaviour
   private sealed class EstadoVisualEspera
   {
     [NonSerialized] public bool gameObjectActivo;
+    [NonSerialized] public Sprite spriteDespliegue;
+    [NonSerialized] public List<UIVertex> mallaDespliegue;
     [NonSerialized] public Graphic[] graficos;
     [NonSerialized] public bool[] graficosActivos;
     [NonSerialized] public bool[] raycastTargets;
@@ -73,7 +75,7 @@ public class BattleIntroController : MonoBehaviour
   private Sprite spriteVinetaIntro;
   private int indiceHermanoTextoIntroOriginal;
   private bool indiceHermanoTextoIntroGuardado;
-  private Image imagenSiluetaDespliegue;
+  private ImagenFantasmaDespliegue imagenSiluetaDespliegue;
   private Vector3 offsetSiluetaDesdeUnidad;
   private GameObject panelDespliegueManual;
   private TextMeshProUGUI etiquetaDespliegueManual;
@@ -92,7 +94,7 @@ public class BattleIntroController : MonoBehaviour
 
   private void Update()
   {
-    if (IntroActiva && permiteSaltar && Input.GetKeyDown(KeyCode.Space))
+    if (IntroActiva && permiteSaltar && (Input.GetKeyDown(KeyCode.Space) || EntradaMando.SaltarIntroDown()))
     {
       saltoSolicitado = true;
     }
@@ -549,11 +551,21 @@ public class BattleIntroController : MonoBehaviour
     EstadoVisualEspera estado = new EstadoVisualEspera
     {
       gameObjectActivo = heroe.gameObject.activeSelf,
+      // La animación ilustrada vuelve al sprite base al desactivar al héroe.
+      spriteDespliegue = heroe.uImage != null ? heroe.uImage.overrideSprite : null,
       graficos = heroe.GetComponentsInChildren<Graphic>(true),
       colliders3D = heroe.GetComponentsInChildren<Collider>(true),
       colliders2D = heroe.GetComponentsInChildren<Collider2D>(true),
       particulas = heroe.GetComponentsInChildren<ParticleSystem>(true)
     };
+
+    if (heroe is ClaseCanalizador && heroe.uImage != null)
+    {
+      var motor = heroe.uImage.GetComponent<UnidadAnimacionIlustrada>();
+      if (motor != null && motor.canalizador != null)
+        estado.spriteDespliegue = motor.CapturarFantasmaCanalizador(
+          estado.spriteDespliegue, out estado.mallaDespliegue);
+    }
 
     estado.graficosActivos = new bool[estado.graficos.Length];
     estado.raycastTargets = new bool[estado.graficos.Length];
@@ -639,8 +651,8 @@ public class BattleIntroController : MonoBehaviour
         "BattleIntroHeroSilhouette",
         typeof(RectTransform),
         typeof(CanvasRenderer),
-        typeof(Image));
-      imagenSiluetaDespliegue = goSilueta.GetComponent<Image>();
+        typeof(ImagenFantasmaDespliegue));
+      imagenSiluetaDespliegue = goSilueta.GetComponent<ImagenFantasmaDespliegue>();
       imagenSiluetaDespliegue.raycastTarget = false;
     }
 
@@ -667,7 +679,9 @@ public class BattleIntroController : MonoBehaviour
     rect.rotation = rectFuente.rotation;
     offsetSiluetaDesdeUnidad = rectFuente.position - heroe.transform.position;
 
-    imagenSiluetaDespliegue.sprite = heroe.uImage.sprite;
+    imagenSiluetaDespliegue.sprite = estadosVisualesEspera.TryGetValue(heroe, out EstadoVisualEspera estado)
+      && estado.spriteDespliegue != null ? estado.spriteDespliegue : heroe.uImage.sprite;
+    imagenSiluetaDespliegue.UsarMalla(estado?.mallaDespliegue);
     imagenSiluetaDespliegue.type = heroe.uImage.type;
     imagenSiluetaDespliegue.preserveAspect = heroe.uImage.preserveAspect;
     imagenSiluetaDespliegue.transform.SetAsLastSibling();
@@ -918,27 +932,14 @@ public class BattleIntroController : MonoBehaviour
       rect.offsetMax = new Vector2(-22f, -8f);
 
       etiquetaDespliegueManual = goEtiqueta.GetComponent<TextMeshProUGUI>();
-      TMP_FontAsset cardo = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
-      if (cardo != null)
-      {
-        etiquetaDespliegueManual.font = cardo;
-      }
-      else
-      {
-        TextMeshProUGUI referencia = battleManager.txtSeleccionaobj.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (referencia != null)
-        {
-          etiquetaDespliegueManual.font = referencia.font;
-        }
-      }
+      TipografiaInterfaz.Asignar(etiquetaDespliegueManual, TipografiaInterfaz.Nombre);
       etiquetaDespliegueManual.fontSize = 32f;
       etiquetaDespliegueManual.enableAutoSizing = true;
       etiquetaDespliegueManual.fontSizeMin = 22f;
       etiquetaDespliegueManual.fontSizeMax = 34f;
       etiquetaDespliegueManual.alignment = TextAlignmentOptions.Center;
       etiquetaDespliegueManual.color = new Color(0.38f, 0.72f, 1f, 1f);
-      etiquetaDespliegueManual.outlineColor = new Color(0f, 0f, 0f, 0.9f);
-      etiquetaDespliegueManual.outlineWidth = 0.24f;
+      TipografiaInterfaz.Contorno(etiquetaDespliegueManual, new Color(0f, 0f, 0f, 0.9f), 0.24f);
       etiquetaDespliegueManual.raycastTarget = false;
       etiquetaDespliegueManual.richText = true;
     }
@@ -1002,27 +1003,14 @@ public class BattleIntroController : MonoBehaviour
       rect.offsetMax = new Vector2(-20f, -7f);
 
       textoMensajeEmboscada = goTexto.GetComponent<TextMeshProUGUI>();
-      TMP_FontAsset cinzel = Resources.Load<TMP_FontAsset>("Fuentes/Cinzel/CinzelDecorative-Regular SDF");
-      if (cinzel != null)
-      {
-        textoMensajeEmboscada.font = cinzel;
-      }
-      else
-      {
-        TextMeshProUGUI referencia = battleManager.txtSeleccionaobj.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (referencia != null)
-        {
-          textoMensajeEmboscada.font = referencia.font;
-        }
-      }
+      TipografiaInterfaz.Asignar(textoMensajeEmboscada, TipografiaInterfaz.Portada);
       textoMensajeEmboscada.fontSize = 29f;
       textoMensajeEmboscada.enableAutoSizing = true;
       textoMensajeEmboscada.fontSizeMin = 21f;
       textoMensajeEmboscada.fontSizeMax = 31f;
       textoMensajeEmboscada.alignment = TextAlignmentOptions.Center;
       textoMensajeEmboscada.color = new Color(1f, 0.82f, 0.32f, 1f);
-      textoMensajeEmboscada.outlineColor = new Color(0f, 0f, 0f, 0.9f);
-      textoMensajeEmboscada.outlineWidth = 0.18f;
+      TipografiaInterfaz.Contorno(textoMensajeEmboscada, new Color(0f, 0f, 0f, 0.9f), 0.18f);
       textoMensajeEmboscada.raycastTarget = false;
     }
 
@@ -1378,5 +1366,39 @@ public class BattleIntroController : MonoBehaviour
       }
     }
     return false;
+  }
+}
+
+// Para el atlas articulado reutiliza posiciones y UV de combate, no la cuadrícula del atlas.
+// El resto de héroes sigue usando exactamente el Image normal.
+internal sealed class ImagenFantasmaDespliegue : Image
+{
+  private List<UIVertex> malla;
+  private readonly List<UIVertex> vertices = new List<UIVertex>();
+  internal void UsarMalla(List<UIVertex> captura)
+  {
+    if (ReferenceEquals(malla,captura)) return;
+    malla=captura;
+    SetVerticesDirty();
+  }
+
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+    if (malla == null || malla.Count == 0)
+    {
+      base.OnPopulateMesh(vh);
+      return;
+    }
+
+    vh.Clear();
+    vertices.Clear();
+    Color32 tinte=color;
+    foreach (UIVertex fuente in malla)
+    {
+      var v=fuente;
+      v.color=tinte;
+      vertices.Add(v);
+    }
+    vh.AddUIVertexTriangleStream(vertices);
   }
 }

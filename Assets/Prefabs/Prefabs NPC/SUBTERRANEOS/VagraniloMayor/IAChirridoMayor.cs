@@ -60,6 +60,7 @@ public class IAChirridoMayor : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
     scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Chirrido", 2f);
     EnemigoVfx.ChirridoCarga(scEstaUnidad);
 
 
@@ -89,46 +90,38 @@ public class IAChirridoMayor : IAHabilidad
       return unidades;
     }
 
+    private HashSet<Unidad> receptoresVisualesChirrido;
+
     public void AplicarEfectosEnZona(List<Casilla> casillas)
     {
-     
-     foreach(Casilla cas in casillas)
-     {
-        //-----
-        //Acá aplicar efectos visuales a la casilla si corresponde
-        //-----
-       
-
-      if(cas.Presente != null)
-      {
-        if(cas.Presente.GetComponent<Unidad>() != null)
+        // Contar solo receptores que lleguen a la resolucion, sin filtrar efectos de juego.
+        var receptoresAnteriores = receptoresVisualesChirrido;
+        receptoresVisualesChirrido = new HashSet<Unidad>();
+        try
         {
-            Unidad obj = cas.Presente.GetComponent<Unidad>();
-            AplicarEfectosHabilidad(obj);
+            foreach (Casilla cas in casillas)
+            {
+                if (cas.Presente != null)
+                {
+                    if (cas.Presente.GetComponent<Unidad>() != null)
+                    {
+                        Unidad obj = cas.Presente.GetComponent<Unidad>();
+                        AplicarEfectosHabilidad(obj);
+                    }
+                    if (afectaObstaculos && cas.Presente.GetComponent<Obstaculo>() != null)
+                    {
+                        Obstaculo obj = cas.Presente.GetComponent<Obstaculo>();
+                        AplicarEfectosHabilidad(obj);
+                    }
+                }
+            }
         }
-        if(afectaObstaculos && cas.Presente.GetComponent<Obstaculo>() != null)
+        finally
         {
-            Obstaculo obj = cas.Presente.GetComponent<Obstaculo>();
-            AplicarEfectosHabilidad(obj);
+            receptoresVisualesChirrido = receptoresAnteriores;
         }
-     }
-       
     }
 
-    }
-       void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Chirrido");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
-   
     private List<Casilla> ObtenerAfectadosZonaObjetivo(int zonax, int zonay, object Objetivo) //Obtiene las casillas a una determinada distancia del objetivo en X o/y en Y
     {
           
@@ -184,8 +177,11 @@ public class IAChirridoMayor : IAHabilidad
      if(objetivo is Unidad)
      {
        Unidad obj = (Unidad)objetivo;
-           VFXAplicar(obj.gameObject);
-           EnemigoVfx.Chirrido(scEstaUnidad, obj);
+       if (receptoresVisualesChirrido == null || receptoresVisualesChirrido.Add(obj))
+       {
+          EnemigoVfx.Chirrido(scEstaUnidad, obj,
+            emitirBoca: receptoresVisualesChirrido == null || receptoresVisualesChirrido.Count == 1);
+       }
          if(obj.TiradaSalvacion(3, 12))
           {
             /////////////////////////////////////////////

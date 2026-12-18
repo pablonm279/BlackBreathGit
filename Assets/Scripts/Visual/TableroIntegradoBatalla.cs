@@ -98,16 +98,26 @@ public sealed class TableroIntegradoBatalla : MonoBehaviour
     fondo = rendererFondo;
     zona = tipoZona;
     subterraneo = bajoTierra;
-    if (!Soporta(tipoZona, bajoTierra) || tiles == null || tiles.Count == 0) return false;
+    if (tiles == null || tiles.Count == 0) return false;
+    shaderBorde = Resources.Load<Shader>("TablerosIntegrados/Borde");
+    if (shaderBorde == null || !shaderBorde.isSupported) return false;
+    Casilla primera = null;
+    foreach (var c in tiles) if (c != null) { primera = c; break; }
+    if (primera == null) return false;
+    // Las cuevas y los encuentros genericos conservan su suelo y sus obstaculos.
+    if (!Soporta(tipoZona, bajoTierra))
+    {
+      raiz = new GameObject("Bordes de casillas");
+      raiz.transform.SetParent(transform, false);
+      PrepararBordes(tiles);
+      Activar(true);
+      return true;
+    }
     string textura = tipoZona == EncounterZoneType.PasoVientoHelado ? "PasoSuelo"
       : tipoZona == EncounterZoneType.Nedukazal ? "NedukazalSuelo" : "BosqueSuelo";
     var imagen = Resources.Load<Texture2D>("TablerosIntegrados/" + textura);
     var shader = Resources.Load<Shader>("TablerosIntegrados/Suelo");
-    shaderBorde = Resources.Load<Shader>("TablerosIntegrados/Borde");
-    if (imagen == null || shader == null || !shader.isSupported || shaderBorde == null || !shaderBorde.isSupported) return false;
-    Casilla primera = null;
-    foreach (var c in tiles) if (c != null) { primera = c; break; }
-    if (primera == null) return false;
+    if (imagen == null || shader == null || !shader.isSupported) return false;
     casillas = tiles;
 
     Vector3 origen = primera.transform.position;
@@ -157,14 +167,23 @@ public sealed class TableroIntegradoBatalla : MonoBehaviour
     if (suelo != null)
       foreach (var r in suelo.GetComponentsInChildren<Renderer>(true)) sueloOriginal.Add(new KeyValuePair<Renderer, bool>(r, r.enabled));
 
+    PrepararBordes(tiles);
+    Activar(true);
+    ActualizarTinte();
+    PrepararObstaculos();
+    return true;
+  }
+
+  private void PrepararBordes(IReadOnlyList<Casilla> tiles)
+  {
     foreach (var c in tiles)
     {
       if (c == null) continue;
-      Estilizar(c.Borde, 0, new Color(.53f, .49f, .43f, .48f));
-      Estilizar(c.Mover, 1, new Color(.96f, .97f, 1f, .96f));
+      Estilizar(c.Borde, 0, new Color(.83f, .77f, .68f, .68f));
+      Estilizar(c.Mover, 1, new Color(1f, .96f, .86f, 1f));
       Estilizar(c.MoverCostoso, 2, new Color(1f, .67f, .73f, .96f));
       Estilizar(c.Desplazable, 3, new Color(.69f, .35f, .94f, .95f));
-      Estilizar(c.Actual, 4, new Color(1f, .82f, .12f, 1f));
+      Estilizar(c.Actual, 4, new Color(1f, .81f, .28f, 1f));
       Estilizar(c.OcupadoNegro, 5, new Color(.055f, .045f, .04f, .78f));
       foreach (var t in c.GetComponentsInChildren<Transform>(true))
       {
@@ -176,20 +195,29 @@ public sealed class TableroIntegradoBatalla : MonoBehaviour
       if (baseRenderer != null && baseRenderer.sharedMaterial != null)
         Cambiar(baseRenderer, MaterialBorde(8, Color.clear));
     }
-    Activar(true);
-    ActualizarTinte();
-    PrepararObstaculos();
-    return true;
   }
 
   private void Estilizar(GameObject capa, int tipo, Color color)
   {
     if (capa == null) return;
+    bool turnoVisible = false;
     foreach (var r in capa.GetComponentsInChildren<MeshRenderer>(true))
     {
-      // No sustituye circulos, sombras, iconos de intercambio ni las marcas melee.
+      // El halo del marco activo reemplaza solo el disco de turno, nunca los de habilidades.
+      if (tipo == 4 && r.name == "Circulo" && r.transform.parent == capa.transform)
+      {
+        Cambiar(r, r.sharedMaterial, true);
+        continue;
+      }
       if (r.sharedMaterial == null || !r.sharedMaterial.name.StartsWith("Ma_BordeCasilla")) continue;
       bool duplicado = r.name.StartsWith("Engrosador");
+      // En Actual la pieza principal esta inactiva y hay dos copias anidadas.
+      if (tipo == 4 && r.enabled && r.gameObject.activeSelf &&
+          (r.transform.parent == capa.transform || r.transform.parent.gameObject.activeSelf))
+      {
+        duplicado = turnoVisible;
+        turnoVisible = true;
+      }
       Cambiar(r, MaterialBorde(tipo, color), duplicado);
       if (!duplicado) PrepararPlanoBorde(r.GetComponent<MeshFilter>());
     }
@@ -222,9 +250,9 @@ public sealed class TableroIntegradoBatalla : MonoBehaviour
     material.SetColor("_BaseColor", color);
     material.SetColor("_EmissionColor", Color.black);
     material.SetFloat("_DibujarCasilla", tipo < 8 ? 1f : 0f);
-    material.SetFloat("_Grosor", tipo == 0 ? .005f : .007f);
-    material.SetFloat("_Desgaste", tipo == 0 ? .68f : .26f);
-    material.SetFloat("_Relleno", tipo == 0 || tipo == 5 ? .045f : .022f);
+    material.SetFloat("_TipoCasilla", tipo);
+    // La sombra de ocupacion se dibuja por debajo del turno, intercambio y objetivos.
+    if (tipo == 5) material.renderQueue = (int)RenderQueue.Transparent - 1;
     materiales.Add(material);
     bordes.Add(tipo, material);
     return material;
@@ -387,11 +415,12 @@ public sealed class TableroIntegradoBatalla : MonoBehaviour
 
   private void LateUpdate()
   {
-    if (!configurado || !Soporta(zona, subterraneo)) return;
+    if (!configurado) return;
     var batalla = BattleManager.Instance;
     if (batalla == null || !batalla.gameObject.activeInHierarchy) { Activar(false); return; }
     if (raiz == null) IntentarPreparar();
     Activar(true);
+    if (materialSuelo == null) return;
     ActualizarTinte();
     ActualizarSombras(true);
     revisarObstaculos -= Time.unscaledDeltaTime;

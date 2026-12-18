@@ -42,6 +42,7 @@ public class ReaccionRiposte : Reaccion
             delay = pose.duracionPoseAtacar;
         }
 
+        SecuenciaDuelista.Motor(scEstaUnidad)?.AccionDuelista("Respuesta", delay);
         int ms = Mathf.RoundToInt(Mathf.Max(0.1f, delay * 0.5f) * 1000f);
         await BattleManager.DelayCombateAsync(ms);
 
@@ -52,7 +53,7 @@ public class ReaccionRiposte : Reaccion
 
         if (estocada != null && uTriggerer.HP_actual > 0)
         {
-            int tirada = Random.Range(1, 21);
+            int tirada = SuerteCombate.TirarD20(scEstaUnidad);
             estocada.EjecutarRiposteContra(uTriggerer, tirada, ObtenerBonusAtaqueReaccion(), -2);
         }
 

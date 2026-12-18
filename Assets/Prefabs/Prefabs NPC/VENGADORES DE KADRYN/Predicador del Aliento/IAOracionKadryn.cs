@@ -45,6 +45,7 @@ public class IAOracionKadryn : IAHabilidad
 
     scEstaUnidad.CambiarAPActual(-costoAP);
     scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Oracion", .6f);
 
     PrepararInicioAnimacion(null, scEstaUnidad);
     EnemigoSoporteVfx.Oracion(scEstaUnidad);

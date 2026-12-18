@@ -273,7 +273,7 @@ public class RecuperarAire : Habilidad
 
         Buff buff = new Buff();
         buff.buffNombre = BuffNombre;
-        buff.buffDescr = $"Descansa para el turno siguiente: +3 PA máximo, {ObtenerModDefensa()} Defensa.";
+        buff.buffDescr = string.Empty; // las filas ya muestran PA Máximo +3 y la Defensa
         buff.boolfDebufftBuff = true;
         buff.esStackeable = false;
         buff.DuracionBuffRondas = 2;
@@ -303,6 +303,7 @@ public class RecuperarAire : Habilidad
         }
 
         GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
+        AudioDuelista.SoloImagen(vfx);
         vfx.transform.parent = objetivo.transform;
 
         Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();

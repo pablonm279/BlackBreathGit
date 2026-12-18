@@ -3,628 +3,271 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using V = UnityEngine.Vector3;
 
-/// <summary>
-/// Refuerzo visual runtime para la exploracion activa. Se crea solo durante la
-/// expedicion para no requerir referencias nuevas en la escena de campania.
-/// </summary>
+// La campaña decide el resultado entre la ida y el regreso. La escena no hace tiradas.
 public sealed class ScoutExplorationSequenceFx : MonoBehaviour
 {
-  const int CantidadExploradores = 5;
-  const int OrdenCanvas = 7800;
-  static readonly Vector2 ResolucionReferencia = new Vector2(1920f, 1080f);
-  static readonly Color ColorExploracion = new Color(0.56f, 0.82f, 0.77f, 1f);
-  static readonly Color ColorExito = new Color(0.34f, 0.52f, 0.40f, 1f);
-  static readonly Color ColorCritico = new Color(0.62f, 0.51f, 0.32f, 1f);
-  static readonly Color ColorFallo = new Color(0.48f, 0.28f, 0.29f, 1f);
+    static ScoutExplorationSequenceFx activa;
+    readonly List<V> puntos = new();
+    readonly List<float> distancias = new();
+    readonly List<ModeloExploradorMapa> grupo = new();
+    readonly List<Renderer> ocultos = new();
+    readonly List<SpriteRenderer> brumas = new();
+    float longitud, escala, tiempo;
+    Camera camara;
+    bool cerrado;
+    Matrix4x4 proyeccionInicial;
+    Vector2 centroZoom;
+    bool zoomAplicado;
+    RectTransform progreso;
+    MapDecorator terreno;
+    CampaignManager campaña;
+    CanvasGroup interfaz;
+    Texture2D viñeta, niebla;
+    Sprite velo;
+    Transform mundo;
+    CampaignManager.ResultadoExploradoresCampania resultado;
 
-  static ScoutExplorationSequenceFx activa;
-
-  readonly List<MarcadorExplorador> marcadores = new List<MarcadorExplorador>();
-  readonly List<Vector2> puntosRutaCanvas = new List<Vector2>();
-  RectTransform canvasRect;
-  CanvasGroup canvasGroup;
-  Image tinte;
-  ScoutExplorationRouteGraphic ruta;
-  RectTransform reticula;
-  ScoutExplorationRingGraphic anilloInterior;
-  ScoutExplorationRingGraphic anilloExterior;
-  RectTransform barrido;
-  Nodo origen;
-  Nodo destino;
-  LineRenderer lineaCamino;
-  Vector2 puntoOrigen;
-  Vector2 puntoDestino;
-
-  sealed class MarcadorExplorador
-  {
-    public RectTransform rect;
-    public Image cuerpo;
-    public Image halo;
-  }
-
-  public static IEnumerator ReproducirTrayecto(Nodo nodoOrigen, Nodo nodoDestino, float duracion)
-  {
-    if (activa != null)
+    public static IEnumerator ReproducirTrayecto(Nodo origen,Nodo destino,float duracion)
     {
-      activa.CerrarInmediato();
+        if(activa) activa.Cerrar();
+        if(!origen || !destino || !CampaignManager.Instance) yield break;
+        var fx=new GameObject("Exploración",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),
+            typeof(CanvasGroup)).AddComponent<ScoutExplorationSequenceFx>();
+        activa=fx;
+        bool listo=false;
+        try { listo=fx.Preparar(CampaignManager.Instance,origen,destino); }
+        catch(System.Exception e) { Debug.LogException(e); }
+        if(!listo){fx.Cerrar();yield break;}
+        yield return fx.Animar(duracion);
     }
 
-    GameObject root = new GameObject("ScoutExplorationSequenceFx", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
-    root.hideFlags = HideFlags.DontSave;
-    activa = root.AddComponent<ScoutExplorationSequenceFx>();
-    activa.Inicializar(nodoOrigen, nodoDestino);
-    yield return activa.ReproducirTrayectoInterno(Mathf.Max(0.1f, duracion));
-  }
-
-  public static IEnumerator ReproducirResultado(CampaignManager.ResultadoExploradoresCampania resultado, float duracion)
-  {
-    if (resultado == null)
+    public static IEnumerator ReproducirResultado(CampaignManager.ResultadoExploradoresCampania res,float duracion)
     {
-      if (activa != null)
-      {
-        activa.CerrarInmediato();
-      }
-      yield break;
+        var fx=activa;
+        if(!fx) yield break;
+        fx.resultado=res;
+        try { if(res!=null) yield return fx.Animar(duracion); }
+        finally { if(fx) fx.Cerrar(); }
     }
 
-    if (activa == null)
+    IEnumerator Animar(float duracion)
     {
-      GameObject root = new GameObject("ScoutExplorationSequenceFx", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
-      root.hideFlags = HideFlags.DontSave;
-      activa = root.AddComponent<ScoutExplorationSequenceFx>();
-      activa.Inicializar(resultado.nodoObjetivo, resultado.nodoObjetivo);
-    }
-
-    yield return activa.ReproducirResultadoInterno(resultado, Mathf.Max(0.2f, duracion));
-  }
-
-  void Inicializar(Nodo nodoOrigen, Nodo nodoDestino)
-  {
-    origen = nodoOrigen;
-    destino = nodoDestino;
-    CaminoConexion conexion = origen != null ? origen.ObtenerConexionHacia(destino) : null;
-    lineaCamino = conexion != null && conexion.linea != null ? conexion.linea.GetComponent<LineRenderer>() : null;
-
-    Canvas canvas = GetComponent<Canvas>();
-    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-    canvas.overrideSorting = true;
-    canvas.sortingOrder = OrdenCanvas;
-
-    CanvasScaler scaler = GetComponent<CanvasScaler>();
-    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-    scaler.referenceResolution = ResolucionReferencia;
-    scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-    scaler.matchWidthOrHeight = 0.5f;
-
-    canvasRect = GetComponent<RectTransform>();
-    canvasGroup = GetComponent<CanvasGroup>();
-    canvasGroup.alpha = 0f;
-    canvasGroup.blocksRaycasts = false;
-    canvasGroup.interactable = false;
-
-    tinte = CrearImagen("Tinte", transform, Vector2.zero, Vector2.one, Vector2.zero, new Color(0.015f, 0.035f, 0.04f, 0f));
-    tinte.rectTransform.offsetMin = Vector2.zero;
-    tinte.rectTransform.offsetMax = Vector2.zero;
-
-    GameObject rutaGo = new GameObject("RutaExploradores", typeof(RectTransform), typeof(ScoutExplorationRouteGraphic));
-    rutaGo.transform.SetParent(transform, false);
-    RectTransform rutaRect = rutaGo.GetComponent<RectTransform>();
-    EstirarPantalla(rutaRect);
-    ruta = rutaGo.GetComponent<ScoutExplorationRouteGraphic>();
-    ruta.raycastTarget = false;
-    ruta.color = ColorExploracion;
-    ruta.Progreso = 0f;
-
-    CrearReticula();
-    ActualizarPuntosPantalla();
-    AplicarPosicionReticula();
-    CrearTextoPasoTiempo();
-  }
-
-  void CrearTextoPasoTiempo()
-  {
-    GameObject textoGo = new GameObject("TimePasses", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-    textoGo.transform.SetParent(transform, false);
-
-    RectTransform rect = textoGo.GetComponent<RectTransform>();
-    rect.anchorMin = new Vector2(0.5f, 0f);
-    rect.anchorMax = new Vector2(0.5f, 0f);
-    rect.pivot = new Vector2(0.5f, 0f);
-    rect.anchoredPosition = new Vector2(0f, 48f);
-    rect.sizeDelta = new Vector2(760f, 52f);
-
-    TextMeshProUGUI texto = textoGo.GetComponent<TextMeshProUGUI>();
-    texto.text = "Time Passes...";
-    texto.font = Resources.Load<TMP_FontAsset>("Fuentes/Cinzel/CinzelDecorative-Regular SDF");
-    texto.fontSize = 25f;
-    texto.characterSpacing = 1.5f;
-    texto.alignment = TextAlignmentOptions.Center;
-    texto.color = new Color(0.88f, 0.86f, 0.80f, 0.72f);
-    texto.textWrappingMode = TextWrappingModes.NoWrap;
-    texto.raycastTarget = false;
-  }
-
-  void CrearReticula()
-  {
-    GameObject reticulaGo = new GameObject("ReticulaDestino", typeof(RectTransform));
-    reticulaGo.transform.SetParent(transform, false);
-    reticula = reticulaGo.GetComponent<RectTransform>();
-    reticula.sizeDelta = new Vector2(94f, 94f);
-
-    anilloExterior = CrearAnillo("AnilloExterior", reticula, 41f, 1.35f, 56);
-    anilloInterior = CrearAnillo("AnilloInterior", reticula, 27.5f, 1.05f, 40);
-
-    for (int i = 0; i < 8; i++)
-    {
-      Image marca = CrearImagen("Marca" + i, reticula, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, i % 2 == 0 ? 5f : 3f), ConAlpha(ColorExploracion, 0.25f));
-      float anguloGrados = i * 45f;
-      float angulo = anguloGrados * Mathf.Deg2Rad;
-      marca.rectTransform.anchoredPosition = new Vector2(-Mathf.Sin(angulo), Mathf.Cos(angulo)) * 31f;
-      marca.rectTransform.localRotation = Quaternion.Euler(0f, 0f, anguloGrados);
-    }
-
-    Image centro = CrearImagen("Centro", reticula, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3f, 3f), ConAlpha(ColorExploracion, 0.25f));
-    centro.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-
-    Image barridoImagen = CrearImagen("Barrido", reticula, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 28f), new Color(ColorExploracion.r, ColorExploracion.g, ColorExploracion.b, 0.18f));
-    barrido = barridoImagen.rectTransform;
-    barrido.pivot = new Vector2(0.5f, 0f);
-    barrido.anchoredPosition = Vector2.zero;
-    reticula.localScale = Vector3.zero;
-  }
-
-  void CrearMarcadores()
-  {
-    for (int i = 0; i < CantidadExploradores; i++)
-    {
-      GameObject go = new GameObject("Explorador" + (i + 1), typeof(RectTransform));
-      go.transform.SetParent(transform, false);
-      RectTransform rect = go.GetComponent<RectTransform>();
-      rect.sizeDelta = new Vector2(14f, 14f);
-
-      Image halo = CrearImagen("Halo", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(13.5f, 13.5f), new Color(ColorExploracion.r * 0.88f, ColorExploracion.g * 0.88f, ColorExploracion.b * 0.88f, 0.15f));
-      halo.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-
-      Color colorScout = new Color(ColorExploracion.r * 0.80f, ColorExploracion.g * 0.80f, ColorExploracion.b * 0.80f, 1f);
-      Image cuerpo = CrearImagen("Cuerpo", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(6f, 6f), ConAlpha(colorScout, 0.86f));
-      cuerpo.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-
-      marcadores.Add(new MarcadorExplorador { rect = rect, cuerpo = cuerpo, halo = halo });
-    }
-  }
-
-  IEnumerator ReproducirTrayectoInterno(float duracion)
-  {
-    float tiempo = 0f;
-    while (tiempo < duracion)
-    {
-      tiempo += Time.deltaTime;
-      float p = Mathf.Clamp01(tiempo / duracion);
-      ActualizarPuntosPantalla();
-
-      canvasGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p / 0.1f));
-      tinte.color = new Color(0.015f, 0.025f, 0.026f, 0.025f + Mathf.Sin(p * Mathf.PI) * 0.025f);
-      ruta.Progreso = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.04f, 0.57f, p));
-      ruta.color = ConAlpha(ColorExploracion, 0.55f + 0.15f * Mathf.Sin(Mathf.Clamp01(p / 0.62f) * Mathf.PI));
-
-      float aparicionReticula = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.34f, 0.58f, p));
-      float pulso = 1f + Mathf.Sin(tiempo * 1.8f) * 0.015f;
-      reticula.localScale = Vector3.one * aparicionReticula * pulso;
-      reticula.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(tiempo * 0.4f) * 3f);
-      barrido.localRotation = Quaternion.Euler(0f, 0f, -55f - p * 140f);
-      AplicarColorReticula(ColorExploracion, 0.20f + aparicionReticula * 0.28f);
-
-      for (int i = 0; i < marcadores.Count; i++)
-      {
-        float demora = i * 0.035f;
-        float avance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f + demora, 0.62f + demora, p));
-        Vector2 posicion = PosicionRuta(avance, OffsetMarcador(i));
-
-        if (p > 0.6f)
-        {
-          float busqueda = Mathf.InverseLerp(0.6f, 1f, p);
-          float angulo = i * Mathf.PI * 2f / CantidadExploradores;
-          float respiracion = Mathf.Sin(tiempo * 1.25f + i) * 1.2f;
-          float radio = 7f + (i % 2) * 2f + respiracion;
-          Vector2 posicionBusqueda = puntoDestino + new Vector2(Mathf.Cos(angulo), Mathf.Sin(angulo)) * radio;
-          posicion = Vector2.Lerp(posicion, posicionBusqueda, Mathf.SmoothStep(0f, 1f, busqueda));
+        float reloj=0;
+        while(this && !cerrado && reloj<duracion){
+            float dt=Mathf.Min(Time.unscaledDeltaTime,duracion-reloj);
+            reloj+=dt;
+            Cuadro(reloj/duracion,dt);
+            yield return null;
         }
-
-        AplicarMarcador(marcadores[i], posicion, ColorExploracion, Mathf.Clamp01(avance * 1.25f) * 0.86f, 1f + Mathf.Sin(tiempo * 2.3f + i) * 0.045f);
-      }
-
-      yield return null;
     }
 
-    ruta.Progreso = 1f;
-  }
-
-  IEnumerator ReproducirResultadoInterno(CampaignManager.ResultadoExploradoresCampania resultado, float duracion)
-  {
-    Color colorResultado = resultado.critico && resultado.exito ? ColorCritico : resultado.exito ? ColorExito : ColorFallo;
-    int cantidadQueRegresa = resultado.exito ? CantidadExploradores : Mathf.Clamp(resultado.civilesDevueltos, 0, CantidadExploradores);
-    float tiempo = 0f;
-
-    while (tiempo < duracion)
+    bool Preparar(CampaignManager cm,Nodo origen,Nodo destino)
     {
-      tiempo += Time.deltaTime;
-      float p = Mathf.Clamp01(tiempo / duracion);
-      ActualizarPuntosPantalla();
-
-      float salida = Mathf.SmoothStep(0f, 1f, p);
-      tinte.color = ConAlpha(colorResultado, Mathf.Lerp(0.03f, 0f, salida));
-      ruta.color = ConAlpha(colorResultado, Mathf.Lerp(0.55f, 0.02f, salida));
-      AplicarColorReticula(colorResultado, Mathf.Lerp(0.36f, 0f, salida));
-      reticula.localScale = Vector3.one * Mathf.Lerp(1f, resultado.critico ? 1.15f : 1.08f, salida);
-      barrido.localRotation = Quaternion.Euler(0f, 0f, -195f - p * 65f);
-
-      for (int i = 0; i < marcadores.Count; i++)
-      {
-        MarcadorExplorador marcador = marcadores[i];
-        if (i < cantidadQueRegresa)
-        {
-          float demora = i * 0.055f;
-          float regreso = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(demora, 0.86f + demora, p));
-          Vector2 posicion = PosicionRuta(1f - regreso, OffsetMarcador(i));
-          AplicarMarcador(marcador, posicion, colorResultado, Mathf.Clamp01((1f - regreso) * 2f) * 0.62f, 1f + Mathf.Sin(tiempo * 3.5f + i) * 0.02f);
+        campaña=cm;
+        var mapa=cm.scMapaManager;
+        if(!mapa || !mapa.goCaravana) return false;
+        var convoy=mapa.goCaravana;
+        var lider=convoy.GetComponentInChildren<temblequecaravana>();
+        escala=lider?lider.transform.TransformVector(V.forward).magnitude:mapa.ObtenerPasoMapa()/65;
+        escala=Mathf.Max(.001f,escala);
+        terreno=cm.scAtributosZona?cm.scAtributosZona.GetComponent<MapDecorator>():null;
+        var conexion=origen.ObtenerConexionHacia(destino);
+        var camino=conexion!=null && conexion.linea?conexion.linea.GetComponent<LineRenderer>():null;
+        V a=origen.transform.position,b=destino.transform.position;
+        // El LineRenderer existente sólo proporciona la geometría del camino.
+        if(camino && camino.positionCount>=2){
+            V Punto(int i)=>camino.useWorldSpace?camino.GetPosition(i):camino.transform.TransformPoint(camino.GetPosition(i));
+            int fin=camino.positionCount-1;
+            bool inverso=(Punto(fin)-a).sqrMagnitude<(Punto(0)-a).sqrMagnitude;
+            for(int i=0;i<=fin;i++) Agregar(Punto(inverso?fin-i:i));
         }
-        else
-        {
-          float angulo = (i * 79f + 25f) * Mathf.Deg2Rad;
-          Vector2 dispersion = new Vector2(Mathf.Cos(angulo), Mathf.Sin(angulo)) * Mathf.Lerp(10f, 26f, salida);
-          AplicarMarcador(marcador, puntoDestino + dispersion, ColorFallo, 1f - salida, Mathf.Lerp(1f, 0.25f, salida));
+        if(puntos.Count<2){ puntos.Clear();distancias.Clear();longitud=0;Agregar(a);Agregar(b); }
+        if(longitud<.01f) return false;
+        camara=convoy.GetComponentInChildren<Camera>();
+        if(!camara) camara=Camera.main;
+        if(!camara) return false;
+        // El punto medio queda fijo en pantalla durante toda la ida y la vuelta.
+        proyeccionInicial=camara.projectionMatrix;
+        var medio=camara.WorldToViewportPoint((a+b)*.5f);
+        if(medio.z>0)
+            centroZoom=new Vector2(Mathf.Clamp01(medio.x)*2-1,Mathf.Clamp01(medio.y)*2-1);
+        foreach(var nodo in new[]{origen,destino})
+            foreach(Transform hijo in nodo.transform)
+                if(hijo.name.Contains("Nodo"))
+                    foreach(var r in hijo.GetComponentsInChildren<Renderer>(true))
+                        if(!r.forceRenderingOff && !(r is LineRenderer)) ocultos.Add(r);
+        mundo=new GameObject("Partida de reconocimiento").transform;
+        for(int i=0;i<5;i++) grupo.Add(new ModeloExploradorMapa(mundo,i,escala,cm.intTipoClima));
+        CrearAmbiente();
+        return true;
+    }
+
+    void Agregar(V punto)
+    {
+        if(puntos.Count>0){
+            float tramo=V.ProjectOnPlane(punto-puntos[^1],V.up).magnitude;
+            if(tramo<.0001f)return;
+            longitud+=tramo;
         }
-      }
-
-      canvasGroup.alpha = p < 0.78f ? 1f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.78f, 1f, p));
-      yield return null;
+        puntos.Add(punto);
+        distancias.Add(longitud);
     }
 
-    CerrarInmediato();
-  }
-
-  void ActualizarPuntosPantalla()
-  {
-    puntosRutaCanvas.Clear();
-    if (lineaCamino != null && lineaCamino.positionCount >= 2)
+    V Ruta(float distancia)
     {
-      bool invertir = DebeInvertirLineaCamino();
-      for (int i = 0; i < lineaCamino.positionCount; i++)
-      {
-        int indice = invertir ? lineaCamino.positionCount - 1 - i : i;
-        Vector3 puntoLinea = lineaCamino.GetPosition(indice);
-        Vector3 puntoMundo = lineaCamino.useWorldSpace ? puntoLinea : lineaCamino.transform.TransformPoint(puntoLinea);
-        puntosRutaCanvas.Add(ConvertirAPuntoCanvas(puntoMundo, Vector2.zero));
-      }
+        int i=distancias.BinarySearch(Mathf.Clamp(distancia,0,longitud));
+        if(i>=0) return puntos[i];
+        i=~i;
+        return V.Lerp(puntos[i-1],puntos[i],Mathf.InverseLerp(distancias[i-1],distancias[i],distancia));
     }
 
-    if (puntosRutaCanvas.Count < 2)
+    V Suelo(V punto)
     {
-      puntosRutaCanvas.Clear();
-      puntosRutaCanvas.Add(ConvertirAPuntoCanvas(origen != null ? origen.transform.position : Vector3.zero, new Vector2(-260f, 0f)));
-      puntosRutaCanvas.Add(ConvertirAPuntoCanvas(destino != null ? destino.transform.position : Vector3.zero, new Vector2(260f, 0f)));
+        if(terreno && terreno.TrySampleSurface(punto,out var lugar,out _,.12f*escala)) return lugar;
+        return punto;
     }
 
-    puntoOrigen = puntosRutaCanvas[0];
-    puntoDestino = puntosRutaCanvas[puntosRutaCanvas.Count - 1];
-    ruta.EstablecerPuntos(puntosRutaCanvas);
-    AplicarPosicionReticula();
-  }
-
-  bool DebeInvertirLineaCamino()
-  {
-    if (lineaCamino == null || lineaCamino.positionCount < 2 || origen == null)
+    static float Suave(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
+    static float Pulso(float a,float b,float x)=>Suave(a,a+(b-a)*.36f,x)*(1-Suave(b-(b-a)*.36f,b,x));
+    // Velocidad constante en el tramo central, con salida y frenado graduales.
+    static float Recorrido(float x)
     {
-      return false;
+        x=Mathf.Clamp01(x);
+        const float r=.15f;
+        if(x<r)return x*x/(2*r*(1-r));
+        if(x>1-r)return 1-(1-x)*(1-x)/(2*r*(1-r));
+        return (x-r*.5f)/(1-r);
     }
 
-    Vector3 primero = lineaCamino.GetPosition(0);
-    Vector3 ultimo = lineaCamino.GetPosition(lineaCamino.positionCount - 1);
-    if (!lineaCamino.useWorldSpace)
+    void Cuadro(float p,float dt)
     {
-      primero = lineaCamino.transform.TransformPoint(primero);
-      ultimo = lineaCamino.transform.TransformPoint(ultimo);
-    }
-
-    return Vector3.SqrMagnitude(ultimo - origen.transform.position) < Vector3.SqrMagnitude(primero - origen.transform.position);
-  }
-
-  Vector2 ConvertirAPuntoCanvas(Vector3 posicionMundo, Vector2 fallback)
-  {
-    Camera camara = Camera.main;
-    if (camara == null || canvasRect == null)
-    {
-      return fallback;
-    }
-
-    Vector3 pantalla = camara.WorldToScreenPoint(posicionMundo);
-    if (pantalla.z <= 0f)
-    {
-      return fallback;
-    }
-
-    return RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pantalla, null, out Vector2 local) ? local : fallback;
-  }
-
-  Vector2 PosicionRuta(float progreso, float offsetLateral)
-  {
-    if (puntosRutaCanvas.Count < 2)
-    {
-      return Vector2.Lerp(puntoOrigen, puntoDestino, Mathf.Clamp01(progreso));
-    }
-
-    float distanciaTotal = 0f;
-    for (int i = 1; i < puntosRutaCanvas.Count; i++)
-    {
-      distanciaTotal += Vector2.Distance(puntosRutaCanvas[i - 1], puntosRutaCanvas[i]);
-    }
-
-    float distanciaObjetivo = distanciaTotal * Mathf.Clamp01(progreso);
-    float acumulada = 0f;
-    for (int i = 1; i < puntosRutaCanvas.Count; i++)
-    {
-      Vector2 a = puntosRutaCanvas[i - 1];
-      Vector2 b = puntosRutaCanvas[i];
-      float tramo = Vector2.Distance(a, b);
-      if (tramo <= 0.001f)
-      {
-        continue;
-      }
-
-      if (acumulada + tramo >= distanciaObjetivo)
-      {
-        Vector2 direccion = (b - a).normalized;
-        Vector2 normal = new Vector2(-direccion.y, direccion.x);
-        return Vector2.Lerp(a, b, (distanciaObjetivo - acumulada) / tramo) + normal * offsetLateral;
-      }
-
-      acumulada += tramo;
-    }
-
-    return puntosRutaCanvas[puntosRutaCanvas.Count - 1];
-  }
-
-  static float OffsetMarcador(int indice)
-  {
-    return (indice - (CantidadExploradores - 1) * 0.5f) * 2.2f;
-  }
-
-  void AplicarPosicionReticula()
-  {
-    if (reticula != null)
-    {
-      reticula.anchoredPosition = puntoDestino;
-    }
-  }
-
-  void AplicarColorReticula(Color color, float alpha)
-  {
-    if (anilloInterior != null) anilloInterior.color = ConAlpha(color, alpha * 0.42f);
-    if (anilloExterior != null) anilloExterior.color = ConAlpha(color, alpha * 0.22f);
-    if (barrido != null)
-    {
-      Image imagenBarrido = barrido.GetComponent<Image>();
-      if (imagenBarrido != null) imagenBarrido.color = ConAlpha(color, alpha * 0.24f);
-    }
-  }
-
-  static void AplicarMarcador(MarcadorExplorador marcador, Vector2 posicion, Color color, float alpha, float escala)
-  {
-    Color colorScout = new Color(color.r * 0.80f, color.g * 0.80f, color.b * 0.80f, color.a);
-    marcador.rect.anchoredPosition = posicion;
-    marcador.rect.localScale = Vector3.one * escala;
-    marcador.cuerpo.color = ConAlpha(colorScout, alpha);
-    marcador.halo.color = ConAlpha(colorScout, alpha * 0.14f);
-  }
-
-  ScoutExplorationRingGraphic CrearAnillo(string nombre, Transform padre, float radio, float grosor, int segmentos)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(ScoutExplorationRingGraphic));
-    go.transform.SetParent(padre, false);
-    RectTransform rect = go.GetComponent<RectTransform>();
-    rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-    rect.sizeDelta = Vector2.one * radio * 2f;
-    ScoutExplorationRingGraphic ring = go.GetComponent<ScoutExplorationRingGraphic>();
-    ring.raycastTarget = false;
-    ring.Grosor = grosor;
-    ring.Segmentos = segmentos;
-    ring.color = ColorExploracion;
-    return ring;
-  }
-
-  static Image CrearImagen(string nombre, Transform padre, Vector2 anchorMin, Vector2 anchorMax, Vector2 size, Color color)
-  {
-    GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(Image));
-    go.transform.SetParent(padre, false);
-    Image image = go.GetComponent<Image>();
-    image.raycastTarget = false;
-    image.color = color;
-    RectTransform rect = image.rectTransform;
-    rect.anchorMin = anchorMin;
-    rect.anchorMax = anchorMax;
-    rect.anchoredPosition = Vector2.zero;
-    rect.sizeDelta = size;
-    return image;
-  }
-
-  static void EstirarPantalla(RectTransform rect)
-  {
-    rect.anchorMin = Vector2.zero;
-    rect.anchorMax = Vector2.one;
-    rect.offsetMin = Vector2.zero;
-    rect.offsetMax = Vector2.zero;
-  }
-
-  static Color ConAlpha(Color color, float alpha)
-  {
-    color.a = Mathf.Clamp01(alpha);
-    return color;
-  }
-
-  void CerrarInmediato()
-  {
-    if (activa == this)
-    {
-      activa = null;
-    }
-    gameObject.SetActive(false);
-    Destroy(gameObject);
-  }
-
-  void OnDestroy()
-  {
-    if (activa == this)
-    {
-      activa = null;
-    }
-  }
-}
-
-public sealed class ScoutExplorationRouteGraphic : MaskableGraphic
-{
-  readonly List<Vector2> puntos = new List<Vector2>();
-  float progreso;
-
-  public float Progreso { set { progreso = Mathf.Clamp01(value); SetVerticesDirty(); } }
-
-  public void EstablecerPuntos(IList<Vector2> nuevosPuntos)
-  {
-    puntos.Clear();
-    if (nuevosPuntos != null)
-    {
-      for (int i = 0; i < nuevosPuntos.Count; i++)
-      {
-        if (i > 0)
-        {
-          int pasos = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(nuevosPuntos[i - 1], nuevosPuntos[i]) / 8f));
-          for (int paso = 1; paso < pasos; paso++)
-          {
-            puntos.Add(Vector2.Lerp(nuevosPuntos[i - 1], nuevosPuntos[i], (float)paso / pasos));
-          }
+        if(!camara || !campaña) return;
+        tiempo+=dt;
+        bool vuelta=resultado!=null;
+        bool huida=vuelta && !resultado.exito;
+        bool noche=campaña.EsNocheActual();
+        float foco=vuelta?1-Suave(.70f,1,p):Suave(0,.19f,p);
+        float bruma=vuelta?1-Suave(.02f,.43f,p):Suave(.79f,1,p);
+        float senda=Mathf.Min(longitud*.19f,10.6f*escala);
+        float frente=longitud-senda*.24f;
+        var tr=camara.transform;
+        // Escalar alrededor del ancla en coordenadas de proyección, sin trasladar la cámara.
+        var zoom=Matrix4x4.identity;
+        float extra=.10f*foco;
+        zoom.m00=zoom.m11=1+extra;
+        zoom.m03=-extra*centroZoom.x;
+        zoom.m13=-extra*centroZoom.y;
+        camara.projectionMatrix=zoom*proyeccionInicial;
+        zoomAplicado=true;
+        progreso.anchorMax=new Vector2(vuelta ? .5f+.5f*p : .5f*p,1);
+        foreach(var r in ocultos) if(r) r.forceRenderingOff=foco>.18f;
+        interfaz.alpha=foco;
+        for(int i=0;i<brumas.Count;i++){
+            var t=brumas[i].transform;
+            brumas[i].color=new Color(1,1,1,.79f*bruma);
+            t.rotation=tr.rotation;
+            t.position=Suelo(Ruta(frente-senda*i*.19f))+escala*(V.up*(1+i%2)+
+                tr.right*(2*Mathf.Sin(tiempo*.8f+i*2))-tr.forward*(3+i*.23f));
+            t.localScale=new V(17+i%3,9+i%2*4,1)*escala;
         }
-        puntos.Add(nuevosPuntos[i]);
-      }
+        for(int i=0;i<grupo.Count;i++){
+            float fila=i*.25f;
+            // En la vuelta el guía sale primero de la bruma. Invertir también las filas evita cruces.
+            float retraso=vuelta?(huida?.043f:.018f)*fila:fila*.042f;
+            float avance=vuelta?Mathf.InverseLerp(.045f+retraso,(huida?.72f:.83f)+retraso,p):
+                Mathf.InverseLerp(.045f+retraso,.73f+retraso*.4f,p);
+            float mover=Suave(0,.13f,avance)*(1-Suave(.88f,1,avance));
+            float buscar=vuelta?0:Pulso(.69f,1.04f,p);
+            float filaRuta=vuelta?1-fila:fila;
+            float d=Mathf.Lerp(senda*(1-filaRuta),frente-senda*filaRuta,vuelta?1-Recorrido(avance):Recorrido(avance));
+            V tangente=V.ProjectOnPlane(Ruta(d+escala)-Ruta(d-escala),V.up).normalized;
+            if(tangente.sqrMagnitude<.5f)tangente=V.forward;
+            float lado=i%2==0?-1:1;
+            float z=(i==0?0:lado*(1.07f+.33f*i/4f))+Mathf.Sin(tiempo*2+i*4)*.3f*mover;
+            z+=lado*(buscar*1.25f+(huida?.64f*mover:0));
+            V sitio=Suelo(Ruta(d)+V.Cross(V.up,tangente)*escala*z);
+            float giro=vuelta?180:buscar*lado*(i==0?6:34);
+            float mirar=huida?lado*Pulso(.12f+i*.084f,.42f+i*.084f,p):vuelta?0:
+                i==4?-Pulso(.31f,.53f,p):i==1?Pulso(.48f,.67f,p):0;
+            float alpha=vuelta?(i<resultado.civilesDevueltos?Suave(.01f,.16f,p)*(1-Suave((huida?.68f:.78f)+retraso,.93f+retraso,p)):0):
+                Suave(.04f+retraso,.17f+retraso,p)*(1-Suave(.875f,.999f,p));
+            grupo[i].Posar(sitio,Quaternion.LookRotation(tangente)*Quaternion.Euler(0,giro,0),tiempo,dt,mover,
+                buscar,mirar,alpha,noche,huida,vuelta && resultado.exito && resultado.critico);
+        }
     }
-    SetVerticesDirty();
-  }
 
-  protected override void OnPopulateMesh(VertexHelper vh)
-  {
-    vh.Clear();
-    if (puntos.Count < 2 || progreso <= 0f)
+    void CrearAmbiente()
     {
-      return;
+        var canvas=GetComponent<Canvas>();
+        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder=7800;
+        var scaler=GetComponent<CanvasScaler>();
+        scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution=new Vector2(1920,1080);
+        scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+        interfaz=GetComponent<CanvasGroup>();
+        interfaz.alpha=0;
+        interfaz.blocksRaycasts=false;
+        viñeta=new Texture2D(128,128,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        niebla=new Texture2D(128,128,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        for(int y=0;y<128;y++) for(int x=0;x<128;x++){
+            float u=x/63.5f-1,v=y/63.5f-1,r=u*u+v*v;
+            viñeta.SetPixel(x,y,new Color(.02f,.016f,.014f,Mathf.Max(.51f*Suave(.32f,1.85f,r),.83f*Suave(.52f,1,-v))));
+            float humo=Mathf.PerlinNoise(u*2+4,v*2+7);
+            niebla.SetPixel(x,y,new Color(.27f,.31f,.32f,(1-Suave(0,1,r))*(.31f+.25f*humo)));
+        }
+        viñeta.Apply(false,true);
+        niebla.Apply();
+        velo=Sprite.Create(niebla,new Rect(0,0,128,128),new Vector2(.5f,.5f),128,0,SpriteMeshType.FullRect);
+        for(int i=0;i<6;i++){
+            var nube=new GameObject("Bruma").AddComponent<SpriteRenderer>();
+            nube.sprite=velo;
+            nube.transform.SetParent(mundo,false);
+            brumas.Add(nube);
+        }
+        var fondo=VistaCampaniaUI.Rect(transform,"Viñeta");
+        fondo.anchorMin=Vector2.zero;
+        fondo.anchorMax=Vector2.one;
+        fondo.offsetMin=fondo.offsetMax=Vector2.zero;
+        fondo.gameObject.AddComponent<RawImage>().texture=viñeta;
+        var texto=VistaCampaniaUI.Texto(transform,"Exploración",38,new Color32(235,216,181,255),TextAlignmentOptions.Center);
+        texto.rectTransform.anchorMin=texto.rectTransform.anchorMax=new Vector2(.5f,0);
+        texto.rectTransform.sizeDelta=new Vector2(840,72);
+        texto.rectTransform.anchoredPosition=new Vector2(0,84);
+        texto.text=campaña.LocExploradores("Misión en progreso…","Mission in progress…","Missão em andamento…","任务进行中…");
+        var linea=VistaCampaniaUI.Rect(transform,"Trayecto");
+        linea.anchorMin=linea.anchorMax=new Vector2(.5f,0);
+        linea.anchoredPosition=new Vector2(0,44);
+        linea.sizeDelta=new Vector2(420,3);
+        VistaCampaniaUI.Sólido(linea,new Color32(93,76,55,220));
+        progreso=VistaCampaniaUI.Rect(linea,"Avance");
+        progreso.anchorMin=Vector2.zero;
+        progreso.anchorMax=Vector2.up;
+        progreso.offsetMin=progreso.offsetMax=Vector2.zero;
+        VistaCampaniaUI.Sólido(progreso,VistaCampaniaUI.Bronce);
     }
 
-    float distanciaTotal = 0f;
-    for (int i = 1; i < puntos.Count; i++)
+    void Cerrar()
     {
-      distanciaTotal += Vector2.Distance(puntos[i - 1], puntos[i]);
+        Limpiar();
+        Destroy(gameObject);
     }
 
-    if (distanciaTotal <= 0.01f)
+    void OnDestroy()=>Limpiar();
+
+    void Limpiar()
     {
-      return;
+        if(cerrado)return;
+        cerrado=true;
+        if(activa==this) activa=null;
+        if(camara && zoomAplicado) camara.ResetProjectionMatrix();
+        foreach(var r in ocultos) if(r) r.forceRenderingOff=false;
+        if(mundo) Destroy(mundo.gameObject);
+        foreach(var modelo in grupo) modelo.Dispose();
+        if(velo) Destroy(velo);
+        if(niebla) Destroy(niebla);
+        if(viñeta) Destroy(viñeta);
     }
-
-    float distanciaVisible = distanciaTotal * progreso;
-    float acumulada = 0f;
-    const float semigrosor = 2.4f;
-
-    for (int i = 1; i < puntos.Count; i++)
-    {
-      Vector2 p0 = puntos[i - 1];
-      Vector2 p1 = puntos[i];
-      float tramo = Vector2.Distance(p0, p1);
-      if (tramo <= 0.001f)
-      {
-        continue;
-      }
-
-      if (acumulada >= distanciaVisible)
-      {
-        break;
-      }
-
-      if (acumulada + tramo > distanciaVisible)
-      {
-        p1 = Vector2.Lerp(p0, p1, (distanciaVisible - acumulada) / tramo);
-      }
-
-      Vector2 direccion = (p1 - p0).normalized;
-      Vector2 perpendicular = new Vector2(-direccion.y, direccion.x);
-      float finalTramo = Mathf.Min(acumulada + tramo, distanciaVisible);
-      float desvanecido = Mathf.Min(28f, distanciaVisible * 0.35f);
-      float alphaInicio = Mathf.SmoothStep(0f, 1f, acumulada / desvanecido)
-        * Mathf.SmoothStep(0f, 1f, (distanciaVisible - acumulada) / desvanecido);
-      float alphaFinal = Mathf.SmoothStep(0f, 1f, finalTramo / desvanecido)
-        * Mathf.SmoothStep(0f, 1f, (distanciaVisible - finalTramo) / desvanecido);
-
-      // Halo tenue, cuerpo y nucleo: una sola estela continua, sin marcadores.
-      for (int capa = 0; capa < 3; capa++)
-      {
-        float ancho = capa == 0 ? semigrosor * 2.4f : capa == 1 ? semigrosor : 0.8f;
-        float opacidad = capa == 0 ? 0.09f : capa == 1 ? 0.38f : 0.85f;
-        Color tono = capa == 2 ? Color.Lerp(color, new Color(0.82f, 0.88f, 0.79f, color.a), 0.45f) : color;
-        Color inicio = tono;
-        Color fin = tono;
-        inicio.a = color.a * opacidad * alphaInicio;
-        fin.a = color.a * opacidad * alphaFinal;
-        Vector2 normal = perpendicular * ancho;
-        AgregarQuad(vh, p0 - normal, p0 + normal, p1 + normal, p1 - normal, inicio, fin);
-      }
-      acumulada += tramo;
-    }
-  }
-
-  static void AgregarQuad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color, Color colorFinal)
-  {
-    int baseVertice = vh.currentVertCount;
-    UIVertex vertice = UIVertex.simpleVert;
-    vertice.color = color;
-    vertice.position = a; vh.AddVert(vertice);
-    vertice.position = b; vh.AddVert(vertice);
-    vertice.color = colorFinal;
-    vertice.position = c; vh.AddVert(vertice);
-    vertice.position = d; vh.AddVert(vertice);
-    vh.AddTriangle(baseVertice, baseVertice + 1, baseVertice + 2);
-    vh.AddTriangle(baseVertice, baseVertice + 2, baseVertice + 3);
-  }
-}
-
-public sealed class ScoutExplorationRingGraphic : MaskableGraphic
-{
-  public float Grosor = 2f;
-  public int Segmentos = 64;
-
-  protected override void OnPopulateMesh(VertexHelper vh)
-  {
-    vh.Clear();
-    int segmentos = Mathf.Clamp(Segmentos, 12, 128);
-    float radioExterior = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.5f;
-    float radioInterior = Mathf.Max(0f, radioExterior - Grosor);
-
-    for (int i = 0; i < segmentos; i++)
-    {
-      float a0 = i * Mathf.PI * 2f / segmentos;
-      float a1 = (i + 1f) * Mathf.PI * 2f / segmentos;
-      Vector2 dir0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
-      Vector2 dir1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
-      AgregarQuad(vh, dir0 * radioInterior, dir0 * radioExterior, dir1 * radioExterior, dir1 * radioInterior, color);
-    }
-  }
-
-  static void AgregarQuad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
-  {
-    int baseVertice = vh.currentVertCount;
-    UIVertex vertice = UIVertex.simpleVert;
-    vertice.color = color;
-    vertice.position = a; vh.AddVert(vertice);
-    vertice.position = b; vh.AddVert(vertice);
-    vertice.position = c; vh.AddVert(vertice);
-    vertice.position = d; vh.AddVert(vertice);
-    vh.AddTriangle(baseVertice, baseVertice + 1, baseVertice + 2);
-    vh.AddTriangle(baseVertice, baseVertice + 2, baseVertice + 3);
-  }
 }

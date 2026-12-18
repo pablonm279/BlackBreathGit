@@ -16,8 +16,10 @@ MonoBehaviour:
   cursorInteractivo: {fileID: 2800000, guid: 053a0a6c528844c44b895e214cff40ff, type: 3}
   cursorPresionado: {fileID: 2800000, guid: fc2acddf8dae3224fa8bd823c4a13410, type: 3}
   cursorAlerta: {fileID: 2800000, guid: f89b8053e5b67664e9d91d389967e5c9, type: 3}
+  cursorObjetivoEnemigo: {fileID: 2800000, guid: 31843a341dfa496d9dc8e69edafb1ff0, type: 3}
   hotspotNormal: {x: 0, y: 0}
   hotspotInteractivo: {x: 0, y: 0}
   hotspotPresionado: {x: 0, y: 0}
   hotspotAlerta: {x: 0, y: 0}
+  hotspotObjetivoEnemigo: {x: 1, y: 1}
   modoCursor: 0

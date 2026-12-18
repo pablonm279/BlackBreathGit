@@ -99,13 +99,13 @@ public class Vigilancia : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "The Explorer watches a zone, triggering reaction attacks against entering enemies.",
+        "The Ranger takes a reaction shot when an enemy enters the watched area.",
         new[]
         {
           LineaDescripcion("Target", NIVEL == 4 ? "3x3 square zone." : "+ shaped zone."),
           LineaDescripcion("Effect", "Triggers a reaction shot against enemies entering tiles in that zone."),
           LineaDescripcion("Attack Roll", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%.", 1),
-          LineaDescripcion("On hit", $"Suffers {rangoDanioReaccion} + {agilidad} as {danioPerforante}.", 1),
+          LineaDescripcion("On hit", $"The target takes {rangoDanioReaccion} + {agilidad} in {danioPerforante}.", 1),
           LineaDescripcion("Limit", $"Up to {disparosPorUso} reaction shots.", 1),
           LineaDescripcion("Requirement", $"1 {flecha} per shot."),
           LineaDescripcion("Use", "Ends the turn")
@@ -137,13 +137,13 @@ public class Vigilancia : Habilidad
 
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "探索者监视一片区域，对进入该区域的敌人触发反应攻击。",
+        "敌人进入警戒区域时，游侠会进行反应射击。",
         new[]
         {
           LineaDescripcion("目标", NIVEL == 4 ? "3x3 方形区域。" : "十字形区域。"),
           LineaDescripcion("效果", "当敌人进入该区域内的格子时，触发一次反应射击。"),
           LineaDescripcion("攻击检定", $"1d20 + {agilidadZh}{bonusTirada} 对抗{defensaZh}。大失败：5%。{criticoZh}：{criticoPorcentaje}%。", 1),
-          LineaDescripcion("命中时", $"受到 {rangoDanioReaccion} + {agilidadZh} 点{danoZh}。", 1),
+          LineaDescripcion("命中时", $"目标受到 {rangoDanioReaccion} + {agilidadZh} 点{danoZh}。", 1),
           LineaDescripcion("限制", $"最多 {disparosPorUso} 次反应射击。", 1),
           LineaDescripcion("需求", $"每次射击需要 1 支{flechaZh}。"),
           LineaDescripcion("使用", "结束本回合")
@@ -168,13 +168,13 @@ public class Vigilancia : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloPt,
-        "A Exploradora vigia uma zona e ativa ataques de reação contra inimigos que entram nela.",
+        "A Exploradora reage com um disparo quando um inimigo entra na área vigiada.",
         new[]
         {
           LineaDescripcion("Alvo", NIVEL == 4 ? "Zona quadrada 3x3." : "Zona em forma de +."),
           LineaDescripcion("Efeito", "Ativa um tiro de reação contra inimigos que entram em casas dessa zona."),
           LineaDescripcion("Rolagem de ataque", $"1d20 + {agilidade}{bonusTirada} vs {defesa}. Falha crítica: 5%. {critico}: {criticoPorcentaje}%.", 1),
-          LineaDescripcion("Ao acertar", $"Sofre {rangoDanioReaccion} + {agilidade} como {danoPerfurante}.", 1),
+          LineaDescripcion("Ao acertar", $"O alvo sofre {rangoDanioReaccion} + {agilidade} de {danoPerfurante}.", 1),
           LineaDescripcion("Limite", $"Até {disparosPorUso} tiros de reação.", 1),
           LineaDescripcion("Requisito", $"1 {flecha} por tiro."),
           LineaDescripcion("Uso", "Encerra o turno")
@@ -197,13 +197,13 @@ public class Vigilancia : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloEs,
-        "La Exploradora vigila una zona y activa ataques de reacción contra los enemigos que entran en ella.",
+        "La Exploradora reacciona con un disparo cuando un enemigo entra en la zona vigilada.",
         new[]
         {
           LineaDescripcion("Objetivo", NIVEL == 4 ? "Zona cuadrada de 3x3." : "Zona con forma de +."),
           LineaDescripcion("Efecto", "Activa un disparo de reacción contra los enemigos que entran en casillas de esa zona."),
           LineaDescripcion("Tirada de ataque", $"1d20 + {agilidad}{bonusTirada} vs {defensa}. Pifia: 5%. {critico}: {criticoPorcentaje}%.", 1),
-          LineaDescripcion("Al impactar", $"Sufre {rangoDanioReaccion} + {agilidad} como {danioPerforante}.", 1),
+          LineaDescripcion("Al impactar", $"El objetivo recibe {rangoDanioReaccion} + {agilidad} de {danioPerforante}.", 1),
           LineaDescripcion("Límite", $"Hasta {disparosPorUso} disparos de reacción.", 1),
           LineaDescripcion("Requisito", $"1 {flecha} por disparo."),
           LineaDescripcion("Uso", "Termina el turno")

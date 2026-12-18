@@ -187,8 +187,10 @@ public static class ObituarioHomenajes
                 }
 
                 string id = personaje.EnsurePersistentId();
-                if (id == caido.personajeId || EstaAngustiado(personaje))
+                if (id == caido.personajeId) continue;
+                if (EstaAngustiado(personaje))
                 {
+                    DiarioPersonal.Perdida(personaje, caido.nombre, false);
                     continue; // solo 1 angustia a la vez
                 }
 
@@ -196,11 +198,13 @@ public static class ObituarioHomenajes
                 if (dificultad > tirada + personaje.ObtenerTSMentalTotalCampania())
                 {
                     caido.angustiados.Add(id);
+                    DiarioPersonal.Perdida(personaje, caido.nombre, true);
                     fallaron.Add(personaje.sNombre);
                     ForzarActividadPermitida(personaje);
                 }
                 else
                 {
+                    DiarioPersonal.Perdida(personaje, caido.nombre, false);
                     resistieron.Add(personaje.sNombre);
                 }
             }
@@ -430,18 +434,22 @@ public static class ObituarioHomenajes
                         continue;
                     }
 
-                    if (caido.angustiados.Contains(personaje.GetPersistentId()))
+                    bool consuelo = caido.angustiados.Contains(personaje.GetPersistentId());
+                    string odio = null;
+                    if (consuelo)
                     {
                         consolados.Add(personaje.sNombre);
                         if (rasgoOdio > 0 && !personaje.TieneRasgo(rasgoOdio))
                         {
                             personaje.AgregarRasgo(rasgoOdio);
+                            if (personaje.TieneRasgo(rasgoOdio)) odio = NombreFaccion(caido.factionId);
                         }
                     }
                     else
                     {
                         personaje.AplicarMoralAltaHoras(HorasAltaMoral);
                     }
+                    DiarioPersonal.Homenaje(personaje, caido.nombre, consuelo, odio);
                 }
             }
 

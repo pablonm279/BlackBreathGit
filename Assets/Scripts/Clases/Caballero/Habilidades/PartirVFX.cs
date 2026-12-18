@@ -13,7 +13,7 @@ public static class PartirVFX
   public static readonly Color Brillo = new Color(1f, 0.86f, 0.72f);
 
   // El corte del prefab cae en el primer tramo de su animacion: el impacto extra sale un instante despues.
-  private const float RetrasoImpacto = 0.12f;
+  private const float RetrasoImpacto = 0.085f;
 
   // Ajustes del corte del prefab: sube un poco, arranca antes y es ~10% mas rapido.
   private const float SubidaCorteEnCasillas = 0.12f;
@@ -61,7 +61,9 @@ public static class PartirVFX
       if (objetivo == null) { return; }
       float cas = GulekGulVfx.TamanoCasilla();
       Vector3 pies = PosturaDefensivaVFX.PosicionPies(objetivo);
-      Impacto(pies + new Vector3(0f, cas * 0.5f * esc, 0f), pies, esc, intensidad);
+      Impacto(pies + new Vector3(0f, cas * 0.42f * esc, 0f), pies, esc, intensidad);
+      if (intensidad >= 1f)
+        VfxKit.AnilloSuelo(pies, Brasa, .26f*esc, 1.15f*esc, .3f, .22f, .055f);
     });
   }
 

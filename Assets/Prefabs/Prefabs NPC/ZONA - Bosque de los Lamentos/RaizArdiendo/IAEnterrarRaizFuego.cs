@@ -89,10 +89,8 @@ public class IAEnterrarRaizFuego : IAHabilidad
     hActualCooldown = hCooldownMax;
 
     PrepararInicioAnimacion(null, scEstaUnidad);
-    AudioSource audioSource = null;
-    AjustesAudio.ObtenerOAgregarAudioSource(gameObject, ref audioSource);
-    AjustesAudio.AplicarVolumenSfx(audioSource);
-    audioSource.PlayOneShot(enterrarSFX);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Enterrarse", .55f);
+    AudioNPC.Accion(this);
 
     await BattleManager.DelayCombateAsync(350);
 
@@ -217,10 +215,7 @@ public class IAEnterrarRaizFuego : IAHabilidad
     DesuscribirEventos();
     RemoverUnidadEnterrada(scEstaUnidad);
 
-    AudioSource audioSource = null;
-    AjustesAudio.ObtenerOAgregarAudioSource(gameObject, ref audioSource);
-    AjustesAudio.AplicarVolumenSfx(audioSource);
-    audioSource.PlayOneShot(enterrarSFX);
+    AudioNPC.Accion(this);
 
     if (buffEnterradoActivo != null)
     {
@@ -242,6 +237,8 @@ public class IAEnterrarRaizFuego : IAHabilidad
     {
       scEstaUnidad.uImage.enabled = true;
       scEstaUnidad.uImage.gameObject.transform.parent.gameObject.SetActive(true);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Emerger", 0f);
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.14f),EnemigoSoporteVfx.ColorBrasa,.64f,.07f,.38f,.6f);
     }
     imagenOculta = false;
 

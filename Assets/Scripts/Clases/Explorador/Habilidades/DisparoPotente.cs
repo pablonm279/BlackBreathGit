@@ -432,7 +432,7 @@ public class DisparoPotente : Habilidad
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          if(NIVEL > 1){danio += 2;}
@@ -448,7 +448,7 @@ public class DisparoPotente : Habilidad
        {//GOLPE
          print("Golpe");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          if(NIVEL > 1){danio += 2;}
 
@@ -461,7 +461,7 @@ public class DisparoPotente : Habilidad
        {//CRITICO
          print("Crítico");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje+danioMarca);
          if(NIVEL > 1){danio += 2;}
       
@@ -478,7 +478,7 @@ public class DisparoPotente : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarAgilidad+2;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -505,7 +505,7 @@ public class DisparoPotente : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(DisparoPotente), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -525,6 +525,7 @@ public class DisparoPotente : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.22f, 7.2f);
+            flight.parabola *= 0.68f; // Arco 32% mas bajo
             await flight.EsperarImpactoAsync();
         }
         else
@@ -632,9 +633,10 @@ public class DisparoPotente : Habilidad
         // Carga breve en el arco antes de soltar la flecha.
         TiroPotenteVFX.Carga(origen);
         await BattleManager.DelayCombateAsync(220);
+        SecuenciaExplorador.De(scEstaUnidad)?.rig.Soltar();
 
         Quaternion rotacion = Quaternion.LookRotation(dirPlano) * Quaternion.Euler(0f, -90f, 0f);
-        GameObject flecha = Instantiate(flechaPrefab, origen, rotacion);
+        GameObject flecha = AudioClases.Proyectil(scEstaUnidad, nameof(DisparoPotente), flechaPrefab, origen, rotacion);
 
         // El modelo de la flecha esta elevado respecto de su raiz: se compensa para que nazca en el origen.
         if (flecha.transform.childCount > 0)

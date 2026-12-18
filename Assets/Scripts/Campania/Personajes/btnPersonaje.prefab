@@ -1125,8 +1125,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Julian
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 76d4ee094b785824894592fd07debbfa, type: 2}
-  m_sharedMaterial: {fileID: 1369702316804459117, guid: 76d4ee094b785824894592fd07debbfa, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 822a12aa4376d964a9e6dd4c8df3f332, type: 2}
+  m_sharedMaterial: {fileID: 3195128556652325720, guid: 822a12aa4376d964a9e6dd4c8df3f332, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1780,7 +1780,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.2830189, g: 0.01735494, b: 0.01735494, a: 0.43137255}
+  m_Color: {r: 0.27, g: 0.006, b: 0.01, a: 0.78}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

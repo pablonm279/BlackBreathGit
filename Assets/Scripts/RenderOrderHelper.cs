@@ -11,6 +11,15 @@ public static class RenderOrderHelper
   private const int OrdenProyectilPrioritario = 5000;
   private const int OrdenBaseMax = 60;
   private const int OrdenBasePaso = 10;
+
+  public static void OrdenarLluvia(Renderer gotas)
+  {
+    if (!gotas) return;
+    gotas.sortingLayerName = "Unidades";
+    gotas.sortingOrder = OrdenBaseMax + 40;
+  }
+
+
   private static readonly Dictionary<Renderer, int> RendererOffsets = new Dictionary<Renderer, int>();
   private static readonly Dictionary<SortingGroup, int> SortingGroupOffsets = new Dictionary<SortingGroup, int>();
 
@@ -80,6 +89,41 @@ public static class RenderOrderHelper
       }
       renderer.sortingOrder = ordenBase + RendererOffsets[renderer];
     }
+  }
+
+  /// <summary>
+  /// Devuelve el orden base que tiene aplicado el objeto (el que recibio AplicarOrdenBase), sin sus offsets internos.
+  /// </summary>
+  public static bool TryObtenerOrdenBase(GameObject objetivo, out int ordenBase)
+  {
+    ordenBase = 0;
+    if (objetivo == null)
+    {
+      return false;
+    }
+
+    foreach (Canvas canvas in objetivo.GetComponentsInChildren<Canvas>(true))
+    {
+      CanvasSortingOffset offsetMarker = canvas.GetComponent<CanvasSortingOffset>();
+      ordenBase = canvas.sortingOrder - (offsetMarker != null ? offsetMarker.offset : 0);
+      return true;
+    }
+
+    SortingGroup sg = objetivo.GetComponentInChildren<SortingGroup>(true);
+    if (sg != null)
+    {
+      ordenBase = sg.sortingOrder - (SortingGroupOffsets.TryGetValue(sg, out int offsetSg) ? offsetSg : 0);
+      return true;
+    }
+
+    Renderer rend = objetivo.GetComponentInChildren<Renderer>(true);
+    if (rend != null)
+    {
+      ordenBase = rend.sortingOrder - (RendererOffsets.TryGetValue(rend, out int offsetRend) ? offsetRend : 0);
+      return true;
+    }
+
+    return false;
   }
 
   public static void ForzarProyectilAlFrente(GameObject proyectil)

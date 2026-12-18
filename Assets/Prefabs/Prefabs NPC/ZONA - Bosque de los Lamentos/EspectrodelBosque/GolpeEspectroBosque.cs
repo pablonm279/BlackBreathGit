@@ -59,27 +59,12 @@ public class GolpeEspectroBosque : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
+
       AplicarPerdidaEtereo();
-      //scEstaUnidad.ReproducirAnimacionAtaque();
       object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-          PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+    await GolpearAlLlegarAsync(Objetivo, "Golpe");
      
    }
-        void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GarraEspectro");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     
     public override void EjecutarEfectosHabilidad(object obj)
     {
@@ -111,11 +96,10 @@ public class GolpeEspectroBosque : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+4;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+4;
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
-          VFXAplicar(objetivo.gameObject);
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
            
           }
@@ -123,9 +107,8 @@ public class GolpeEspectroBosque : IAHabilidad
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
-          VFXAplicar(objetivo.gameObject);
 
             objetivo.RecibirDanio(danio+4, tipoDanio, false,  scEstaUnidad);
 
@@ -133,8 +116,7 @@ public class GolpeEspectroBosque : IAHabilidad
           else if (resultadoTirada == 3)
           {//CRITICO
           //  print("Crítico");
-          VFXAplicar(objetivo.gameObject);
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
           
@@ -149,7 +131,7 @@ public class GolpeEspectroBosque : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
@@ -220,8 +202,8 @@ public override object EstablecerObjetivoPrioritario()
 public class EspectroPlanoMaterialVisual : MonoBehaviour
 {
     [SerializeField] private string nombreBuffPlanoMaterial = "En plano material";
-    [SerializeField][Range(0f, 1f)] private float alphaEtereo = 0.48f;
-    [SerializeField][Range(0f, 1f)] private float alphaPlanoMaterial = 0.92f;
+    [SerializeField][Range(0f, 1f)] private float alphaEtereo = 0.32f;
+    [SerializeField][Range(0f, 1f)] private float alphaPlanoMaterial = 1f;
     [SerializeField] private Color colorFlashEntradaPlanoMaterial = new Color(0.72f, 1f, 0.93f, 1f);
     [SerializeField] private float duracionFlash = 0.08f;
     [SerializeField] private float duracionTransicion = 0.18f;
@@ -233,6 +215,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
     private UnidadPoseController poseController;
     private IAUnidadEspectroBosque configSprites;
     private bool estadoInicializado;
+    internal bool EnPlanoMaterial => unidad != null && unidad.TieneBuffNombre(nombreBuffPlanoMaterial);
     private bool estabaEnPlanoMaterial;
     private Coroutine rutinaTransicion;
     private GameObject vfxTransicionPlano;
@@ -289,7 +272,16 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
             return;
         }
 
-        bool enPlanoMaterial = unidad.TieneBuffNombre(nombreBuffPlanoMaterial);
+        if (estadoInicializado && unidad.HP_actual <= 0f)
+        {
+            if (rutinaTransicion != null)
+            {
+                StopCoroutine(rutinaTransicion);
+                rutinaTransicion = null;
+            }
+            return; // La malla de muerte conserva el plano visible y se disipa por sí sola.
+        }
+        bool enPlanoMaterial = EnPlanoMaterial;
         if (!estadoInicializado)
         {
             estadoInicializado = true;
@@ -373,7 +365,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
     private float AlphaObjetivo(bool enPlanoMaterial)
     {
-        return enPlanoMaterial ? alphaPlanoMaterial : alphaEtereo;
+        return enPlanoMaterial ? alphaPlanoMaterial : Mathf.Clamp(alphaEtereo, .30f, .42f);
     }
 
     private void AplicarSpritesSegunPlano(bool enPlanoMaterial)
@@ -420,9 +412,10 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
     private IEnumerator AnimarCambio(float alphaObjetivo, bool flashEntradaPlanoMaterial)
     {
         float alphaInicial = imagenUnidad.color.a;
-        float alphaFlash = 1f;
+        float alphaFlash = alphaObjetivo;
         Color colorInicial = imagenUnidad.color;
-        Color colorFlash = flashEntradaPlanoMaterial ? colorFlashEntradaPlanoMaterial : colorBase;
+        Color colorFlash = flashEntradaPlanoMaterial && !AccessibilitySettings.ReduceFlashes
+            ? Color.Lerp(colorBase, colorFlashEntradaPlanoMaterial, .24f) : colorBase;
 
         if (duracionFlash > 0f)
         {
@@ -461,7 +454,9 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
         Color color = colorObjetivo;
         color.a = Mathf.Clamp01(alpha);
-        imagenUnidad.color = color;
+        // Va al color base de la unidad: los fundidos de hover lo reaplican sin perder el alpha.
+        if (unidad != null) unidad.EstablecerColorBaseImagenUnidad(color);
+        else imagenUnidad.color = color;
     }
 
     private void AplicarAlphaInstantaneo(float alpha)

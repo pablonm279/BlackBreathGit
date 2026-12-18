@@ -54,6 +54,7 @@ public class TrampaMiradamasacre : Trampa
 
       await BattleManager.DelayCombateAsync(200);
 
+      AudioCombateVariado.Sonar("AudioNPC/Acciones/IAVictimaMasacre", .54f, .22f);
       if (objetivo.TiradaSalvacion(3, 13))
       {
         objetivo.CambiarAPActual(-(int)objetivo.ObtenerAPActual());

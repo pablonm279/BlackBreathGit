@@ -48,10 +48,19 @@ public class MenuDescanso : MonoBehaviour
   private int chancesExploracion;
   private int tareaCivilSeleccionada;
   private bool descansoEnCurso;
+  internal bool DescansoActivo => descansoEnCurso;
   private bool forzarEventoBroteTutorialEnDescanso;
   private bool hoversTareasCivilesConfigurados;
   private GameObject botonPedirAyuda;
   private MenuDescansoVista vistaDescanso;
+  private bool bajasRacionesPrevistas;
+  private void LateUpdate()
+  {
+    if (!vistaDescansoActiva) return;
+    var cm = CampaignManager.Instance;
+    if (cm && bajasRacionesPrevistas != cm.BajasRaciones) ActualizarVistaDescanso();
+    else vistaDescanso?.Ubicar();
+  }
   private bool vistaDescansoActiva;
   private bool ayudaDescansoAbierta;
   private Graphic fondoDescansoAnterior;
@@ -67,16 +76,20 @@ public class MenuDescanso : MonoBehaviour
     ActualizarVisibilidadBotonPedirAyuda();
   }
 
+  private CampamentoDescanso campamentoVisual;
+
   void OnEnable()
   {
     ActualizarVisibilidadBotonPedirAyuda();
     ObituarioHomenajes.RegistrarDescanso(this, true);
     PrepararVistaDescanso();
     ActualizarBotonHomenajes();
+    campamentoVisual = CampamentoDescanso.Abrir(CampaignManager.Instance);
   }
 
   void OnDisable()
   {
+    if (campamentoVisual) campamentoVisual.CerrarMenu();
     ObituarioHomenajes.RegistrarDescanso(this, false);
     BitacoraPestanas.Instance?.SalirDeTributos(this);
     ayudaDescansoAbierta = false;
@@ -85,7 +98,7 @@ public class MenuDescanso : MonoBehaviour
 
   private void PrepararVistaDescanso()
   {
-    vistaDescansoActiva = CampaignManager.Instance != null && !CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+    vistaDescansoActiva = CampaignManager.Instance != null && !LibroUI.TutorialClasico;
     if (vistaDescansoActiva && vistaDescanso == null)
     {
       fondoDescansoAnterior = GetComponent<Graphic>();
@@ -115,7 +128,9 @@ public class MenuDescanso : MonoBehaviour
     ActualizarVistaDescanso();
   }
 
-  private static int DuracionTareaCivil(int tarea) => tarea == 5 ? 6 : tarea == 4 ? 10 : 8;
+  internal static int DuracionTareaCivil(int tarea) => tarea == 5 ? 6 : tarea == 4 ? 10 : 8;
+  // La Feria gasta un 20% de la racion diaria extra al terminar el descanso.
+  const float ExtraRacionFeria = 0.2f;
 
   private void ActualizarVistaDescanso()
   {
@@ -129,7 +144,21 @@ public class MenuDescanso : MonoBehaviour
     else if (CampaignManager.Instance != null && CampaignManager.Instance.DebugIgnorarCombatesActivo)
       sinTirada = VistaCampaniaUI.L("La configuración actual omite los combates.", "The current settings skip battles.",
         "A configuração atual pula os combates.", "当前设置跳过战斗。");
-    vistaDescanso.Actualizar(tarea, DuracionTareaCivil(tarea), tareaCivilDescripcion != null ? tareaCivilDescripcion.text : "",
+    var cm = CampaignManager.Instance;
+    if (!cm) return;
+    bajasRacionesPrevistas = cm.BajasRaciones;
+    int minimo = 0, maximo = 0;
+    if (tarea == 1)
+    {
+      minimo = (int)cm.AplicarRecoleccionSuministrosPresagios(valor);
+      maximo = (int)cm.AplicarRecoleccionSuministrosPresagios(valor + MaxExtraSuministrosDescanso);
+    }
+    else if (tarea == 2)
+    {
+      minimo = (int)cm.AplicarRecoleccionMaterialesPresagios(valor);
+      maximo = (int)cm.AplicarRecoleccionMaterialesPresagios(valor + 10);
+    }
+    vistaDescanso.Actualizar(tarea, DuracionTareaCivil(tarea), minimo, maximo, ExtraRacionFeria,
       chancesExploracion, chancesAtaqueACaravana, sinTirada, FeriaBloqueadaPorLluvia(),
       ObituarioHomenajes.CantidadPendientes, ObituarioHomenajes.CantidadProgramados, solicitaAyuda);
   }
@@ -285,7 +314,8 @@ public class MenuDescanso : MonoBehaviour
       VistaCampaniaUI.Ubicar(tarjeta, 0, fila * paso, 134, 49);
       FondoTributo(tarjeta, false);
       Sprite retrato = CampaignManager.Instance.ObtenerRetratoObituario(registro);
-      ImagenTributo(tarjeta, "Retrato", retrato ?? velaTributo, new Color32(160, 146, 132, 255), 8, 3, 42, 43);
+      Image imagen = ImagenTributo(tarjeta, "Retrato", retrato ?? velaTributo, new Color32(160, 146, 132, 255), 8, 3, 42, 43);
+      if (retrato != null) FichaPersonajeCampania.AplicarFiltro(imagen);
 
       var nombre = TextoTributo(tarjeta, registro.nombre, 15, VistaCampaniaUI.Marfil, 51, 11, 55, 26);
       nombre.font = FuenteTributos();
@@ -546,26 +576,18 @@ public class MenuDescanso : MonoBehaviour
       tareaCivilSeleccionada = n;
       valor = (CampaignManager.Instance.GetCivilesActual() / 3) / 100 * (100 + CampaignManager.Instance.scAtributosZona.modRecoleccionSuministros);
 
-      if (CampaignManager.Instance.intTipoClima == 3) //Lluvia
-      {
-        valor = valor * 0.85f; // -15% recoleccion suministors si llueve
-      }
-      if (CampaignManager.Instance.intTipoClima == 4) //Nieve
-      {
-        valor = valor * 0.85f; // -15% recoleccion suministors si neva
-      }
-      if (CampaignManager.Instance.intTipoClima == 10) //Tormenta de Nieve
-      {
-        valor = valor * 0.80f; // -20% recoleccion suministros en tormenta
-      }
+      // Lluvia/Nieve -15%, Tormenta de Nieve -20% (Barrera contra la Intemperie: -8% / -10%)
+      valor = valor * BarreraIntemperie.MultiplicadorRecoleccion(CampaignManager.Instance.intTipoClima, BarreraIntemperie.Activa);
       if (CampaignManager.Instance.intTipoClima == 5) //Niebla
       {
         valor = valor * 0.80f; // -20% recoleccion suministors si hay niebla
       }
       if (CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo == 5) //Bonus recoleccion nodo recursos
       {
-        valor = valor * 1.2f; // +20% recoleccion 
+        valor = valor * 1.2f; // +20% recoleccion
       }
+      // Carro Almacen (Despensa): +10% de Recoleccion de Suministros por nivel desde el II.
+      valor = valor * (1f + MejorasCaravanaBalance.BonusRecoleccionSuministrosAlmacen(CampaignManager.Instance.mejoraCaravanaAlmacen) / 100f);
 
 
       tareaCivilDescripcion.text = TRADU.i.Traducir("<b><u>Recolección de Suministros</b></u>\n\n");
@@ -593,13 +615,9 @@ public class MenuDescanso : MonoBehaviour
       {
         valor = valor * 0.80f; // -20% recoleccion materiales si hay niebla
       }
-      if (CampaignManager.Instance.intTipoClima == 4) //Nieve
+      if (CampaignManager.Instance.intTipoClima == 4 || CampaignManager.Instance.intTipoClima == 10) //Nieve -15%, Tormenta -20% (Barrera: -8% / -10%)
       {
-        valor = valor * 0.85f; // -15% recoleccion materiales si hay Nieve
-      }
-      if (CampaignManager.Instance.intTipoClima == 10) //Tormenta de Nieve
-      {
-        valor = valor * 0.80f; // -20% recoleccion materiales en tormenta
+        valor = valor * BarreraIntemperie.MultiplicadorRecoleccion(CampaignManager.Instance.intTipoClima, BarreraIntemperie.Activa);
       }
       if (CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo == 5) //Bonus recoleccion nodo recursos
       {
@@ -633,7 +651,8 @@ public class MenuDescanso : MonoBehaviour
       tareaCivilDescripcion.text = TRADU.i.Traducir("<b><u>Feria</b></u>\n\n");
       tareaCivilDescripcion.text += TRADU.i.Traducir("Los civiles organizan una feria con juegos y celebraciones.\n\n");
       tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#d8a205>• +10-15 Esperanza</color>\n");
-      tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#bb280d>• Consumo de Suministros +20%</color>\n");
+      tareaCivilDescripcion.text += "<color=#bb280d>• " + VistaCampaniaUI.L("Gasta un 20% extra de la ración diaria de Suministros",
+        "Uses an extra 20% of the daily Supplies ration", "Gasta 20% extra da ração diária de Suprimentos", "额外消耗每日补给口粮的 20%") + "</color>\n";
       tareaCivilDescripcion.text += "<color=#bb280d>• " + VistaCampaniaUI.L("Riesgo base de emboscada +5 puntos",
         "Base ambush risk +5 percentage points", "Risco base de emboscada +5 pontos", "基础伏击风险 +5 个百分点") + "</color>\n\n";
 
@@ -789,6 +808,10 @@ public class MenuDescanso : MonoBehaviour
     {
       chancesAtaqueACaravana += 10;
     }
+    if (CampaignManager.Instance.intTipoClima == CampaignManager.ClimaDerrumbe) //Derrumbe: ni los Zarkil se acercan
+    {
+      chancesAtaqueACaravana -= 20;
+    }
 
     if (enTutorial)
     {
@@ -800,7 +823,7 @@ public class MenuDescanso : MonoBehaviour
       chancesAtaqueACaravana = 0;
     }
 
-    chancesAtaqueACaravana = Mathf.Clamp(chancesAtaqueACaravana, 0, 100);
+    chancesAtaqueACaravana = CampaignManager.Instance.LuzSagrada ? 0 : Mathf.Clamp(chancesAtaqueACaravana, 0, 100);
 
     chancesExploracion = Mathf.Clamp(chancesExploracion, 0, 100);
 
@@ -843,6 +866,7 @@ public class MenuDescanso : MonoBehaviour
     }
     finally
     {
+      if (campamentoVisual && campamentoVisual.Reproduciendo) campamentoVisual.Terminar(true);
       descansoEnCurso = false;
     }
   }
@@ -998,6 +1022,9 @@ public class MenuDescanso : MonoBehaviour
       horasHastaEmboscada,
       tiradaEmboscadaDescanso);
 
+    // El descanso guardado fija si las obras ya pagadas pueden comenzar.
+    campaignManager.IniciarObrasEncargadas();
+
     // Audio: al presionar Descansar, cortar másica con fade, reproducir SFX y reanudar.
     IniciarAudioDescansoSimple();
     if (CampaignManager.Instance.logDeCampania != null)
@@ -1010,10 +1037,10 @@ public class MenuDescanso : MonoBehaviour
     gameObject.SetActive(false);
 
     BanterCampaignDirector.NotificarDescansoIniciado();
-    CampaignManager.Instance.scAdministradorEscenas.PlayFadeInOut(1.2f, Mathf.Max(4f, duracionDescansoHoras - 1.2f));
     await TranscurrirHorasDescanso(horasHastaEmboscada, multiplicadorAliento, multiplicadorCuracion, true);
     if (emboscadaProgramada && !campaignManager.DebugIgnorarCombatesActivo)
     {
+      if (campamentoVisual) campamentoVisual.Terminar(true);
       float horasRestantesTrasEmboscada = Mathf.Max(0f, duracionDescansoHoras - horasHastaEmboscada);
       campaignManager.MarcarEmboscadaDescansoConsumida(campaignManager.ObtenerHoraActual());
       campaignManager.CapturarHoraCombatePendiente(campaignManager.ObtenerHoraActual());
@@ -1049,6 +1076,7 @@ public class MenuDescanso : MonoBehaviour
     campaignManager.FinalizarContinuacionDescanso();
     }
     IntentarEncontrarAtajoSuperficieTrasDescanso();
+    campaignManager.CompletarObrasEnCurso();
 
     if (tareaCivilSeleccionada == 1)
     {
@@ -1067,16 +1095,16 @@ public class MenuDescanso : MonoBehaviour
 
     } //Recoleccion Materiales
 
-    float consumo = CampaignManager.Instance.GetCivilesActual() + CampaignManager.Instance.GetBueyesActual() * 2;
+    // Consumo diario (2026-12-15): la racion se come al amanecer (CampaignManager.ConsumirRacionDiaria).
+    // Aca solo queda el extra de la Feria: un 20% de la racion diaria.
+    float consumo = 0f;
     if (tareaCivilSeleccionada == 3)
     {
-      consumo = consumo * 1.2f;
+      consumo = CampaignManager.Instance.ObtenerConsumoDiarioSuministros() * ExtraRacionFeria;
       int random = UnityEngine.Random.Range(0, 6);
       CampaignManager.Instance.CambiarEsperanzaActual(10 + random);
 
     } //Fiesta
-
-    consumo = consumo / 100 * (100 - CampaignManager.Instance.mejoraCaravanaAlmacen * 3);
 
     //Modificadores de Climas
     if (climaInicioDescanso == 2) //Calor capturado al comenzar el descanso
@@ -1088,8 +1116,11 @@ public class MenuDescanso : MonoBehaviour
       }
       else
       {
-        CampaignManager.Instance.CambiarEsperanzaActual(-3); //si se hace otra cosa, -3
-        CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Tener que trabajar en plena Ola de Calor cayó mal entre los Civiles. -3 Esperanza"));
+        Personaje barreraTrabajo = BarreraIntemperie.ObtenerProtector(); // Canalizador: Barrera contra la Intemperie (-1 en vez de -3)
+        CampaignManager.Instance.CambiarEsperanzaActual(-BarreraIntemperie.EsperanzaPorTrabajarConCalor(barreraTrabajo != null)); //si se hace otra cosa, -3
+        CampaignManager.Instance.EscribirLog(barreraTrabajo != null
+          ? BarreraIntemperie.LogTrabajoCalor(barreraTrabajo)
+          : TRADU.i.Traducir("-Tener que trabajar en plena Ola de Calor cayó mal entre los Civiles. -3 Esperanza"));
       }
 
     }
@@ -1103,7 +1134,7 @@ public class MenuDescanso : MonoBehaviour
 
       if (pers.TieneRasgo(PersonajeTraitCatalog.TraitDulcesSuenos))
       {
-        pers.AplicarMoralAltaHoras(48f);
+        pers.AplicarMoralAltaHoras(48f, DiarioPersonal.Sueno);
         int idiomaTrait = PersonajeTraitCatalog.ObtenerIdiomaActual();
         string mensajeDulcesSuenos = idiomaTrait switch
         {
@@ -1116,7 +1147,7 @@ public class MenuDescanso : MonoBehaviour
 
       if (pers.TieneRasgo(PersonajeTraitCatalog.TraitPesadillasRecurrentes))
       {
-        pers.AplicarMoralBajaHoras(24f);
+        pers.AplicarMoralBajaHoras(24f, DiarioPersonal.Pesadilla);
         int idiomaTrait = PersonajeTraitCatalog.ObtenerIdiomaActual();
         string mensajePesadillas = idiomaTrait switch
         {
@@ -1169,9 +1200,10 @@ public class MenuDescanso : MonoBehaviour
       }
     }
 
-    if (CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo == TipoNodoSantuario)
+    if (CampaignManager.Instance.PuedeBendecirAlDescansar)
     {
       CampaignManager.Instance.BendecirPersonajesSantuario(96f);
+      CampaignManager.Instance.DescansoEnRelicario();
 
       string mensajeSantuario = TRADU.i.nIdioma switch
       {
@@ -1201,27 +1233,11 @@ public class MenuDescanso : MonoBehaviour
 
 
 
-    if (CampaignManager.Instance.scMenuSequito.TieneSequito(8)) { consumo -= 18; } //Refugiados, consumen menos suministros(son 35 civiles, pero consumen la mitad)
-
+    // Refugiados y hambre: ahora viven en la racion diaria del amanecer (CampaignManager.ConsumirRacionDiaria).
     CampaignManager.Instance.CambiarFatigaActual(-fatiga);
-    int cantSum = CampaignManager.Instance.GetSuministrosActuales();
-    if (cantSum < consumo)
+    if (consumo > 0f)
     {
-      CampaignManager.Instance.CambiarSuministrosActuales(-(int)cantSum);
-
-      float faltaSum = consumo - cantSum;
-      CampaignManager.Instance.CambiarEsperanzaActual(-(int)faltaSum);
-
-      float mueren = faltaSum / 20;
-      CampaignManager.Instance.CambiarCivilesActuales(-(int)mueren);
-
-      CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La falta de Suministros ha provocado la muerte de ") + mueren + TRADU.i.Traducir(" Civiles."));
-
-
-    }
-    else
-    {
-      CampaignManager.Instance.CambiarSuministrosActuales(-(int)consumo);
+      CampaignManager.Instance.CambiarSuministrosActuales(-Mathf.Min((int)consumo, CampaignManager.Instance.GetSuministrosActuales()));
     }
 
     CampaignManager.Instance.AplicarPresagiosDescanso();
@@ -1300,7 +1316,7 @@ public class MenuDescanso : MonoBehaviour
     bool descansoEnAsentamiento = CampaignManager.Instance.scMapaManager.nodoActual != null &&
                                   CampaignManager.Instance.scMapaManager.nodoActual.tipoNodo == TipoNodoAsentamiento;
 
-    CampaignManager.Instance.CambiarEsperanzaActual(Mathf.Max(0, (CampaignManager.Instance.mejoraCaravanaTiendas - 1) * 2));
+    // Las Tiendas ya no dan Esperanza al descansar: ahora amplian la capacidad de personajes y de milicianos.
 
 
 
@@ -1363,21 +1379,48 @@ public class MenuDescanso : MonoBehaviour
       CampaignManager.Instance.AbrirPuestoComercial(false);
     }
 
+    campaignManager.MarcarResultadosDescansoCompletados(otorgarPremioClaro: true);
     if (autosavePendienteTrasDescanso)
     {
-      CampaignManager.Instance.MarcarResultadosDescansoCompletados();
-      CampaignManager.Instance.TryAutosaveCampania("descanso", out _);
-    }
-    else
-    {
-      CampaignManager.Instance.MarcarResultadosDescansoCompletados();
+      campaignManager.TryAutosaveCampania("descanso", out _);
     }
   }
 
-  private async Task TranscurrirHorasDescanso(
+    // Reloj independiente del panel, que ya se cerró cuando arranca la secuencia de campamento.
+    private TMPro.TextMeshProUGUI horaAcampada;
+    private void AbrirRelojCampamento()
+    {
+        var canvas = GetComponentInParent<Canvas>(true);
+        if (!canvas || LibroUI.TutorialClasico || CampaignManager.EsZonaSiempreNoche()) return;
+        var placa = LibroUI.Papel(canvas.rootCanvas.transform, "Consejo", 0, 0, 234, 65).rectTransform;
+        placa.anchorMin = placa.anchorMax = new Vector2(1, 0);
+        placa.anchoredPosition = new Vector2(-155, 211);
+        horaAcampada = LibroUI.Texto(placa,"",10,6,214,53,29,LibroUI.Oro,TMPro.TextAlignmentOptions.Center,true);
+    }
+
+  internal async Task TranscurrirHorasDescanso(
     float horas,
     float multiplicadorAliento,
     float multiplicadorCuracion,
+    bool actualizarContinuacionPendiente)
+  {
+    if (horas <= .0001f) return;
+    campamentoVisual = CampamentoDescanso.Abrir(CampaignManager.Instance);
+    try
+    {
+      if (campamentoVisual) campamentoVisual.Iniciar();
+            AbrirRelojCampamento();
+      await AvanzarHorasDescanso(horas, multiplicadorAliento, multiplicadorCuracion, actualizarContinuacionPendiente);
+    }
+    finally
+    {
+            if (horaAcampada) Destroy(horaAcampada.transform.parent.gameObject);
+            horaAcampada = null;
+      if (campamentoVisual) campamentoVisual.Terminar();
+    }
+  }
+
+  private async Task AvanzarHorasDescanso(float horas, float multiplicadorAliento, float multiplicadorCuracion,
     bool actualizarContinuacionPendiente)
   {
     float restantes = Mathf.Max(0f, horas);
@@ -1393,6 +1436,11 @@ public class MenuDescanso : MonoBehaviour
           multiplicadorCuracion,
           true);
         restantes -= delta;
+                if (horaAcampada)
+                {
+                    var reloj = CampaignManager.Instance;
+                    horaAcampada.text = reloj.FormatearHoraCampania(reloj.ObtenerHoraActual());
+                }
         if (actualizarContinuacionPendiente)
         {
           CampaignManager.Instance.AvanzarProgresoDescansoPendiente(delta);
@@ -1441,7 +1489,7 @@ public class MenuDescanso : MonoBehaviour
         if (climaNiebla != null) climaNiebla.SetActive(true);
         break;
       case 6:
-        if (climaAlmasDanzantes != null) climaAlmasDanzantes.SetActive(true);
+        if (climaAlmasDanzantes != null) ActivarAlmasDanzantes();
         break;
       case 7:
         if (climaAuroraBoreal != null) climaAuroraBoreal.SetActive(true);
@@ -1496,19 +1544,26 @@ public class MenuDescanso : MonoBehaviour
     return pasoTutorial > 4;
   }
 
+  void ActivarAlmasDanzantes()
+  {
+    if (!climaAlmasDanzantes.TryGetComponent<AlmasCaravana>(out _))
+      climaAlmasDanzantes.AddComponent<AlmasCaravana>();
+    climaAlmasDanzantes.SetActive(true);
+  }
+
   void AplicarClimaAlmasDanzantesTutorial()
   {
     ResetearVisualesClima();
     if (climaAlmasDanzantes != null)
     {
-      climaAlmasDanzantes.SetActive(true);
+      ActivarAlmasDanzantes();
     }
 
     CampaignManager.Instance.intTipoClima = 6;
     CampaignManager.Instance.RegistrarClimaExclusivoDescubierto(CampaignManager.Instance.intTipoClima);
     if (CampaignManager.Instance.widgetClima != null)
     {
-      CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_almasDanzantes;
+      CampaignManager.Instance.widgetClima.sprite = ClimaZonaCatalog.IconoFantasma();
     }
 
     CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Las Almas Danzantes de animales inocentes guían a la caravana. Mientras permanezcan, no habrá emboscadas."));
@@ -1543,6 +1598,7 @@ public class MenuDescanso : MonoBehaviour
     }
 
     bool climaAnteriorTormenta = CampaignManager.Instance.intTipoClima == 10;
+    bool climaAnteriorDerrumbe = CampaignManager.Instance.intTipoClima == CampaignManager.ClimaDerrumbe;
     bool climaAnteriorNieve = CampaignManager.Instance.intTipoClima == 4;
     int random = UnityEngine.Random.Range(0, 100);
     if (CampaignManager.Instance.DebeUsarConfiguracionTutorial())
@@ -1558,6 +1614,15 @@ public class MenuDescanso : MonoBehaviour
 
     bool bloquearCalorPorInicioDeZona = CampaignManager.Instance != null
       && CampaignManager.Instance.ConsumirBloqueoOlaDeCalorEnSiguienteTiradaClima();
+    bool bosque = CampaignManager.Instance.scAtributosZona.ID == FocosIncendioBosque.IdZona;
+    if (bosque && CampaignManager.Instance.intTipoClima == ClimaZonaCatalog.ClimaFuegoFurioso)
+    {
+      // Sortear directamente entre los demás climas, conservando sus pesos relativos.
+      var zona = CampaignManager.Instance.scAtributosZona;
+      int excluidos = zona.Clima_chances_Calor - zona.Clima_chances_Sol;
+      random = UnityEngine.Random.Range(0, 100 - excluidos);
+      if (random >= zona.Clima_chances_Sol) random += excluidos;
+    }
     if (bloquearCalorPorInicioDeZona)
     {
       int inicioRangoCalor = CampaignManager.Instance.scAtributosZona.Clima_chances_Sol;
@@ -1594,6 +1659,13 @@ public class MenuDescanso : MonoBehaviour
       }
     }
 
+    // Derrumbe (Nedukazal, pedido de Pablo 2026-12-13): tirada propia como la Tormenta de Nieve.
+    // 20%; si no sale, Oscuridad/Masacre se reparten 62/38 (= 50/30 del total). Nunca dos días seguidos (dura hasta el próximo amanecer, máx. 24 h).
+    bool derrumbe = zonaClima != null && zonaClima.ID == 3
+      && !CampaignManager.Instance.DebeUsarConfiguracionTutorial()
+      && !climaAnteriorDerrumbe
+      && UnityEngine.Random.Range(0, 100) < ClimaZonaCatalog.ChancesDerrumbeNedukazal;
+
     ResetearVisualesClima();
 
 
@@ -1604,6 +1676,10 @@ public class MenuDescanso : MonoBehaviour
     {
       AplicarClimaTormentaNieve();
     }
+    else if (derrumbe)
+    {
+      AplicarClimaDerrumbe();
+    }
     else if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Sol)
     {
       CampaignManager.Instance.intTipoClima = 1;
@@ -1612,13 +1688,25 @@ public class MenuDescanso : MonoBehaviour
       CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Es un día hermoso. +10% Rango de Visión."));
 
     }
+    else if (bosque && random < zonaClima.Clima_chances_Calor)
+    {
+      CampaignManager.Instance.IniciarFuegoFurioso();
+    }
     else if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Calor)
     {
       CampaignManager.Instance.intTipoClima = 2;
       CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_calor;
 
-      CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La Ola de Calor se hace insoportable. +1 Fatiga."));
-      CampaignManager.Instance.CambiarFatigaActual(+1);
+      Personaje barreraCalor = BarreraIntemperie.ObtenerProtector(); // Canalizador: Barrera contra la Intemperie
+      if (barreraCalor != null)
+      {
+        CampaignManager.Instance.EscribirLog(BarreraIntemperie.LogCalor(barreraCalor));
+      }
+      else
+      {
+        CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La Ola de Calor se hace insoportable. +1 Fatiga."));
+      }
+      CampaignManager.Instance.CambiarFatigaActual(BarreraIntemperie.FatigaPorCalor(barreraCalor != null));
     }
     else if (random < CampaignManager.Instance.scAtributosZona.Clima_chances_Lluvia)
     {
@@ -1626,8 +1714,16 @@ public class MenuDescanso : MonoBehaviour
       CampaignManager.Instance.intTipoClima = 3;
       CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_lluvia;
 
-      CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La Lluvia hace el viaje más difícil. -5 Esperanza."));
-      CampaignManager.Instance.CambiarEsperanzaActual(-5);
+      Personaje barreraLluvia = BarreraIntemperie.ObtenerProtector(); // Canalizador: Barrera contra la Intemperie
+      if (barreraLluvia != null)
+      {
+        CampaignManager.Instance.EscribirLog(BarreraIntemperie.LogLluvia(barreraLluvia));
+      }
+      else
+      {
+        CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-La Lluvia hace el viaje más difícil. -5 Esperanza."));
+      }
+      CampaignManager.Instance.CambiarEsperanzaActual(-BarreraIntemperie.EsperanzaPorLluvia(barreraLluvia != null));
 
       CampaignManager.Instance.DesactivarIncendiosPorLluvia(true);
 
@@ -1653,11 +1749,11 @@ public class MenuDescanso : MonoBehaviour
     {
       if (CampaignManager.Instance.scAtributosZona.ID == 1) //Bosque Ardiente - Almas Danzantes
       {
-        climaAlmasDanzantes.SetActive(true);
+        ActivarAlmasDanzantes();
 
         CampaignManager.Instance.intTipoClima = 6;
         CampaignManager.Instance.RegistrarClimaExclusivoDescubierto(CampaignManager.Instance.intTipoClima);
-        CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.clima_almasDanzantes;
+        CampaignManager.Instance.widgetClima.sprite = ClimaZonaCatalog.IconoFantasma();
 
 
         CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Las Almas Danzantes de animales inocentes guían a la caravana. Mientras permanezcan, no habrá emboscadas."));
@@ -1713,7 +1809,17 @@ public class MenuDescanso : MonoBehaviour
 
   }
 
-
+  private void AplicarClimaDerrumbe()
+  {
+    CampaignManager.Instance.intTipoClima = CampaignManager.ClimaDerrumbe;
+    CampaignManager.Instance.RegistrarClimaExclusivoDescubierto(CampaignManager.Instance.intTipoClima);
+    CampaignManager.Instance.widgetClima.sprite = ClimaZonaCatalog.IconoDerrumbe();
+    CampaignManager.Instance.EscribirLog(TextoClimaLocalizado(
+      "-Un Derrumbe sacude la bóveda: polvo y piedras caen sobre Nedukazal. Se ve menos y la marcha es más lenta, pero ni los Zarkil se acercan.",
+      "-A Cave-in shakes the vault: dust and stones fall over Nedukazal. Vision drops and the march slows, but not even the Zarkil come near.",
+      "-Um Desabamento sacode a abóbada: poeira e pedras caem sobre Nedukazal. Vê-se menos e a marcha fica mais lenta, mas nem os Zarkil se aproximam.",
+      "-塌方震动了穹顶：尘土与碎石落满奈杜卡萨尔。视野变差、行军变慢，但连扎基尔也不敢靠近。"));
+  }
 
   private void AplicarClimaTormentaNieve()
   {
@@ -1722,10 +1828,10 @@ public class MenuDescanso : MonoBehaviour
     CampaignManager.Instance.RegistrarClimaExclusivoDescubierto(CampaignManager.Instance.intTipoClima);
     CampaignManager.Instance.widgetClima.sprite = CampaignManager.Instance.ObtenerSpriteTormentaNieve();
     CampaignManager.Instance.EscribirLog(TextoClimaLocalizado(
-      "-Una Tormenta de Nieve azota el Paso. Solo se puede Descansar o hacer Guardia.",
-      "-A Snowstorm lashes the Pass. Only Rest or Guard is possible.",
-      "-Uma Tempestade de Neve açoita o Passo. Só é possível Descansar ou Vigiar.",
-      "-暴风雪席卷山口。只能休息或警戒。"));
+      "-Una Tormenta de Nieve azota el Paso. Solo se puede Descansar, hacer Guardia o sostener la Barrera contra la Intemperie.",
+      "-A Snowstorm lashes the Pass. Only Rest, Guard or Weather Ward is possible.",
+      "-Uma Tempestade de Neve açoita o Passo. Só é possível Descansar, Vigiar ou sustentar a Barreira contra as Intempéries.",
+      "-暴风雪席卷山口。只能休息、警戒或维持风雨屏障。"));
     CampaignManager.Instance.NormalizarActividadesPorClimaCampania();
   }
 

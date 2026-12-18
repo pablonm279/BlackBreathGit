@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 [DisallowMultipleComponent]
 public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
 {
-    struct Adorno { public GameObject objeto; public Vector3 centro; public float radio; public Vector3 eje; public float semilargo, semiancho; }
+    struct Adorno { public GameObject objeto; public Vector3 centro; public float radio; public Vector3 eje; public float semilargo, semiancho, proyeccion; }
     struct Tramo { public Vector3 a, b; public float margen; }
     readonly List<Adorno> adornos = new List<Adorno>();
     readonly List<Mesh> mallas = new List<Mesh>();
@@ -100,7 +100,13 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
             }
             if (i%3 == 2) yield return null;
         }
+        CrearEsculturas();
+        yield return SustituirPiedrasPlanas(calidad);
         yield return GenerarDetallesNaturales(calidad);
+        CrearCornisaVisual(calidad);
+        TallarCornisaNorteVisual(calidad);
+        yield return CrearAfloramientosDeLadera(calidad);
+        PintarApoyos();
     }
 
     void RecolectarExclusiones()
@@ -127,7 +133,7 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
         {
             var candidato = new Vector3(Rango(terreno.min.x + radio, terreno.max.x - radio), terreno.center.y,
                 Rango(terreno.min.z + radio, terreno.max.z - radio));
-            if (!decorador.PasaMargenCornisaFrontal(candidato, radio)) continue;
+            if (!decorador.PasaMargenCornisasPaso(candidato, radio)) continue;
             if (!decorador.TrySampleSurface(candidato, out candidato, out var normal) || normal.y < .86f) continue;
             // Conserva los precipicios, el lago y la grieta principal sin rellenarlos.
             if (candidato.y < zona.TexturaTerreno.transform.position.y - .65f) continue;
@@ -304,11 +310,19 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
         foreach (var adorno in adornos)
         {
             if (adorno.objeto == null || !adorno.objeto.activeSelf) continue;
+            var huella=adorno;
+            if(adorno.proyeccion>0)
+            {
+                huella.eje=Vector3.forward;
+                huella.semilargo=adorno.proyeccion*.5f;
+                huella.centro+=huella.eje*huella.semilargo;
+                huella.semiancho=adorno.radio;
+            }
             for (int i = 1; i < linea.positionCount; i++)
-                if (adorno.semiancho > 0
-                    ? DistanciaTroncoCamino(adorno, Punto(linea,i-1), Punto(linea,i)) < margen + adorno.semiancho
+                if (huella.semiancho > 0
+                    ? DistanciaTroncoCamino(huella, Punto(linea,i-1), Punto(linea,i)) < margen + huella.semiancho
                     : DistanciaSegmentoXZ(adorno.centro, Punto(linea,i-1), Punto(linea,i)) < margen + adorno.radio)
-                { adorno.objeto.SetActive(false); break; }
+                { adorno.objeto.SetActive(false); actualizarApoyos=true; break; }
         }
     }
 
@@ -342,13 +356,67 @@ public sealed partial class AdornosPasoVientoHelado : MonoBehaviour
             Mathf.Min(DistanciaSegmentoXZ(a, inicio, fin), DistanciaSegmentoXZ(b, inicio, fin)));
     }
 
+    // Una mascara para todo el terreno, sin proyectores ni luces por adorno.
+    Texture2D apoyos;
+    bool actualizarApoyos;
+    void LateUpdate()
+    {
+        if (actualizarApoyos) PintarApoyos();
+    }
+
+    void PintarApoyos()
+    {
+        actualizarApoyos=false;
+        if (zona==null || zona.TexturaTerreno==null) return;
+        var suelo=zona.TexturaTerreno.sharedMaterial;
+        if(suelo==null || !suelo.HasProperty("_PasoContacto")) return;
+        int ancho=apoyos!=null ? apoyos.width : GraphicsQuality.Current.IsLow ? 512 : 1024, alto=ancho/2;
+        if(apoyos==null)
+            apoyos=new Texture2D(ancho,alto,TextureFormat.R8,false,true) {
+                name="Contacto del Paso",wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave };
+        var mapa=apoyos.GetRawTextureData<byte>();
+        for(int i=0;i<mapa.Length;i++) mapa[i]=0;
+        float px=ancho/terreno.size.x, pz=alto/terreno.size.z;
+        foreach(var a in adornos)
+        {
+            if(a.objeto==null || !a.objeto.activeSelf) continue;
+            float anchoSombra=a.proyeccion>0 ? a.proyeccion*.23f : 0;
+            float x=(a.centro.x-terreno.min.x-a.radio*.13f-anchoSombra*.44f)*px;
+            float z=(a.centro.z-terreno.min.z)*pz;
+            float rx=(a.radio*1.32f+anchoSombra*.65f)*px, rz=a.radio*.84f*pz;
+            for(int j=Mathf.Max(0,(int)(z-rz));j<Mathf.Min(alto,z+rz);j++)
+            for(int i=Mathf.Max(0,(int)(x-rx));i<Mathf.Min(ancho,x+rx);i++)
+            {
+                float dx=(i+.5f-x)/rx, dz=(j+.5f-z)/rz;
+                float peso=Mathf.Clamp01(1-dx*dx-dz*dz);
+                peso*=.93f+.07f*Mathf.Sin(i*1.8f+j*.52f);
+                int k=j*ancho+i;
+                mapa[k]=(byte)Mathf.Max(mapa[k],245*peso*peso);
+            }
+        }
+        apoyos.Apply(false,false);
+        suelo.SetVector("_PasoAreaContacto",new Vector4(terreno.min.x,terreno.min.z,1/terreno.size.x,1/terreno.size.z));
+        suelo.SetTexture("_PasoContacto",apoyos);
+    }
+
+
     void Limpiar()
     {
         if (raiz != null) { raiz.SetActive(false); Liberar(raiz); }
+        RestaurarPiedrasPlanas();
+        LiberarEsculturas();
         foreach (var mesh in mallas) Liberar(mesh);
         if (material != null) Liberar(material);
         if (materialHierba != null) Liberar(materialHierba);
         if (materialPiedra != null) Liberar(materialPiedra);
+        actualizarApoyos=false;
+        if(apoyos!=null) Liberar(apoyos);
+        apoyos=null;
+        if (laminas != null) Liberar(laminas);
+        laminas = null;
+        if (restos != null) Liberar(restos);
+        restos = null;
+        System.Array.Clear(siluetas,0,siluetas.Length);
         adornos.Clear(); mallas.Clear(); lineasRevisadas.Clear();
     }
     static void Liberar(Object recurso) { if (recurso == null) return; if (Application.isPlaying) Destroy(recurso); else DestroyImmediate(recurso); }

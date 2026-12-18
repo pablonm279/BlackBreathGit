@@ -31,6 +31,7 @@ public class UnidadCanvas : MonoBehaviour
 
 
     public RectTransform barraVida;
+    private const float EscalaCartelaVida = 1.15f;
     private Vector3 escalaBase;
     [SerializeField] private Image barraVidaDamageFill;
     [SerializeField] private Color barraVidaDamageColor = new Color(0.75f, 0.12f, 0.12f, 0.6f);
@@ -104,6 +105,17 @@ public class UnidadCanvas : MonoBehaviour
     private bool turnoActivo;
     private bool mostrarTemporalmente;
     private bool? barraVidaVisible;
+    private UIValentiaBatalla iconoValentia;
+    private GameObject cartelaValentia;
+    private bool mantenerBarraPorValentia;
+    private bool vistaCompacta;
+    private bool vistaExtendida;
+    private GridLayoutGroup grillaEstados;
+    private Vector2 espacioEstadosOriginal;
+    private readonly List<UIEstadoCuadro> estadosBarra = new List<UIEstadoCuadro>();
+    private RectTransform casillaResumenEstados;
+    private TextMeshProUGUI resumenEstados;
+    private int cantidadEstadosVisibles = -1;
     private Coroutine visibilidadTemporalCoroutine;
     private RectTransform rectTransformEstados;
     private Vector2 posicionEstadosConBarra;
@@ -125,18 +137,40 @@ public class UnidadCanvas : MonoBehaviour
         if (barraVida != null)
         {
             barraVidaSlider = barraVida.GetComponent<Slider>();
+            PrepararEscalaCartelaVida();
+        }
+    }
+
+    private void PrepararEscalaCartelaVida()
+    {
+        Transform estados = contenedorCasillasEstados != null ? contenedorCasillasEstados.transform : null;
+        bool estadosDentroDeBarra = estados != null && estados.IsChildOf(barraVida);
+        Vector3 posicionEstados = estadosDentroDeBarra ? estados.position : Vector3.zero;
+
+        escalaBase = barraVida.localScale;
+        escalaBase.x *= EscalaCartelaVida;
+        escalaBase.y *= EscalaCartelaVida;
+        barraVida.localScale = escalaBase;
+
+        // La fila sigue heredando la escala por profundidad, pero conserva su tamaño y anclaje originales.
+        if (estadosDentroDeBarra)
+        {
+            Vector3 escalaEstados = estados.localScale;
+            escalaEstados.x /= EscalaCartelaVida;
+            escalaEstados.y /= EscalaCartelaVida;
+            estados.localScale = escalaEstados;
+            estados.position = posicionEstados;
         }
     }
 
     void Start()
     {
-        if(barraVida != null)
-        {
-            escalaBase = barraVida.localScale;   // guardás la escala original
-        }
+        PrepararCartelaVida();
         PrepararBarraDanio();
         PrepararGraficosBarraVida();
+        PrepararValentia();
         PrepararPosicionesEstados();
+        ActualizarModoVisual();
         ActualizarVisibilidadBarraVida();
         fasePulsoTextoProbabilidad = Random.Range(0f, Mathf.PI * 2f);
     }
@@ -150,9 +184,14 @@ public class UnidadCanvas : MonoBehaviour
 
         if (unidadCacheada == null) { return; }
 
+        ActualizarModoVisual();
         ActualizarTextosSiCambian(unidadCacheada);
         ActualizarBarraVidaSiCambia(unidadCacheada);
         ActualizarEscalaBarraSiCambia(unidadCacheada);
+        if (vistaExtendida && iconoValentia != null)
+            iconoValentia.MostrarEnBarra();
+        if (!barraVidaVisible.HasValue || mantenerBarraPorValentia)
+            ActualizarVisibilidadBarraVida();
         ActualizarPulsoTextoProbabilidad();
         ActualizarEstadosIconos();
         ActualizarPunteroCercaEstados();
@@ -213,9 +252,22 @@ public class UnidadCanvas : MonoBehaviour
             hayIconos = true;
         }
 
+        // El contador "+N" tambien cuenta: pasar el puntero por el despliega la fila.
+        if (casillaResumenEstados != null && casillaResumenEstados.gameObject.activeInHierarchy && resumenEstados != null)
+        {
+            RectTransform contador = resumenEstados.rectTransform.parent as RectTransform;
+            if (contador != null && TryRectPantalla(contador, camara, out Rect rectContador))
+            {
+                zona = hayIconos ? Rect.MinMaxRect(
+                    Mathf.Min(zona.xMin, rectContador.xMin), Mathf.Min(zona.yMin, rectContador.yMin),
+                    Mathf.Max(zona.xMax, rectContador.xMax), Mathf.Max(zona.yMax, rectContador.yMax)) : rectContador;
+                hayIconos = true;
+            }
+        }
+
         if (!hayIconos) { return false; }
 
-        Vector2 puntero = Input.mousePosition;
+        Vector2 puntero = EntradaPuntero.Posicion;
         if (zona.Contains(puntero)) { return true; }
 
         // La misma zona trasladada a las dos posiciones posibles del contenedor.
@@ -224,6 +276,25 @@ public class UnidadCanvas : MonoBehaviour
         Vector2 origenPantalla = RectTransformUtility.WorldToScreenPoint(camara, origenMundo);
         return ContieneDesplazada(zona, puntero, camara, origenMundo, origenPantalla, posicionEstadosConBarra - actual)
             || ContieneDesplazada(zona, puntero, camara, origenMundo, origenPantalla, posicionEstadosSinBarra - actual);
+    }
+
+    private static readonly Vector3[] esquinasContador = new Vector3[4];
+
+    private static bool TryRectPantalla(RectTransform rect, Camera camara, out Rect zona)
+    {
+        rect.GetWorldCorners(esquinasContador);
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 max = new Vector2(float.MinValue, float.MinValue);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 punto = RectTransformUtility.WorldToScreenPoint(camara, esquinasContador[i]);
+            min = Vector2.Min(min, punto);
+            max = Vector2.Max(max, punto);
+        }
+
+        const float margen = 6f;
+        zona = Rect.MinMaxRect(min.x - margen, min.y - margen, max.x + margen, max.y + margen);
+        return max.x > min.x && max.y > min.y;
     }
 
     private bool ContieneDesplazada(Rect zona, Vector2 puntero, Camera camara, Vector3 origenMundo, Vector2 origenPantalla, Vector2 desplazamientoLocal)
@@ -614,6 +685,258 @@ public class UnidadCanvas : MonoBehaviour
         rt.offsetMax = barraVidaFillRect.offsetMax;
     }
 
+    internal readonly struct FilaEstadosPantalla
+    {
+        public readonly UnidadCanvas Visual;
+        public readonly int Cantidad;
+        public readonly bool Prioritaria;
+        private readonly Vector2 centro;
+        private readonly Vector2 tamano;
+        private readonly float paso;
+
+        public FilaEstadosPantalla(UnidadCanvas visual, int cantidad, bool prioritaria, Vector2 centro, Vector2 tamano, float paso)
+        {
+            Visual = visual;
+            Cantidad = cantidad;
+            Prioritaria = prioritaria;
+            this.centro = centro;
+            this.tamano = tamano;
+            this.paso = paso;
+        }
+
+        public Rect Area(int casillas)
+        {
+            float mitadAncho = (tamano.x + Mathf.Max(0, casillas - 1) * paso) * 0.5f + 2f;
+            float mitadAlto = tamano.y * 0.5f + 2f;
+            return Rect.MinMaxRect(centro.x - mitadAncho, centro.y - mitadAlto, centro.x + mitadAncho, centro.y + mitadAlto);
+        }
+    }
+
+    private void ActualizarModoVisual()
+    {
+        BattleManager batalla = BattleManager.Instance;
+        bool compacto = batalla != null && batalla.VistaCombateCompacta;
+        bool extendido = batalla != null && batalla.VistaCombateExtendida;
+        if (vistaCompacta == compacto && vistaExtendida == extendido) { return; }
+        if (vistaExtendida != extendido)
+            firmaEstadosUI = int.MinValue;
+        vistaCompacta = compacto;
+        vistaExtendida = extendido;
+
+        if (grillaEstados != null && casillaEstadoPrefab != null)
+        {
+            Vector2 espacio = espacioEstadosOriginal;
+            if (compacto)
+            {
+                float pasoOriginal = grillaEstados.cellSize.x + espacio.x;
+                float anchoIcono = grillaEstados.cellSize.x * casillaEstadoPrefab.transform.localScale.x;
+                espacio.x = Mathf.Min(pasoOriginal, Mathf.Max(anchoIcono + 4f, pasoOriginal * 0.85f)) - grillaEstados.cellSize.x;
+            }
+            grillaEstados.spacing = espacio;
+        }
+        foreach (UIEstadoCuadro estado in estadosBarra)
+            estado.UsarContadorCompacto(compacto);
+        if (!compacto)
+            MostrarEstadosVisibles(estadosBarra.Count);
+
+        ActualizarVisibilidadBarraVida();
+    }
+
+    internal bool TryObtenerFilaEstados(out FilaEstadosPantalla fila)
+    {
+        fila = default;
+        if (!vistaCompacta || grillaEstados == null || !grillaEstados.isActiveAndEnabled || estadosBarra.Count == 0)
+            return false;
+
+        if (canvasHoverEstados == null)
+            canvasHoverEstados = rectTransformEstados.GetComponentInParent<Canvas>();
+        Camera camara = UIEstadoCuadro.CamaraHover(canvasHoverEstados);
+        Vector3 centroMundo = rectTransformEstados.TransformPoint(rectTransformEstados.rect.center);
+        if (camara != null && camara.WorldToScreenPoint(centroMundo).z <= 0f)
+            return false;
+
+        Vector2 centro = RectTransformUtility.WorldToScreenPoint(camara, centroMundo);
+        Vector2 celda = grillaEstados.cellSize;
+        float pasoLocal = celda.x + grillaEstados.spacing.x;
+        Vector2 escala = (Vector2)casillaEstadoPrefab.transform.localScale;
+        Vector2 tamanoLocal = Vector2.Max(Vector2.Scale(celda, escala), Vector2.Scale(celda, new Vector2(0.46f, 0.56f)));
+        Vector2 derecha = RectTransformUtility.WorldToScreenPoint(camara,
+            centroMundo + rectTransformEstados.TransformVector(Vector3.right * pasoLocal));
+        Vector2 arriba = RectTransformUtility.WorldToScreenPoint(camara,
+            centroMundo + rectTransformEstados.TransformVector(Vector3.up * tamanoLocal.y));
+        float paso = Mathf.Abs(derecha.x - centro.x);
+        float ancho = pasoLocal > 0f ? paso * tamanoLocal.x / pasoLocal : 0f;
+        float alto = Mathf.Abs(arriba.y - centro.y);
+        fila = new FilaEstadosPantalla(this, estadosBarra.Count, EstadosExpandidos,
+            centro, new Vector2(ancho, alto), paso);
+        return true;
+    }
+
+    // En vista compacta la fila de estados se despliega entera en el turno de la unidad, si es el
+    // objetivo seleccionado o mientras el puntero esta sobre la unidad o sobre sus estados.
+    private bool EstadosExpandidos => turnoActivo || objetivoSeleccionado || mouseEncima || punteroCercaEstados;
+
+    internal void MostrarEstadosVisibles(int cantidad)
+    {
+        if (cantidadEstadosVisibles == cantidad) { return; }
+        cantidadEstadosVisibles = cantidad;
+        for (int i = 0; i < estadosBarra.Count; i++)
+            estadosBarra[i].gameObject.SetActive(i < cantidad);
+
+        int ocultos = estadosBarra.Count - cantidad;
+        if (ocultos > 0 && resumenEstados == null && grillaEstados != null)
+        {
+            var objeto = new GameObject("Estados adicionales", typeof(RectTransform));
+            casillaResumenEstados = (RectTransform)objeto.transform;
+            casillaResumenEstados.SetParent(rectTransformEstados, false);
+            Vector2 escalaIcono = (Vector2)casillaEstadoPrefab.transform.localScale;
+            Vector2 tamano = Vector2.Scale(grillaEstados.cellSize, escalaIcono);
+            tamano.y *= 0.8f;
+            float fuente = tamano.x * 0.68f;
+            resumenEstados = UIEstadoCuadro.CrearContador(casillaResumenEstados, new Vector2(0.5f, 0.5f), tamano, fuente);
+
+            // La fila tiene una escala distinta en cada eje por la barra de vida.
+            Vector3 escalaFila = rectTransformEstados.lossyScale;
+            float correccion = Mathf.Abs(escalaFila.y) > Mathf.Epsilon ? Mathf.Abs(escalaFila.x / escalaFila.y) : 1f;
+            AjustarTextoCartela(resumenEstados, Vector2.zero, tamano * 0.85f, fuente, correccion);
+        }
+        if (resumenEstados != null)
+        {
+            resumenEstados.text = ocultos > 0 ? "+" + ocultos : "";
+            casillaResumenEstados.gameObject.SetActive(ocultos > 0);
+        }
+    }
+
+    private void PrepararCartelaVida()
+    {
+        if (barraVidaSlider == null || barraVidaSlider.fillRect == null || txtVida == null)
+            return;
+
+        Image marco = barraVida.Find("Background")?.GetComponent<Image>();
+        Sprite arteMarco = ArteInfoBatalla.Sprite("cartela-vida-marco");
+        Sprite arteArmadura = ArteInfoBatalla.Sprite("cartela-vida-armadura");
+        Sprite arteEscudo = ArteInfoBatalla.Sprite("cartela-vida-escudo");
+        Image armadura = barraVida.Find("Armadura")?.GetComponent<Image>();
+        if (marco == null || arteMarco == null || (txtArmadura != null
+            && (armadura == null || arteArmadura == null || arteEscudo == null)))
+            return;
+
+        float ancho = barraVida.rect.width;
+        float correccion = CorreccionVerticalBarra();
+        float alto = ancho * 0.195f * correccion;
+        AjustarRectCartela(marco.rectTransform, Vector2.zero, new Vector2(ancho, alto));
+        marco.sprite = arteMarco;
+        marco.color = Color.white;
+        marco.type = Image.Type.Simple;
+        marco.preserveAspect = false;
+        if (barraVida.Find("UnidadActiva")?.GetComponent<Image>() is Image adornoAnterior)
+            adornoAnterior.enabled = false;
+
+        RectTransform fill = barraVidaSlider.fillRect;
+        if (fill.parent is RectTransform areaFill)
+        {
+            // La textura de relleno tiene filas transparentes arriba y abajo.
+            AjustarRectCartela(areaFill, Vector2.zero, new Vector2(ancho * 0.95f, alto * 1.21f));
+            fill.localScale = Vector3.one;
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            if (fill.GetComponent<Image>() is Image imagenFill)
+            {
+                imagenFill.color = new Color32(62, 116, 46, 255);
+
+                Image fondoVidaPerdida = CrearImagenCartela("Fondo de vida perdida", areaFill);
+                fondoVidaPerdida.sprite = imagenFill.sprite;
+                fondoVidaPerdida.color = new Color32(5, 4, 3, 205);
+                RectTransform rectFondo = fondoVidaPerdida.rectTransform;
+                rectFondo.anchorMin = Vector2.zero;
+                rectFondo.anchorMax = Vector2.one;
+                rectFondo.offsetMin = rectFondo.offsetMax = Vector2.zero;
+                rectFondo.SetAsFirstSibling();
+            }
+        }
+
+        AjustarTextoCartela(txtVida, Vector2.zero, new Vector2(ancho * 0.88f, alto), 23f, correccion);
+        txtVida.color = ArteInfoBatalla.Marfil;
+
+        if (txtArmadura == null)
+            return;
+
+        AjustarRectCartela(armadura.rectTransform, new Vector2(0f, -alto * 0.89f),
+            new Vector2(ancho, alto));
+        armadura.sprite = arteArmadura;
+        armadura.type = Image.Type.Simple;
+        armadura.preserveAspect = false;
+        armadura.color = Color.white;
+
+        AjustarTextoCartela(txtArmadura, new Vector2(ancho * 0.342f, -alto * 0.04f),
+            new Vector2(ancho * 0.24f, alto * 0.82f), 21f, correccion);
+        Image escudo = CrearImagenCartela("Escudo de Armadura", armadura.rectTransform);
+        escudo.sprite = arteEscudo;
+        AjustarRectCartela(escudo.rectTransform, new Vector2(ancho * 0.195f, -alto * 0.04f),
+            new Vector2(ancho * 0.116f, alto * 0.74f));
+    }
+
+    private void PrepararValentia()
+    {
+        if (barraVida == null || unidadCacheada == null || unidadCacheada.GetComponent<IAUnidad>() != null)
+            return;
+
+        float correccion = CorreccionVerticalBarra();
+        const float escalaValentia = 1.32f;
+        Image soporte = CrearImagenCartela("Cartela de Valentía", barraVida);
+        soporte.sprite = ArteInfoBatalla.Sprite("cartela-vida-valentia");
+        soporte.enabled = soporte.sprite != null;
+        AjustarRectCartela(soporte.rectTransform, new Vector2(7f - barraVida.rect.width * 0.5f, -2f * correccion),
+            new Vector2(27f, 42f * correccion) * escalaValentia);
+        cartelaValentia = soporte.gameObject;
+
+        Image imagen = CrearImagenCartela("Valentía", soporte.rectTransform);
+        AjustarRectCartela(imagen.rectTransform, Vector2.zero, new Vector2(16f, 29f * correccion) * escalaValentia);
+        iconoValentia = imagen.gameObject.AddComponent<UIValentiaBatalla>();
+        iconoValentia.Configurar(imagen, unidadCacheada, true);
+        iconoValentia.MostrarEnBarra();
+        cartelaValentia.SetActive(vistaExtendida && barraVidaVisible == true);
+    }
+
+    private float CorreccionVerticalBarra()
+    {
+        Vector3 escala = barraVida.lossyScale;
+        return Mathf.Abs(escala.y) > Mathf.Epsilon ? Mathf.Abs(escala.x / escala.y) : 1f;
+    }
+
+    private static Image CrearImagenCartela(string nombre, RectTransform padre)
+    {
+        var objeto = new GameObject(nombre, typeof(RectTransform), typeof(Image));
+        objeto.layer = padre.gameObject.layer;
+        var imagen = objeto.GetComponent<Image>();
+        imagen.rectTransform.SetParent(padre, false);
+        imagen.raycastTarget = false;
+        return imagen;
+    }
+
+    private static void AjustarRectCartela(RectTransform rect, Vector2 posicion, Vector2 tamano)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition3D = posicion;
+        rect.sizeDelta = tamano;
+        rect.localScale = Vector3.one;
+    }
+
+    private static void AjustarTextoCartela(TextMeshProUGUI texto, Vector2 posicion, Vector2 tamano,
+        float fuente, float correccion)
+    {
+        RectTransform rect = texto.rectTransform;
+        TipografiaInterfaz.Asignar(texto, TipografiaInterfaz.Datos);
+        AjustarRectCartela(rect, posicion, new Vector2(tamano.x, tamano.y / correccion));
+        rect.localScale = new Vector3(1f, correccion, 1f);
+        texto.alignment = TextAlignmentOptions.Center;
+        texto.margin = Vector4.zero;
+        texto.fontSizeMin = fuente * 0.55f;
+        texto.fontSizeMax = fuente;
+        texto.fontSize = fuente;
+        texto.enableAutoSizing = true;
+        texto.textWrappingMode = TextWrappingModes.NoWrap;
+    }
+
     private void PrepararGraficosBarraVida()
     {
         graficosBarraVida.Clear();
@@ -643,6 +966,9 @@ public class UnidadCanvas : MonoBehaviour
 
         rectTransformEstados = contenedorCasillasEstados.GetComponent<RectTransform>();
         if (rectTransformEstados == null || rectTransformEstados.parent == null) { return; }
+        grillaEstados = rectTransformEstados.GetComponent<GridLayoutGroup>();
+        if (grillaEstados != null)
+            espacioEstadosOriginal = grillaEstados.spacing;
 
         posicionEstadosConBarra = rectTransformEstados.anchoredPosition;
         Vector3 posicionBarraEnPadre = rectTransformEstados.parent.InverseTransformPoint(barraVida.position);
@@ -783,7 +1109,9 @@ public class UnidadCanvas : MonoBehaviour
         bool vidaBaja = unidadCacheada.mod_maxHP > 0f
             && unidadCacheada.HP_actual < unidadCacheada.mod_maxHP * 0.5f;
         bool siempreVisible = unidadCacheada.TieneTag("Jefe");
-        bool mostrar = turnoActivo
+        bool mostrar = (vistaExtendida && unidadCacheada.CasillaPosicion != null
+            && unidadCacheada.HP_actual > 0f && !unidadCacheada.EstaOcultoVisualmenteParaJugador())
+            || turnoActivo
             || mouseEncima
             || objetivoValido
             || objetivoSeleccionado
@@ -791,6 +1119,10 @@ public class UnidadCanvas : MonoBehaviour
             || vidaBaja
             || siempreVisible;
 
+        mantenerBarraPorValentia = vistaExtendida && !mostrar && iconoValentia != null && iconoValentia.ContienePuntero();
+        mostrar |= mantenerBarraPorValentia;
+        if (cartelaValentia != null)
+            cartelaValentia.SetActive(vistaExtendida && mostrar);
         if (barraVidaVisible == mostrar) { return; }
         bool primeraEvaluacion = !barraVidaVisible.HasValue;
         barraVidaVisible = mostrar;
@@ -1041,7 +1373,7 @@ public class UnidadCanvas : MonoBehaviour
 
     void ActualizarEstadosIconos()
     {
-        if (contenedorCasillasEstados == null) return;
+        if (contenedorCasillasEstados == null || casillaEstadoPrefab == null) return;
         Unidad scUnidadMostrada = unidadCacheada;
         if (scUnidadMostrada == null) return;
 
@@ -1054,17 +1386,21 @@ public class UnidadCanvas : MonoBehaviour
             TooltipBatalla.Instance.HideTooltipSinAnim();
         }
 
-        // Limpiar los iconos previos antes de agregar los nuevos
-        foreach (Transform child in contenedorCasillasEstados.transform)
+        var contenedor = contenedorCasillasEstados.transform;
+        for (int i = contenedor.childCount - 1; i >= 0; i--)
         {
-            Destroy(child.gameObject);
+            Transform hijo = contenedor.GetChild(i);
+            if (hijo == casillaResumenEstados) { continue; }
+            hijo.gameObject.SetActive(false);
+            hijo.SetParent(null, false);
+            Destroy(hijo.gameObject);
         }
 
         // Mostrar Buffs
         List<BuffUIHelper.BuffStack> buffStacks = BuffUIHelper.GetVisibleBuffStacks(scUnidadMostrada, true);
         foreach (BuffUIHelper.BuffStack stack in buffStacks)
         {
-            if (!stack.AggregatedBuff.esRemovible) { continue; }
+            if (!vistaExtendida && !stack.AggregatedBuff.esRemovible) { continue; }
 
             GameObject buffCuadro = Instantiate(casillaEstadoPrefab, contenedorCasillasEstados.transform);
             buffCuadro.GetComponent<UIEstadoCuadro>().RepresentarBuff(stack.AggregatedBuff, true, stack.StackCount, stack.SourceBuff);
@@ -1085,6 +1421,24 @@ public class UnidadCanvas : MonoBehaviour
         }
 
         MostrarEstados(scUnidadMostrada);
+        estadosBarra.Clear();
+        foreach (Transform hijo in contenedor)
+        {
+            if (hijo.TryGetComponent<UIEstadoCuadro>(out var estado))
+            {
+                estado.UsarContadorCompacto(vistaCompacta);
+                estadosBarra.Add(estado);
+            }
+        }
+        if (casillaResumenEstados != null)
+            casillaResumenEstados.SetAsLastSibling();
+        cantidadEstadosVisibles = -1;
+        MostrarEstadosVisibles(estadosBarra.Count);
+        // Los iconos nuevos nacen en la posicion del prefab hasta que el layout se reconstruye antes de
+        // dibujar. Se acomodan ya, para que el hover (que se resuelve en este mismo cuadro) los encuentre
+        // en su lugar y el tooltip del icono bajo el puntero no parpadee al refrescarse los estados.
+        if (contenedor is RectTransform rectContenedor)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rectContenedor);
     }
 
     private static int MezclarHash(int actual, int valor)
@@ -1147,7 +1501,7 @@ public class UnidadCanvas : MonoBehaviour
             int firmaBuffs = BuffUIHelper.CalculateVisibleBuffSignature(
                 unidad,
                 true,
-                true,
+                !vistaExtendida,
                 buffsFirmaBuffer);
             h = MezclarHash(h, firmaBuffs);
             h = MezclarHash(h, TieneBuffActivo(Unidad.BuffNombreProvocado) ? 1 : 0);
@@ -1264,8 +1618,7 @@ public class UnidadCanvas : MonoBehaviour
 
         if (textoReferencia != null)
         {
-            texto.font = textoReferencia.font;
-            texto.fontSharedMaterial = textoReferencia.fontSharedMaterial;
+            TipografiaInterfaz.Asignar(texto, TipografiaInterfaz.Datos);
             texto.fontSize = textoReferencia.fontSize * EscalaTextoProbabilidad;
             texto.enableAutoSizing = textoReferencia.enableAutoSizing;
             texto.fontSizeMin = textoReferencia.fontSizeMin * EscalaTextoProbabilidad;
@@ -1280,7 +1633,7 @@ public class UnidadCanvas : MonoBehaviour
 
         if (fuenteTextoProbabilidad == null)
         {
-            fuenteTextoProbabilidad = Resources.Load<TMP_FontAsset>(RutaFuenteTextoFlotanteDanio);
+            fuenteTextoProbabilidad = TipografiaInterfaz.Datos ?? Resources.Load<TMP_FontAsset>(RutaFuenteTextoFlotanteDanio);
         }
 
         if (fuenteTextoProbabilidad != null)
@@ -1377,22 +1730,235 @@ public class UnidadCanvas : MonoBehaviour
         ActualizarFondoTextoProbabilidad();
     }
 
+    private RectTransform interrogacionesIARoot;
+    private CanvasGroup interrogacionesIAAlpha;
+    private readonly TextMeshProUGUI[] interrogacionesIA = new TextMeshProUGUI[3];
+    private GestoDudaSigiloFx gestoDudaIA;
+    private Vector2 offsetSeguroDudaIA;
+    private float proximaRevisionDudaIA;
+    private int cantidadDudaIA;
+    private Canvas lienzoDudaIA;
+    private float direccionLetraDudaIA = 1f;
+    private readonly Vector3[] esquinasDudaIA = new Vector3[4];
+
+    private void OnDisable()
+    {
+        OcultarInterrogacionIA();
+    }
+
     public void MostrarRotuloHabilidadIA(string texto, Color color, float duracion = -1f)
+    {
+        if (!PrepararRotuloIA(texto, color)) return;
+        float duracionBase = duracion > 0f ? duracion : rotuloHabilidadDuracion;
+        float duracionFinal = Mathf.Max(DuracionMinimaRotuloHabilidadIA, duracionBase);
+        rotuloHabilidadCoroutine = StartCoroutine(AnimarRotuloHabilidadIA(duracionFinal, ObtenerPosicionBaseRotuloHabilidadIA()));
+    }
+
+    internal void ActualizarInterrogacionIA(float segundos, float duracion)
+    {
+        if (unidadCacheada == null) unidadCacheada = GetComponentInParent<Unidad>();
+        bool reducir = AccessibilitySettings.ReduceCameraSway || AccessibilitySettings.ReduceFlashes;
+        Image cuerpo = unidadCacheada != null ? unidadCacheada.uImage : null;
+        if (!reducir && cuerpo != null && unidadCacheada.gameObject.activeInHierarchy &&
+            unidadCacheada.HP_actual > 0f &&
+            unidadCacheada.estado_aturdido <= 0 && unidadCacheada.estado_congelado <= 0)
+        {
+            if (gestoDudaIA == null || gestoDudaIA.gameObject != cuerpo.gameObject)
+            {
+                if (gestoDudaIA != null) gestoDudaIA.Terminar();
+                gestoDudaIA = cuerpo.GetComponent<GestoDudaSigiloFx>();
+                if (gestoDudaIA == null) gestoDudaIA = cuerpo.gameObject.AddComponent<GestoDudaSigiloFx>();
+            }
+            gestoDudaIA.Mostrar(segundos, duracion);
+        }
+        else if (gestoDudaIA != null) gestoDudaIA.Terminar();
+
+        AsegurarInterrogacionesIA();
+        if (interrogacionesIARoot == null) return;
+        if (!interrogacionesIARoot.gameObject.activeSelf)
+        {
+            // Antes se sustituía el rótulo de la habilidad anterior. No
+            // dejar esa placa debajo de los signos al entrar en este caso.
+            if (rotuloHabilidadCoroutine != null)
+            {
+                StopCoroutine(rotuloHabilidadCoroutine);
+                rotuloHabilidadCoroutine = null;
+                if (rotuloHabilidadRoot != null) rotuloHabilidadRoot.gameObject.SetActive(false);
+            }
+            interrogacionesIARoot.gameObject.SetActive(true);
+            interrogacionesIARoot.SetAsLastSibling();
+            proximaRevisionDudaIA = -1f;
+        }
+
+        Vector2 basePos = BaseInterrogacionesIA();
+        if (segundos >= proximaRevisionDudaIA || segundos + .18f < proximaRevisionDudaIA)
+        {
+            BuscarEspacioInterrogacionesIA(basePos);
+            proximaRevisionDudaIA = segundos + .16f;
+        }
+        interrogacionesIARoot.anchoredPosition = basePos + offsetSeguroDudaIA;
+        interrogacionesIAAlpha.alpha = Mathf.SmoothStep(1f, 0f,
+            Mathf.Clamp01((segundos - (duracion - .48f)) / .48f));
+        for (int i = 0; i < interrogacionesIA.Length; i++)
+        {
+            TextMeshProUGUI signo = interrogacionesIA[i];
+            bool visible = i < cantidadDudaIA;
+            if (signo.gameObject.activeSelf != visible) signo.gameObject.SetActive(visible);
+            if (!visible) continue;
+            float altura = reducir ? 0f : Mathf.Sin(segundos * 2.35f - i * .61f);
+            float columna = i - (cantidadDudaIA - 1) * .5f;
+            signo.rectTransform.anchoredPosition =
+                new Vector2(columna * 1.56f, (i == 1 && cantidadDudaIA == 3 ? .26f : 0f) + .17f * altura);
+            signo.rectTransform.localRotation = Quaternion.Euler(0f, 0f, columna * -9.5f + 2.8f * altura);
+            float escala = 1f + .045f * altura;
+            signo.rectTransform.localScale = new Vector3(escala * direccionLetraDudaIA, escala, escala);
+            Color oro = i == 1 && cantidadDudaIA == 3
+                ? new Color(1f, .88f, .39f, 1f) : new Color(1f, .76f, .24f, 1f);
+            oro.a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((segundos - i * .075f) / .23f));
+            signo.color = oro;
+        }
+    }
+
+    internal void OcultarInterrogacionIA()
+    {
+        if (gestoDudaIA != null) gestoDudaIA.Terminar();
+        if (interrogacionesIARoot != null && interrogacionesIARoot.gameObject.activeSelf)
+            interrogacionesIARoot.gameObject.SetActive(false);
+    }
+
+    private Vector2 BaseInterrogacionesIA()
+    {
+        if (barraVida == null || !(interrogacionesIARoot.parent is RectTransform padre))
+            return rotuloHabilidadOffset + Vector2.up * .65f;
+        Rect rectBarra = barraVida.rect;
+        Vector3 anclaMundo = barraVida.TransformPoint(new Vector3(rectBarra.center.x, rectBarra.yMax));
+        Vector2 anclaLocal = padre.InverseTransformPoint(anclaMundo);
+        return anclaLocal - padre.rect.center + Vector2.up * 1.18f;
+    }
+
+    private void AsegurarInterrogacionesIA()
+    {
+        if (interrogacionesIARoot != null) return;
+        Transform padre = unidadCanvas != null ? unidadCanvas.transform : transform;
+        var raiz = new GameObject("InterrogacionesSigilo", typeof(RectTransform), typeof(CanvasGroup));
+        interrogacionesIARoot = raiz.GetComponent<RectTransform>();
+        interrogacionesIARoot.SetParent(padre, false);
+        interrogacionesIARoot.anchorMin = interrogacionesIARoot.anchorMax = new Vector2(.5f, .5f);
+        interrogacionesIARoot.sizeDelta = new Vector2(5.8f, 3.4f);
+        interrogacionesIAAlpha = raiz.GetComponent<CanvasGroup>();
+        interrogacionesIAAlpha.interactable = false;
+        interrogacionesIAAlpha.blocksRaycasts = false;
+        lienzoDudaIA = padre.GetComponentInParent<Canvas>();
+        for (int i = 0; i < interrogacionesIA.Length; i++)
+        {
+            var go = new GameObject("Interrogacion_" + (i + 1), typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(interrogacionesIARoot, false);
+            var signo = go.GetComponent<TextMeshProUGUI>();
+            ConfigurarTextoRotuloHabilidadIA(signo);
+            signo.enableAutoSizing = false;
+            signo.fontSize = i == 1 ? 3.51f : 3.22f;
+            signo.text = "?";
+            signo.rectTransform.anchorMin = signo.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            signo.rectTransform.sizeDelta = new Vector2(2.6f, 3.35f);
+            interrogacionesIA[i] = signo;
+        }
+        raiz.SetActive(false);
+    }
+
+    // El rótulo no utiliza un panel opaco y no tapa al siguiente combatiente
+    // de la fila. Si falta sitio, busca otra posición cercana y baja a dos.
+    private void BuscarEspacioInterrogacionesIA(Vector2 origen)
+    {
+        var batalla = BattleManager.Instance;
+        offsetSeguroDudaIA = Vector2.zero;
+        cantidadDudaIA = 3;
+        if (batalla == null || batalla.lUnidadesTotal == null || lienzoDudaIA == null) return;
+        Camera camara = UIEstadoCuadro.CamaraHover(lienzoDudaIA);
+        RectTransform padre = interrogacionesIARoot.parent as RectTransform;
+        if (padre == null || (camara == null && lienzoDudaIA.renderMode != RenderMode.ScreenSpaceOverlay)) return;
+        Vector2 anclaLocal = padre.rect.center + origen;
+        Vector2 anclaPantalla = RectTransformUtility.WorldToScreenPoint(camara,padre.TransformPoint(anclaLocal));
+        Vector2 derechaPantalla = RectTransformUtility.WorldToScreenPoint(camara,padre.TransformPoint(anclaLocal+Vector2.right));
+        direccionLetraDudaIA = derechaPantalla.x < anclaPantalla.x ? -1f : 1f;
+        float anchoBarraPx = 32f;
+        if (barraVida != null)
+        {
+            Rect bar = barraVida.rect;
+            Vector2 izq = RectTransformUtility.WorldToScreenPoint(camara,barraVida.TransformPoint(new Vector3(bar.xMin,bar.center.y)));
+            Vector2 der = RectTransformUtility.WorldToScreenPoint(camara,barraVida.TransformPoint(new Vector3(bar.xMax,bar.center.y)));
+            anchoBarraPx = Mathf.Max(22f, Vector2.Distance(izq,der));
+        }
+        float ladoTablero = anclaPantalla.x >= (camara != null ? camara.pixelRect.center.x : Screen.width*.5f) ? 1f : -1f;
+        for (int cantidad = 3; cantidad >= 2; cantidad--)
+        for (int opcion = 0; opcion < (cantidad == 3 ? 7 : 13); opcion++)
+        {
+            float signo = (opcion & 1) == 0 ? -ladoTablero : ladoTablero;
+            Vector2 desvio = opcion == 0 ? Vector2.zero
+                : opcion == 1 ? Vector2.up * anchoBarraPx * .23f
+                : opcion <= 3 ? new Vector2(signo*.40f,.09f)*anchoBarraPx
+                : opcion <= 5 ? new Vector2(signo*.73f,.12f)*anchoBarraPx
+                : opcion == 6 ? Vector2.up * anchoBarraPx * .45f
+                : opcion <= 8 ? new Vector2(signo*1.00f,.10f)*anchoBarraPx
+                : opcion <= 10 ? new Vector2(signo*1.32f,.20f)*anchoBarraPx
+                : new Vector2(signo*1.58f,.06f)*anchoBarraPx;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    padre, anclaPantalla + desvio, camara, out Vector2 punto)) continue;
+            Vector2 ajuste = punto - anclaLocal;
+            Vector2 tam = new Vector2(cantidad == 3 ? 2.65f : 1.91f, 1.53f);
+            Vector2 a = RectTransformUtility.WorldToScreenPoint(camara,padre.TransformPoint(punto-tam));
+            Vector2 b = RectTransformUtility.WorldToScreenPoint(camara,padre.TransformPoint(punto+tam));
+            var caja = Rect.MinMaxRect(Mathf.Min(a.x,b.x),Mathf.Min(a.y,b.y),Mathf.Max(a.x,b.x),Mathf.Max(a.y,b.y));
+            Rect visor = camara != null ? camara.pixelRect : new Rect(0,0,Screen.width,Screen.height);
+            if (caja.xMin < visor.xMin+5f || caja.yMin < visor.yMin+5f ||
+                caja.xMax > visor.xMax-5f || caja.yMax > visor.yMax-5f) continue;
+            bool libre = true;
+            foreach (Unidad otra in batalla.lUnidadesTotal)
+            {
+                if (otra == null || otra == unidadCacheada || otra.HP_actual <= 0f || otra.uImage == null ||
+                    !otra.uImage.isActiveAndEnabled || otra.EstaOcultoVisualmenteParaJugador()) continue;
+                otra.uImage.rectTransform.GetWorldCorners(esquinasDudaIA);
+                Vector2 minimo = new Vector2(float.PositiveInfinity,float.PositiveInfinity);
+                Vector2 maximo = new Vector2(float.NegativeInfinity,float.NegativeInfinity);
+                foreach (Vector3 esquina in esquinasDudaIA)
+                {
+                    Vector2 p = RectTransformUtility.WorldToScreenPoint(camara,esquina);
+                    minimo = Vector2.Min(minimo,p); maximo = Vector2.Max(maximo,p);
+                }
+                // Recortar un poco el ancho vacío, pero no la altura: un
+                // treant detrás tiene ramas y tronco cerca de los extremos.
+                float margenX = (maximo.x-minimo.x)*.22f;
+                float aireY = Mathf.Max(3f,(maximo.y-minimo.y)*.025f);
+                if (!caja.Overlaps(Rect.MinMaxRect(minimo.x+margenX,minimo.y-aireY,maximo.x-margenX,maximo.y+aireY))) continue;
+                libre = false;
+                break;
+            }
+            if (!libre) continue;
+            offsetSeguroDudaIA = ajuste;
+            cantidadDudaIA = cantidad;
+            return;
+        }
+        // No atribuir los signos al combatiente vecino si no hay espacio.
+        // El gesto de cabeza se conserva y la próxima revisión vuelve a intentar.
+        cantidadDudaIA = 0;
+    }
+
+    private bool PrepararRotuloIA(string texto, Color color)
     {
         if (string.IsNullOrWhiteSpace(texto))
         {
-            return;
+            return false;
         }
 
         AsegurarRotuloHabilidadIA();
         if (rotuloHabilidadRoot == null || txtRotuloHabilidadIA == null || canvasGroupRotuloHabilidadIA == null)
         {
-            return;
+            return false;
         }
 
         if (rotuloHabilidadCoroutine != null)
         {
             StopCoroutine(rotuloHabilidadCoroutine);
+            rotuloHabilidadCoroutine = null;
         }
 
         Vector2 posicionBase = ObtenerPosicionBaseRotuloHabilidadIA();
@@ -1417,10 +1983,7 @@ public class UnidadCanvas : MonoBehaviour
         }
 
         AjustarTamanioRotuloHabilidadIA(posicionBase);
-
-        float duracionBase = duracion > 0f ? duracion : rotuloHabilidadDuracion;
-        float duracionFinal = Mathf.Max(DuracionMinimaRotuloHabilidadIA, duracionBase);
-        rotuloHabilidadCoroutine = StartCoroutine(AnimarRotuloHabilidadIA(duracionFinal, posicionBase));
+        return true;
     }
 
     private void AsegurarRotuloHabilidadIA()
@@ -1486,8 +2049,7 @@ public class UnidadCanvas : MonoBehaviour
 
         if (textoReferencia != null)
         {
-            texto.font = textoReferencia.font;
-            texto.fontSharedMaterial = textoReferencia.fontSharedMaterial;
+            TipografiaInterfaz.Asignar(texto, TipografiaInterfaz.Datos);
             texto.enableAutoSizing = true;
             texto.fontSizeMin = Mathf.Max(1.36f, textoReferencia.fontSizeMin * 0.455f);
             texto.fontSizeMax = Mathf.Max(texto.fontSizeMin, textoReferencia.fontSizeMax * 0.455f);
@@ -1500,7 +2062,7 @@ public class UnidadCanvas : MonoBehaviour
         {
             if (fuenteTextoProbabilidad == null)
             {
-                fuenteTextoProbabilidad = Resources.Load<TMP_FontAsset>(RutaFuenteTextoFlotanteDanio);
+                fuenteTextoProbabilidad = TipografiaInterfaz.Datos ?? Resources.Load<TMP_FontAsset>(RutaFuenteTextoFlotanteDanio);
             }
 
             if (fuenteTextoProbabilidad != null)

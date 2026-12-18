@@ -39,6 +39,8 @@ public class IAUnidad : MonoBehaviour
    private Casilla _casillaInicialTurnoIA;
    private bool _memoriaMovimientoTurnoActiva;
    private bool _turnoIAEnCurso;
+   private BattleManager _finPorSigiloPendiente;
+   public bool TurnoIAEnCurso => _turnoIAEnCurso;
 
    private struct AITurnTimings
    {
@@ -121,6 +123,11 @@ public class IAUnidad : MonoBehaviour
          return;
       }
 
+      if (await TerminarSiTodosLosRivalesEstanOcultos())
+      {
+         return;
+      }
+
       ReiniciarMemoriaMovimientoTurno();
 
       int contadorIteraciones = MaxIntentosPorTurno;
@@ -132,6 +139,11 @@ public class IAUnidad : MonoBehaviour
       {
          AITurnTimings timings = ObtenerTimingsActuales();
          contadorIteraciones--;
+
+         if (await TerminarSiTodosLosRivalesEstanOcultos())
+         {
+            return;
+         }
 
          if (await IntentarEscaparSiDisponible(timings))
          {
@@ -166,6 +178,11 @@ public class IAUnidad : MonoBehaviour
             if (AbortarTurnoSiUnidadNoPuedeActuar() || scUnidad.ObtenerAPActual() <= 0)
             {
                break;
+            }
+
+            if (await TerminarSiTodosLosRivalesEstanOcultos())
+            {
+               return;
             }
 
             if (scUnidad.esInmobil)
@@ -302,6 +319,11 @@ public class IAUnidad : MonoBehaviour
                break;
             }
 
+            if (await TerminarSiTodosLosRivalesEstanOcultos())
+            {
+               return;
+            }
+
             bool ejecutoHabilidad = await EjecutarHabilidadConSalvaguarda(habilidadesDisponibles, timings);
 
             if (AbortarTurnoSiUnidadNoPuedeActuar())
@@ -310,7 +332,9 @@ public class IAUnidad : MonoBehaviour
             }
 
             await EsperarHabilidadesPendientes(timings.GraciaHabilidadMs);
-            await DelayIA(timings.DelayPostAccionMs + (esRango ? timings.ExtraRangoMs / 2 : 0));
+            int pausaZarkilever = ejecutoHabilidad && scUnidad.ObtenerAPActual() > 0 &&
+               scUnidad.GetComponent<IALenguetazo>() != null ? 250 : 0;
+            await DelayIA(timings.DelayPostAccionMs + pausaZarkilever + (esRango ? timings.ExtraRangoMs / 2 : 0));
 
             if (AbortarTurnoSiUnidadNoPuedeActuar())
             {
@@ -335,6 +359,11 @@ public class IAUnidad : MonoBehaviour
       }
 
       if (AbortarTurnoSiUnidadNoPuedeActuar())
+      {
+         return;
+      }
+
+      if (await TerminarSiTodosLosRivalesEstanOcultos())
       {
          return;
       }
@@ -383,14 +412,122 @@ public class IAUnidad : MonoBehaviour
       }
       finally
       {
+         if (scUnidad != null && scUnidad.TurnoInterrumpidoPorDerribo)
+         {
+            await ForzarRetornoMeleeVisualSiCorresponde();
+         }
          _memoriaMovimientoTurnoActiva = false;
          _turnoIAEnCurso = false;
+         BattleManager finPorSigilo = _finPorSigiloPendiente;
+         _finPorSigiloPendiente = null;
+         // Liberar la guarda antes de ceder: puede empezar otro turno en esta llamada.
+         if (finPorSigilo != null && BattleManager.Instance == finPorSigilo && PuedeContinuarTurnoIA())
+         {
+            finPorSigilo.TerminarTurno();
+         }
       }
    }
 
-   private static Task DelayIA(int milliseconds)
+   private const float DuracionConfusionPorSigilo = 3f;
+
+   private bool TodosLosRivalesEstanOcultos(BattleManager batalla)
    {
-      return BattleManager.DelayCombateAsync(Mathf.Max(0, milliseconds));
+      if (bPuedeVerEscondidos || scUnidad == null || !scUnidad.EsEnemigoParaJugador()
+         || batalla == null || batalla.lUnidadesTotal == null)
+      {
+         return false;
+      }
+
+      bool alMenosUnRivalOculto = false;
+      foreach (Unidad unidad in batalla.lUnidadesTotal)
+      {
+         if (unidad == null || unidad.HP_actual <= 0f || !unidad.gameObject.activeInHierarchy
+             || unidad.RetiradaPorMoralEnCurso || unidad.CasillaPosicion == null
+             || unidad.CasillaPosicion.lado == scUnidad.CasillaPosicion.lado
+             || unidad.CasillaPosicion.Presente != unidad.gameObject)
+         {
+            continue;
+         }
+
+         // No se consulta alcance: un solo rival visible conserva la IA normal.
+         if (unidad.ObtenerEstaEscondido() <= 0)
+         {
+            return false;
+         }
+
+         alMenosUnRivalOculto = true;
+      }
+
+      return alMenosUnRivalOculto;
+   }
+
+   private async Task<bool> TerminarSiTodosLosRivalesEstanOcultos()
+   {
+      BattleManager batalla = BattleManager.Instance;
+      if (!PuedeContinuarTurnoIA() || !TodosLosRivalesEstanOcultos(batalla))
+      {
+         return false;
+      }
+
+      bool cambioTurno = false;
+      EventHandler cambio = (_, _) => cambioTurno = true;
+      batalla.OnTurnoNuevo += cambio;
+      UnidadCanvas visual = scUnidad.GetComponentInChildren<UnidadCanvas>();
+      bool SenalVisible() => visual != null && !scUnidad.EstaOcultoVisualmenteParaJugador();
+      bool TurnoVigente() => !cambioTurno && this != null && isActiveAndEnabled
+         && BattleManager.Instance == batalla && batalla.isActiveAndEnabled && PuedeContinuarTurnoIA();
+      bool relojPausado() => batalla.PausaCombateActiva || batalla.EsperaPorLecturaLogActiva;
+      float segundos = 0f;
+      try
+      {
+         while (TurnoVigente())
+         {
+            if (!TodosLosRivalesEstanOcultos(batalla))
+            {
+               return false;
+            }
+
+            bool senalVisible = SenalVisible();
+            if (!senalVisible && visual != null) visual.OcultarInterrogacionIA();
+            if (!relojPausado())
+            {
+               if (segundos >= DuracionConfusionPorSigilo)
+               {
+                  if (visual != null) visual.OcultarInterrogacionIA();
+                  _finPorSigiloPendiente = batalla;
+                  return true;
+               }
+
+               if (senalVisible)
+                  visual.ActualizarInterrogacionIA(segundos, DuracionConfusionPorSigilo);
+            }
+
+            bool relojYaPausado = relojPausado();
+            await Awaitable.NextFrameAsync();
+            if (TurnoVigente() && !relojYaPausado && !relojPausado())
+            {
+               // Tres segundos visibles a todas las velocidades de combate.
+               segundos += Mathf.Min(Time.unscaledDeltaTime, .1f);
+            }
+         }
+
+         return true; // Otro flujo se hizo cargo del turno o la unidad ya no puede actuar.
+      }
+      finally
+      {
+         if (batalla != null) batalla.OnTurnoNuevo -= cambio;
+         if (visual != null) visual.OcultarInterrogacionIA();
+      }
+   }
+
+   private static async Task DelayIA(int milliseconds)
+   {
+      await BattleManager.DelayCombateAsync(Mathf.Max(0, milliseconds));
+      // Mientras se lee el log la IA no arranca otra accion ni cierra el turno; al salir deja un respiro antes de actuar.
+      if (await BattleManager.EsperarLecturaLogCombateAsync())
+      {
+         await BattleManager.DelayCombateAsync(Mathf.Clamp(milliseconds, 0, 400));
+      }
    }
 
    private void ReiniciarMemoriaMovimientoTurno()
@@ -448,6 +585,7 @@ public class IAUnidad : MonoBehaviour
    private bool PuedeContinuarTurnoIA()
    {
       return scUnidad != null
+         && !scUnidad.TurnoInterrumpidoPorDerribo
          && scUnidad.HP_actual > 0f
          && scUnidad.gameObject.activeInHierarchy
          && BattleManager.Instance != null
@@ -462,7 +600,8 @@ public class IAUnidad : MonoBehaviour
       }
 
       BattleManager battleManager = BattleManager.Instance;
-      if (battleManager != null && scUnidad != null && battleManager.unidadActiva == scUnidad)
+      if (battleManager != null && scUnidad != null && battleManager.unidadActiva == scUnidad
+         && !scUnidad.TurnoInterrumpidoPorDerribo)
       {
          battleManager.TerminarTurno();
       }
@@ -524,15 +663,19 @@ public class IAUnidad : MonoBehaviour
          return false;
       }
 
-      await ResolverDestruccionObstaculoIA(objetivo, timings, "obstaculo bloqueando movimiento de IA");
-      return true;
+      if (await TerminarSiTodosLosRivalesEstanOcultos())
+      {
+         return true;
+      }
+
+      return await ResolverDestruccionObstaculoIA(objetivo, timings, "obstaculo bloqueando movimiento de IA");
    }
 
-   private async Task ResolverDestruccionObstaculoIA(Obstaculo objetivo, AITurnTimings timings, string motivo)
+   private async Task<bool> ResolverDestruccionObstaculoIA(Obstaculo objetivo, AITurnTimings timings, string motivo)
    {
       if (objetivo == null || !PuedeContinuarTurnoIA())
       {
-         return;
+         return true;
       }
 
       string nombreHabilidad = TraducirTexto("Destruir Obstaculo");
@@ -542,13 +685,23 @@ public class IAUnidad : MonoBehaviour
       BattleManager.Instance.EscribirLog($"{nombreUnidad} {TraducirTexto("usa ")}{nombreHabilidad}.");
 
       scUnidad.ReproducirAnimacionAtaque(true);
+      var secuenciaObstaculo = SecuenciaNPC.De(scUnidad);
+      int contacto = secuenciaObstaculo?.PrepararObstaculo() ?? 0;
       await DelayIA(250);
 
-      if (AbortarTurnoSiUnidadNoPuedeActuar())
+      if (AbortarTurnoSiUnidadNoPuedeActuar() || objetivo == null)
       {
-         return;
+         secuenciaObstaculo?.ResolverContacto(contacto, false);
+         return true;
       }
 
+      if (TodosLosRivalesEstanOcultos(BattleManager.Instance))
+      {
+         secuenciaObstaculo?.ResolverContacto(contacto, false);
+         return await TerminarSiTodosLosRivalesEstanOcultos();
+      }
+
+      secuenciaObstaculo?.ResolverContacto(contacto, true);
       if (objetivo.CasillaPosicion != null && objetivo.CasillaPosicion.Presente == objetivo.gameObject)
       {
          objetivo.CasillaPosicion.Presente = null;
@@ -562,6 +715,7 @@ public class IAUnidad : MonoBehaviour
       BattleManager.Instance.CalcularCasillasAMovimiento();
 
       await TerminarTurnoSeguro(true, timings, motivo);
+      return true;
    }
 
    private bool PuedeAtacarUnidadDesdePosicionActual(List<IAHabilidad> habilidadesDisponibles)
@@ -1436,7 +1590,13 @@ public class IAUnidad : MonoBehaviour
 
             RegistrarHabilidadEnCurso(habilidadTask);
 
-            Task tareaCompletada = await Task.WhenAny(habilidadTask, DelayIA(timings.HabilidadTimeoutMs));
+            // El límite de vigilancia no reduce esperas expresadas en milisegundos reales.
+            int minimo = habilidad is IAImprovisarTrampas || habilidad is IAArqueroVengador ? 4200 :
+               habilidad is IADebatirTacticas || habilidad is IADescargaMaldita || habilidad is IASanarTotemBruja ? 2400 :
+               habilidad is IALenguetazo ? IALenguetazo.EsperaMinimaMs :
+               habilidad.MinimoEsperaAccionMs;
+            Task tareaCompletada = await Task.WhenAny(habilidadTask, DelayIA(Mathf.Max(timings.HabilidadTimeoutMs, minimo)));
+            BattleManager batalla = BattleManager.Instance;
 
             if (tareaCompletada == habilidadTask)
             {
@@ -1446,6 +1606,7 @@ public class IAUnidad : MonoBehaviour
                   return true;
                }
                await EsperarSecuenciaVisualAsync(habilidad, timings);
+               if (batalla != null) await batalla.EsperarContraataquesPendientesAsync();
                return true;
             }
 
@@ -1458,11 +1619,13 @@ public class IAUnidad : MonoBehaviour
                   return true;
                }
                await EsperarSecuenciaVisualAsync(habilidad, timings);
+               if (batalla != null) await batalla.EsperarContraataquesPendientesAsync();
                return true;
             }
 
             Debug.LogWarning($"[IAUnidad] {scUnidad.uNombre} supero el tiempo limite al ejecutar {habilidad.nombre}.");
             await EsperarSecuenciaVisualAsync(habilidad, timings);
+            if (batalla != null) await batalla.EsperarContraataquesPendientesAsync();
          }
          catch (Exception ex)
          {
@@ -1564,7 +1727,7 @@ public class IAUnidad : MonoBehaviour
       BattleManager.Instance.RestaurarCamaraHabilidad();
       await DelayIA(timings.DelayFinTurnoMs);
 
-      if (BattleManager.Instance.unidadActiva == scUnidad)
+      if (BattleManager.Instance.unidadActiva == scUnidad && !scUnidad.TurnoInterrumpidoPorDerribo)
       {
          BattleManager.Instance.TerminarTurno();
          return true;

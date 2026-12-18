@@ -10,6 +10,7 @@ public static partial class BanterContenidoLocal
         RegistrarBloque<ClaseAcechador>(ContenidoAcechador);
         RegistrarBloque<ClaseCanalizador>(ContenidoCanalizador);
         RegistrarBloque<ClaseDuelista>(ContenidoDuelista);
+        RegistrarBloque<ClaseAlabardero>(ContenidoAlabardero);
     }
 
     private static void RegistrarBloque<TUnidad>(string contenido)
@@ -211,5 +212,38 @@ due_vida_critica_02|VidaCritica|Aún me queda una estocada.|I still have one thr
 due_pifia_01|Pifia|¡Magnífico! Ahora con la parte afilada...|Magnificent! Now try the sharp end...|Magnífico! Agora tente com a parte afiada...|精彩！现在试试用锋利的那头……
 due_pifia_02|Pifia|Al menos lo intentas…|At least you're trying…|Pelo menos você está tentando…|至少你在努力……
 due_escapa_01|AliadoEscapa|Nos deja la parte divertida. Qué amable.|They left us the fun part. How kind.|Deixou a parte divertida para nós. Que gentil.|把有趣的部分留给我们，真贴心。
+";
+
+    // Alabardero: noble rico, presumido y competitivo (las 15 situaciones de BanterDisparador).
+    private const string ContenidoAlabardero = @"
+ala_inicio_01|ComenzarBatalla|Observad y tomad nota. Esto es esgrima de buena cuna.|Watch and take notes. This is well-born fencing.|Observem e anotem. Isto é esgrima de berço.|看好了，记下来。这才是出身高贵的武艺。
+ala_inicio_02|ComenzarBatalla|En fila, caballeros. Y yo, delante del retrato.|In line, gentlemen. And me, front and centre for the portrait.|Em fila, senhores. E eu, à frente para o retrato.|列队吧，各位。我嘛，站在画像正中间。
+ala_emboscada_01|EmboscadaEnemiga|¿Una emboscada? Qué falta de modales.|An ambush? How terribly rude.|Uma emboscada? Que falta de modos.|伏击？真是毫无教养。
+ala_emboscada_02|EmboscadaEnemiga|Nadie me avisó que hoy había visitas.|No one told me we were expecting guests.|Ninguém me avisou que hoje havia visitas.|没人告诉我今天有客人来。
+ala_llegada_01|LlegadaEnemiga|Ahí vienen. Que nadie me tape la vista.|Here they come. Nobody block my view.|Lá vêm eles. Que ninguém tape minha vista.|他们来了。谁也别挡我的视线。
+ala_llegada_02|LlegadaEnemiga|Por fin, algo digno de mi alabarda.|At last, something worthy of my halberd.|Finalmente, algo digno da minha alabarda.|终于有配得上我长戟的对手了。
+ala_idle_01|IdleTurno|Cuando gustéis... aunque la gloria no espera.|Whenever you like... though glory doesn't wait.|Quando quiserem... embora a glória não espere.|随你们便……不过荣耀可不等人。
+ala_idle_02|IdleTurno|Mi pluma pierde la forma con tanta espera.|My feather is losing its shape with all this waiting.|Minha pluma está perdendo a forma com tanta espera.|等这么久，我的羽饰都要塌了。
+ala_mata_01|EnemigoDerrotado|Uno más para mi cuenta. Llevo la cuenta, por supuesto.|Another for my tally. I keep count, of course.|Mais um para a minha conta. Estou contando, claro.|又记一笔。我当然在计数。
+ala_mata_02|EnemigoDerrotado|Aceptable. Casi tan bueno como lo habría hecho yo.|Acceptable. Almost as good as I would have done.|Aceitável. Quase tão bom quanto eu teria feito.|还行。差不多赶上我的水平了。
+ala_muere_01|AliadoDerrotado|¡No! Pagaré su entierro... y su venganza.|No! I'll pay for their burial... and their revenge.|Não! Pagarei o enterro... e a vingança.|不！他的葬礼我来出钱……仇也我来报。
+ala_muere_02|AliadoDerrotado|Cerrad filas. Nadie cae sin que lo cobremos.|Close ranks. No one falls without us collecting.|Cerrem fileiras. Ninguém cai sem cobrarmos.|收紧阵线。谁倒下，我们都要讨回来。
+ala_refuerzo_01|RefuerzoEnemigo|Más invitados sin invitación.|More uninvited guests.|Mais convidados sem convite.|又来了一批不请自来的客人。
+ala_refuerzo_02|RefuerzoEnemigo|Bien. Así la historia sonará mejor.|Good. The story will sound better this way.|Ótimo. Assim a história soará melhor.|很好，这样故事讲起来更精彩。
+ala_crit_rec_01|CriticoRecibido|¡Mi coraza! ¿Sabéis cuánto costó?|My cuirass! Do you know what it cost?|Minha couraça! Sabem quanto custou?|我的胸甲！你知道它多贵吗？
+ala_crit_rec_02|CriticoRecibido|Un rasguño. Mañana será una cicatriz elegante.|A scratch. Tomorrow it'll be an elegant scar.|Um arranhão. Amanhã será uma cicatriz elegante.|擦伤而已，明天就是一道体面的伤疤。
+ala_crit_hecho_01|CriticoRealizado|¿Lo visteis? Decidme que alguien lo vio.|Did you see that? Tell me someone saw that.|Viram isso? Digam que alguém viu.|看见没？告诉我有人看见了。
+ala_crit_hecho_02|CriticoRealizado|Así se maneja un asta, plebeyos.|That's how you handle a pole, commoners.|É assim que se maneja uma haste, plebeus.|平民们，长柄兵器就该这么用。
+ala_moral_mas_01|MoralAumentaEtapa|Seguidme. Yo marco el paso.|Follow me. I set the pace.|Sigam-me. Eu marco o passo.|跟上我。由我定步调。
+ala_moral_mas_02|MoralAumentaEtapa|Esto ya parece una victoria digna de mi apellido.|Now this looks like a victory worthy of my name.|Isto já parece uma vitória digna do meu sobrenome.|这才像配得上我家姓氏的胜利。
+ala_moral_menos_01|MoralDisminuyeEtapa|Mantened la fila. Al menos fingid que sabéis.|Hold the line. At least pretend you know how.|Mantenham a fileira. Ao menos finjam que sabem.|守住阵线。至少装作你们会。
+ala_moral_menos_02|MoralDisminuyeEtapa|Qué poco elegante se está poniendo esto.|This is becoming terribly inelegant.|Isto está ficando muito deselegante.|局面变得越来越不体面了。
+ala_apoyo_01|HabilidadAliadaRecibida|Gracias. Lo mencionaré en mis memorias... al pie.|Thank you. I'll mention it in my memoirs... in a footnote.|Obrigado. Vou mencionar nas minhas memórias... numa nota de rodapé.|谢了。我会在回忆录里提一句……在脚注里。
+ala_apoyo_02|HabilidadAliadaRecibida|Bien hecho. Casi a mi altura.|Well done. Almost up to my standard.|Bem feito. Quase à minha altura.|干得好。快赶上我了。
+ala_vida_critica_01|VidaCritica|Si caigo, que sea de pie y bien peinado.|If I fall, let it be standing and well groomed.|Se eu cair, que seja de pé e bem penteado.|就算倒下，也要站着、梳得整整齐齐。
+ala_vida_critica_02|VidaCritica|Mi padre nunca se enterará de esto.|My father must never hear of this.|Meu pai nunca vai saber disso.|这事绝不能让我父亲知道。
+ala_pifia_01|Pifia|El viento. Fue claramente el viento.|The wind. It was clearly the wind.|O vento. Claramente foi o vento.|是风。明明是风的错。
+ala_pifia_02|Pifia|Eso fue una finta. Muy avanzada.|That was a feint. A very advanced one.|Isso foi uma finta. Muito avançada.|那是佯攻，非常高深的佯攻。
+ala_escapa_01|AliadoEscapa|Una retirada estratégica. Lo contaré con más dignidad.|A strategic retreat. I'll tell it with more dignity.|Uma retirada estratégica. Contarei com mais dignidade.|战略撤退。我会讲得更体面些。
 ";
 }

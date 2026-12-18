@@ -95,138 +95,49 @@ public class TutorialTooltipCatalog : ScriptableObject
 public static class TutorialTooltipProgress
 {
   public const string PrefMostrarAyudas = "tutorial_tooltips_mostrar_ayudas";
-  private const string CooldownSavePrefix = "__tooltip_cooldown_dia__:";
-
-  private static readonly HashSet<string> vistos = new HashSet<string>();
-  private static bool silenciados;
-  private static bool playerPrefsCargados;
-  private static int ultimoDiaMostrado;
-
-  public static bool Silenciados
-  {
-    get
-    {
-      CargarPlayerPrefsSiHaceFalta();
-      return silenciados;
-    }
-    private set
-    {
-      silenciados = value;
-    }
-  }
-
-  public static bool MostrarAyudas
-  {
-    get { return !Silenciados; }
-  }
-
-  public static bool FueVisto(string id)
-  {
-    return !string.IsNullOrWhiteSpace(id) && vistos.Contains(id);
-  }
-
-  public static void MarcarVisto(string id)
-  {
-    if (!string.IsNullOrWhiteSpace(id))
-    {
-      vistos.Add(id);
-    }
-  }
-
-  public static bool PuedeMostrarPorCooldown(int diaActual, int cooldownDias)
-  {
-    return ultimoDiaMostrado <= 0
-      || Mathf.Max(1, diaActual) - ultimoDiaMostrado >= Mathf.Max(0, cooldownDias);
-  }
-
-  public static void RegistrarDiaMostrado(int diaActual)
-  {
-    ultimoDiaMostrado = Mathf.Max(1, diaActual);
-  }
-
-  public static void Silenciar()
-  {
-    SetMostrarAyudas(false);
-  }
+  internal const string PrefVistos = "contextual_tips_seen_v1";
+  private static string vistosLeidos;
+  private static readonly HashSet<string> vistos = new HashSet<string>(StringComparer.Ordinal);
+  public static bool MostrarAyudas => PlayerPrefs.GetInt(PrefMostrarAyudas, 1) == 1;
+  public static bool Silenciados => !MostrarAyudas;
 
   public static void SetMostrarAyudas(bool mostrar)
   {
-    playerPrefsCargados = true;
-    Silenciados = !mostrar;
     PlayerPrefs.SetInt(PrefMostrarAyudas, mostrar ? 1 : 0);
     PlayerPrefs.Save();
   }
 
-  public static void ResetearParaNuevaCampania()
+  private static void LeerVistos()
   {
-    CargarPlayerPrefsSiHaceFalta();
+    string datos = PlayerPrefs.GetString(PrefVistos, "");
+    if (string.Equals(datos, vistosLeidos, StringComparison.Ordinal)) return;
+    vistosLeidos = datos;
     vistos.Clear();
-    ultimoDiaMostrado = 0;
+    foreach (string id in datos.Split('|'))
+      if (!string.IsNullOrEmpty(id)) vistos.Add(id);
   }
 
-  public static void RestaurarDesdeSave(CampaignSaveData data)
+  public static bool FueVisto(string id)
+  {
+    LeerVistos();
+    return vistos.Contains(id);
+  }
+
+  public static void MarcarVisto(string id)
+  {
+    if (string.IsNullOrWhiteSpace(id) || id.IndexOf('|') >= 0) return;
+    LeerVistos();
+    if (!vistos.Add(id)) return;
+    vistosLeidos = string.Join("|", vistos);
+    PlayerPrefs.SetString(PrefVistos, vistosLeidos);
+    PlayerPrefs.Save();
+  }
+
+  public static void ResetearVistos()
   {
     vistos.Clear();
-    ultimoDiaMostrado = 0;
-    CargarPlayerPrefsSiHaceFalta();
-    if (data != null && data.tutorialTooltipsSilenciados)
-    {
-      SetMostrarAyudas(false);
-    }
-
-    if (data == null || data.tutorialTooltipsVistos == null)
-    {
-      return;
-    }
-
-    for (int i = 0; i < data.tutorialTooltipsVistos.Count; i++)
-    {
-      string id = data.tutorialTooltipsVistos[i];
-      if (TryLeerDiaCooldown(id, out int diaCooldown))
-      {
-        ultimoDiaMostrado = Mathf.Max(ultimoDiaMostrado, diaCooldown);
-        continue;
-      }
-
-      if (!string.IsNullOrWhiteSpace(id))
-      {
-        vistos.Add(id);
-      }
-    }
-  }
-
-  public static void CopiarASave(CampaignSaveData data)
-  {
-    if (data == null)
-    {
-      return;
-    }
-
-    data.tutorialTooltipsSilenciados = Silenciados;
-    data.tutorialTooltipsVistos = new List<string>(vistos);
-    if (ultimoDiaMostrado > 0)
-    {
-      data.tutorialTooltipsVistos.Add(CooldownSavePrefix + ultimoDiaMostrado);
-    }
-  }
-
-  private static bool TryLeerDiaCooldown(string valor, out int dia)
-  {
-    dia = 0;
-    return !string.IsNullOrEmpty(valor)
-      && valor.StartsWith(CooldownSavePrefix, StringComparison.Ordinal)
-      && int.TryParse(valor.Substring(CooldownSavePrefix.Length), out dia)
-      && dia > 0;
-  }
-
-  private static void CargarPlayerPrefsSiHaceFalta()
-  {
-    if (playerPrefsCargados)
-    {
-      return;
-    }
-
-    playerPrefsCargados = true;
-    silenciados = PlayerPrefs.GetInt(PrefMostrarAyudas, 1) != 1;
+    vistosLeidos = "";
+    PlayerPrefs.DeleteKey(PrefVistos);
+    PlayerPrefs.Save();
   }
 }

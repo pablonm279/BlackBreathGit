@@ -36,6 +36,8 @@ public static class EnemigoSoporteVfx
     for (int i = 0; i < 3; i++)
     {
       VfxKit.AnilloVertical(boca, color, 0.2f, 0.9f + 0.28f * i, 0.5f, 0.24f - 0.05f * i, i * 0.12f);
+        if(emisor.GetComponent<IAZarkilGrito>()!=null)
+          VfxKit.AnilloVertical(boca,ColorBrasa,.06f,1.12f+.16f*i,.29f,.28f-.04f*i,.75f+i*.11f);
     }
     VfxKit.AnilloSuelo(pies, color, 0.3f, 2.4f, 0.75f, 0.2f, 0.1f);
     VfxKit.Rafaga(boca, color, Hueso, 4, new VfxKit.Particulas
@@ -69,6 +71,8 @@ public static class EnemigoSoporteVfx
     Vector3 pies = VfxKit.Pies(emisor);
     float esc = VfxKit.Esc(emisor);
     VfxKit.AnilloSuelo(pies, color, 1.8f, 0.5f, 0.7f, 0.26f);
+      if(emisor.GetComponent<IALlamaDaZarkil>()!=null)
+        VfxKit.AnilloVertical(VfxKit.PuntoSalida(emisor),Hueso,.08f,.68f,.26f,.36f,.45f);
     VfxKit.AnilloSuelo(pies, acento, 1.2f, 0.4f, 0.7f, 0.2f, 0.18f);
     VfxKit.Columna(pies, color, 0.55f * esc, 1.5f * esc, 0.9f, 0.16f, 0.35f);
     VfxKit.Destello(VfxKit.Pecho(emisor, 0.9f), acento, 0.15f, 0.7f, 0.5f, 0.22f, 0.45f);
@@ -108,11 +112,22 @@ public static class EnemigoSoporteVfx
   public static void RayoZarkil(Unidad emisor, Unidad objetivo)
   {
     Rayo(emisor, objetivo, RojoZarkil, Hueso);
+      if(emisor!=null && objetivo!=null)
+      {
+        bool mando=emisor.GetComponent<IARayoZarkilComandante>()!=null;
+        VfxKit.AnilloVertical(VfxKit.Pecho(objetivo,.58f),mando?ColorBrasa:RojoZarkil,.67f,.08f,.21f,.44f);
+        VfxKit.Destello(VfxKit.PuntoSalida(emisor),Hueso,.08f,.39f,.17f,.19f);
+      }
   }
 
   public static void RayoNecrotico(Unidad emisor, Unidad objetivo)
   {
     Rayo(emisor, objetivo, Necro, NecroVerde);
+    if(objetivo!=null){
+      Vector3 marca=VfxKit.Pecho(objetivo,.58f);
+      VfxKit.AnilloVertical(marca,Necro,.52f,.055f,.2f,.49f);
+      VfxKit.Destello(marca,NecroVerde,.08f,.46f,.13f,.4f,.14f);
+    }
   }
 
   /// <summary>Marca ominosa sobre la victima: aro rojo que se cierra y motas que caen como ceniza.</summary>
@@ -123,6 +138,7 @@ public static class EnemigoSoporteVfx
     Vector3 pies = VfxKit.Pies(objetivo);
     Vector3 cabeza = VfxKit.Pecho(objetivo, 0.95f);
     VfxKit.AnilloSuelo(pies, RojoZarkil, 1.2f, 0.5f, 0.55f, 0.28f);
+      VfxKit.Destello(cabeza,ColorBrasa,.04f,.32f,.2f,.34f,.38f);
     VfxKit.AnilloVertical(cabeza, RojoZarkil, 0.7f, 0.2f, 0.5f, 0.24f, 0.1f);
     VfxKit.Rafaga(cabeza, RojoZarkil, SangreOscura, 5, new VfxKit.Particulas
     {
@@ -140,6 +156,8 @@ public static class EnemigoSoporteVfx
     Vector3 cabeza = VfxKit.Pecho(objetivo, 1.0f);
     float esc = VfxKit.Esc(objetivo);
     VfxKit.Columna(pies, Necro, 0.6f * esc, 1.4f * esc, 0.9f, 0.16f);
+    VfxKit.AnilloVertical(cabeza,NecroVerde,.09f,.49f,.32f,.34f,.1f);
+    VfxKit.AnilloSuelo(pies,Necro,.68f,.19f,.32f,.4f,.27f);
     VfxKit.AnilloSuelo(pies, Necro, 0.3f, 1.0f * esc, 0.7f, 0.24f);
     VfxKit.Humo(cabeza, Necro, 3, 0.15f, 0.16f, 0.28f, 0.25f, 0.05f, 0.1f);
     VfxKit.Rafaga(cabeza, NecroVerde, Necro, 6, new VfxKit.Particulas
@@ -156,6 +174,8 @@ public static class EnemigoSoporteVfx
 
     Vector3 pies = VfxKit.Pies(emisor);
     VfxKit.AnilloSuelo(pies, Necro, 0.3f, 1.4f, 0.7f, 0.26f);
+    VfxKit.AnilloSuelo(pies,NecroVerde,1.28f,.08f,.54f,.33f,.06f);
+    VfxKit.Destello(VfxKit.Pecho(emisor,.85f),NecroVerde,.09f,.43f,.16f,.44f,.57f);
     VfxKit.Columna(pies, Necro, 0.55f, 1.3f, 0.8f, 0.16f, 0.1f);
     VfxKit.Rafaga(pies + new Vector3(0f, VfxKit.Cas * 0.1f, 0f), NecroVerde, Necro, 6, new VfxKit.Particulas
     {
@@ -250,6 +270,11 @@ public static class EnemigoSoporteVfx
 
     Vector3 pies = VfxKit.Pies(objetivo);
     Vector3 mano = VfxKit.Pecho(objetivo, 0.55f);
+    if(objetivo is EnemigoUnidadLadron)
+    {
+      mano+=new Vector3(-.18f,.11f,0f)*VfxKit.Cas;
+      VfxKit.Linea(mano,mano+new Vector3(-.1f,.24f,0f)*VfxKit.Cas,Veneno,.014f,.38f,.75f,.05f);
+    }
     VfxKit.AnilloSuelo(pies, Veneno, 0.25f, 0.9f, 0.55f, 0.24f);
     VfxKit.Destello(mano, Veneno, 0.1f, 0.5f, 0.4f, 0.26f);
     VfxKit.Rafaga(mano, Veneno, NecroVerde, 6, new VfxKit.Particulas

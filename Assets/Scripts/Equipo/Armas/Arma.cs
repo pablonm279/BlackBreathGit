@@ -93,19 +93,19 @@ public abstract class Arma : Item
                 itemDescripcion += $"\nTS Mental: {(buffTSMental > 0 ? "+" : "")}{buffTSMental}";
             // Resistencias
             if (buffResFuego != 0)
-                itemDescripcion += $"\nRes. Fuego: {(buffResFuego > 0 ? "+" : "")}{buffResFuego}";
+                itemDescripcion += $"\nRes. Fuego: {(buffResFuego > 0 ? "+" : "")}{buffResFuego * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResRayo != 0)
-                itemDescripcion += $"\nRes. Rayo: {(buffResRayo > 0 ? "+" : "")}{buffResRayo}";
+                itemDescripcion += $"\nRes. Rayo: {(buffResRayo > 0 ? "+" : "")}{buffResRayo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResHielo != 0)
-                itemDescripcion += $"\nRes. Hielo: {(buffResHielo > 0 ? "+" : "")}{buffResHielo}";
+                itemDescripcion += $"\nRes. Hielo: {(buffResHielo > 0 ? "+" : "")}{buffResHielo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResArcano != 0)
-                itemDescripcion += $"\nRes. Arcano: {(buffResArcano > 0 ? "+" : "")}{buffResArcano}";
+                itemDescripcion += $"\nRes. Arcano: {(buffResArcano > 0 ? "+" : "")}{buffResArcano * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResAcido != 0)
-                itemDescripcion += $"\nRes. Ácido: {(buffResAcido > 0 ? "+" : "")}{buffResAcido}";
+                itemDescripcion += $"\nRes. Ácido: {(buffResAcido > 0 ? "+" : "")}{buffResAcido * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResNecro != 0)
-                itemDescripcion += $"\nRes. necrótico: {(buffResNecro > 0 ? "+" : "")}{buffResNecro}";
+                itemDescripcion += $"\nRes. necrótico: {(buffResNecro > 0 ? "+" : "")}{buffResNecro * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResDivino != 0)
-                itemDescripcion += $"\nRes. Divino: {(buffResDivino > 0 ? "+" : "")}{buffResDivino}";
+                itemDescripcion += $"\nRes. Divino: {(buffResDivino > 0 ? "+" : "")}{buffResDivino * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
         }
         if (TRADU.i.nIdioma == 2)
         {
@@ -147,19 +147,19 @@ public abstract class Arma : Item
                 itemDescripcion += $"\nMental Save: {(buffTSMental > 0 ? "+" : "")}{buffTSMental}";
             // Resistances
             if (buffResFuego != 0)
-                itemDescripcion += $"\nFire Res.: {(buffResFuego > 0 ? "+" : "")}{buffResFuego}";
+                itemDescripcion += $"\nFire Res.: {(buffResFuego > 0 ? "+" : "")}{buffResFuego * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResRayo != 0)
-                itemDescripcion += $"\nLightning Res.: {(buffResRayo > 0 ? "+" : "")}{buffResRayo}";
+                itemDescripcion += $"\nLightning Res.: {(buffResRayo > 0 ? "+" : "")}{buffResRayo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResHielo != 0)
-                itemDescripcion += $"\nIce Res.: {(buffResHielo > 0 ? "+" : "")}{buffResHielo}";
+                itemDescripcion += $"\nIce Res.: {(buffResHielo > 0 ? "+" : "")}{buffResHielo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResArcano != 0)
-                itemDescripcion += $"\nArcane Res.: {(buffResArcano > 0 ? "+" : "")}{buffResArcano}";
+                itemDescripcion += $"\nArcane Res.: {(buffResArcano > 0 ? "+" : "")}{buffResArcano * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResAcido != 0)
-                itemDescripcion += $"\nAcid Res.: {(buffResAcido > 0 ? "+" : "")}{buffResAcido}";
+                itemDescripcion += $"\nAcid Res.: {(buffResAcido > 0 ? "+" : "")}{buffResAcido * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResNecro != 0)
-                itemDescripcion += $"\nNecrotic Res.: {(buffResNecro > 0 ? "+" : "")}{buffResNecro}";
+                itemDescripcion += $"\nNecrotic Res.: {(buffResNecro > 0 ? "+" : "")}{buffResNecro * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResDivino != 0)
-                itemDescripcion += $"\nDivine Res.: {(buffResDivino > 0 ? "+" : "")}{buffResDivino}";
+                itemDescripcion += $"\nDivine Res.: {(buffResDivino > 0 ? "+" : "")}{buffResDivino * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
         }
         if (TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
         {
@@ -201,19 +201,19 @@ public abstract class Arma : Item
                 itemDescripcion += $"\n心智豁免：{(buffTSMental > 0 ? "+" : "")}{buffTSMental}";
             // Resistencias
             if (buffResFuego != 0)
-                itemDescripcion += $"\n火焰抗性：{(buffResFuego > 0 ? "+" : "")}{buffResFuego}";
+                itemDescripcion += $"\n火焰抗性：{(buffResFuego > 0 ? "+" : "")}{buffResFuego * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResRayo != 0)
-                itemDescripcion += $"\n闪电抗性：{(buffResRayo > 0 ? "+" : "")}{buffResRayo}";
+                itemDescripcion += $"\n闪电抗性：{(buffResRayo > 0 ? "+" : "")}{buffResRayo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResHielo != 0)
-                itemDescripcion += $"\n冰霜抗性：{(buffResHielo > 0 ? "+" : "")}{buffResHielo}";
+                itemDescripcion += $"\n冰霜抗性：{(buffResHielo > 0 ? "+" : "")}{buffResHielo * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResArcano != 0)
-                itemDescripcion += $"\n奥术抗性：{(buffResArcano > 0 ? "+" : "")}{buffResArcano}";
+                itemDescripcion += $"\n奥术抗性：{(buffResArcano > 0 ? "+" : "")}{buffResArcano * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResAcido != 0)
-                itemDescripcion += $"\n酸性抗性：{(buffResAcido > 0 ? "+" : "")}{buffResAcido}";
+                itemDescripcion += $"\n酸性抗性：{(buffResAcido > 0 ? "+" : "")}{buffResAcido * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResNecro != 0)
-                itemDescripcion += $"\n死灵抗性：{(buffResNecro > 0 ? "+" : "")}{buffResNecro}";
+                itemDescripcion += $"\n死灵抗性：{(buffResNecro > 0 ? "+" : "")}{buffResNecro * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
             if (buffResDivino != 0)
-                itemDescripcion += $"\n神圣抗性：{(buffResDivino > 0 ? "+" : "")}{buffResDivino}";
+                itemDescripcion += $"\n神圣抗性：{(buffResDivino > 0 ? "+" : "")}{buffResDivino * Unidad.PorcentajePorPuntoResistenciaElementalInt}%";
         }
 
 

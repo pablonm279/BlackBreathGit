@@ -108,6 +108,7 @@ public class ScreenFlash : MonoBehaviour
     }
     scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
     scaler.referenceResolution = referenceResolution;
+    scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // igual en 16:9; sin recortes en otras proporciones
     scaler.matchWidthOrHeight = 0.5f;
 
     GraphicRaycaster raycaster = GetComponent<GraphicRaycaster>();

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2120a9298565ad4ab15a9b86242850c, type: 3}
+  m_Name: Alabardero2
+  m_EditorClassIdentifier: Assembly-CSharp::PerfilAnimacionIlustrada
+  origenIdle: {fileID: 21300000, guid: eb491fdb35bc1f746a5a6c920af43194, type: 3}
+  origenTurnoActivo: {fileID: 21300000, guid: 70d67c1ece06367429033addf7a37483, type: 3}
+  origenMover: {fileID: 21300000, guid: b1157c6da5981e24f9194be76d850142, type: 3}
+  origenAtacar: {fileID: 21300000, guid: c7a67d7f4ddf9e445b148c6e5c9cfbea, type: 3}
+  reposo: {fileID: 21300000, guid: eb491fdb35bc1f746a5a6c920af43194, type: 3}
+  anticipacion: {fileID: 21300000, guid: 6e348640d69dcfc44bb7e30976efc439, type: 3}
+  impacto: {fileID: 21300000, guid: e49a4255a43aecb45ae115f315b9a20a, type: 3}
+  preparacion: {fileID: 0}
+  poseSiguesTu: {fileID: 0}
+  anticipacionCorteHorizontal: {fileID: 0}
+  impactoCorteHorizontal: {fileID: 0}
+  apoyo: {x: 0.5, y: 0.07421875}
+  escalaHorizontal: 1
+  desplazamientoHorizontal: 0
+  respiracion: 0.006

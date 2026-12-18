@@ -64,7 +64,9 @@ public class IALevantarMartillo : IAHabilidad
 
     Objetivo = scEstaUnidad;
     scEstaUnidad.CambiarAPActual(-costoAP);
-    PrepararInicioAnimacion(null, Objetivo);//Despues de establecer objetivo
+    PrepararInicioAnimacion(null, Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Levantar", .7f);
+    VfxKit.AnilloSuelo(scEstaUnidad.transform.position,new Color(.91f,.68f,.34f),.69f,.08f,.42f,.35f);//Despues de establecer objetivo
 
     hActualCooldown = hCooldownMax;
 

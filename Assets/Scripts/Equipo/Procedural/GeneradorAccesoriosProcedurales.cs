@@ -41,6 +41,7 @@ public static class GeneradorAccesoriosProcedurales
             return false;
         }
 
+        data.precio = PrecioEquipoProcedural.OtraPieza(accesorio, data);
         AplicarAAccesorio(accesorio, data);
         accesorio.SetPersistentItemId(GeneradorArmasProcedurales.Codificar(data));
         return true;
@@ -79,6 +80,7 @@ public static class GeneradorAccesoriosProcedurales
         }
 
         accesorio.procedural = data;
+        if (data.precio > 0) { accesorio.iPrecio = data.precio; }
 
         if (!data.aplicado)
         {
@@ -117,6 +119,12 @@ public static class GeneradorAccesoriosProcedurales
 
         // Nombre corto: solo el modificador de mayor tier (nombreB ya no se usa en accesorios).
         string complemento = a.Nombre(2, idioma);
+        if (idioma == 1 && TextosEquipoZh.EsChino)
+        {
+            // Chino: "刽子手之戒指" (complemento + base), en una sola linea.
+            if (data != null) { data.nombreBase = complemento + baseLimpia; }
+            return complemento + baseLimpia;
+        }
         if (data != null) { data.epiteto = complemento; }
         StringBuilder sb = new StringBuilder(baseLimpia);
         sb.Append(' ').Append(complemento);
@@ -128,6 +136,7 @@ public static class GeneradorAccesoriosProcedurales
         a.buffFuerza += fx.fuerzaPlana;
         a.buffAgi += fx.agilidadPlana;
         a.buffPoder += fx.poderPlana;
+        Item.AplicarTopeAtributos(a); // base + modificador: como mucho +2 por atributo
         a.buffIniciativa += fx.iniciativaPlana;
         a.buffValMax += fx.valentiaMaxPlana;
         a.buffArmadura += fx.armaduraPlana;

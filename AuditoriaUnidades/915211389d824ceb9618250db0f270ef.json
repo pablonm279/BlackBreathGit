@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Los trazos del gorro se afinan hacia el pliegue interior como los de la boina de Duelista 1.",
+    "sombras": "La barba aparece sobre el negro de la gola como en Caballero 2.",
+    "textura": "El paño verde contrasta con el rayado crema como malla contra capa de Caballero 1.",
+    "luces": "El canto de la hebilla se ilumina brevemente como el tahalí de Caballero 1.",
+    "definicion": "Comparé original de 396 px y retrato 2F de 604 px nativos, a 204, 165 y 65 px. Las cejas bajo el gorro y la barba corta se separan del pañuelo verde. El borde de hombro está completo.",
+    "conjunto": "Rev2E.png a 204 px y fila pequeña a 65 px. 2F con los demás ballesteros y el original. Se conserva el perfil de tinta de Duelista 1, el contraste de cuero y tela de Caballero 1 y la sombra de mandíbula de Caballero 2. Hombros continuos y proporción del rostro coherente con el grupo."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "Unity tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Milicia-idle/{BCDE,FGHIJK}2Idle.png. Milicia-idle/Bustos/{Original,Listos}/2F.png y Rev2E.png. Caravana interactiva/ConsejoUnity/BustosUnity4K.png y BustosConsejo4K.png (1920 × 1080).",
+  "observaciones": "Busto estático 2F aprobado como ilustración en las vistas simuladas. Altura visible aproximada de 180 px en recuadro de 204 y 57 px en recuadro de 65. Sin cambios en movimiento. Aprobado en el montaje de importación de Unity a 204 y 65 px. El reclutamiento sólo usa la variante A de cada clase. En su captura el contador de unidades tapa parte de la manga exterior, sin interrumpir cara, cuello ni unión de hombros. Sin verificación de la partida completa.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/Miliciano2/F/Retrato.png": "76d80f751672d75c99a21c2f4643388a41d68e38"
+  }
+}

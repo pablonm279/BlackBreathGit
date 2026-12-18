@@ -58,28 +58,12 @@ public class ResiduoEnergetico : Trampa
     }
 
     
+     CanalizadorVfx.Acumular(objetivo, !(objetivo is ClaseCanalizador));
      ReducirUsos();
   }
 
   void ActivarVFXModeloTrampa()
   {
-    prefabModelo = scBattleManager.contenedorPrefabs.TrampaResiduoEnergetico;
-    GOvfx = Instantiate(prefabModelo, transform.position, transform.rotation) as GameObject;
-    // Ajusta la posición en el eje Y
-    Vector3 newPosition = GOvfx.transform.position;
-    newPosition.y += 0.015f;
-    GOvfx.transform.position = newPosition;
-
-     Canvas canvas = GOvfx.GetComponentInChildren<Canvas>();
-    if (canvas != null)
-    {
-      canvas.overrideSorting = true;
-      float posY = gameObject.GetComponent<Casilla>().posY;
-      canvas.sortingOrder = 60 - Mathf.RoundToInt(10 * posY) + 2;
-    }
+    GOvfx = CanalizadorVfx.Residuo(transform.position + Vector3.up * (.06f * VfxKit.Cas));
   }
-
 }
-
-
-

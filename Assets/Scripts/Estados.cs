@@ -18,6 +18,7 @@ public class Estados : MonoBehaviour
       return;
     }
 
+    TintaImpacto.Estado(unidad, estado, diferencia > 0);
     RuntimeAnalytics.TrackCombatState(
       diferencia > 0 ? "applied" : "removed",
       estado,
@@ -27,7 +28,7 @@ public class Estados : MonoBehaviour
 
   public async static void Efecto_Ardiendo(Unidad unidad)
   {
-    unidad.RecibirDanio(2 * unidad.estado_ardiendo, 4, false, null, 400);
+    unidad.RecibirDanioSinFlashPantalla(2 * unidad.estado_ardiendo, 4, false, null, 400);
 
     Aplicar_Ardiendo(unidad, -1);
     if (unidad.estado_ardiendo < 0) { unidad.estado_ardiendo = 0; }
@@ -84,7 +85,9 @@ public class Estados : MonoBehaviour
    public static void  Efecto_RegeneraVida(Unidad unidad) //Regenera X Vida por turno
   {
 
+    float vidaAnterior = unidad.HP_actual;
     unidad.RecibirCuracion(unidad.estado_regeneravida, false);
+    if (unidad.HP_actual > vidaAnterior) TintaImpacto.Recuperacion(unidad, false);
     BattleManager.Instance.scUIInfoChar.RefrescarSiVisible(unidad);
 
   }
@@ -134,6 +137,7 @@ public class Estados : MonoBehaviour
       if (armaduraRecuperada > 0)
       {
         unidad.estado_armaduraModificador -= armaduraRecuperada;
+        TintaImpacto.Recuperacion(unidad, true);
         BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(unidad.uNombre + TRADU.i.Traducir(" regenera ") + armaduraRecuperada + TRADU.i.Traducir(" Armadura.")));
       }
     }
@@ -160,7 +164,7 @@ public class Estados : MonoBehaviour
     if(unidad.HP_actual > unidad.mod_maxHP)  //Si al perder max HP, su vida actual es mayor a la amx, recibe daño verdadero para equiparar.
     {
        float cant = unidad.HP_actual - unidad.mod_maxHP ;
-       unidad.RecibirDanio(cant, 10,false, null,400); 
+       unidad.RecibirDanioSinFlashPantalla(cant, 10,false, null,400);
     }
     unidad.estado_sangrado--;
 
@@ -170,7 +174,7 @@ public class Estados : MonoBehaviour
 
   public static void  Efecto_Veneno(Unidad unidad)
   {
-    unidad.RecibirDanio(Mathf.Max(1, Mathf.RoundToInt(1*unidad.estado_veneno * EquipoEfectos.FactorVeneno(unidad))), 10,false, null,400); // Antidoto latente
+    unidad.RecibirDanioSinFlashPantalla(Mathf.Max(1, Mathf.RoundToInt(1*unidad.estado_veneno * EquipoEfectos.FactorVeneno(unidad))), 10,false, null,400); // Antidoto latente
     BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(unidad.uNombre+TRADU.i.Traducir(" recibe ") + (1*unidad.estado_veneno) + TRADU.i.Traducir(" daño veneno.")));
 
 
@@ -476,6 +480,7 @@ public class CondenaDanioImpactoFx : MonoBehaviour
 
   private void Update()
   {
+    if (BattleManager.Instance && BattleManager.Instance.PausaCombateActiva) return;
     tiempo += Time.deltaTime;
     float t = Mathf.Clamp01(tiempo / Duracion);
     ActualizarVisual(t);
@@ -504,28 +509,28 @@ public class CondenaDanioImpactoFx : MonoBehaviour
       root.anchoredPosition = imagenUnidad.anchoredPosition + posicionImpacto;
     }
 
-    root.localScale = Vector3.one * Mathf.Lerp(0.78f, 1.22f, entrada);
+    root.localScale = Vector3.one * Mathf.Lerp(0.82f, 0.57f, t);
     root.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(-12f, 18f, t));
-    canvasGroup.alpha = Mathf.Clamp01(intensidad * 1.2f);
+    canvasGroup.alpha = intensidad * (AccessibilitySettings.ReduceFlashes ? .43f : .82f);
 
-    Configurar(auraExterior, Vector2.zero, tamanoBase * (0.56f + (0.54f * t)), 0f, new Color(0.34f, 0.03f, 0.62f, 0.48f * intensidad));
-    Configurar(auraInterior, Vector2.zero, tamanoBase * (0.3f + (0.24f * pulso)), 0f, new Color(0.8f, 0.26f, 1f, 0.68f * intensidad));
-    Configurar(anillo, Vector2.zero, tamanoBase * (0.22f + (0.46f * t)), -95f + (t * 150f), new Color(0.95f, 0.56f, 1f, 0.82f * intensidad * golpe));
-    Configurar(runaA, Vector2.zero, new Vector2(tamanoBase.x * 0.44f, tamanoBase.y * 0.075f), 45f - (t * 26f), new Color(0.96f, 0.7f, 1f, 0.74f * intensidad));
-    Configurar(runaB, Vector2.zero, new Vector2(tamanoBase.x * 0.44f, tamanoBase.y * 0.075f), -45f + (t * 26f), new Color(0.72f, 0.34f, 1f, 0.66f * intensidad));
-    Configurar(nucleo, Vector2.zero, tamanoBase * (0.14f + (0.08f * golpe)), 0f, new Color(1f, 0.88f, 1f, 0.88f * intensidad));
+    Configurar(auraExterior, Vector2.zero, tamanoBase * (0.56f + (0.54f * t)), 0f, new Color(0.12f, 0.045f, 0.08f, 0.68f * intensidad));
+    Configurar(auraInterior, Vector2.zero, tamanoBase * (0.3f + (0.24f * pulso)), 0f, new Color(0.32f, 0.09f, 0.16f, 0.68f * intensidad));
+    Configurar(anillo, Vector2.zero, tamanoBase * (0.22f + (0.46f * t)), -95f + (t * 150f), new Color(0.62f, 0.27f, 0.32f, 0.82f * intensidad * golpe));
+    Configurar(runaA, Vector2.zero, new Vector2(tamanoBase.x * 0.44f, tamanoBase.y * 0.075f), 45f - (t * 26f), new Color(0.78f, 0.54f, 0.48f, 0.74f * intensidad));
+    Configurar(runaB, Vector2.zero, new Vector2(tamanoBase.x * 0.44f, tamanoBase.y * 0.075f), -45f + (t * 26f), new Color(0.51f, 0.17f, 0.21f, 0.66f * intensidad));
+    Configurar(nucleo, Vector2.zero, tamanoBase * (0.14f + (0.08f * golpe)), 0f, new Color(0.15f, 0.03f, 0.08f, 0.88f * intensidad));
 
     for (int i = 0; i < fragmentos.Length; i++)
     {
       float angulo = angulosFragmento[i] + (t * 36f);
       float rad = angulo * Mathf.Deg2Rad;
       Vector2 direccion = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-      Vector2 posicion = direccion * (tamanoBase.x * Mathf.Lerp(0.04f, radiosFragmento[i], t));
+      Vector2 posicion = direccion * (tamanoBase.x * Mathf.Lerp(radiosFragmento[i], 0.04f, t));
       posicion += new Vector2(0f, Mathf.Sin((t * 11f) + i) * tamanoBase.y * 0.02f);
       Vector2 tamano = new Vector2(tamanoBase.x * 0.14f * escalasFragmento[i] * Mathf.Lerp(1f, 0.56f, t), tamanoBase.y * 0.045f);
       Color color = i % 2 == 0
-        ? new Color(0.86f, 0.46f, 1f, 0.72f * intensidad * golpe)
-        : new Color(0.62f, 0.2f, 1f, 0.66f * intensidad * golpe);
+        ? new Color(0.69f, 0.37f, 0.33f, 0.72f * intensidad * golpe)
+        : new Color(0.46f, 0.12f, 0.17f, 0.66f * intensidad * golpe);
       Configurar(fragmentos[i], posicion, tamano, angulo + 90f, color);
     }
   }

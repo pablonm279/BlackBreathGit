@@ -11,6 +11,49 @@ public static class PurificadoraVfx
   private static readonly Color Brasa = new Color(1f, 0.6f, 0.25f);
   private static readonly Color Cielo = new Color(0.78f, 0.9f, 1f);
 
+  public static void Golpe(Unidad u,int resultado)
+  {
+    if (u==null || resultado<=0) return;
+    float k=Fuerza(resultado);
+    Vector3 p=VfxKit.PuntoEntrada(u);
+    LazoPurificadoraFx.Crear(p,LazoPurificadoraFx.Forma.Golpe,Oro,.25f,k);
+    VfxKit.Destello(p,Blanco,.08f,.49f*k,.19f,.83f);
+    VfxKit.Rafaga(p,Blanco,Oro,resultado==3?11:5,new VfxKit.Particulas {
+      radio=.04f,velMin=.32f,velMax=1.2f,vidaMin=.12f,vidaMax=.34f,tamMin=.018f,tamMax=.045f,gravedad=.28f });
+  }
+
+  public static void Enmendar(Unidad u)
+  {
+    if (u==null) return;
+    var menta=new Color(.49f,1f,.78f);
+    LazoPurificadoraFx.Crear(VfxKit.Pies(u),LazoPurificadoraFx.Forma.Coser,menta,.89f,VfxKit.Esc(u));
+    VfxKit.Destello(VfxKit.Pecho(u),menta,.13f,.86f,.54f,.47f,.22f);
+  }
+
+  public static void Purificar(Unidad u)
+  {
+    if (u==null) return;
+    var p=VfxKit.Pies(u);
+    LazoPurificadoraFx.Crear(p,LazoPurificadoraFx.Forma.Limpiar,Cielo,.68f,VfxKit.Esc(u));
+    VfxKit.AnilloSuelo(p,Cielo,.12f,1.07f,.46f,.43f,.23f);
+    VfxKit.Columna(p,Blanco,.24f,1.22f,.32f,.49f,.2f);
+  }
+
+  public static void Barrera(Casilla c,bool centro)
+  {
+    if (c==null) return;
+    var p=c.transform.position;
+    VfxKit.AnilloSuelo(p,Cielo,.18f,.93f,.63f,centro?.46f:.27f,centro?0:.13f);
+    if (centro) LazoPurificadoraFx.Crear(p,LazoPurificadoraFx.Forma.Barrera,Oro,.76f);
+  }
+
+  public static void Proteger(Unidad u)
+  {
+    if (u==null) return;
+    LazoPurificadoraFx.Crear(VfxKit.Pies(u),LazoPurificadoraFx.Forma.Barrera,Cielo,.72f,VfxKit.Esc(u));
+    VfxKit.Destello(VfxKit.Pecho(u),Cielo,.89f,.24f,.43f,.24f);
+  }
+
   private static float Fuerza(int resultado)
   {
     return resultado >= 3 ? 1.3f : (resultado == 1 ? 0.65f : 1f);
@@ -22,6 +65,8 @@ public static class PurificadoraVfx
     if (casilla == null) { return; }
 
     Vector3 suelo = casilla.transform.position;
+    LazoPurificadoraFx.Crear(suelo,LazoPurificadoraFx.Forma.Pilar,Oro,.91f,1f,retraso);
+    VfxKit.Columna(suelo,Blanco,.18f,1.72f,.4f,.57f,retraso+.09f);
     float cas = VfxKit.Cas;
     VfxKit.AnilloSuelo(suelo, Oro, 0.25f, 1.1f, 0.7f, 0.24f, retraso);
     VfxKit.Columna(suelo, Blanco, 0.6f, 1.6f, 0.9f, 0.22f, retraso);
@@ -50,6 +95,7 @@ public static class PurificadoraVfx
     if (aliado == null) { return; }
 
     Vector3 pies = VfxKit.Pies(aliado);
+    LazoPurificadoraFx.Crear(pies,LazoPurificadoraFx.Forma.Salmo,Oro,.81f,VfxKit.Esc(aliado),retraso);
     VfxKit.Columna(pies, Oro, 0.5f, 1.1f, 0.8f, 0.14f, retraso);
     VfxKit.Rafaga(pies, Blanco, Oro, 6, new VfxKit.Particulas
     {
@@ -68,57 +114,53 @@ public static class PurificadoraVfx
     Vector3 pies = VfxKit.Pies(objetivo);
     Vector3 pecho = VfxKit.Pecho(objetivo, 0.55f);
     VfxKit.AnilloSuelo(pies, Oro, 1.1f, 0.55f, 0.5f, 0.26f);
-    VfxKit.AnilloVertical(pecho, Oro, 0.8f, 0.4f, 0.45f, 0.22f);
-    // Dos rayos finos de luz que caen sobre la unidad.
-    for (int i = -1; i <= 1; i += 2)
-    {
-      Vector3 arriba = pies + new Vector3(i * cas * 0.12f, cas * 1.3f * esc, 0f);
-      Vector3 abajo = pies + new Vector3(i * cas * 0.08f, cas * 0.15f, 0f);
-      VfxKit.Linea(arriba, abajo, Blanco, 0.034f, 0.4f, 0.6f, i > 0 ? 0.05f : 0f);
-    }
+    LazoPurificadoraFx.Crear(pecho,LazoPurificadoraFx.Forma.Sello,Brasa,.56f,esc);
+    VfxKit.Columna(pies,Oro,.26f,1.2f*esc,.35f,.29f,.14f);
     VfxKit.Destello(pecho, Blanco, 0.2f, 0.6f, 0.4f, 0.2f, 0.15f);
   }
 
   // ------------------------------------------------------------------ Llama Divina
 
-  /// <summary>Llama dorada con brasas que se desprenden de la bola mientras vuela.</summary>
+  /// <summary>Llama dorada nitida: nucleo blanco caliente, halo chico que titila, cola de fuego y chispas.
+  /// Va en una raiz aparte que sigue al proyectil (sin heredar su escala ni rotacion) y se apaga sola al impactar.</summary>
   public static void AdornarLlama(GameObject proyectil)
   {
     if (proyectil == null) { return; }
 
-    float cas = VfxKit.Cas;
-    float escala = Mathf.Max(0.01f, proyectil.transform.lossyScale.x);
+    GameObject raiz = new GameObject("LlamaDivina_Fx");
+    raiz.transform.position = proyectil.transform.position;
+    raiz.AddComponent<LlamaDivinaProyectilFx>().Iniciar(proyectil.transform, Blanco, Oro, Brasa);
+  }
 
-    GameObject brillo = new GameObject("Llama_Brillo");
-    brillo.transform.SetParent(proyectil.transform, false);
-    brillo.transform.localPosition = Vector3.zero;
-    SpriteRenderer sr = brillo.AddComponent<SpriteRenderer>();
-    sr.sprite = PosturaDefensivaVFX.ObtenerSpriteSuave();
-    sr.sortingLayerID = 0;
-    sr.color = new Color(Oro.r, Oro.g, Oro.b, 0.3f);
-    brillo.AddComponent<MantenerRotacionMundo>();
-    brillo.transform.localScale = new Vector3(cas * 0.5f / escala, cas * 0.5f / escala, 1f);
+  private static Sprite spriteNucleo;
 
-    GameObject brasasGo = new GameObject("Llama_Brasas");
-    brasasGo.transform.SetParent(proyectil.transform, false);
-    brasasGo.transform.localPosition = Vector3.zero;
-    ParticleSystem ps = GulekGulVfx.CrearSistema(brasasGo.transform, "Brasas", 2f, 40);
-    var main = ps.main;
-    main.loop = true;
-    main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
-    main.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.05f, cas * 0.25f);
-    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.02f, cas * 0.05f);
-    main.startColor = new ParticleSystem.MinMaxGradient(Blanco, Brasa);
-    main.gravityModifier = -0.15f;
-    var emision = ps.emission;
-    emision.enabled = true;
-    emision.rateOverTime = 30f;
-    var forma = ps.shape;
-    forma.shapeType = ParticleSystemShapeType.Sphere;
-    forma.radius = cas * 0.06f;
-    GulekGulVfx.AplicarGradiente(ps, Oro, 0.7f, 0.15f);
-    ps.Play();
-    GulekGulVfx.AlFrente(proyectil);
+  /// <summary>Punto de luz con caida pronunciada: centro denso y borde corto (sin velo grande alrededor).</summary>
+  internal static Sprite ObtenerSpriteNucleo()
+  {
+    if (spriteNucleo != null) { return spriteNucleo; }
+
+    const int size = 64;
+    Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+    {
+      name = "Purificadora_Nucleo",
+      wrapMode = TextureWrapMode.Clamp,
+      filterMode = FilterMode.Bilinear
+    };
+
+    float half = (size - 1) * 0.5f;
+    for (int y = 0; y < size; y++)
+    {
+      for (int x = 0; x < size; x++)
+      {
+        float r = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
+        float a = Mathf.Clamp01(1f - r);
+        tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Pow(a, 2.4f)));
+      }
+    }
+
+    tex.Apply(false, false);
+    spriteNucleo = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    return spriteNucleo;
   }
 
   public static void LlamaDivina(Unidad atacante, Unidad objetivo, int resultado)
@@ -126,7 +168,6 @@ public static class PurificadoraVfx
     if (objetivo == null) { return; }
 
     float cas = VfxKit.Cas;
-    Vector3 pecho = VfxKit.Pecho(objetivo, 0.5f);
     Vector3 pies = VfxKit.Pies(objetivo);
 
     if (resultado <= 0)
@@ -138,17 +179,40 @@ public static class PurificadoraVfx
       return;
     }
 
+    // Impacto con dano: estallido de llama sagrada donde llega el proyectil.
     float k = Fuerza(resultado);
-    VfxKit.Destello(pecho, Oro, 0.2f, 0.75f * k, 0.3f, 0.3f);
-    VfxKit.AnilloSuelo(pies, Oro, 0.2f, 0.9f * k, 0.5f, 0.22f);
-    VfxKit.AnilloVertical(pecho, Blanco, 0.15f, 0.6f * k, 0.3f, 0.2f);
-    // Lenguas de fuego: brasas que suben.
-    VfxKit.Rafaga(pies + new Vector3(0f, cas * 0.1f, 0f), Oro, Brasa, Mathf.RoundToInt(8 * k), new VfxKit.Particulas
+    float esc = VfxKit.Esc(objetivo);
+    Vector3 centro = VfxKit.PuntoEntrada(objetivo);
+
+    // Fogonazo: nucleo blanco corto y halo dorado contenido.
+    VfxKit.Destello(centro, Blanco, 0.12f, 0.45f * k * esc, 0.2f, 0.9f);
+    VfxKit.Destello(centro, Oro, 0.2f, 0.85f * k * esc, 0.35f, 0.38f);
+    VfxKit.AnilloVertical(centro, Oro, 0.15f, 0.9f * k * esc, 0.32f, 0.5f);
+
+    LazoPurificadoraFx.Crear(centro,LazoPurificadoraFx.Forma.Fuego,Brasa,.42f,k*esc);
+
+    // Estallido de fuego: brasas que salen disparadas y suben.
+    VfxKit.Rafaga(centro, Blanco, Brasa, Mathf.RoundToInt(12 * k), new VfxKit.Particulas
     {
-      forma = ParticleSystemShapeType.Circle, horizontal = true, radio = 0.18f, velMin = 0.05f, velMax = 0.2f,
-      tamMin = 0.025f, tamMax = 0.055f, vidaMin = 0.5f, vidaMax = 0.9f, alphaPico = 0.85f, ascenso = 0.9f, gravedad = -0.05f
+      radio = 0.05f, velMin = 0.5f, velMax = 1.3f, tamMin = 0.03f, tamMax = 0.065f,
+      vidaMin = 0.3f, vidaMax = 0.55f, gravedad = -0.25f, alphaPico = 0.95f, picoEn = 0.08f
     });
-    GulekGulVfx.SacudirCamara(0.05f * k, 0.07f);
+    // Lenguas de fuego que trepan por la unidad.
+    VfxKit.Rafaga(centro - new Vector3(0f, cas * 0.15f * esc, 0f), Oro, Brasa, Mathf.RoundToInt(7 * k), new VfxKit.Particulas
+    {
+      forma = ParticleSystemShapeType.Circle, horizontal = true, radio = 0.16f * esc, velMin = 0.03f, velMax = 0.12f,
+      tamMin = 0.035f, tamMax = 0.07f, vidaMin = 0.45f, vidaMax = 0.8f, alphaPico = 0.8f, ascenso = 1.1f, gravedad = -0.05f
+    }, 0.04f);
+    VfxKit.AnilloSuelo(pies, Oro, 0.2f, 0.8f * k * esc, 0.45f, 0.2f, 0.03f);
+
+    if (resultado >= 3)
+    {
+      // Critico: segunda onda y una columna breve de luz.
+      VfxKit.AnilloVertical(centro, Blanco, 0.3f, 1.3f * esc, 0.42f, 0.32f, 0.07f);
+      VfxKit.Columna(pies, Oro, 0.45f * esc, 1.4f * esc, 0.45f, 0.22f, 0.03f);
+    }
+
+    GulekGulVfx.SacudirCamara(0.06f * k, 0.08f);
   }
   // ------------------------------------------------------------------ Luz Cegadora
 
@@ -188,13 +252,7 @@ public static class PurificadoraVfx
     VfxKit.Destello(cabeza, Oro, 0.3f, 1.4f * esc, 0.55f, 0.4f, 0.12f);
     VfxKit.AnilloVertical(cabeza, Oro, 0.2f, 1.2f * esc, 0.4f, 0.16f, 0.12f);
 
-    // Estrella de rayos finos.
-    for (int i = 0; i < 6; i++)
-    {
-      float ang = (i / 6f) * Mathf.PI * 2f + 0.3f;
-      Vector3 dir = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
-      VfxKit.Linea(cabeza + dir * cas * 0.12f, cabeza + dir * cas * 0.75f * esc, Blanco, 0.03f, 0.34f, 0.85f, 0.12f);
-    }
+    LazoPurificadoraFx.Crear(cabeza,LazoPurificadoraFx.Forma.Destello,Blanco,.35f,esc,.09f);
 
     VfxKit.Rafaga(cabeza, Blanco, Oro, 7, new VfxKit.Particulas
     {
@@ -230,7 +288,7 @@ public class CegueraFx : MonoBehaviour
   public void Iniciar(Unidad objetivo)
   {
     unidad = objetivo;
-    fase = Random.Range(0f, Mathf.PI * 2f);
+    fase = Mathf.Abs(GetInstanceID()%997)*.017f;
     float cas = VfxKit.Cas;
     float esc = VfxKit.Esc(objetivo);
 
@@ -306,3 +364,229 @@ public class CegueraFx : MonoBehaviour
   }
 }
 
+/// <summary>
+/// Llama del proyectil de Llama Divina. Sigue al proyectil desde una raiz propia (asi no hereda la escala
+/// deformada ni el giro del prefab), titila suave y, cuando el proyectil desaparece, deja de emitir y se apaga.
+/// </summary>
+public class LlamaDivinaProyectilFx : MonoBehaviour
+{
+  private Transform proyectil;
+  private SpriteRenderer halo;
+  private SpriteRenderer nucleo;
+  private ParticleSystem cola;
+  private ParticleSystem chispas;
+  private Color colorHalo;
+  private Color colorNucleo;
+  private float tamHalo;
+  private float tamNucleo;
+  private float tiempo;
+  private float fase;
+  private float apagado = 1f;
+  private bool apagando;
+
+  public void Iniciar(Transform objetivo, Color blanco, Color oro, Color brasa)
+  {
+    proyectil = objetivo;
+    fase = Mathf.Abs(GetInstanceID()%997)*.017f;
+    float cas = VfxKit.Cas;
+    Sprite sprite = PurificadoraVfx.ObtenerSpriteNucleo();
+
+    colorHalo = new Color(oro.r, oro.g, oro.b, 0.45f);
+    colorNucleo = new Color(blanco.r, blanco.g, blanco.b, 0.95f);
+    tamHalo = cas * 0.37f;
+    tamNucleo = cas * 0.15f;
+    halo = CrearSprite("Halo", sprite, colorHalo, tamHalo);
+    nucleo = CrearSprite("Nucleo", sprite, colorNucleo, tamNucleo);
+
+    // Cola de fuego: particulas casi quietas en el mundo que se achican y pasan de blanco a oro y brasa.
+    GameObject goCola = new GameObject("Cola");
+    goCola.transform.SetParent(transform, false);
+    cola = GulekGulVfx.CrearSistema(goCola.transform, "Cola", 1f, 60);
+    var main = cola.main;
+    main.loop = true;
+    main.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.26f);
+    main.startSpeed = new ParticleSystem.MinMaxCurve(0f, cas * 0.06f);
+    main.startSize = new ParticleSystem.MinMaxCurve(cas * 0.08f, cas * 0.12f);
+    main.startColor = Color.white;
+    main.gravityModifier = -0.05f;
+    var emision = cola.emission;
+    emision.enabled = true;
+    emision.rateOverTime = 70f;
+    var forma = cola.shape;
+    forma.shapeType = ParticleSystemShapeType.Sphere;
+    forma.radius = cas * 0.036f;
+    var tam = cola.sizeOverLifetime;
+    tam.enabled = true;
+    tam.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.1f)));
+    var col = cola.colorOverLifetime;
+    col.enabled = true;
+    Gradient g = new Gradient();
+    g.SetKeys(
+      new[] { new GradientColorKey(blanco, 0f), new GradientColorKey(oro, 0.35f), new GradientColorKey(brasa, 1f) },
+      new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
+    col.color = new ParticleSystem.MinMaxGradient(g);
+    cola.Play();
+
+    // Chispas sueltas que se desprenden y suben.
+    GameObject goChispas = new GameObject("Chispas");
+    goChispas.transform.SetParent(transform, false);
+    chispas = GulekGulVfx.CrearSistema(goChispas.transform, "Chispas", 1f, 30);
+    var mainCh = chispas.main;
+    mainCh.loop = true;
+    mainCh.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.55f);
+    mainCh.startSpeed = new ParticleSystem.MinMaxCurve(cas * 0.08f, cas * 0.3f);
+    mainCh.startSize = new ParticleSystem.MinMaxCurve(cas * 0.014f, cas * 0.028f);
+    mainCh.startColor = new ParticleSystem.MinMaxGradient(blanco, brasa);
+    mainCh.gravityModifier = -0.12f;
+    var emisionCh = chispas.emission;
+    emisionCh.enabled = true;
+    emisionCh.rateOverTime = 16f;
+    var formaCh = chispas.shape;
+    formaCh.shapeType = ParticleSystemShapeType.Sphere;
+    formaCh.radius = cas * 0.04f;
+    GulekGulVfx.AplicarGradiente(chispas, oro, 0.85f, 0.1f);
+    chispas.Play();
+
+    GulekGulVfx.AlFrente(gameObject);
+    // Orden interno: halo detras, luego cola y chispas, nucleo encima de todo (y del prefab).
+    cola.GetComponent<ParticleSystemRenderer>().sortingOrder = halo.sortingOrder + 1;
+    chispas.GetComponent<ParticleSystemRenderer>().sortingOrder = halo.sortingOrder + 2;
+    nucleo.sortingOrder = halo.sortingOrder + 3;
+
+    Seguir();
+  }
+
+  private SpriteRenderer CrearSprite(string nombre, Sprite sprite, Color color, float tam)
+  {
+    GameObject go = new GameObject(nombre);
+    go.transform.SetParent(transform, false);
+    go.transform.localScale = new Vector3(tam, tam, 1f);
+    SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+    sr.sprite = sprite;
+    sr.sortingLayerID = 0;
+    sr.color = color;
+    return sr;
+  }
+
+  private void Seguir()
+  {
+    if (proyectil != null) { transform.position = proyectil.position; }
+  }
+
+  private void LateUpdate()
+  {
+    if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva) { return; }
+
+    tiempo += Time.deltaTime;
+
+    if (!apagando && proyectil == null)
+    {
+      apagando = true;
+      var emision = cola.emission;
+      emision.rateOverTime = 0f;
+      var emisionCh = chispas.emission;
+      emisionCh.rateOverTime = 0f;
+      Destroy(gameObject, 0.7f);
+    }
+
+    Seguir();
+
+    if (apagando) { apagado = Mathf.MoveTowards(apagado, 0f, Time.deltaTime * 9f); }
+
+    // Titileo de llama: dos senos desfasados para que no se vea mecanico.
+    float titileo = 1f + 0.08f * Mathf.Sin(tiempo * 21f + fase) + 0.05f * Mathf.Sin(tiempo * 33f + fase * 1.7f);
+    halo.transform.localScale = new Vector3(tamHalo * titileo, tamHalo * titileo, 1f);
+    nucleo.transform.localScale = new Vector3(tamNucleo * (2f - titileo), tamNucleo * (2f - titileo), 1f);
+    halo.color = new Color(colorHalo.r, colorHalo.g, colorHalo.b, colorHalo.a * apagado * Mathf.Lerp(0.8f, 1f, (titileo - 0.87f) / 0.26f));
+    nucleo.color = new Color(colorNucleo.r, colorNucleo.g, colorNucleo.b, colorNucleo.a * apagado);
+  }
+}
+
+
+// Dos trazos afilados recorren el motivo del báculo. Coordenadas en casillas.
+// Se crean sólo en el impacto, sin usar el generador aleatorio del combate.
+internal sealed class LazoPurificadoraFx : MonoBehaviour
+{
+  internal enum Forma { Coser, Barrera, Salmo, Pilar, Sello, Fuego, Destello, Limpiar, Golpe }
+  const int Muestras = 29;
+  readonly LineRenderer[] trazos = new LineRenderer[2];
+  Forma forma;
+  Color tono;
+  float reloj, duracion, ancho;
+  static readonly AnimationCurve perfil = new AnimationCurve(
+    new Keyframe(0,0), new Keyframe(.42f,1), new Keyframe(.84f,.52f), new Keyframe(1,0));
+
+  internal static void Crear(Vector3 punto, Forma tipo, Color color, float segundos, float escala=1, float demora=0)
+  {
+    var go = new GameObject("Purificadora_" + tipo);
+    go.transform.position = punto;
+    go.transform.localScale = Vector3.one * (VfxKit.Cas * escala);
+    var fx = go.AddComponent<LazoPurificadoraFx>();
+    fx.forma=tipo;
+    fx.tono=color;
+    fx.reloj=-demora;
+    fx.duracion=segundos;
+    fx.ancho=go.transform.localScale.x*(tipo==Forma.Golpe ? .052f : .024f);
+    // Material compartido de sprites, también disponible en las builds sin el editor.
+    var luz=go.AddComponent<SpriteRenderer>();
+    luz.enabled=false;
+    for(int i=0;i<2;i++)
+    {
+      var hijo=new GameObject("Hebra");
+      hijo.transform.SetParent(go.transform,false);
+      var lr=hijo.AddComponent<LineRenderer>();
+      lr.enabled=false;
+      lr.sharedMaterial=luz.sharedMaterial;
+      lr.useWorldSpace=false;
+      lr.positionCount=Muestras;
+      lr.widthCurve=perfil;
+      lr.numCornerVertices=2;
+      lr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+      lr.receiveShadows=false;
+      fx.trazos[i]=lr;
+    }
+    GulekGulVfx.AlFrente(go);
+  }
+
+  Vector3 Ruta(float u,float t,float lado)
+  {
+    float arco=Mathf.Sin(Mathf.PI*u);
+    float rombo=1-Mathf.Abs(2*u-1);
+    float onda=Mathf.Sin(2*Mathf.PI*u);
+    switch(forma)
+    {
+      case Forma.Coser: return new Vector3(lado*.21f*onda*(1-.45f*t),.12f+.88f*u,0);
+      case Forma.Barrera: return new Vector3(lado*.46f*rombo*(.64f+.36f*t),.04f+.97f*u,0);
+      case Forma.Salmo: return new Vector3(lado*arco*.46f,.09f+.69f*u+.12f*t,0);
+      case Forma.Pilar: return new Vector3(lado*(.21f-.14f*u)*Mathf.Sin(u*8+t*3),1.65f*u,0);
+      case Forma.Sello: return new Vector3(lado*.26f*rombo,.55f-.59f*u-.24f*t,0);
+      case Forma.Fuego: return new Vector3(lado*arco*.19f+.09f*onda,-.18f+u*.72f,0);
+      case Forma.Destello: return new Vector3(.96f*(u-.5f),lado*.12f*rombo*(1-t),0);
+      case Forma.Limpiar: return new Vector3(lado*.33f*onda*(1-u),1.15f-1.1f*u,0);
+      default: return new Vector3(.74f*(u-.5f),lado*(.16f*arco+.04f)-.31f*u+.18f,0);
+    }
+  }
+
+  void Update()
+  {
+    if (BattleManager.Instance!=null && BattleManager.Instance.PausaCombateActiva) return;
+    reloj+=Time.deltaTime;
+    if (reloj<0) return;
+    if (reloj>=duracion) { Destroy(gameObject); return; }
+    float t=reloj/duracion;
+    float inicio=Mathf.SmoothStep(0,1,(t-.51f)/.49f);
+    float fin=Mathf.SmoothStep(0,1,t/.44f);
+    for(int i=0;i<2;i++)
+    {
+      var lr=trazos[i];
+      lr.enabled=true;
+      lr.widthMultiplier=ancho*(1-.42f*t);
+      var color=Color.Lerp(tono,Color.white,i*.44f);
+      color.a=.86f*(1-t*t);
+      lr.startColor=color;
+      lr.endColor=Color.Lerp(color,new Color(1,1,1,color.a),.72f);
+      for(int j=0;j<Muestras;j++)
+        lr.SetPosition(j,Ruta(Mathf.Lerp(inicio,fin,j/(Muestras-1f)),t,i==0?-1:1));
+    }
+  }
+}

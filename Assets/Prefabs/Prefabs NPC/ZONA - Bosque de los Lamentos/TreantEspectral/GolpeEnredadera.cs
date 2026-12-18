@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 public class GolpeEnredadera : IAHabilidad
 {
+    internal const int DanioBasePlano = 3;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
@@ -34,7 +35,7 @@ public class GolpeEnredadera : IAHabilidad
 
       bonusAtaque = 0;
       XdDanio = 2;
-      daniodX = 8; //2d6
+      daniodX = 8; //2d8
       tipoDanio = 3; //Contundente
 
 
@@ -45,18 +46,6 @@ public class GolpeEnredadera : IAHabilidad
     void Start()
     {
       prioridad = pPrioridad;
-    }
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AtaqueLiana");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
     }
 
    public async override Task ActivarHabilidad()
@@ -100,24 +89,22 @@ public class GolpeEnredadera : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
 
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
-            VFXAplicar(objetivo.gameObject);
           }
           else if (resultadoTirada == 2)
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
 
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
-            VFXAplicar(objetivo.gameObject);
             AplicaEnredadoTirada(objetivo, 0);
 
           }
@@ -125,11 +112,10 @@ public class GolpeEnredadera : IAHabilidad
           {//CRITICO
           //  print("Critico");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             
-            VFXAplicar(objetivo.gameObject);
             
             objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
             
@@ -142,7 +128,7 @@ public class GolpeEnredadera : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
@@ -194,21 +180,10 @@ void AplicaEnredadoTirada(Unidad unidad, int extraDC)
             buff.cantDefensa -= 2;
             buff.AplicarBuff(unidad);
 
-            //Aplica VFX del estado
-            GameObject goVFX = Instantiate(VFXEstadoPrefab, unidad.transform);
-            goVFX.transform.localPosition = Vector3.zero;
-            goVFX.transform.localRotation = Quaternion.identity;
-
-            //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-            Canvas canvasObjeto = goVFX.GetComponentInChildren<Canvas>();
-            RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, unidad.transform, 5);
-            //---
-            
-            buff.goVFX =  goVFX;
-
             // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
             Buff buffComponent = ComponentCopier.CopyComponent(buff, unidad.gameObject);
             Estados.Aplicar_Inmovil(unidad, buff.DuracionBuffRondas + 1, scEstaUnidad);
+            buffComponent.goVFX = EnredaderaBosqueFx.Crear(unidad, VFXEstadoPrefab);
      }
 
 }

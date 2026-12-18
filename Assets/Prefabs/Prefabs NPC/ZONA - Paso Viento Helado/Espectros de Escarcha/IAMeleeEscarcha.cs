@@ -56,7 +56,7 @@ public abstract class IAMeleeEscarcha : IAHabilidad
 
     float TirarDanio()
     {
-        float danio = TiradaDeDados.TirarDados(Dados, Caras) + DanioFijo + DanioExtra();
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, Dados, Caras) + DanioFijo + DanioExtra();
         return danio / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
     }
 
@@ -92,6 +92,7 @@ public abstract class IAMeleeEscarcha : IAHabilidad
 
             objetivo.RecibirDanio(danio, 5, resultado == 3, scEstaUnidad);
             EscarchaVfx.Impacto(objetivo, resultado);
+            VfxKit.Destello(VfxKit.Pecho(objetivo,.56f),new Color(.53f,.87f,1f),.04f,this is IAAbrazoInvierno ? .54f : .31f,.17f,.25f,.42f);
             AlImpactar(objetivo, resultado);
             objetivo.AplicarDebuffPorAtaquesreiterados(1);
         }

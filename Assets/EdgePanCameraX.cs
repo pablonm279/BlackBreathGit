@@ -52,6 +52,7 @@ public class EdgePanCameraZ : MonoBehaviour
     [SerializeField] private float zoomInDownOffset = 2f;
 
     private Camera cam;
+    private CarrosSequitoMapa carrosSequito;
     private Vector3 baseLocalPos;
     private Quaternion baseLocalRotation;
     private float startLocalX;
@@ -68,10 +69,14 @@ public class EdgePanCameraZ : MonoBehaviour
     private float zoomObjetivo;
     private float zoomActual;
     private float zoomVelocidadActual;
+    private bool zoomInicializado;
+    private readonly System.Collections.Generic.List<RaycastResult> resultadosZoomTutorial = new();
     private float zoomVisualActual;
 
     // Lectura para que los fondos acompañen la misma perspectiva sin modificar el control.
     public float ZoomVisualActual => zoomVisualActual;
+    // Recorrido visual completo desde el máximo acercamiento al máximo alejamiento.
+    public float AlejamientoNormalizado => Mathf.InverseLerp(-1f, ZoomOutRange, zoomVisualActual);
     public Quaternion RotacionZoom => Quaternion.Euler(zoomVisualActual * zoomInPitchUp, 0f, 0f);
 
 #if UNITY_EDITOR
@@ -109,7 +114,26 @@ public class EdgePanCameraZ : MonoBehaviour
 
     void Update()
     {
+        // Conservar el encuadre incluso durante los fundidos y la lectura del informe.
+        if (CampaignManager.Instance && CampaignManager.Instance.VistaExploradoresActiva)
+            return;
+
+        if (!carrosSequito && CampaignManager.Instance && CampaignManager.Instance.scMapaManager)
+            carrosSequito = CampaignManager.Instance.scMapaManager.CarrosSequito;
+        if (carrosSequito && carrosSequito.Enfocando)
+        {
+            AplicarFinalPosicion();
+            return;
+        }
+
         bool bloquearMovimiento = false;
+        bool mapaTutorial = CampaignManager.Instance != null && CampaignManager.Instance.DebeUsarConfiguracionTutorial();
+        if (!zoomInicializado && CampaignManager.Instance != null)
+        {
+            zoomInicializado = true;
+            if (mapaTutorial)
+                zoomObjetivo = zoomActual = -.2f;
+        }
 
         if (CampaignManager.Instance != null)
         {
@@ -125,7 +149,16 @@ public class EdgePanCameraZ : MonoBehaviour
             }
         }
 
-        ActualizarZoom(bloquearMovimiento);
+        // Con Opciones abierta la camara no se mueve (bordes, rueda ni teclado).
+        if (OpcionesCargarPlayerPrefsUI.HayAbierta)
+        {
+            bloquearMovimiento = true;
+        }
+
+        bool bloquearZoom = mapaTutorial
+            ? OpcionesCargarPlayerPrefsUI.HayAbierta || CampaignManager.Instance.DebeBloquearPaneoCamaraCampania()
+            : bloquearMovimiento;
+        ActualizarZoom(bloquearZoom, mapaTutorial);
         RecalcularTopeAdelanteLocal();
 
         if (bloquearMovimiento)
@@ -150,22 +183,24 @@ public class EdgePanCameraZ : MonoBehaviour
             return;
         }
 
-        float mouseX = Input.mousePosition.x;
+        float mouseX = EntradaPuntero.Posicion.x;
         bool bordesActivos = AccessibilitySettings.EdgeScrolling;
-        bool enBordeIzq = bordesActivos && mouseX <= edgeThickness;
-        bool enBordeDer = bordesActivos && mouseX >= (Screen.width - edgeThickness);
+        // El borde se mide en pixeles de 1080p: en 1440p o 4K no queda una franja finita (en 1080p, igual que antes).
+        float grosorBorde = Mathf.Max(edgeThickness, edgeThickness * Screen.height / 1080f);
+        bool enBordeIzq = bordesActivos && mouseX <= grosorBorde;
+        bool enBordeDer = bordesActivos && mouseX >= (Screen.width - grosorBorde);
         estaPaneando = enBordeIzq || enBordeDer;
 
         if (enBordeDer)
         {
-            float t = Mathf.InverseLerp(Screen.width - edgeThickness, Screen.width, mouseX);
+            float t = Mathf.InverseLerp(Screen.width - grosorBorde, Screen.width, mouseX);
             float factor = Mathf.Pow(Mathf.Clamp01(t), Mathf.Max(0.1f, edgeEasePower));
             float step = panSpeed * factor * Time.deltaTime;
             panZActual = Mathf.Clamp(panZActual + step, panZReposoActual, forwardLimitLocalZ);
         }
         else if (enBordeIzq)
         {
-            float t = Mathf.InverseLerp(edgeThickness, 0f, mouseX);
+            float t = Mathf.InverseLerp(grosorBorde, 0f, mouseX);
             float factor = Mathf.Pow(Mathf.Clamp01(t), Mathf.Max(0.1f, edgeEasePower));
             float step = panSpeed * factor * Time.deltaTime;
             panZActual = Mathf.Clamp(panZActual - step, panZReposoActual, forwardLimitLocalZ);
@@ -245,15 +280,15 @@ public class EdgePanCameraZ : MonoBehaviour
         panZActual = Mathf.Clamp(panZActual, panZReposoActual, forwardLimitLocalZ);
     }
 
-    private void ActualizarZoom(bool bloquearMovimiento)
+    private void ActualizarZoom(bool bloquearMovimiento, bool mapaTutorial)
     {
         if (!zoomEnabled)
         {
             zoomObjetivo = 0f;
         }
-        else if (!bloquearMovimiento && !EstaMouseSobreUI())
+        else if (!bloquearMovimiento && !(mapaTutorial ? EstaMouseSobreUIRealTutorial() : EstaMouseSobreUI()))
         {
-            float wheel = Input.mouseScrollDelta.y;
+            float wheel = EntradaPuntero.Scroll.y;
             if (Mathf.Abs(wheel) > 0.001f)
             {
                 float pasoZoom = wheel > 0f ? zoomWheelForwardPercent : zoomWheelBackwardPercent;
@@ -322,6 +357,36 @@ public class EdgePanCameraZ : MonoBehaviour
                 panZActual
             ) + CalcularOffsetZoomLocal();
         }
+        EncuadrarDestinoTutorial();
+        if (carrosSequito) carrosSequito.Encuadrar(cam);
+    }
+
+    private Vector3 desplazamientoTutorial;
+    private void EncuadrarDestinoTutorial()
+    {
+        var guia = TutorialDirector.Instance;
+        string id = guia && guia.IsRunning ? guia.CurrentStep?.targetId : null;
+        Vector3 ajuste = Vector3.zero;
+        if (cam && CampaignManager.Instance && CampaignManager.Instance.guiaBosque)
+            ajuste=CampaignManager.Instance.guiaBosque.Encuadre(cam);
+        if (cam && !string.IsNullOrEmpty(id) && id.Contains("nodo"))
+        {
+            var destino = TutorialTarget.Find(id);
+            if (destino && destino.worldTransform)
+            {
+                // Se calcula sobre la posición base recién aplicada para que el ajuste no se acumule.
+                Vector3 punto = cam.WorldToViewportPoint(destino.worldTransform.position);
+                if (punto.z > 0)
+                {
+                    Vector3 visible = new Vector3(Mathf.Clamp(punto.x,.21f,.79f),Mathf.Clamp(punto.y,.34f,.66f),punto.z);
+                    ajuste = destino.worldTransform.position - cam.ViewportToWorldPoint(visible);
+                }
+            }
+        }
+        if (ajuste == Vector3.zero && desplazamientoTutorial == Vector3.zero) return;
+        desplazamientoTutorial = AccessibilitySettings.ReduceCameraSway ? ajuste :
+            Vector3.Lerp(desplazamientoTutorial,ajuste,1f-Mathf.Exp(-9f*Time.unscaledDeltaTime));
+        transform.position += desplazamientoTutorial;
     }
 
     private Vector3 CalcularOffsetZoomLocal()
@@ -384,8 +449,21 @@ public class EdgePanCameraZ : MonoBehaviour
             distance = Mathf.Max(0.01f, Vector3.Dot(camToFocus, cam.transform.forward));
         }
 
-        float heightAtDist = 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * distance;
+        float heightAtDist = 2f * Mathf.Tan(AjusteAspectoPantalla.FovVerticalEfectivo(cam) * 0.5f * Mathf.Deg2Rad) * distance;
         return heightAtDist * cam.aspect;
+    }
+
+    private bool EstaMouseSobreUIRealTutorial()
+    {
+        EventSystem eventos = EventSystem.current;
+        if (eventos == null || !eventos.IsPointerOverGameObject()) return false;
+        resultadosZoomTutorial.Clear();
+        eventos.RaycastAll(new PointerEventData(eventos) { position = EntradaPuntero.Posicion }, resultadosZoomTutorial);
+        foreach (var impacto in resultadosZoomTutorial)
+            if (impacto.module is UnityEngine.UI.GraphicRaycaster
+                && !impacto.gameObject.GetComponentInParent<TutorialInputBlockerRaycastFilter>())
+                return true;
+        return false;
     }
 
     private static bool EstaMouseSobreUI()
@@ -417,7 +495,7 @@ public class EdgePanCameraZ : MonoBehaviour
                 $"cam={posicionCamara.ToString("F4")} dCam={deltaCamara.ToString("F4")} " +
                 $"caravana={posicionCaravana.ToString("F4")} dCaravana={deltaCaravana.ToString("F4")} " +
                 $"extra={deltaExtra.ToString("F4")} local={transform.localPosition.ToString("F4")} " +
-                $"mouseX={Input.mousePosition.x:F1} paneando={estaPaneando}",
+                $"mouseX={EntradaPuntero.Posicion.x:F1} paneando={estaPaneando}",
                 this);*/
             diagnosticoFramesRestantes--;
         }

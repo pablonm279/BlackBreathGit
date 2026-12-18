@@ -39,6 +39,8 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
     private RectTransform panel;
     private CanvasGroup canvasGroup;
     private Image imagenRetrato;
+    private Image tintaBatalla;
+    private GemaBanter gemaBatalla;
     private TextMeshProUGUI textoBanter;
     private AudioSource audioBanter;
     private float pitchAudioBase = 1f;
@@ -355,6 +357,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         textoBanter = BuscarTexto("Texto");
         if (textoBanter != null)
         {
+            TipografiaInterfaz.Asignar(textoBanter, TipografiaInterfaz.Relato);
             colorTextoBase = textoBanter.color;
         }
         audioBanter = GetComponentInChildren<AudioSource>(true);
@@ -420,6 +423,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         posicionVisible = new Vector2(offsetX, offsetY);
         Vector2 direccionOculta = apareceDesdeDerecha ? Vector2.right : Vector2.left;
         posicionOculta = posicionVisible + direccionOculta * distanciaOculta;
+        PrepararBanterBatalla(esSegundaVista);
         panel.anchoredPosition = posicionOculta;
         transform.SetAsLastSibling();
 
@@ -430,6 +434,131 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             segundaVista = segunda.AddComponent<BanterBattleUI>();
             segundaVista.Inicializar(sortingOrder + 1, null, null, true, sistema);
         }
+    }
+
+    private void PrepararBanterBatalla(bool segunda)
+    {
+        Image fondo = BuscarImagen("Fondo");
+        Image recorte = BuscarImagen("Fondoretrato");
+        Sprite tinta = Resources.Load<Sprite>("BanterTinta");
+        Sprite circulo = Resources.Load<Sprite>("Imagenes/circulo");
+        if (!fondo || !recorte || !imagenRetrato || !textoBanter || !tinta || !circulo)
+            return;
+
+        escalaBase = panel.localScale = Vector3.one;
+        panel.pivot = new Vector2(0f, .5f);
+        panel.sizeDelta = new Vector2(345f, 115f);
+        posicionVisible = new Vector2(66f, segunda ? -38f : 55f);
+        posicionOculta = new Vector2(-520f, posicionVisible.y);
+
+        // El borde izquierdo del sprite conserva el medallón al ensanchar la tinta.
+        tintaBatalla = fondo;
+        fondo.sprite = tinta;
+        fondo.type = Image.Type.Sliced;
+        fondo.color = Color.white;
+        fondo.transform.SetAsFirstSibling();
+        Ubicar(fondo.rectTransform, 0f, 0f, 345f, 115f);
+        fondo.raycastPadding = new Vector4(6f, 18f, 24f, 15f);
+
+        recorte.sprite = circulo;
+        recorte.type = Image.Type.Simple;
+        recorte.color = Color.black;
+        Ubicar(recorte.rectTransform, 14f, 3f, 62f, 62f);
+        recorte.gameObject.AddComponent<Mask>();
+        imagenRetrato.transform.SetParent(recorte.transform, false);
+        imagenRetrato.type = Image.Type.Simple;
+        imagenRetrato.preserveAspect = true;
+        RectTransform retrato = imagenRetrato.rectTransform;
+        retrato.anchorMin = retrato.anchorMax = retrato.pivot = Vector2.one * .5f;
+        retrato.anchoredPosition = Vector2.zero;
+
+        TipografiaInterfaz.Asignar(textoBanter, TipografiaInterfaz.Nombre);
+        Ubicar(textoBanter.rectTransform, 90f, 1f, 204f, 54f);
+        textoBanter.margin = Vector4.zero;
+        textoBanter.fontStyle = FontStyles.Normal;
+        textoBanter.alignment = TextAlignmentOptions.MidlineLeft;
+        textoBanter.characterSpacing = 0f;
+        textoBanter.lineSpacing = -6f;
+        textoBanter.enableAutoSizing = true;
+        textoBanter.fontSizeMin = 15f;
+        textoBanter.fontSize = textoBanter.fontSizeMax = 20f / EscaladoFuentesGlobal.FactorLectura;
+        EscaladoFuentesGlobal.RegistrarTamanoBase(textoBanter);
+        textoBanter.overrideColorTags = true;
+        textoBanter.enableVertexGradient = false;
+
+        // El medallón está en el borde fijo de la imagen de nueve segmentos.
+        var gema = new GameObject("GemaClase", typeof(RectTransform), typeof(CanvasRenderer));
+        gema.transform.SetParent(panel, false);
+        gemaBatalla = gema.AddComponent<GemaBanter>();
+        gemaBatalla.raycastTarget = false;
+        Ubicar(gemaBatalla.rectTransform, 40f, -30f, 11f, 14f);
+    }
+
+    private static void Ubicar(RectTransform rect, float x, float y, float ancho, float alto)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, .5f);
+        rect.anchoredPosition = new Vector2(x, y);
+        rect.sizeDelta = new Vector2(ancho, alto);
+    }
+
+    private static Color ColorGemaBatalla(Unidad hablante, int idClaseCampania)
+    {
+        int clase = hablante switch
+        {
+            ClaseCaballero => 1,
+            ClaseExplorador => 2,
+            ClasePurificadora => 3,
+            ClaseAcechador => 4,
+            ClaseCanalizador => 5,
+            ClaseDuelista => 6,
+            ClaseAlabardero => 7,
+            _ => idClaseCampania
+        };
+        return clase switch
+        {
+            1 => ColorDesdeHex("#F67C20"),
+            2 => ColorDesdeHex("#16613D"),
+            3 => ColorDesdeHex("#F5D224"),
+            4 => ColorDesdeHex("#9748E9"),
+            5 => ColorDesdeHex("#248EEB"),
+            6 => ColorDesdeHex("#E52BAA"),
+            7 => ColorDesdeHex("#713E24"),
+            _ => ColorDesdeHex("#B9BAC0")
+        };
+    }
+
+    private void AjustarBanterBatalla(SolicitudBanter solicitud)
+    {
+        if (solicitud.retrato)
+        {
+            Vector2 tamano = solicitud.retrato.rect.size;
+            RectTransform retrato = imagenRetrato.rectTransform;
+            float diametro = ((RectTransform)retrato.parent).rect.width;
+            retrato.sizeDelta = tamano * (diametro / Mathf.Min(tamano.x, tamano.y));
+            // En bustos verticales recortar más torso que cabeza.
+            retrato.anchoredPosition = Vector2.down * (Mathf.Max(0f, retrato.sizeDelta.y - diametro) * .34f);
+        }
+
+        string frase = solicitud.texto;
+        int pausa = frase.IndexOf("... ", System.StringComparison.Ordinal);
+        float ancho = textoBanter.GetPreferredValues(frase).x;
+        if (pausa > 0 && ancho > 204f && ancho <= 540f)
+        {
+            string inicio = frase.Substring(0, pausa) + "…";
+            string fin = frase.Substring(pausa + 4);
+            float mayor = Mathf.Max(textoBanter.GetPreferredValues(inicio).x, textoBanter.GetPreferredValues(fin).x);
+            if (mayor <= 310f)
+            {
+                frase = inicio + "\n" + fin;
+                ancho = mayor * 2f;
+            }
+        }
+        float caja = Mathf.Clamp(ancho * .55f + 8f, 204f, 325f);
+        textoBanter.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, caja);
+        tintaBatalla.rectTransform.sizeDelta = panel.sizeDelta = new Vector2(caja + 141f, 115f);
+        textoBanter.color = Color.white;
+        gemaBatalla.color = ColorGemaBatalla(solicitud.hablante, solicitud.idClaseCampania);
+        textoBanter.text = frase;
     }
 
     private void Encolar(
@@ -482,7 +611,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             requiereHablanteVivo = requiereHablanteVivo,
             retrato = retrato,
             texto = texto,
-            duracion = Mathf.Clamp(duracion, 1.2f, 6f),
+            duracion = Mathf.Clamp(duracion, 1.2f, 6f) + 1f,
             prioridad = prioridad,
             creadaEn = Time.unscaledTime
         };
@@ -527,7 +656,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             requiereHablanteVivo = true,
             retrato = personaje != null ? personaje.spRetrato : null,
             texto = texto != null ? texto.Trim() : string.Empty,
-            duracion = CalcularDuracionCampania(texto, duracion),
+            duracion = CalcularDuracionCampania(texto, duracion) + 1f,
             prioridad = prioridad,
             creadaEn = Time.unscaledTime
         };
@@ -721,6 +850,34 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
 
     private IEnumerator Mostrar(SolicitudBanter solicitud)
     {
+        if (tipoSistema != TipoSistema.Campania) return AnimarSolicitud(solicitud);
+        return MostrarEnMapa(solicitud);
+    }
+
+    // Diferir también el audio de las intervenciones que se originan durante la visita.
+    private IEnumerator MostrarEnMapa(SolicitudBanter solicitud)
+    {
+        var animacion = AnimarSolicitud(solicitud);
+        while (true)
+        {
+            if (CampaignManager.Instance && CampaignManager.Instance.PausarAvisosMapa)
+            {
+                float opacidad = canvasGroup.alpha;
+                bool intercepta = canvasGroup.blocksRaycasts;
+                canvasGroup.alpha = 0f;
+                canvasGroup.blocksRaycasts = false;
+                while (CampaignManager.Instance && CampaignManager.Instance.PausarAvisosMapa)
+                    yield return null;
+                canvasGroup.alpha = opacidad;
+                canvasGroup.blocksRaycasts = intercepta;
+            }
+            if (!animacion.MoveNext()) yield break;
+            yield return animacion.Current;
+        }
+    }
+
+    private IEnumerator AnimarSolicitud(SolicitudBanter solicitud)
+    {
         Color colorHablante = ColorParaHablante(solicitud.hablante, solicitud.idClaseCampania);
         if (solicitud.hablante != null)
         {
@@ -742,8 +899,13 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         int cantidadCaracteres = 0;
         if (textoBanter != null)
         {
-            textoBanter.color = colorHablante;
-            textoBanter.text = solicitud.texto;
+            if (tintaBatalla)
+                AjustarBanterBatalla(solicitud);
+            else
+            {
+                textoBanter.color = Color.white;
+                textoBanter.text = solicitud.texto;
+            }
             textoBanter.maxVisibleCharacters = 0;
             textoBanter.ForceMeshUpdate();
             cantidadCaracteres = textoBanter.textInfo.characterCount;
@@ -791,7 +953,12 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         }
         panel.localScale = escalaBase;
 
-        yield return new WaitForSecondsRealtime(solicitud.duracion);
+        if (tipoSistema == TipoSistema.Campania)
+        {
+            for (float restante = solicitud.duracion; restante > 0; restante -= Time.unscaledDeltaTime)
+                yield return null;
+        }
+        else yield return new WaitForSecondsRealtime(solicitud.duracion);
 
         const float duracionSalida = 0.22f;
         tiempo = 0f;
@@ -901,6 +1068,10 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         {
             return ColorDesdeHex("#D98BCB");
         }
+        if (hablante is ClaseAlabardero)
+        {
+            return ColorDesdeHex("#D9A066");
+        }
         if (hablante is ClasePurificadora)
         {
             return ColorDesdeHex("#E8D98A");
@@ -922,6 +1093,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             case 4: return ColorDesdeHex("#B394D6");
             case 5: return ColorDesdeHex("#80B7E8");
             case 6: return ColorDesdeHex("#D98BCB");
+            case 7: return ColorDesdeHex("#D9A066");
         }
         return colorTextoBase;
     }
@@ -1162,5 +1334,29 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             }
         }
         coloresOriginalesFlash.Clear();
+    }
+}
+
+// Facetas sobre el zafiro original, sin teñir el retrato ni el marco.
+internal sealed class GemaBanter : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper malla)
+    {
+        malla.Clear();
+        Rect r = rectTransform.rect;
+        Vector2 centro = r.center;
+        Vector2 x = Vector2.right * r.width * .5f;
+        Vector2 y = Vector2.up * r.height * .5f;
+        Color brillo = Color.Lerp(color, Color.white, .45f);
+        Color sombra = Color.Lerp(color, Color.black, .48f);
+        malla.AddVert(centro, color, Vector2.zero);
+        malla.AddVert(centro - x, brillo, Vector2.zero);
+        malla.AddVert(centro + y, color, Vector2.zero);
+        malla.AddVert(centro + x, sombra, Vector2.zero);
+        malla.AddVert(centro - y, color, Vector2.zero);
+        malla.AddTriangle(0, 1, 2);
+        malla.AddTriangle(0, 2, 3);
+        malla.AddTriangle(0, 3, 4);
+        malla.AddTriangle(0, 4, 1);
     }
 }

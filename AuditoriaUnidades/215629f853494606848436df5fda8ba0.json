@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Labio fino y capucha angular recortan la cara como la boina de Duelista 1.",
+    "sombras": "La mancha negra de ojos y las cuñas bajo el plumaje recuerdan el cuello y el manto de Caballero 2.",
+    "textura": "Las plumas trabajadas contrastan con los planos del jubón como la gola y el acero de Caballero 1.",
+    "luces": "Dos broches dorados recortan puntos de luz como las hebillas de Duelista 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. La cicatriz sigue visible en la hoja. En barra el perfil, la barbilla y el cuello sobresalen por separado entre ambos broches.",
+    "conjunto": "Acechador 1 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La capucha cubre los ojos. La nariz y la boca quedan en una posición comparable a la del Acechador 2."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Acechador1.png y Correccion/V2/Unity.png.",
+  "observaciones": "Acechador 1 · Barra aprobada. Hoja sin cambios, usada para comparar. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Acechador/Acechador_Retrato1.png": "2fae7916b9ab3416b6c7d9d6a1b953ca9b83d0d5"
+  }
+}

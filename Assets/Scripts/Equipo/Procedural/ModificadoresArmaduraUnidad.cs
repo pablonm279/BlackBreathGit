@@ -216,8 +216,8 @@ public class ModificadoresArmaduraUnidad : MonoBehaviour
         if (chance <= 0 || unidad == null || causante == null || causante == unidad || causante.HP_actual <= 0f) { return; }
         if (Random.Range(1, 101) > chance) { return; }
 
-        int danio = Random.Range(1, 7) + Random.Range(1, 7);
-        Log(T(" libera su Última chispa contra " + NombreDe(causante) + " (" + danio + " Arcano).", " unleashes its Last Spark on " + NombreDe(causante) + " (" + danio + " Arcane).", " libera sua Última centelha contra " + NombreDe(causante) + " (" + danio + " Arcano)."));
+        int danio = SuerteCombate.TirarDanioUnity(unidad, 2, 6);
+        Log(T(" libera su Última chispa contra " + NombreDe(causante) + " (" + danio + " Arcano).", " unleashes its Last Spark on " + NombreDe(causante) + " (" + danio + " Arcane).", " libera sua Última centelha contra " + NombreDe(causante) + " (" + danio + " Arcano).", " 对" + NombreDe(causante) + "释放最后火花（" + danio + " 奥术）。"));
         causante.RecibirDanioReflejado(danio, 8, unidad);
     }
 
@@ -244,7 +244,7 @@ public class ModificadoresArmaduraUnidad : MonoBehaviour
             if (recuperada > 0)
             {
                 unidad.estado_armaduraModificador -= recuperada;
-                Log(T(" regenera " + recuperada + " Armadura.", " regenerates " + recuperada + " Armor.", " regenera " + recuperada + " de Armadura."));
+                Log(T(" regenera " + recuperada + " Armadura.", " regenerates " + recuperada + " Armor.", " regenera " + recuperada + " de Armadura.", " 恢复了 " + recuperada + " 点护甲。"));
                 if (BattleManager.Instance != null && BattleManager.Instance.scUIInfoChar != null)
                 {
                     BattleManager.Instance.scUIInfoChar.RefrescarSiVisible(unidad);
@@ -341,7 +341,7 @@ public class ModificadoresArmaduraUnidad : MonoBehaviour
             int devuelto = Mathf.RoundToInt(danioEfectivo * fx.represaliaPct / 100f);
             if (devuelto > 0)
             {
-                Log(T(" devuelve " + devuelto + " de daño a " + NombreDe(causante) + ".", " returns " + devuelto + " damage to " + NombreDe(causante) + ".", " devolve " + devuelto + " de dano a " + NombreDe(causante) + "."));
+                Log(T(" devuelve " + devuelto + " de daño a " + NombreDe(causante) + ".", " returns " + devuelto + " damage to " + NombreDe(causante) + ".", " devolve " + devuelto + " de dano a " + NombreDe(causante) + ".", " 将 " + devuelto + " 点伤害返还给" + NombreDe(causante) + "。"));
                 causante.RecibirDanioReflejado(devuelto, 10, unidad);
             }
         }
@@ -356,7 +356,7 @@ public class ModificadoresArmaduraUnidad : MonoBehaviour
             bool noSeSalva = causante.TiradaSalvacion(2, fx.represaliaElemDC[tipo]); // 2 = Reflejos
             if (!noSeSalva) { continue; }
 
-            int danio = Random.Range(1, caras + 1);
+            int danio = SuerteCombate.TirarDanioUnity(unidad, 1, caras);
             causante.RecibirDanioReflejado(danio, tipo, unidad);
         }
     }
@@ -470,9 +470,9 @@ public class ModificadoresArmaduraUnidad : MonoBehaviour
         return TRADU.i != null ? TRADU.i.Traducir(u.uNombre) : u.uNombre;
     }
 
-    private static string T(string es, string en, string pt)
+    private static string T(string es, string en, string pt, string zh = null)
     {
         int idioma = CatalogoModificadoresArma.IdiomaActual();
-        return idioma == 1 ? en : idioma == 2 ? pt : es;
+        return idioma == 1 ? TextosEquipoZh.Z(en, zh) : idioma == 2 ? pt : es;
     }
 }

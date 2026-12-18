@@ -82,6 +82,7 @@ public class IALanzaTribalproy : IAHabilidad
                 poses?.EnterSkillPoseHold(posePrepararLanzamiento);
             }
 
+            SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Arrojar",AnticipacionMs*.001f);
             await BattleManager.DelayCombateAsync(AnticipacionMs);
             if (!PuedeResolverAccionIA() || componenteObjetivo == null)
             {
@@ -92,7 +93,14 @@ public class IALanzaTribalproy : IAHabilidad
             GameObject prefab = BattleManager.Instance.contenedorPrefabs.LanzaTribal;
             if (prefab != null && prefab.TryGetComponent<ArrowFlight>(out var proyectil))
             {
-                ArrowFlight vuelo = Instantiate(proyectil);
+                ArrowFlight vuelo = AudioNPC.Proyectil(this, proyectil.gameObject).GetComponent<ArrowFlight>();
+                if(SecuenciaNPC.De(scEstaUnidad)!=null && scEstaUnidad.uImage!=null){
+                    var rt=scEstaUnidad.uImage.rectTransform;
+                    var r=rt.rect;
+                    float escala=SecuenciaNPC.De(scEstaUnidad).Escala(r);
+                    vuelo.salidaLancero=rt.TransformPoint(new Vector3(r.center.x-104f*escala*SecuenciaNPC.CorreccionX(rt),SecuenciaNPC.De(scEstaUnidad).Apoyo(r)+241f*escala,0));
+                    VfxKit.Destello(vuelo.salidaLancero.Value,new Color(.8f,.74f,.6f),.03f,.16f,.12f,.18f,.27f);
+                }
                 vuelo.Configure(transform, componenteObjetivo.transform, 0.35f, 4.5f);
                 impacto = vuelo.EsperarImpactoAsync();
             }
@@ -146,7 +154,7 @@ public class IALanzaTribalproy : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -159,7 +167,7 @@ public class IALanzaTribalproy : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio+3, tipoDanio, false,  scEstaUnidad);
@@ -170,7 +178,7 @@ public class IALanzaTribalproy : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio+6, tipoDanio, true,  scEstaUnidad);
@@ -183,7 +191,7 @@ public class IALanzaTribalproy : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

@@ -52,7 +52,8 @@ internal static class VistaSequitoCampania
         fondo.anchorMin = Vector2.zero;
         fondo.anchorMax = Vector2.one;
         fondo.offsetMin = fondo.offsetMax = Vector2.zero;
-        MarcoDeConsulta(fondo, sobrio: true);
+        LibroDocumento.Vestir(fondo.gameObject.AddComponent<Image>(), "Consejo", 4); 
+        fondo.GetComponent<Image>().raycastTarget = false;
 
         // El clon se prepara bajo un padre inactivo. Solo se activan los componentes
         // que rellenan los textos de la ficha y los que dibujan la interfaz.
@@ -91,19 +92,10 @@ internal static class VistaSequitoCampania
         if (séquito.txtNombre != null)
             séquito.txtNombre.text = T(séquito.txtNombre.text);
         contenido.SetParent(ventana, false);
-        SequitoPanelVisual.Aplicar(séquito, contenido);
+        SequitoPanelVisual.Aplicar(séquito, contenido, consulta: true);
         ventana.gameObject.AddComponent<RectMask2D>();
-        if (séquito.txtmecanicas != null &&
-            séquito.txtmecanicas.transform.parent.TryGetComponent<Image>(out var fondoMecánicas))
-            fondoMecánicas.enabled = false;
         contenido.anchorMin = contenido.anchorMax = contenido.pivot = new Vector2(0.5f, 1);
         contenido.anchoredPosition = new Vector2(0, -14);
-        var separadorAcciones = contenido.Find("SeqSeparadorAcciones");
-        if (separadorAcciones != null)
-            separadorAcciones.gameObject.SetActive(false);
-        var placaVenta = contenido.Find("FondoVentaBálsamos");
-        if (placaVenta != null)
-            placaVenta.gameObject.SetActive(false);
         contenido.gameObject.SetActive(true);
         clon.SetActive(true);
         // Algunas fichas muestran acciones según el nodo desde su OnEnable.

@@ -29,6 +29,31 @@ public sealed class GDDTextureImportPolicy : AssetPostprocessor
             return;
         }
 
+        // El Alabardero y el Explorador usan dibujos grandes que se reducen en batalla.
+        // Filtrar la reducción evita que la trama cambie al respirar o moverse.
+        if (FiltroAtlasBatalla.UsaFiltroTrilineal(assetPath))
+        {
+            importer.mipmapEnabled = true;
+            importer.ignoreMipmapLimit = true;
+            importer.filterMode = UnityEngine.FilterMode.Trilinear;
+            importer.mipMapBias = 0f;
+        }
+
+        bool pagina = FiltroAtlasBatalla.EsPagina(assetPath);
+        if (pagina || (FiltroAtlasBatalla.EsPoseAdicional(assetPath)
+            && importer.textureCompression != TextureImporterCompression.Uncompressed))
+        {
+            // BC7 conserva los matices de la ilustración con el mismo tamaño que DXT5.
+            var pc = importer.GetPlatformTextureSettings("Standalone");
+            pc.overridden = true;
+            importer.GetSourceTextureWidthAndHeight(out int ancho, out int alto);
+            // El recorte cambia de bloque BC7 cada cuadro. En los Corrompidos eso hace vibrar la tinta incluso en reposo.
+            pc.format = !FiltroAtlasBatalla.EsAtlasCorrompido(assetPath) && ancho % 4 == 0 && alto % 4 == 0
+                ? TextureImporterFormat.BC7 : TextureImporterFormat.RGBA32;
+            importer.SetPlatformTextureSettings(pc);
+            if (pagina) return;
+        }
+
         int maxTextureSize = ObtenerMaxTextureSize(assetPath, importer);
         if (maxTextureSize <= 0)
         {

@@ -25,7 +25,9 @@ public partial class Personaje : MonoBehaviour
     public float fVidaMaxima;
     public string sNombre;
 
-    public int IDClase; //1: Caballero - 2: Explorador - 3: Purificadora  -  4: Acechador  -  5: Canalizador  - 6: Duelista
+    public int IDClase; //1: Caballero - 2: Explorador - 3: Purificadora  -  4: Acechador  -  5: Canalizador  - 6: Duelista  -  7: Alabardero
+
+    public bool presuncionValentiaPendiente; //Alabardero: actividad Presuncion da +15% Daño en el proximo combate (se guarda)
 
     public float fExperienciaActual;
     public float fNivelActual;
@@ -100,6 +102,10 @@ public partial class Personaje : MonoBehaviour
     public bool Camp_Herido;
     [SerializeField, Min(0f)] private float campBendecidoHorasRestantes;
     [SerializeField, Min(0f)] private float campEnfermoHorasRestantes;
+    public float horasResaca;
+    public bool TieneResaca => horasResaca > .0001f && IDClase != 3;
+    public int IniciativaCampania => iIniciativa - (TieneResaca ? 2 : 0);
+    public int MentalCampania => iTSMental - (TieneResaca ? 3 : 0);
     [SerializeField] private EstadoMoralCampania campMoralEstado;
     [SerializeField, Min(0f)] private float campMoralHorasRestantes;
     public bool Camp_Avergonzado; //Se limpia al cambiar de zona.
@@ -333,6 +339,7 @@ public partial class Personaje : MonoBehaviour
 
         campEnfermoHorasRestantes = Mathf.Max(0f, campEnfermoHorasRestantes - horas);
         campBendecidoHorasRestantes = Mathf.Max(0f, campBendecidoHorasRestantes - horas);
+        horasResaca = Mathf.Max(0f, horasResaca - horas);
         campMoralHorasRestantes = Mathf.Max(0f, campMoralHorasRestantes - horas);
         if (campMoralHorasRestantes <= 0.0001f)
         {
@@ -399,6 +406,8 @@ public partial class Personaje : MonoBehaviour
 
     public void AplicarEnfermoHoras(float horas)
     {
+        if (horas > 0 && campEnfermoHorasRestantes <= 0)
+            DiarioPersonal.Anotar(this, sNombre + BitacoraTextos.T(" enfermó. Necesitará tiempo para recuperarse.", " fell ill and will need time to recover.", " adoeceu e precisará de tempo para se recuperar.", "病倒了，需要时间休养。"));
         campEnfermoHorasRestantes = Mathf.Max(campEnfermoHorasRestantes, Mathf.Max(0f, horas));
     }
 
@@ -427,17 +436,17 @@ public partial class Personaje : MonoBehaviour
         campBendecidoHorasRestantes = 0f;
     }
 
-    public void AplicarMoralAltaHoras(float horas)
+    public void AplicarMoralAltaHoras(float horas, string causa = null)
     {
-        AplicarMoralHoras(EstadoMoralCampania.Alta, horas);
+        AplicarMoralHoras(EstadoMoralCampania.Alta, horas, causa);
     }
 
-    public void AplicarMoralBajaHoras(float horas)
+    public void AplicarMoralBajaHoras(float horas, string causa = null)
     {
-        AplicarMoralHoras(EstadoMoralCampania.Baja, horas);
+        AplicarMoralHoras(EstadoMoralCampania.Baja, horas, causa);
     }
 
-    private void AplicarMoralHoras(EstadoMoralCampania estado, float horas)
+    private void AplicarMoralHoras(EstadoMoralCampania estado, float horas, string causa)
     {
         float duracion = Mathf.Max(0f, horas);
         if (estado == EstadoMoralCampania.Ninguna || duracion <= 0f)
@@ -451,6 +460,8 @@ public partial class Personaje : MonoBehaviour
             return;
         }
 
+        if (causa != null)
+            DiarioPersonal.Moral(this, estado == EstadoMoralCampania.Alta, causa, duracion);
         campMoralEstado = estado;
         campMoralHorasRestantes = duracion;
     }
@@ -727,7 +738,7 @@ public partial class Personaje : MonoBehaviour
     public float ObtenerDefensaTotalConAgilidad(float bonusDefensa = 0f, float bonusAgilidad = 0f)
     {
       InicializarEscaladoDefensaPorAgilidadSiHaceFalta();
-      return iDefensaBaseSinAgilidad + bonusDefensa + iAgi + bonusAgilidad;
+      return iDefensaBaseSinAgilidad + bonusDefensa + iAgi + bonusAgilidad - (TieneResaca ? 1 : 0);
     }
 
     public void InicializarEscaladoResElementalPorPoderSiHaceFalta()
@@ -753,12 +764,11 @@ public partial class Personaje : MonoBehaviour
       return Mathf.RoundToInt(resBase + bonusRes + ObtenerBonusResElementalPorPoder(bonusPoder));
     }
 
-    public float ObtenerExperienciaNecesariaParaProximoNivel()
-    {
-      return 100f + (fNivelActual * 50f);
-    }
+    public float ObtenerExperienciaNecesariaParaProximoNivel() => ObtenerExperienciaNecesariaParaProximoNivel(fNivelActual);
 
-    public void RecibirExperiencia(float cant, bool aplicarPresagios = true)
+    internal static float ObtenerExperienciaNecesariaParaProximoNivel(float nivel) => 100f + (nivel * 50f);
+
+    public void RecibirExperiencia(float cant, bool aplicarPresagios = true, bool combate = false)
     {
       if (cant <= 0f)
       {
@@ -776,6 +786,11 @@ public partial class Personaje : MonoBehaviour
         }
       }
 
+      SumarExperienciaExacta(cant, combate);
+    }
+
+    internal void SumarExperienciaExacta(float cant, bool combate = false)
+    {
       fExperienciaActual += cant;
 
       while (fExperienciaActual >= ObtenerExperienciaNecesariaParaProximoNivel())
@@ -785,6 +800,7 @@ public partial class Personaje : MonoBehaviour
         fNivelActual++;
 
         AplicarRecompensasPorSubidaDeNivel();
+        if (!SuprimirLogSubidaDeNivel) DiarioPersonal.Nivel(this, combate);
         EscribirLogSubidaDeNivel();
       }
 
@@ -863,10 +879,7 @@ public partial class Personaje : MonoBehaviour
       {
         case 2:
           OtorgarVidaExtraPorDivisor(10f);
-          if (CampaignManager.Instance == null || !CampaignManager.Instance.DebeUsarConfiguracionTutorial())
-          {
-            NivelPuntoHabilidad++;
-          }
+          NivelPuntoHabilidad++;
           NivelPuntoAtributo++;
           break;
         case 3:
@@ -1281,11 +1294,18 @@ public static class PersonajeTraitCatalog
     public const int TraitOdiaZarkil = 96;
     public const int TraitOdiaSubterraneos = 97;
 
+    public const int TraitJuramentada = 98;
+    public const int TraitSuertudo = 99;
+    public const int TraitDesafortunado = 100;
     private const string ColorNombre = "#f2e6c9";
     private const string ColorDescripcion = "#d7cfbf";
 
     private static readonly List<PersonajeTraitDefinition> definiciones = new List<PersonajeTraitDefinition>
     {
+        new PersonajeTraitDefinition(TraitJuramentada, "sworn", false,
+            "Juramentada", EstadoReliquia.JuramentoEs,
+            "Oathbound", EstadoReliquia.JuramentoEn,
+            "Juramentada", EstadoReliquia.JuramentoPt),
         new PersonajeTraitDefinition(
             TraitDulcesSuenos,
             "sweet_dreams",
@@ -2228,7 +2248,29 @@ public static class PersonajeTraitCatalog
         OdioFaccion(TraitOdiaVagranilos, "hates_vagranilos", "a los Vagranilos", "Vagranilos", "os Vagranilos"),
         OdioFaccion(TraitOdiaVengadoresDeKadryn, "hates_kadryn_avengers", "a los Vengadores de Kadryn", "Kadryn Avengers", "os Vingadores de Kadryn"),
         OdioFaccion(TraitOdiaZarkil, "hates_zarkil", "a los Zarkil", "the Zarkil", "os Zarkil"),
-        OdioFaccion(TraitOdiaSubterraneos, "hates_underground", "a las Amenazas del Subsuelo", "Underground Threats", "as Ameaças Subterrâneas")
+        OdioFaccion(TraitOdiaSubterraneos, "hates_underground", "a las Amenazas del Subsuelo", "Underground Threats", "as Ameaças Subterrâneas"),
+        new PersonajeTraitDefinition(
+            TraitSuertudo,
+            "lucky",
+            true,
+            "Suertudo",
+            "Al entrar en batalla, obtiene Buena Suerte durante sus primeros 3 turnos.",
+            "Lucky",
+            "Upon entering battle, gains Good Luck for their first 3 turns.",
+            "Sortudo",
+            "Ao entrar em batalha, ganha Boa Sorte durante seus primeiros 3 turnos.",
+            TraitDesafortunado),
+        new PersonajeTraitDefinition(
+            TraitDesafortunado,
+            "unlucky",
+            true,
+            "Desafortunado",
+            "Al entrar en batalla, obtiene Mala Suerte durante sus primeros 3 turnos.",
+            "Unlucky",
+            "Upon entering battle, gains Bad Luck for their first 3 turns.",
+            "Azarado",
+            "Ao entrar em batalha, ganha Má Sorte durante seus primeiros 3 turnos.",
+            TraitSuertudo)
     };
 
     private static PersonajeTraitDefinition OdioFaccion(int id, string codigo, string faccionEs, string faccionEn, string faccionPt)
@@ -2344,6 +2386,8 @@ public static class PersonajeTraitCatalog
         { TraitOdiaVengadoresDeKadryn, ("憎恨卡德林复仇者", OdioFaccionZh) },
         { TraitOdiaZarkil, ("憎恨扎奇尔", OdioFaccionZh) },
         { TraitOdiaSubterraneos, ("憎恨地下威胁", OdioFaccionZh) },
+        { TraitSuertudo, ("幸运儿", "进入战斗时，在自己的前 3 个回合获得好运。") },
+        { TraitDesafortunado, ("倒霉蛋", "进入战斗时，在自己的前 3 个回合获得厄运。") },
     };
 
     private const string OdioFaccionZh = "在同伴死后立誓复仇。对抗该派系时，伤害 +10%，攻击 +1。";

@@ -57,10 +57,10 @@ public sealed class DioramaBatalla
       }
       else if (zona == EncounterZoneType.Nedukazal)
       {
-        // Salon en ruinas a la luz de antorchas: polvo en suspension y destellos dorados.
-        p.alfaNiebla = .2f; p.alfaDeriva = .1f; p.alfaBorde = .4f; p.saturacion = .8f;
-        p.colorBorde = polvo * .75f;
-        p.colorBrillo = new Color(1f, .8f, .45f); p.umbralBrillo = .994f; p.sensibilidadRafaga = .4f;
+        // Polvo frio a ras del suelo entre las columnas.
+        p.alfaNiebla = .12f; p.alfaDeriva = .06f; p.alfaBorde = .16f; p.saturacion = .55f;
+        p.colorBorde = polvo * .65f;
+        p.umbralBrillo = 2f; p.sensibilidadRafaga = .25f;
       }
       else if (brasas)
       {
@@ -298,7 +298,7 @@ public sealed class DioramaBatalla
     Vector3 posCamara = camara.transform.position;
     Vector3 punto = Vector3.Lerp(posCamara, fondo.position, fraccion);
     float distancia = Vector3.Distance(posCamara, punto);
-    float alto = 2f * distancia * Mathf.Tan(Mathf.Max(camara.fieldOfView, 52f) * .5f * Mathf.Deg2Rad) * 1.35f;
+    float alto = 2f * distancia * Mathf.Tan(Mathf.Max(AjusteAspectoPantalla.FovVerticalEfectivo(camara), 52f) * .5f * Mathf.Deg2Rad) * 1.35f;
     float ancho = alto * Mathf.Max(camara.aspect, 16f / 9f) * 1.1f;
     var go = new GameObject(nombre, typeof(MeshFilter), typeof(MeshRenderer));
     go.transform.SetParent(raiz.transform, true);

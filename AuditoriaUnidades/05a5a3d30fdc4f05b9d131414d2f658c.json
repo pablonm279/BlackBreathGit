@@ -1,0 +1,22 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El perfil de la mandíbula domina sobre los arcos atenuados del cuello, como el borde de la manga sobre sus pliegues en la Duelista azul.",
+    "sombras": "El cuello comparte una sombra con la base y el lado del racimo se oscurece en conjunto, como las placas del Alabardero veterano bajo el manto.",
+    "textura": "Las estrías del cuerpo se pierden hacia la cola y dejan planos amplios como los del pantalón de la Duelista bordó.",
+    "luces": "La luz se concentra en las bolsas altas y el ojo, con acentos localizados como los del peto del Alabardero original."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/AlimaniaCorrompida_A-Idle.png y Secuencias/AlimaniaCorrompida_A.png",
+  "observaciones": "Las bolsas siguen agrupadas incluso con la boca alzada en Ácido. El cuello y el bucle la distinguen de la Pústula. Mantener el verde mate, el cuello anillado en sombra, las antenas y la cola curva. Idle y Turno recuperan antenas, bucle de cola y sombra continua del cuello. Ácido y Proliferar conservan el verde mate aun al levantar el racimo. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,01 y 0,01 sobre 255, respectivamente. Solo las 7 páginas de Salida verificadas por SHA-256 en Secuencias/AlimaniaCorrompida_A.json. Muestreo de cinco momentos por cada uno de 8 clips, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p0.png": "eb11ddaeb289556d54568cc77c2e4c6868d29f23",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p1.png": "d9714531079e7e57d98d31c1cfe2415899e18000",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p2.png": "a25c398b78a03f0026c28833e02cdd4fd66b727c",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p3.png": "3a9386b60b566575d61c93d706a9c17995fd6398",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p4.png": "fa22f9ff37e17054b65c87304aebab893f883bef",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p5.png": "680fe046eedd4248525d38aaab6e09908feff5f0",
+    "Assets/Resources/Enemigos48/AlimaniaCorrompida/A/p6.png": "7865790d1c04b2eed7125aac151a0b05d9251c2a"
+  }
+}

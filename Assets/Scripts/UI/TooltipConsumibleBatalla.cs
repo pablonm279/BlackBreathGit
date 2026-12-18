@@ -31,7 +31,9 @@ public class TooltipConsumibleBatalla : MonoBehaviour, IPointerEnterHandler, IPo
       return;
     }
 
-    TooltipBatalla.Instance?.ShowTooltipTextSinAnimDirecto(texto);
+    string nombre = consumible.sNombreItem;
+    if (TRADU.i != null && !string.IsNullOrWhiteSpace(nombre)) nombre = TRADU.i.Traducir(nombre);
+    TooltipBatalla.Instance?.MostrarConsumible(this, nombre, texto);
     tooltipConsumibleVisible = true;
   }
 
@@ -52,7 +54,7 @@ public class TooltipConsumibleBatalla : MonoBehaviour, IPointerEnterHandler, IPo
       return;
     }
 
-    TooltipBatalla.Instance?.HideTooltipSinAnim();
+    TooltipBatalla.Instance?.OcultarDe(this);
     tooltipConsumibleVisible = false;
   }
 }

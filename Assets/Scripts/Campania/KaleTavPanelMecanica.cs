@@ -4,11 +4,11 @@ using UnityEngine.UI;
 
 internal sealed class KaleTavPanelMecanica : MonoBehaviour
 {
-    const float Ancho = 588f;
-    const float Margen = 28f;
-    static readonly Color Tinta = new Color32(229, 223, 212, 255);
-    static readonly Color Laton = new Color32(211, 179, 137, 255);
-    static readonly Color Brasa = new Color32(227, 111, 74, 255);
+    internal const float Ancho = 588f;
+    internal const float Margen = 28f;
+    internal static readonly Color Tinta = new Color32(229, 223, 212, 255);
+    internal static readonly Color Laton = new Color32(211, 179, 137, 255);
+    internal static readonly Color Brasa = new Color32(227, 111, 74, 255);
     static readonly Color Costura = new Color32(107, 81, 65, 255);
 
     readonly TMP_Text[] encabezados = new TMP_Text[3];
@@ -45,32 +45,8 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
         canvas = lienzo;
         ancla = anclaZona;
         fuenteBitacoraLocal = fuenteLocal;
-        cardo = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
-        panel.anchorMin = panel.anchorMax = new Vector2(.5f, .5f);
-        panel.pivot = new Vector2(0f, 1f);
-
-        Color hierro = new Color32(23, 24, 25, 255);
-        var pizarra = Resources.Load<Sprite>("Imagenes/kaletav_marco_pizarra");
-        if (pizarra == null)
-        {
-            Rellenar(Imagen("Marco biselado", panel, Costura).rectTransform, 0f);
-            Rellenar(Imagen("Hierro ennegrecido", panel, hierro).rectTransform, 2f);
-            Rellenar(Imagen("Bisel interior", panel, new Color32(55, 46, 41, 255)).rectTransform, 6f);
-        }
-        Rellenar(Imagen("Fondo de lectura", panel, new Color32(27, 25, 25, 255)).rectTransform, 7f);
-        Colocar(Imagen("Filo de cobre", panel, new Color32(147, 77, 55, 255)).rectTransform, 18f, 7f, Ancho - 36f, 2f);
-        Colocar(Imagen("Cabecera", panel, hierro).rectTransform, 8f, 9f, Ancho - 16f, 71f);
-
-        if (pizarra != null)
-        {
-            var marco = Imagen("Pizarra y brasas", panel, Color.white);
-            marco.sprite = pizarra;
-            marco.type = Image.Type.Sliced;
-            marco.fillCenter = false;
-            Rellenar(marco.rectTransform, 0f);
-            // El rescoldo sobresale del borde superior sin ocupar espacio de lectura.
-            marco.rectTransform.offsetMax = new Vector2(0f, 12f);
-        }
+        cardo = TipografiaInterfaz.Detalle;
+        ConstruirMarco(panel);
 
         var sello = Imagen("Sello Kale'Tav", panel, Color.white);
         sello.sprite = Resources.Load<Sprite>("Imagenes/Estado_fuerza_kaletav");
@@ -95,6 +71,38 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
             separadores[i] = Imagen("Separador de sección", panel, new Color32(80, 65, 54, 255)).rectTransform;
             encabezados[i] = Texto("Encabezado de sección", 19f, i == 2 ? Brasa : Laton, FontStyles.Bold);
             parrafos[i] = Texto("Regla del Paso", 20f, Tinta);
+        }
+    }
+
+    internal static void ConstruirMarco(RectTransform panel)
+    {
+        panel.anchorMin = panel.anchorMax = new Vector2(.5f, .5f);
+        panel.pivot = new Vector2(0f, 1f);
+
+        Color hierro = new Color32(23, 24, 25, 255);
+        var pizarra = Resources.Load<Sprite>("Imagenes/kaletav_marco_pizarra");
+        if (pizarra == null)
+        {
+            Rellenar(Imagen("Marco biselado", panel, Costura).rectTransform, 0f);
+            Rellenar(Imagen("Hierro ennegrecido", panel, hierro).rectTransform, 2f);
+            Rellenar(Imagen("Bisel interior", panel, new Color32(55, 46, 41, 255)).rectTransform, 6f);
+        }
+        var hoja = Imagen("Fondo de lectura", panel, Color.white);
+        LibroDocumento.Vestir(hoja, "Ruta", 5);
+        Rellenar(hoja.rectTransform, 7f);
+        LibroDocumento.Vincular(panel,"Ruta");
+        Colocar(Imagen("Filo de cobre", panel, new Color32(147, 77, 55, 255)).rectTransform, 18f, 7f, Ancho - 36f, 2f);
+        Colocar(Imagen("Cabecera", panel, hierro).rectTransform, 8f, 9f, Ancho - 16f, 71f);
+
+        if (pizarra != null)
+        {
+            var marco = Imagen("Pizarra y brasas", panel, Color.white);
+            marco.sprite = pizarra;
+            marco.type = Image.Type.Sliced;
+            marco.fillCenter = false;
+            Rellenar(marco.rectTransform, 0f);
+            // El rescoldo sobresale del borde superior sin ocupar espacio de lectura.
+            marco.rectTransform.offsetMax = new Vector2(0f, 12f);
         }
     }
 
@@ -135,14 +143,31 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
                 brasas[i].color = i < fuerza ? Brasa : new Color32(91, 62, 52, 255);
         }
 
+        PosicionarBajoLaBarra(panel, canvas, ancla);
+    }
+
+    internal static void PosicionarBajoLaBarra(RectTransform panel, RectTransform canvas, RectTransform ancla)
+    {
         Vector2 tamaño = panel.sizeDelta;
         Rect area = canvas.rect;
-        float escala = Mathf.Min(1f, Mathf.Min((area.width - 24f) / tamaño.x, (area.height - 92f) / tamaño.y));
-        escala = Mathf.Max(.1f, escala) * .8f;
+        // La cabecera de viaje mueve el sello sin mover el contenedor del
+        // nombre. Medir el aro visible y la banda en el mismo espacio del panel.
+        var barra = canvas.Find("V2-BarraSuperior") ?? ancla.parent;
+        var aro = barra ? barra.Find("Región") as RectTransform : null;
+        var banda = barra ? barra.Find("Cuero de viaje") as RectTransform : null;
+        var referencia = aro && aro.gameObject.activeInHierarchy ? aro : ancla;
+        Vector2 esquina = canvas.InverseTransformPoint(referencia.TransformPoint(referencia.rect.xMin, referencia.rect.yMin, 0f));
+        float borde = esquina.y;
+        if (banda && banda.gameObject.activeInHierarchy)
+            borde = Mathf.Min(borde, canvas.InverseTransformPoint(banda.TransformPoint(0f, banda.rect.yMin, 0f)).y);
+
+        // Reservar los 12 puntos del rescoldo que sobresale del marco y 16 de aire.
+        const float margen = 12f;
+        float y = Mathf.Min(borde, area.yMax) - 28f;
+        float escala = Mathf.Min(.8f, (area.width - 2f * margen) / Mathf.Max(1f, tamaño.x));
+        escala = Mathf.Max(.1f, Mathf.Min(escala, (y - area.yMin - margen) / Mathf.Max(1f, tamaño.y)));
         panel.localScale = new Vector3(escala, escala, 1f);
-        Vector2 bajoTitulo = canvas.InverseTransformPoint(ancla.TransformPoint(ancla.rect.center.x, ancla.rect.yMin, 0f));
-        float x = Mathf.Clamp(bajoTitulo.x - tamaño.x * escala * .5f, area.xMin + 12f, area.xMax - tamaño.x * escala - 12f);
-        float y = Mathf.Clamp(bajoTitulo.y - 17f, area.yMin + tamaño.y * escala + 12f, area.yMax - 12f);
+        float x = Mathf.Clamp(esquina.x, area.xMin + margen, area.xMax - tamaño.x * escala - margen);
         panel.anchoredPosition = new Vector2(x, y) - area.center;
     }
 
@@ -150,7 +175,8 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
     {
         TMP_FontAsset fuente = (idioma == TRADU.IdiomaChinoSimplificado ? fuenteBitacoraLocal : cardo)
             ?? fuenteBitacoraLocal ?? TMP_Settings.defaultFontAsset;
-        titulo.font = estadoFuerza.font = fuente;
+        titulo.font = TipografiaInterfaz.Nombre;
+        estadoFuerza.font = TipografiaInterfaz.Datos;
         titulo.text = T("Rituales Kale’Tav", "Kale’Tav Rituals", "Rituais Kale’Tav", "凯尔塔夫仪式");
         encabezados[0].text = T("Rituales del Paso", "Rituals of the Pass", "Rituais do Passo", "山口仪式");
         parrafos[0].text = T(
@@ -177,7 +203,8 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
         float y = 80f;
         for (int i = 0; i < parrafos.Length; i++)
         {
-            encabezados[i].font = parrafos[i].font = fuente;
+            encabezados[i].font = TipografiaInterfaz.Nombre;
+            parrafos[i].font = fuente;
             Colocar(separadores[i], Margen, y, anchoTexto, 1f);
             y += 10f;
             float altoEncabezado = encabezados[i].GetPreferredValues(encabezados[i].text, anchoTexto, 0f).y + 2f;
@@ -191,9 +218,13 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
     }
 
     TMP_Text Texto(string nombre, float tamaño, Color color, FontStyles estilo = FontStyles.Normal)
+        => CrearTexto(panel, nombre, cardo ?? fuenteBitacoraLocal ?? TMP_Settings.defaultFontAsset, tamaño, color, estilo);
+
+    internal static TMP_Text CrearTexto(RectTransform panel, string nombre, TMP_FontAsset fuente, float tamaño,
+        Color color, FontStyles estilo = FontStyles.Normal)
     {
         var texto = NuevoRect(nombre, panel).gameObject.AddComponent<TextMeshProUGUI>();
-        texto.font = cardo ?? fuenteBitacoraLocal ?? TMP_Settings.defaultFontAsset;
+        texto.font = fuente;
         texto.fontSize = tamaño;
         texto.fontStyle = estilo;
         texto.color = color;
@@ -205,7 +236,7 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
         return texto;
     }
 
-    static Image Imagen(string nombre, RectTransform padre, Color color)
+    internal static Image Imagen(string nombre, RectTransform padre, Color color)
     {
         var imagen = NuevoRect(nombre, padre).gameObject.AddComponent<Image>();
         imagen.raycastTarget = false;
@@ -213,7 +244,7 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
         return imagen;
     }
 
-    static RectTransform NuevoRect(string nombre, RectTransform padre)
+    internal static RectTransform NuevoRect(string nombre, RectTransform padre)
     {
         var objeto = new GameObject(nombre, typeof(RectTransform)) { layer = padre.gameObject.layer };
         var rect = (RectTransform)objeto.transform;
@@ -221,7 +252,7 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
         return rect;
     }
 
-    static void Colocar(RectTransform rect, float izquierda, float arriba, float ancho, float alto)
+    internal static void Colocar(RectTransform rect, float izquierda, float arriba, float ancho, float alto)
     {
         rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
@@ -239,4 +270,3 @@ internal sealed class KaleTavPanelMecanica : MonoBehaviour
 
     static string T(string es, string en, string pt, string zh) => BitacoraTextos.T(es, en, pt, zh);
 }
-

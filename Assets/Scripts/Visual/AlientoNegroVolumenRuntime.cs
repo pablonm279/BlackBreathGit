@@ -18,12 +18,14 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
     // IDs cacheados: se escriben cada frame en LateUpdate y evitan hashear strings.
     static readonly int IdWorldToAliento = Shader.PropertyToID("_WorldToAliento");
+    static readonly int IdCentroBruma = Shader.PropertyToID("_CentroBruma");
     static readonly int IdDensityGradient = Shader.PropertyToID("_DensityGradient");
     static readonly int IdFootprint = Shader.PropertyToID("_Footprint");
     static readonly int IdStrength = Shader.PropertyToID("_Strength");
     static readonly int IdNieblaCapa = Shader.PropertyToID("_NieblaCapa");
 
     static Shader shaderVolumetrico;
+    static Texture2D mascaraAparicionOriginal, mascaraAparicionFrontal, mascaraAparicionPerfil;
 
     ParticleSystem sistemaNucleo;
     ParticleSystem sistemaCuerpo;
@@ -57,6 +59,90 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     float fuerzaContacto;
     bool configuracionAplicada;
     float proximaRevisionMateriales;
+    [SerializeField] bool preferirVolumenMundo = false;
+    AlientoNegroVolumenMundo volumenMundo;
+    bool intentoCrearVolumen;
+    bool volumenEnUso;
+    readonly Renderer[] visualesAnteriores = new Renderer[8];
+    readonly bool[] estadoOcultoAnterior = new bool[8];
+    int cantidadVisualesAnteriores;
+
+    // Selector reversible de presentación; no toca el emisor ni el reloj de la campaña.
+    public void ElegirVolumenMundo(bool usar)
+    {
+        preferirVolumenMundo = usar;
+        if (!usar) AlternarVisualMundo(false);
+        else if (volumenMundo == null) intentoCrearVolumen = false;
+    }
+
+    internal bool VolumenMundoActivo => volumenEnUso && volumenMundo != null && volumenMundo.Activo;
+
+    internal static bool HayVolumenMundoPara(Camera camara)
+    {
+        if (!camara) return false;
+        foreach (var instancia in activos)
+            if (instancia && instancia.VolumenMundoActivo && instancia.gameObject.scene == camara.gameObject.scene
+                && (camara.cullingMask & (1 << instancia.gameObject.layer)) != 0)
+                return true;
+        return false;
+    }
+
+    void RevisarBackendMundo()
+    {
+        if (preferirVolumenMundo && !intentoCrearVolumen && sistemaCuerpo != null && materialCuerpoRuntime != null)
+        {
+            intentoCrearVolumen = true;
+            AlientoNegroVolumenMundo.IntentarCrear(transform, out volumenMundo);
+        }
+
+        bool ocupaEmisor = sistemaCuerpo != null && (sistemaCuerpo.isPlaying || sistemaCuerpo.particleCount > 0
+            || (sistemaNucleo != null && (sistemaNucleo.isPlaying || sistemaNucleo.particleCount > 0)));
+        bool listo = preferirVolumenMundo && volumenMundo != null && materialCuerpoRuntime != null && ocupaEmisor
+            && volumenMundo.Refrescar(sistemaCuerpo, materialCuerpoRuntime.GetColor("_TintColor"),
+                ObtenerNieblaAtmosferica(), GraphicsQuality.Current.level, Time.time);
+        AlternarVisualMundo(listo);
+    }
+
+    void AlternarVisualMundo(bool usar)
+    {
+        if (volumenEnUso != usar)
+        {
+            if (usar)
+            {
+                RegistrarOculto(rendererNucleo); RegistrarOculto(rendererCuerpo);
+                RegistrarOculto(rendererRetaguardia); RegistrarOculto(rendererVolumenCentral);
+                RegistrarOculto(rendererNucleosDensos); RegistrarOculto(rendererVelo);
+                foreach (var r in capasContacto) RegistrarOculto(r);
+            }
+            else
+            {
+                for (int i = 0; i < cantidadVisualesAnteriores; i++)
+                {
+                    if (visualesAnteriores[i] != null) visualesAnteriores[i].forceRenderingOff = estadoOcultoAnterior[i];
+                    visualesAnteriores[i] = null;
+                }
+                cantidadVisualesAnteriores = 0;
+            }
+            volumenEnUso = usar;
+        }
+        volumenMundo?.Mostrar(usar);
+    }
+
+    void RegistrarOculto(Renderer r)
+    {
+        if (r == null) return;
+        int i = cantidadVisualesAnteriores;
+        for (int j=0; j<cantidadVisualesAnteriores; j++)
+        {
+            if (visualesAnteriores[j] == r) return;
+            if (i == cantidadVisualesAnteriores && visualesAnteriores[j] == null) i = j;
+        }
+        if (i == visualesAnteriores.Length) return;
+        if (i == cantidadVisualesAnteriores) cantidadVisualesAnteriores++;
+        visualesAnteriores[i] = r;
+        estadoOcultoAnterior[i] = r.forceRenderingOff;
+        r.forceRenderingOff = true;
+    }
 
     public static AlientoNegroVolumenRuntime Ensure(GameObject root, ParticleSystem sistemaPrincipal)
     {
@@ -88,13 +174,35 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
         activos.Add(this);
     }
 
-    // Dibuja la nube sola en una capa aparte, para que la niebla de guerra quede por debajo.
-    public static void DibujarCapa(UnityEngine.Rendering.CommandBuffer comandos)
+    // Solo lectura: el HUD sigue la paleta que recibe el cuerpo, no la recalcula.
+    internal static bool ObtenerTinteHud(UnityEngine.SceneManagement.Scene escena, out Color tinte)
     {
+        foreach (AlientoNegroVolumenRuntime aliento in activos)
+        {
+            if (aliento == null || aliento.gameObject.scene != escena) continue;
+            var material = aliento.materialCuerpoRuntime;
+            if (material == null || !material.HasProperty("_TintColor")) continue;
+            tinte = material.GetColor("_TintColor");
+            return true;
+        }
+        tinte = default;
+        return false;
+    }
+
+    // Dibuja la nube sola en una capa aparte, para que la niebla de guerra quede por debajo.
+    public static void DibujarCapa(UnityEngine.Rendering.CommandBuffer comandos, Camera camara = null)
+    {
+        if (camara == null) camara = Camera.current;
         comandos.SetGlobalVector(IdNieblaCapa, ObtenerNieblaAtmosferica());
 
         foreach (AlientoNegroVolumenRuntime aliento in activos)
         {
+            if (aliento == null) continue;
+            if (aliento.VolumenMundoActivo)
+            {
+                aliento.volumenMundo.DibujarCobertura(comandos, camara);
+                continue;
+            }
             // De atrás hacia adelante, igual que el orden de sus renderers.
             DibujarCapa(comandos, aliento.rendererRetaguardia);
             DibujarCapa(comandos, aliento.rendererNucleo);
@@ -160,15 +268,19 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
                 forma.position + Vector3.right * Mathf.Abs(forma.scale.x) * 0.5f));
             gradiente = new Vector4(frente.x, Mathf.Max(0.01f, fondo.x - frente.x), 0f, 0f);
         }
+        Vector4 centro = transform.TransformPoint(new Vector3(gradiente.x + 3f, 2.6f, 0f));
+        centro.w = 1f;
         foreach (Material material in materialesVolumen)
         {
             if (material != null)
             {
+                material.SetVector(IdCentroBruma, centro);
                 material.SetMatrix(IdWorldToAliento, mundoAAliento);
                 material.SetVector(IdDensityGradient, gradiente);
             }
         }
         ActualizarContactoSuelo(mundoAAliento);
+        RevisarBackendMundo();
 
         if (Time.unscaledTime < proximaRevisionMateriales)
         {
@@ -779,6 +891,8 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
                 capasContacto[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 capasContacto[i].receiveShadows = false;
                 capasContacto[i].sharedMaterial = materialContactoSuelo;
+                // Al cargar otra zona puede existir el segundo suelo recién ahora.
+                if (volumenEnUso) RegistrarOculto(capasContacto[i]);
             }
             capasContacto[i].transform.SetParent(suelo.transform, false);
             capasContacto[i].gameObject.layer = suelo.gameObject.layer;
@@ -809,6 +923,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
     void OnDisable()
     {
+        AlternarVisualMundo(false);
         activos.Remove(this);
         fuerzaContacto = 0f;
         if (materialContactoSuelo != null) materialContactoSuelo.SetFloat("_Strength", 0f);
@@ -883,6 +998,14 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
         materialRuntime.SetColor("_TintColor", colorEmision);
         materialRuntime.SetTexture("_NoiseTex", texturaRuidoRuntime);
+        materialRuntime.SetTexture("_Bruma", Resources.Load<Texture2D>("AlientoBruma"));
+        // Cargar con el material, nunca al aparecer una cara durante la marcha.
+        if (!mascaraAparicionOriginal) mascaraAparicionOriginal = Resources.Load<Texture2D>("AlientoAparicion");
+        if (!mascaraAparicionFrontal) mascaraAparicionFrontal = Resources.Load<Texture2D>("AlientoAparicionFrontal");
+        if (!mascaraAparicionPerfil) mascaraAparicionPerfil = Resources.Load<Texture2D>("AlientoAparicionPerfil");
+        materialRuntime.SetTexture("_Aparicion", mascaraAparicionOriginal);
+        materialRuntime.SetTexture("_AparicionFrontal", mascaraAparicionFrontal ? mascaraAparicionFrontal : mascaraAparicionOriginal);
+        materialRuntime.SetTexture("_AparicionPerfil", mascaraAparicionPerfil ? mascaraAparicionPerfil : mascaraAparicionOriginal);
         // A prueba: nube simulada "Cloud01" (Unity, CC0), compartida con la pared del Bosque Ardiente.
         // Sin la textura quedan los lóbulos calculados en el shader.
         Texture2D nube = Resources.Load<Texture2D>("BosqueArdienteFlipbookNube");
@@ -950,6 +1073,9 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
 
     void OnDestroy()
     {
+        AlternarVisualMundo(false);
+        volumenMundo?.Dispose();
+        volumenMundo = null;
         foreach (MeshRenderer capa in capasContacto)
             if (capa != null) Destroy(capa.gameObject);
         if (materialContactoSuelo != null) Destroy(materialContactoSuelo);

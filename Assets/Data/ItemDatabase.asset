@@ -3485,6 +3485,608 @@ MonoBehaviour:
     tags: []
     activo: 1
     excluirDeTiendas: 0
+  - listaTitulo: Arma - Alabarda
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMAS_ARMAALABARDA
+    prefab: {fileID: 1192505284782765121, guid: d27a4a022c92d904d80a4862421fb3d0, type: 3}
+    nombre: Alabarda
+    descripcion: Asta larga, punta y hacha.
+    categoria: Arma
+    rareza: 0
+    icono: {fileID: 21300000, guid: 3c975a890363a244395f88996d68c136, type: 3}
+    precio: 55
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 4442071845940235993, guid: d27a4a022c92d904d80a4862421fb3d0, type: 3}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Arma - Alabarda Blasonada
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMAS_ARMAALABARDABLASONADA
+    prefab: {fileID: 2745095504321112169, guid: 02aae342d33d366458e0386353d13283, type: 3}
+    nombre: Alabarda Blasonada
+    descripcion: Lleva el escudo familiar pintado en el asta.
+    categoria: Arma
+    rareza: 1
+    icono: {fileID: 21300000, guid: d27d43bd5cafa694e8a68356d46ba770, type: 3}
+    precio: 165
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 1
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 1
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 7716527909368001831, guid: 02aae342d33d366458e0386353d13283, type: 3}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Arma - Alabarda de Gala
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMAS_ARMAALABARDADEGALA
+    prefab: {fileID: 8549556060395997926, guid: 23516a7f473418c4593f677e59684ef9, type: 3}
+    nombre: Alabarda de Gala
+    descripcion: Pensada para desfiles, afilada para todo lo demas.
+    categoria: Arma
+    rareza: 1
+    icono: {fileID: 21300000, guid: decce38af4533f74ebcc6511f9f006ff, type: 3}
+    precio: 170
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 2
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 1
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 862159876807058586, guid: 23516a7f473418c4593f677e59684ef9, type: 3}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Arma - Alabarda del Gancho Largo
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMAS_ARMAALABARDADELGANCHOLARGO
+    prefab: {fileID: 5340792891091969952, guid: 952aedc49bc551f4f974123d8ef4967f, type: 3}
+    nombre: Alabarda del Gancho Largo
+    descripcion: Su gancho trasero abre heridas que no cierran solas.
+    categoria: Arma
+    rareza: 2
+    icono: {fileID: 21300000, guid: 208720af4cbed0342892ff9378e76461, type: 3}
+    precio: 260
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 4
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 2
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma:
+    - activo: 1
+      nombreDebuff: Desgarro
+      probabilidadAplicar: 25
+      duracionRondas: 2
+      requiereTiradaSalvacion: 0
+      tipoTiradaSalvacion: 1
+      dificultadSalvacion: 12
+      modFuerza: 0
+      modAgilidad: 0
+      modPoder: 0
+      modIniciativa: 0
+      modAtaque: 0
+      modDefensa: 0
+      modArmadura: 0
+      modDanioPorcentaje: 0
+      modTSReflejos: 0
+      modTSFortaleza: 0
+      modTSMental: 0
+      modResFuego: 0
+      modResHielo: 0
+      modResRayo: 0
+      modResAcido: 0
+      modResArcano: 0
+      modResNecro: 0
+      modResDivino: 0
+      modCritDado: 0
+      modCritDanioPorcentaje: 0
+      stacksSangrado: 2
+      stacksArdiendo: 0
+      stacksCongelado: 0
+      stacksAcido: 0
+      stacksAturdido: 0
+      reduccionAPPorTurno: 0
+      reduccionResistencias: 0
+      stacksCondenado: 0
+      stacksVeneno: 0
+      aplicaATodosLosTiposDanio: 0
+      renovarDuracionNoAcumulable: 0
+      ignorarArmaduraPlano: 0
+      roboVidaPorcentaje: 0
+      empujeCasillas: 0
+      jalonCasillas: 0
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 2573893360313579749, guid: 952aedc49bc551f4f974123d8ef4967f, type: 3}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Arma - Alabarda del Linaje
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMAS_ARMAALABARDADELLINAJE
+    prefab: {fileID: 5788045003843535512, guid: 0441a9f7df2289a499b42a59a797e27e, type: 3}
+    nombre: Alabarda del Linaje
+    descripcion: "Siete generaciones la empu\xF1aron."
+    categoria: Arma
+    rareza: 3
+    icono: {fileID: 21300000, guid: e3998206bb1cc674aa613bdb8757f9b3, type: 3}
+    precio: 400
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 5
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 3
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 2
+      buffApMax: 0
+      buffValMax: 1
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 1
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 4871830320696760689, guid: 0441a9f7df2289a499b42a59a797e27e, type: 3}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
   - listaTitulo: Arma - Arco de Explorador
     id: ITEM_SCRIPTS_EQUIPO_ARMAS_ARCODEEXPLORADOR_ARMAARCODEEXPLORADOR
     prefab: {fileID: -107623814344834064, guid: c0e38b01116a88e4295d592cdf55f4ae, type: 3}
@@ -12386,6 +12988,566 @@ MonoBehaviour:
     tags: []
     activo: 1
     excluirDeTiendas: 0
+  - listaTitulo: Armadura - Brigantina
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMADURAS_ARMADURABRIGANTINA
+    prefab: {fileID: 8777203982060779013, guid: ba8ed5974074f5a4f9f9491324167dbd, type: 3}
+    nombre: Brigantina
+    descripcion: Placas remachadas bajo tela fina.
+    categoria: Armadura
+    rareza: 0
+    icono: {fileID: 21300000, guid: f39d1b5f456f22a488eaeafc79323333, type: 3}
+    precio: 65
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 3
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: -1
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Armadura - Brigantina de Terciopelo
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMADURAS_ARMADURABRIGANTINADETERCIOPELO
+    prefab: {fileID: 6349778872425961020, guid: c9a60eb7709cc854ca05eb881479c455, type: 3}
+    nombre: Brigantina de Terciopelo
+    descripcion: Terciopelo carmesi sobre acero.
+    categoria: Armadura
+    rareza: 1
+    icono: {fileID: 21300000, guid: 8054f496d0b5abc4f8e139b577157385, type: 3}
+    precio: 170
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 3
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 2
+      buffResFuego: 0
+      buffResRayo: -1
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Armadura - Brigantina del Cuadro
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMADURAS_ARMADURABRIGANTINADELCUADRO
+    prefab: {fileID: 7833804293555726386, guid: 65bd6c5e9cec5c349be01ddf5dc79acc, type: 3}
+    nombre: Brigantina del Cuadro
+    descripcion: Forjada para sostener la formacion.
+    categoria: Armadura
+    rareza: 2
+    icono: {fileID: 21300000, guid: be7c79f3bd68d0545b978a66a59ba1f4, type: 3}
+    precio: 260
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 4
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 4
+      buffDefensa: 1
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: -1
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 10
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Armadura - Brigantina del Heredero
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMADURAS_ARMADURABRIGANTINADELHEREDERO
+    prefab: {fileID: 5907016643231558517, guid: 1ca59129cf0961f4ba0a57cce1883f37, type: 3}
+    nombre: Brigantina del Heredero
+    descripcion: Hecha a medida para el primogenito.
+    categoria: Armadura
+    rareza: 3
+    icono: {fileID: 21300000, guid: 8a69a13320920f44a81a5c2bf8c6e273, type: 3}
+    precio: 400
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 4
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 1
+      buffhpMax: 8
+      buffArmadura: 4
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 2
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: Armadura - Brigantina Remachada
+    id: ITEM_SCRIPTS_CLASES_ALABARDERO_ITEMSEXCLUSIVOS_ARMADURAS_ARMADURABRIGANTINAREMACHADA
+    prefab: {fileID: 6962302693417326175, guid: a5dfddeb0eb0ebb4dadc8e400a92dce0, type: 3}
+    nombre: Brigantina Remachada
+    descripcion: Mas remaches de los necesarios.
+    categoria: Armadura
+    rareza: 1
+    icono: {fileID: 21300000, guid: 15710b501b01c3d4dbbc9402b9e3e80a, type: 3}
+    precio: 165
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: 07000000
+    requisitoFue: 3
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 6
+      buffArmadura: 3
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: -1
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
   - listaTitulo: Armadura - Coraza
     id: ITEM_SCRIPTS_CLASES_CABALLERO_ITEMSEXCLUSIVOS_ARMADURAS_CORAZA_CORAZABASE_ARMADURACORAZA
     prefab: {fileID: 8699174448954785113, guid: e49d74027cbd0304b90a36130067f376, type: 3}
@@ -19545,6 +20707,232 @@ MonoBehaviour:
         cantTsReflejos: 0
         cantTsFortaleza: 0
         cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: "Consumible - Vendas de campa\xF1a"
+    id: ITEM_SCRIPTS_CONSUMIBLES_GENERADOS_CONS26_VENDASDECAMPANIA
+    prefab: {fileID: 920000000000002633, guid: cb0a8d1206d25b19ab2d9de01f502441, type: 3}
+    nombre: "Vendas de campa\xF1a"
+    descripcion: "Cura 4 de Vida y detiene el sangrado."
+    categoria: Consumible
+    rareza: 0
+    icono: {fileID: 21300000, guid: 495a99d5cd48867498be50e5c3109b62, type: 3}
+    precio: 65
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: ffffffff
+    requisitoFue: 0
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 4
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      removerSangrado: 1
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 0
+      nombreBuff: Efecto de consumible
+      buffEsBeneficio: 1
+      duracionBuffRondas: -1
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 0
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 0
+        cantResFue: 0
+        cantResHie: 0
+        cantResRay: 0
+        cantResAci: 0
+        cantResArc: 0
+        cantResNec: 0
+        cantResDiv: 0
+        cantBarrera: 0
+        cantDamBonusElementalFue: 0
+        cantDamBonusElementalHie: 0
+        cantDamBonusElementalRay: 0
+        cantDamBonusElementalAci: 0
+        cantDamBonusElementalArc: 0
+        cantDamBonusElementalNec: 0
+        cantDamBonusElementalDiv: 0
+        cantPenetracionArmadura: 0
+        cantReduccionDanioRecibidoPorcentaje: 0
+        cantReduccionDanioCriticoRecibidoPorcentaje: 0
+        cantResistenciaEstadosPorcentaje: 0
+        cantEspinasDanioPlano: 0
+        cantEspinasDanioPorcentaje: 0
+    habilidadAtaque: {fileID: 0}
+    habilidadExtra1: {fileID: 0}
+    habilidadExtra2: {fileID: 0}
+    tags: []
+    activo: 1
+    excluirDeTiendas: 0
+  - listaTitulo: "Consumible - Caf\xE9 de marcha"
+    id: ITEM_SCRIPTS_CONSUMIBLES_GENERADOS_CONS27_CAFEDEMARCHA
+    prefab: {fileID: 920000000000002733, guid: 763c8ee9627e52f7abc1769c86e3c644, type: 3}
+    nombre: "Caf\xE9 de marcha"
+    descripcion: "Otorga +1 PA m\xE1ximo y +1 a las TS Mentales durante 2 rondas. No se acumula."
+    categoria: Consumible
+    rareza: 1
+    icono: {fileID: 21300000, guid: 29393d863041f00459140efb30529820, type: 3}
+    precio: 110
+    nivelMejora: 0
+    idEfectoEspecial: 0
+    clasesPermitidas: ffffffff
+    requisitoFue: 0
+    requisitoAgi: 0
+    requisitoPoder: 0
+    buffs:
+      buffFuerza: 0
+      buffAgi: 0
+      buffPoder: 0
+      buffIniciativa: 0
+      buffApMax: 0
+      buffValMax: 0
+      buffhpMax: 0
+      buffArmadura: 0
+      buffDefensa: 0
+      buffTSReflejo: 0
+      buffTSFortaleza: 0
+      buffTSMental: 0
+      buffResFuego: 0
+      buffResRayo: 0
+      buffResHielo: 0
+      buffResArcano: 0
+      buffResAcido: 0
+      buffResNecro: 0
+      buffResDivino: 0
+      barreraInicioCombate: 0
+      evasionInicioCombate: 0
+      bonusDanioFuegoInicioCombate: 0
+      bonusDanioHieloInicioCombate: 0
+      bonusDanioRayoInicioCombate: 0
+      bonusDanioAcidoInicioCombate: 0
+      bonusDanioArcanoInicioCombate: 0
+      bonusDanioNecroInicioCombate: 0
+      bonusDanioDivinoInicioCombate: 0
+      regeneracionVidaInicioCombate: 0
+      regeneracionArmaduraInicioCombate: 0
+      reduccionDanioRecibidoPorcentaje: 0
+      reduccionDanioCriticoRecibidoPorcentaje: 0
+      resistenciaEstadosPorcentaje: 0
+      espinasDanioPlano: 0
+      espinasDanioPorcentaje: 0
+    debuffsImpactoArma: []
+    efectoConsumible:
+      curacionBase: 0
+      curacionDadosCantidad: 0
+      curacionDadosCaras: 0
+      curacionPorcentajeHPMax: 0
+      removerDebuffs: 0
+      removerBuffs: 0
+      removerEstadosNegativos: 0
+      modificarRegeneracionVida: 0
+      modificarRegeneracionArmadura: 0
+      modificarEvasion: 0
+      aplicarBuff: 1
+      nombreBuff: "Caf\xE9 de marcha"
+      buffEsBeneficio: 1
+      impedirAcumularBuff: 1
+      duracionBuffRondas: 2
+      buffReferencia: {fileID: 0}
+      buff:
+        cantAtFue: 0
+        cantAtAgi: 0
+        cantAtPod: 0
+        cantIniciativa: 0
+        cantAPMax: 1
+        cantPMMax: 0
+        cantHPMax: 0
+        cantArmadura: 0
+        cantDefensa: 0
+        cantAtaque: 0
+        cantDanioPorcentaje: 0
+        cantCritDado: 0
+        cantCritDanio: 0
+        cantTsReflejos: 0
+        cantTsFortaleza: 0
+        cantTsMental: 1
         cantResFue: 0
         cantResHie: 0
         cantResRay: 0

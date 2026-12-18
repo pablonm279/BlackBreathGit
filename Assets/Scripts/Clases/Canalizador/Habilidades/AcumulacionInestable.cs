@@ -280,9 +280,9 @@ public class AcumulacionInestable : Habilidad
   }
 
    
-    public override Task Resolver(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
+    protected override Task ResolverInterno(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
     {
-        return base.Resolver(Objetivos, cas);
+        return base.ResolverInterno(Objetivos, cas);
     }
 
 
@@ -313,7 +313,7 @@ public class AcumulacionInestable : Habilidad
     {
 
       Unidad objetivo = (Unidad)obj;
-      VFXAplicar(objetivo.gameObject);
+      CanalizadorVfx.Acumular(objetivo, true);
       /////////////////////////////////////////////
       //BUFF ---- Así se aplica un buff/debuff
       Buff buff = new Buff();
@@ -337,19 +337,6 @@ public class AcumulacionInestable : Habilidad
       }
     }
     
-         void VFXAplicar(GameObject objetivo)
-    {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AcumulacionInestable");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-   AcumularEnergiaCanalizadorFx.CrearInestable(objetivo.GetComponent<Unidad>());
-
-    }
 
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -403,9 +390,3 @@ public class AcumulacionInestable : Habilidad
     }
  
 }
-
-
-
-
-
-

@@ -47,6 +47,7 @@ public class IAPrimerGolpeAlabardero : IAHabilidad
 
     scEstaUnidad.CambiarAPActual(-costoAP);
     scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Guardia", .45f);
     PrepararInicioAnimacion(null, scEstaUnidad);
 
     hActualCooldown = hCooldownMax;

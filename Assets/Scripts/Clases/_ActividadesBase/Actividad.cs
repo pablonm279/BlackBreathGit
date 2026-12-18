@@ -23,10 +23,13 @@ public abstract class Actividad : MonoBehaviour
    //15 - Acechador: Coerción
    //16 - Canalizador: Concentración Arcana
    //17 - Canalizador: Telekinesis
-   //18 - Canalizador: Crear Símbolo Arcano de Protección
+   //18 - Canalizador: Barrera contra la Intemperie (antes Crear Símbolo Arcano de Protección)
    //19 - Duelista: Siempre Alerta
    //20 - Duelista: Socializar
    //21 - Duelista: Consuelo
+   //22 - Alabardero: Costear Banquete
+   //23 - Alabardero: Presunción
+   //24 - Alabardero: Donaciones
 
 
 

@@ -6,9 +6,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-public class MenuCaravana : MonoBehaviour
+public partial class MenuCaravana : MonoBehaviour
 {
-    private const int MaxTierMejoraCaravana = 5;
+    internal const int MaxTierMejoraCaravana = 5;
     private const int ProbabilidadBasePerderSequitoPorDerrota = 50;
     private const string ColorTextoFactoresExploracion = "#C8C8C8";
     private const string ColorIncrementoMejora = "#DFEA02";
@@ -131,6 +131,7 @@ public class MenuCaravana : MonoBehaviour
 
     public bool SeApretoESC()
     {
+        if (MenuPersonajesEstaAbierto() && MenuPersonajes.TryGetComponent<MenuPersonajes>(out var mp) && mp.libro && mp.libro.Volver()) return true;
         if (BloqueaCierreMenuPersonajesTutorialNuevo() && MenuPersonajesEstaAbierto())
         {
             return true;
@@ -211,43 +212,124 @@ public class MenuCaravana : MonoBehaviour
         }
     }
 
+    TextMeshProUGUI balanceExploradores, tiradaExploradores;
+    Image acentoInformeExploradores;
+    CanvasGroup entradaInformeExploradores;
+    Coroutine animacionInformeExploradores;
+    internal bool InformeExploradoresAbierto => panelResultadoExploradores && panelResultadoExploradores.activeInHierarchy;
+
+    void CrearInformeExploradores(Transform canvas)
+    {
+        var velo = VistaCampaniaUI.Rect(canvas, "Informe de exploración");
+        panelResultadoExploradores = velo.gameObject;
+        panelResultadoExploradores.SetActive(false);
+        velo.anchorMin = Vector2.zero;
+        velo.anchorMax = Vector2.one;
+        velo.offsetMin = velo.offsetMax = Vector2.zero;
+        VistaCampaniaUI.Sólido(velo, new Color32(7, 6, 5, 165), true);
+
+        var ficha = VistaCampaniaUI.Rect(velo, "Parte de los exploradores");
+        ficha.sizeDelta = new Vector2(760, 400);
+        entradaInformeExploradores = ficha.gameObject.AddComponent<CanvasGroup>();
+        VistaCampaniaUI.MarcoDeConsulta(ficha, raycast: true);
+        LibroDocumento.Vincular(ficha, "Ruta");
+
+        TextMeshProUGUI Linea(string nombre, float y, float alto, float tamaño, Color color)
+        {
+            var texto = VistaCampaniaUI.Texto(ficha, nombre, tamaño, color, TextAlignmentOptions.Center);
+            VistaCampaniaUI.Ubicar(texto.rectTransform, 48, y, 664, alto);
+            VistaCampaniaUI.AjustarTexto(texto, 22, tamaño);
+            return texto;
+        }
+
+        txtTituloResultadoExploradores = Linea("Título", 26, 51, 40, VistaCampaniaUI.Marfil);
+        txtTituloResultadoExploradores.fontStyle = FontStyles.Bold;
+        txtDescripcionResultadoExploradores = Linea("Relato", 82, 67, 30, VistaCampaniaUI.Marfil);
+        var separador = VistaCampaniaUI.Rect(ficha, "Filete");
+        VistaCampaniaUI.Ubicar(separador, 68, 157, 624, 2);
+        acentoInformeExploradores = VistaCampaniaUI.Sólido(separador, VistaCampaniaUI.Bronce);
+        var banda = VistaCampaniaUI.Rect(ficha, "Banda de balance");
+        VistaCampaniaUI.Ubicar(banda, 43, 172, 674, 120);
+        VistaCampaniaUI.Sólido(banda, new Color32(14, 11, 8, 175));
+        balanceExploradores = Linea("Regreso y recursos", 175, 82, 29, VistaCampaniaUI.Marfil);
+        tiradaExploradores = Linea("Tirada", 257, 31, 24, VistaCampaniaUI.Bronce);
+
+        var boton = VistaCampaniaUI.Rect(ficha, "Continuar");
+        VistaCampaniaUI.Ubicar(boton, 244, 310, 272, 62);
+        var etiqueta = VistaCampaniaUI.Texto(boton, "Continuar", 30, VistaCampaniaUI.Marfil, TextAlignmentOptions.Center);
+        VistaCampaniaUI.Ubicar(etiqueta.rectTransform, 10, 0, 252, 62);
+        etiqueta.text = VistaCampaniaUI.T("Continuar");
+        VistaCampaniaUI.Botón(boton, etiqueta, () => panelResultadoExploradores.SetActive(false));
+    }
+
     public void MostrarResultadoExploradores(CampaignManager.ResultadoExploradoresCampania resultado)
     {
-        if (resultado == null)
-        {
-            return;
-        }
+        if (resultado == null) return;
+        var cm = CampaignManager.Instance;
+        if (!panelResultadoExploradores && cm && cm.goCanvas)
+            CrearInformeExploradores(cm.goCanvas.transform);
+        if (!panelResultadoExploradores) return;
 
-        if (panelResultadoExploradores == null)
+        string regreso = VistaCampaniaUI.L("Regresaron", "Returned", "Voltaram", "归队人数") + "  " + resultado.civilesDevueltos + " / 5";
+        var cambios = new List<string>();
+        void Cambio(int valor, string recurso)
         {
-            return;
+            if (valor != 0)
+                cambios.Add((valor > 0 ? "+" : "") + valor + " " + VistaCampaniaUI.T(recurso));
         }
+        Cambio(resultado.materialesGanados, "Materiales");
+        Cambio(resultado.oroGanado, "Oro");
+        Cambio(resultado.esperanzaCambio, "Esperanza");
+        Cambio(-resultado.civilesMuertos, "Civiles");
+        string balance = regreso;
+        if (cambios.Count > 0) balance += "\n" + string.Join("   ·   ", cambios);
+        if (!string.IsNullOrEmpty(resultado.faccionReveladaNombre))
+            balance += "\n" + VistaCampaniaUI.T("Enemigos: ") + resultado.faccionReveladaNombre;
+        string tirada = VistaCampaniaUI.T("Tirada: ") + resultado.tirada + " / 100    ·    " +
+            VistaCampaniaUI.L("Probabilidad", "Chance", "Probabilidade", "概率") + "  " + resultado.chance + "%";
 
-        if (txtTituloResultadoExploradores != null)
+        if (txtTituloResultadoExploradores)
         {
             txtTituloResultadoExploradores.text = resultado.titulo;
+            txtTituloResultadoExploradores.color = resultado.exito
+                ? new Color32(234, 198, 130, 255) : new Color32(237, 142, 114, 255);
+            if (acentoInformeExploradores)
+                acentoInformeExploradores.color = txtTituloResultadoExploradores.color;
         }
-
-        if (txtDescripcionResultadoExploradores != null)
+        if (balanceExploradores)
         {
-            string texto = resultado.descripcion + "\n";
-            texto += TRADU.i.Traducir("Tirada: ") + resultado.tirada + " / " + resultado.chance + "%\n";
-
-            if (resultado.materialesGanados != 0)
-              texto += "+" + resultado.materialesGanados + " " + TRADU.i.Traducir("Materiales") + "\n";
-            if (resultado.oroGanado != 0)
-              texto += "+" + resultado.oroGanado + " " + TRADU.i.Traducir("Oro") + "\n";
-            if (resultado.esperanzaCambio != 0)
-              texto += (resultado.esperanzaCambio > 0 ? "+" : "") + resultado.esperanzaCambio + " " + TRADU.i.Traducir("Esperanza") + "\n";
-            if (resultado.civilesMuertos > 0)
-              texto += "-" + resultado.civilesMuertos + " " + TRADU.i.Traducir("Civiles") + "\n";
-            if (!string.IsNullOrEmpty(resultado.faccionReveladaNombre))
-              texto += TRADU.i.Traducir("Enemigos: ") + resultado.faccionReveladaNombre + "\n";
-
-            txtDescripcionResultadoExploradores.text = texto.TrimEnd();
+            balanceExploradores.text = balance;
+            tiradaExploradores.text = tirada;
         }
-
+        else
+        {
+            LibroDocumento.Vincular(panelResultadoExploradores.transform, "Ruta");
+        }
+        if (txtDescripcionResultadoExploradores)
+            txtDescripcionResultadoExploradores.text = resultado.descripcion + (balanceExploradores ? "" : "\n" + balance + "\n" + tirada);
+        panelResultadoExploradores.transform.SetAsLastSibling();
         panelResultadoExploradores.SetActive(true);
+        if (entradaInformeExploradores)
+        {
+            if (animacionInformeExploradores != null) StopCoroutine(animacionInformeExploradores);
+            entradaInformeExploradores.alpha = 1f;
+            if (!AccessibilitySettings.ReduceFlashes && !AccessibilitySettings.ReduceCameraSway)
+                animacionInformeExploradores = StartCoroutine(MostrarEntradaInformeExploradores());
+        }
+    }
+
+    IEnumerator MostrarEntradaInformeExploradores()
+    {
+        const float duracion = 0.14f;
+        float inicio = Time.unscaledTime;
+        while (panelResultadoExploradores.activeInHierarchy && Time.unscaledTime < inicio + duracion)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - inicio) / duracion);
+            entradaInformeExploradores.alpha = Mathf.Lerp(0.86f, 1f, t * (2f - t));
+            yield return null;
+        }
+        entradaInformeExploradores.alpha = 1f;
+        animacionInformeExploradores = null;
     }
 
     void Awake()
@@ -305,8 +387,7 @@ public class MenuCaravana : MonoBehaviour
         CampaignManager campaignManager = CampaignManager.Instance;
         bool menuMejorasAbierto = MenuMejoras != null && MenuMejoras.activeInHierarchy;
         bool mostrarDesdeMejoras = menuMejorasAbierto
-            && campaignManager != null
-            && !campaignManager.DebeUsarConfiguracionTutorial();
+            && campaignManager != null;
         bool debeMostrarse = campaignManager != null
             && (campaignManager.EsNocheActual() || mostrarDesdeMejoras);
         if (debeMostrarse && !antorchaBoton.activeSelf)
@@ -518,11 +599,6 @@ public class MenuCaravana : MonoBehaviour
         return Equipo.CapacidadPorNivelAlforjas * Mathf.Max(0, tier - 1);
     }
 
-    private int ObtenerBonusEsperanzaTiendas(int tier)
-    {
-        return Mathf.Max(0, (tier - 1) * 2);
-    }
-
     private int ObtenerCapacidadPersonajesTiendas(int tier)
     {
         return 4 + Mathf.Max(0, tier - 1);
@@ -533,14 +609,22 @@ public class MenuCaravana : MonoBehaviour
         return Mathf.Max(0, tier - 1);
     }
 
+    // Carro Almacen (Despensa, 2026-12-15): sin carga; menos consumo diario y mas Recoleccion de Suministros.
     private int ObtenerReduccionConsumoAlmacen(int tier)
     {
-        return tier * 3;
+        return MejorasCaravanaBalance.ReduccionConsumoAlmacen(Mathf.Clamp(tier, 1, MaxTierMejoraCaravana));
     }
 
-    private int ObtenerBonusCargaAlmacen(int tier)
+    private int ObtenerBonusRecoleccionAlmacen(int tier)
     {
-        return tier * 5;
+        return MejorasCaravanaBalance.BonusRecoleccionSuministrosAlmacen(Mathf.Clamp(tier, 1, MaxTierMejoraCaravana));
+    }
+
+    // Tiendas: % de curacion de Heridas Leves y Graves (SistemaHeridasCampania.MultiplicadorTiendas).
+    private int ObtenerBonusHeridasTiendas(int tier)
+    {
+        int nivel = Mathf.Clamp(tier, 1, MaxTierMejoraCaravana);
+        return Mathf.RoundToInt(SistemaHeridasCampania.BonusCuracionHeridaPorNivelTiendas * 100f * (nivel - 1));
     }
 
     private string ObtenerIncrementoPreview(bool mostrar, int tier, int valorActual, int valorSiguiente, string sufijo = "")
@@ -553,7 +637,7 @@ public class MenuCaravana : MonoBehaviour
         return " <color=" + ColorIncrementoMejora + ">(" + FormatearModificadorEntero(valorSiguiente - valorActual) + sufijo + ")</color>";
     }
 
-    private int CalcularCostoEscaladoDesdeSistemaViejo(int tierActual, int costoTier1Viejo, int costoTier3Viejo)
+    private static int CalcularCostoEscaladoDesdeSistemaViejo(int tierActual, int costoTier1Viejo, int costoTier3Viejo)
     {
         if (MaxTierMejoraCaravana <= 1)
         {
@@ -694,7 +778,9 @@ public class MenuCaravana : MonoBehaviour
         ActualizarMejoras();
         CerrarMenusExclusivos();
         CampaignManager.Instance.ActivarLog(0);
+        if (abrir) PrepararRegistro();
         MenuMejoras.SetActive(abrir);
+        if (abrir) AbrirRegistro();
         if (!abrir)
         {
             EmitirCierreMenuMejorasTutorial(desdeHotkey);
@@ -890,6 +976,16 @@ public class MenuCaravana : MonoBehaviour
         EmitirCierreMenuPersonajesTutorial(false);
     }
 
+    internal void AbrirMejoras(Personaje personaje)
+    {
+        var menu = MenuPersonajes.GetComponent<MenuPersonajes>();
+        if (!menu || !AvisoMarcha.Pendiente(personaje)) return;
+        if (!MenuPersonajes.activeInHierarchy || menuPersonajesAbiertoPorHover || menu.pSel != personaje)
+            AbrirMenuPersonajes(personaje);
+        if (menu.libro && menu.libro.isActiveAndEnabled && menu.pSel == personaje)
+            menu.libro.MostrarMejoras(personaje);
+    }
+
     private void AbrirMenuPersonajes(Personaje personajeInicial, bool alternarMenu, bool desdeHotkey, bool desdeHover)
     {
         bool estabaAbiertoPorHover = menuPersonajesAbiertoPorHover;
@@ -978,6 +1074,7 @@ public class MenuCaravana : MonoBehaviour
         menuPersonajesAbiertoPorHover = desdeHover;
         personajeMenuPersonajesHover = desdeHover ? personajeInicial : null;
         scMenuPersonajes.PrepararYAbrirMenu(personajeInicial);
+        scMenuPersonajes.MostrarLibro(desdeHover);
         if (scMenuPersonajes.itemDesc != null)
         {
             scMenuPersonajes.itemDesc.text = "";
@@ -1042,8 +1139,7 @@ public class MenuCaravana : MonoBehaviour
         btMejoraAlforjas.SetActive(CampaignManager.Instance.mejoraCaravanaAlforjas < MaxTierMejoraCaravana);
 
         //Tiendas
-        costoMejorarTiendas = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaTiendas, 69, 104));
+        costoMejorarTiendas = PrecioTiendas(CampaignManager.Instance);
         txtTierMejoraTiendas.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaTiendas);
         txtCostoMejoraTiendas.text = "" + costoMejorarTiendas + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraTiendas, costoMejorarTiendas, colorCostoTiendasNormal);
@@ -1083,6 +1179,7 @@ public class MenuCaravana : MonoBehaviour
 
     public void MejorarAntorchas()
     {
+       if (EncargarEnLugarDeMejorar(ObraAntorchas)) return;
        if(costoMejorarAntorchas <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaAntorchas < MaxTierMejoraCaravana)
        {
         CampaignManager.Instance.mejoraCaravanaAntorchas += 1;
@@ -1095,13 +1192,15 @@ public class MenuCaravana : MonoBehaviour
         CampaignManager.Instance.scAtributosZona.ActualizarLuzNedukazal();
     }
     public void MejorarAlforjas()
-    {   TutorialEvents.Emit("ui.mejoraralforjas", gameObject);
+    {
+       if (EncargarEnLugarDeMejorar(ObraAlforjas)) return;
        if(costoMejorarAlforjas <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaAlforjas < MaxTierMejoraCaravana)
        {
         CampaignManager.Instance.mejoraCaravanaAlforjas += 1;
         CampaignManager.Instance.CambiarMaterialesActuales(-costoMejorarAlforjas);
         RuntimeAnalytics.TrackResourceSink("materials", costoMejorarAlforjas, "caravan_upgrade", "alforjas");
         RuntimeAnalytics.TrackDesign("campaign", "caravan_upgrade", "alforjas");
+        TutorialEvents.Emit("ui.mejoraralforjas", gameObject);
        }
        if(CampaignManager.Instance.scTutorialManager.tutorialActivo && CampaignManager.Instance.scTutorialManager.pasoActual == 16)
        {
@@ -1112,22 +1211,32 @@ public class MenuCaravana : MonoBehaviour
 
     }
 
+    internal static int PrecioTiendas(CampaignManager cm) =>
+        cm.AplicarCostoMejoraCaravanaTraits(CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaTiendas, 69, 104));
+
+    internal static bool IntentarMejorarTiendas(CampaignManager cm, int precio)
+    {
+        if (!cm || cm.ObraEncargada(ObraTiendas) || cm.ObraEnCurso(ObraTiendas) || cm.mejoraCaravanaTiendas >= MaxTierMejoraCaravana ||
+            precio != PrecioTiendas(cm) || precio > cm.GetMaterialesActuales())
+            return false;
+
+        cm.mejoraCaravanaTiendas++;
+        cm.CambiarMaterialesActuales(-precio);
+        RuntimeAnalytics.TrackResourceSink("materials", precio, "caravan_upgrade", "tiendas");
+        RuntimeAnalytics.TrackDesign("campaign", "caravan_upgrade", "tiendas");
+        return true;
+    }
+
     public void MejorarTiendas()
     {
-       if(costoMejorarTiendas <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaTiendas < MaxTierMejoraCaravana)
-       {
-        CampaignManager.Instance.mejoraCaravanaTiendas += 1;
-        CampaignManager.Instance.CambiarMaterialesActuales(-costoMejorarTiendas);
-        RuntimeAnalytics.TrackResourceSink("materials", costoMejorarTiendas, "caravan_upgrade", "tiendas");
-        RuntimeAnalytics.TrackDesign("campaign", "caravan_upgrade", "tiendas");
-       }
-
+        if (EncargarEnLugarDeMejorar(ObraTiendas)) return;
+        IntentarMejorarTiendas(CampaignManager.Instance, costoMejorarTiendas);
         ActualizarMejoras();
-
     }
 
     public void MejorarCatalejos()
     {
+       if (EncargarEnLugarDeMejorar(ObraCatalejos)) return;
        if(costoMejorarCatalejos <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaCatalejos < MaxTierMejoraCaravana)
        {
         CampaignManager.Instance.mejoraCaravanaCatalejos += 1;
@@ -1146,6 +1255,7 @@ public class MenuCaravana : MonoBehaviour
 
     public void MejorarAlmacen()
     {
+       if (EncargarEnLugarDeMejorar(ObraAlmacen)) return;
        if(costoMejorarAlmacen <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaAlmacen < MaxTierMejoraCaravana)
        {
         CampaignManager.Instance.mejoraCaravanaAlmacen += 1;
@@ -1160,6 +1270,7 @@ public class MenuCaravana : MonoBehaviour
 
     public void MejorarDefensas()
     {
+       if (EncargarEnLugarDeMejorar(ObraDefensas)) return;
        if(costoMejorarDefensas <= CampaignManager.Instance.GetMaterialesActuales() && CampaignManager.Instance.mejoraCaravanaDefensas < MaxTierMejoraCaravana)
        {
         CampaignManager.Instance.mejoraCaravanaDefensas += 1;
@@ -1179,7 +1290,9 @@ public class MenuCaravana : MonoBehaviour
         return "Antorchas de Caravana:\n"
             + "De noche, si están prendidas, aumentan el rango de visión de la caravana por "
             + visionActual + ObtenerIncrementoPreview(mostrarIncremento, tier, visionActual, visionSiguiente) + ".\n"
-            + "Además aumentan las chances de encontrar items tras una batalla.";
+            + "Además aumentan las chances de encontrar items tras una batalla.\n"
+            + "Cada Material las mantiene encendidas " + FormatearHorasAntorchas(tier)
+            + ObtenerIncrementoHorasAntorchas(mostrarIncremento, tier) + " de noche.";
     }
 
     private string ObtenerDescripcionAntorchasEn(int tier, bool mostrarIncremento)
@@ -1189,7 +1302,9 @@ public class MenuCaravana : MonoBehaviour
         return "Caravan Torches:\n"
             + "At night, when lit, they increase the caravan's Vision Range by "
             + visionActual + ObtenerIncrementoPreview(mostrarIncremento, tier, visionActual, visionSiguiente) + ".\n"
-            + "They also increase the chance to find items after a battle.";
+            + "They also increase the chance to find items after a battle.\n"
+            + "Each Material keeps them lit for " + FormatearHorasAntorchas(tier)
+            + ObtenerIncrementoHorasAntorchas(mostrarIncremento, tier) + " at night.";
     }
 
     private string ObtenerDescripcionAntorchasPt(int tier, bool mostrarIncremento)
@@ -1199,7 +1314,9 @@ public class MenuCaravana : MonoBehaviour
         return "Tochas da Caravana:\n"
             + "À noite, quando acesas, aumentam o Alcance de Visão da caravana em "
             + visionActual + ObtenerIncrementoPreview(mostrarIncremento, tier, visionActual, visionSiguiente) + ".\n"
-            + "Além disso, aumentam as chances de encontrar itens após uma batalha.";
+            + "Além disso, aumentam as chances de encontrar itens após uma batalha.\n"
+            + "Cada Material as mantém acesas por " + FormatearHorasAntorchas(tier)
+            + ObtenerIncrementoHorasAntorchas(mostrarIncremento, tier) + " à noite.";
     }
 
     private string ObtenerDescripcionAntorchasZh(int tier, bool mostrarIncremento)
@@ -1209,7 +1326,22 @@ public class MenuCaravana : MonoBehaviour
         return "车队火把：\n"
             + "夜间点燃时，可将车队的视野范围提升 "
             + visionActual + ObtenerIncrementoPreview(mostrarIncremento, tier, visionActual, visionSiguiente) + "。\n"
-            + "此外还能提高战斗结束后获得物品的几率。";
+            + "此外还能提高战斗结束后获得物品的几率。\n"
+            + "每份材料可让火把在夜间燃烧 " + FormatearHorasAntorchas(tier)
+            + ObtenerIncrementoHorasAntorchas(mostrarIncremento, tier) + "。";
+    }
+
+    // Rinde de las Antorchas por nivel (MejorasCaravanaBalance): 2 h en el I, +0,5 h por nivel.
+    private static string FormatearHorasAntorchas(int tier)
+    {
+        float horas = MejorasCaravanaBalance.HorasPorMaterialAntorchas(Mathf.Clamp(tier, 1, MaxTierMejoraCaravana));
+        return horas.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " h";
+    }
+
+    private string ObtenerIncrementoHorasAntorchas(bool mostrar, int tier)
+    {
+        if (!mostrar || tier >= MaxTierMejoraCaravana) return string.Empty;
+        return " <color=" + ColorIncrementoMejora + ">(+" + MejorasCaravanaBalance.HorasPorMaterialAntorchasPorNivel.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " h)</color>";
     }
 
     private float ObtenerAlcanceVisionAntorchas(int tier)
@@ -1265,54 +1397,62 @@ public class MenuCaravana : MonoBehaviour
 
     private string ObtenerDescripcionTiendasEs(int tier, bool mostrarIncremento)
     {
-        int esperanzaActual = ObtenerBonusEsperanzaTiendas(tier);
-        int esperanzaSiguiente = ObtenerBonusEsperanzaTiendas(tier + 1);
         int capacidadActual = Mathf.Max(0, tier - 1);
         int capacidadSiguiente = Mathf.Max(0, tier);
+        int miliciaActual = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier);
+        int miliciaSiguiente = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier + 1);
         return "Tiendas:\n"
-            + "Las tiendas proporcionan refugio y descanso a los civiles.\n"
-            + "Al descansar: +" + esperanzaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, esperanzaActual, esperanzaSiguiente) + " Esperanza.\n"
-            + "Además aumenta en +" + capacidadActual + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente)
-            + " la capacidad de Personajes.";
+            + "Las tiendas proporcionan refugio a la caravana.\n"
+            + "Aumenta en +" + capacidadActual + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente)
+            + " la capacidad de Personajes.\n"
+            + "Capacidad de Milicianos: " + miliciaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, miliciaActual, miliciaSiguiente) + ".\n"
+            + "Las Heridas Leves y Graves sanan " + ObtenerBonusHeridasTiendas(tier) + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusHeridasTiendas(tier), ObtenerBonusHeridasTiendas(tier + 1), "%") + " más rápido.";
     }
 
     private string ObtenerDescripcionTiendasEn(int tier, bool mostrarIncremento)
     {
-        int esperanzaActual = ObtenerBonusEsperanzaTiendas(tier);
-        int esperanzaSiguiente = ObtenerBonusEsperanzaTiendas(tier + 1);
         int capacidadActual = Mathf.Max(0, tier - 1);
         int capacidadSiguiente = Mathf.Max(0, tier);
+        int miliciaActual = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier);
+        int miliciaSiguiente = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier + 1);
         return "Tents:\n"
-            + "Provide shelter and rest quality to the civilians.\n"
-            + "When resting: +" + esperanzaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, esperanzaActual, esperanzaSiguiente) + " Hope.\n"
-            + "Also increases character capacity by +" + capacidadActual
-            + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente) + ".";
+            + "Provide shelter for the caravan.\n"
+            + "Increases character capacity by +" + capacidadActual
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente) + ".\n"
+            + "Militia capacity: " + miliciaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, miliciaActual, miliciaSiguiente) + ".\n"
+            + "Light and Severe Wounds heal " + ObtenerBonusHeridasTiendas(tier) + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusHeridasTiendas(tier), ObtenerBonusHeridasTiendas(tier + 1), "%") + " faster.";
     }
 
     private string ObtenerDescripcionTiendasPt(int tier, bool mostrarIncremento)
     {
-        int esperanzaActual = ObtenerBonusEsperanzaTiendas(tier);
-        int esperanzaSiguiente = ObtenerBonusEsperanzaTiendas(tier + 1);
         int capacidadActual = Mathf.Max(0, tier - 1);
         int capacidadSiguiente = Mathf.Max(0, tier);
+        int miliciaActual = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier);
+        int miliciaSiguiente = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier + 1);
         return "Tendas:\n"
-            + "As tendas oferecem abrigo e descanso aos civis.\n"
-            + "Ao descansar: +" + esperanzaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, esperanzaActual, esperanzaSiguiente) + " Esperança.\n"
-            + "Além disso, aumentam em +" + capacidadActual + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente)
-            + " a capacidade de Personagens.";
+            + "As tendas oferecem abrigo à caravana.\n"
+            + "Aumentam em +" + capacidadActual + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente)
+            + " a capacidade de Personagens.\n"
+            + "Capacidade de Milicianos: " + miliciaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, miliciaActual, miliciaSiguiente) + ".\n"
+            + "Ferimentos Leves e Graves saram " + ObtenerBonusHeridasTiendas(tier) + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusHeridasTiendas(tier), ObtenerBonusHeridasTiendas(tier + 1), "%") + " mais rápido.";
     }
 
     private string ObtenerDescripcionTiendasZh(int tier, bool mostrarIncremento)
     {
-        int esperanzaActual = ObtenerBonusEsperanzaTiendas(tier);
-        int esperanzaSiguiente = ObtenerBonusEsperanzaTiendas(tier + 1);
         int capacidadActual = Mathf.Max(0, tier - 1);
         int capacidadSiguiente = Mathf.Max(0, tier);
+        int miliciaActual = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier);
+        int miliciaSiguiente = MiliciaBalance.ObtenerCapacidadPorNivelTiendas(tier + 1);
         return "帐篷：\n"
-            + "为平民提供庇护与休息之所。\n"
-            + "休整时：+" + esperanzaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, esperanzaActual, esperanzaSiguiente) + " 希望。\n"
-            + "此外还能将角色容量提升 +" + capacidadActual
-            + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente) + "。";
+            + "为车队提供庇护之所。\n"
+            + "将角色容量提升 +" + capacidadActual
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, capacidadActual, capacidadSiguiente) + "。\n"
+            + "民兵容量：" + miliciaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, miliciaActual, miliciaSiguiente) + "。\n"
+            + "轻伤与重伤的痊愈速度提升 " + ObtenerBonusHeridasTiendas(tier) + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, ObtenerBonusHeridasTiendas(tier), ObtenerBonusHeridasTiendas(tier + 1), "%") + "。";
     }
 
     private string ObtenerDescripcionCatalejosEs(int tier, bool mostrarIncremento)
@@ -1355,52 +1495,52 @@ public class MenuCaravana : MonoBehaviour
     {
         int reduccionActual = ObtenerReduccionConsumoAlmacen(tier);
         int reduccionSiguiente = ObtenerReduccionConsumoAlmacen(tier + 1);
-        int cargaActual = ObtenerBonusCargaAlmacen(tier);
-        int cargaSiguiente = ObtenerBonusCargaAlmacen(tier + 1);
-        return "Carro Almacén:\n"
-            + "Al descansar se consumen " + reduccionActual + "%"
+        int recoleccionActual = ObtenerBonusRecoleccionAlmacen(tier);
+        int recoleccionSiguiente = ObtenerBonusRecoleccionAlmacen(tier + 1);
+        return "Despensa:\n"
+            + "La despensa de la caravana. La ración diaria consume " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + " menos Suministros.\n"
-            + "Además aumenta en " + cargaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, cargaActual, cargaSiguiente)
-            + " la capacidad total de carga.";
+            + "La Recolección de Suministros del descanso rinde +" + recoleccionActual + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, recoleccionActual, recoleccionSiguiente, "%") + ".";
     }
 
     private string ObtenerDescripcionAlmacenEn(int tier, bool mostrarIncremento)
     {
         int reduccionActual = ObtenerReduccionConsumoAlmacen(tier);
         int reduccionSiguiente = ObtenerReduccionConsumoAlmacen(tier + 1);
-        int cargaActual = ObtenerBonusCargaAlmacen(tier);
-        int cargaSiguiente = ObtenerBonusCargaAlmacen(tier + 1);
-        return "Storage Wagon:\n"
-            + "While resting, Supplies consumption is reduced by " + reduccionActual + "%"
-            + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + ".\n"
-            + "It also increases total carrying capacity by " + cargaActual
-            + ObtenerIncrementoPreview(mostrarIncremento, tier, cargaActual, cargaSiguiente) + ".";
+        int recoleccionActual = ObtenerBonusRecoleccionAlmacen(tier);
+        int recoleccionSiguiente = ObtenerBonusRecoleccionAlmacen(tier + 1);
+        return "Pantry:\n"
+            + "The caravan's larder. The daily ration uses " + reduccionActual + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + " fewer Supplies.\n"
+            + "Supply Gathering during rests yields +" + recoleccionActual + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, recoleccionActual, recoleccionSiguiente, "%") + ".";
     }
 
     private string ObtenerDescripcionAlmacenPt(int tier, bool mostrarIncremento)
     {
         int reduccionActual = ObtenerReduccionConsumoAlmacen(tier);
         int reduccionSiguiente = ObtenerReduccionConsumoAlmacen(tier + 1);
-        int cargaActual = ObtenerBonusCargaAlmacen(tier);
-        int cargaSiguiente = ObtenerBonusCargaAlmacen(tier + 1);
-        return "Carro Armazém:\n"
-            + "Ao descansar, consomem-se " + reduccionActual + "%"
+        int recoleccionActual = ObtenerBonusRecoleccionAlmacen(tier);
+        int recoleccionSiguiente = ObtenerBonusRecoleccionAlmacen(tier + 1);
+        return "Despensa:\n"
+            + "A despensa da caravana. A ração diária consome " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + " menos Suprimentos.\n"
-            + "Além disso, aumenta em " + cargaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, cargaActual, cargaSiguiente)
-            + " a capacidade total de carga.";
+            + "A Coleta de Suprimentos do descanso rende +" + recoleccionActual + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, recoleccionActual, recoleccionSiguiente, "%") + ".";
     }
 
     private string ObtenerDescripcionAlmacenZh(int tier, bool mostrarIncremento)
     {
         int reduccionActual = ObtenerReduccionConsumoAlmacen(tier);
         int reduccionSiguiente = ObtenerReduccionConsumoAlmacen(tier + 1);
-        int cargaActual = ObtenerBonusCargaAlmacen(tier);
-        int cargaSiguiente = ObtenerBonusCargaAlmacen(tier + 1);
-        return "仓库马车：\n"
-            + "休整时消耗的补给减少 " + reduccionActual + "%"
+        int recoleccionActual = ObtenerBonusRecoleccionAlmacen(tier);
+        int recoleccionSiguiente = ObtenerBonusRecoleccionAlmacen(tier + 1);
+        return "储粮室：\n"
+            + "车队的粮仓。每日口粮消耗的补给减少 " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + "。\n"
-            + "此外还能将总负重能力提升 " + cargaActual + ObtenerIncrementoPreview(mostrarIncremento, tier, cargaActual, cargaSiguiente)
-            + "。";
+            + "休整时的补给采集收益 +" + recoleccionActual + "%"
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, recoleccionActual, recoleccionSiguiente, "%") + "。";
     }
 
     private string ObtenerExplicacionVistaLejanaEs(int tierCatalejos)
@@ -1748,6 +1888,17 @@ public class MenuCaravana : MonoBehaviour
         }
     }
 
+    // Equipo de la Milicia por nivel de Defensas (valores totales, centralizados en MiliciaBalance).
+    private string ObtenerLineaEquipoMilicia(int tier, bool mostrarIncremento, string titulo, string vida, string ataque, string danio)
+    {
+        BonificacionMilicia actual = MiliciaBalance.ObtenerBonificacionDefensas(tier);
+        BonificacionMilicia siguiente = MiliciaBalance.ObtenerBonificacionDefensas(Mathf.Min(tier + 1, MaxTierMejoraCaravana));
+        return titulo
+            + "+" + actual.vidaMaxima + ObtenerIncrementoPreview(mostrarIncremento, tier, actual.vidaMaxima, siguiente.vidaMaxima) + " " + vida + ", "
+            + "+" + actual.ataque + ObtenerIncrementoPreview(mostrarIncremento, tier, actual.ataque, siguiente.ataque) + " " + ataque + ", "
+            + "+" + actual.danioPorcentaje + "%" + ObtenerIncrementoPreview(mostrarIncremento, tier, actual.danioPorcentaje, siguiente.danioPorcentaje, "%") + " " + danio + ".";
+    }
+
     private string ObtenerDescripcionDefensasEs(int tier, bool mostrarIncremento)
     {
         int reduccionActual = ObtenerReduccionPerdidaSequitoDefensas(tier);
@@ -1756,7 +1907,8 @@ public class MenuCaravana : MonoBehaviour
             + "Agrega trampas y barricadas a los combates de ataques directos a la caravana.\n"
             + "Además reduce " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%")
-            + " las chances de perder un séquito tras una derrota.";
+            + " las chances de perder un séquito tras una derrota.\n"
+            + ObtenerLineaEquipoMilicia(tier, mostrarIncremento, "Equipo de la Milicia: ", "Vida", "Ataque", "Daño");
     }
 
     private string ObtenerDescripcionDefensasEn(int tier, bool mostrarIncremento)
@@ -1766,7 +1918,8 @@ public class MenuCaravana : MonoBehaviour
         return "Defenses:\n"
             + "Adds traps and barricades to direct caravan defense battles.\n"
             + "Also reduces the chance to lose a Retinue after a defeat by " + reduccionActual + "%"
-            + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + ".";
+            + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%") + ".\n"
+            + ObtenerLineaEquipoMilicia(tier, mostrarIncremento, "Militia gear: ", "Health", "Attack", "Damage");
     }
 
     private string ObtenerDescripcionDefensasPt(int tier, bool mostrarIncremento)
@@ -1777,7 +1930,8 @@ public class MenuCaravana : MonoBehaviour
             + "Adiciona armadilhas e barricadas aos combates de ataques diretos à caravana.\n"
             + "Além disso, reduz em " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%")
-            + " as chances de perder um séquito após uma derrota.";
+            + " as chances de perder um séquito após uma derrota.\n"
+            + ObtenerLineaEquipoMilicia(tier, mostrarIncremento, "Equipamento da Milícia: ", "Vida", "Ataque", "Dano");
     }
 
     private string ObtenerDescripcionDefensasZh(int tier, bool mostrarIncremento)
@@ -1788,6 +1942,7 @@ public class MenuCaravana : MonoBehaviour
             + "为车队遭受直接袭击的战斗添加陷阱和路障。\n"
             + "此外还能将战败后失去随行队伍的几率降低 " + reduccionActual + "%"
             + ObtenerIncrementoPreview(mostrarIncremento, tier, reduccionActual, reduccionSiguiente, "%")
-            + "。";
+            + "。\n"
+            + ObtenerLineaEquipoMilicia(tier, mostrarIncremento, "民兵装备：", "生命", "攻击", "伤害");
     }
 }

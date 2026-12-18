@@ -59,6 +59,7 @@ public class LadronEnvenenarArma : IAHabilidad
    // scEstaUnidad.ReproducirAnimacionAtaque();
 
     Objetivo = scEstaUnidad;
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Frasco",1.1f);
     PrepararInicioAnimacion(null, Objetivo);//Despues de establecer objetivo
 
 
@@ -78,7 +79,7 @@ public class LadronEnvenenarArma : IAHabilidad
   {
     GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_EnvenenarArmaAI");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
 
     //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

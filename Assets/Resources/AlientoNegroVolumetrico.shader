@@ -2,6 +2,10 @@ Shader "GDD/Aliento Negro Volumetrico"
 {
     Properties
     {
+        _Bruma ("Cortinas de bruma", 2D) = "black" {}
+        _Aparicion ("Espectro", 2D) = "black" {}
+        _AparicionFrontal ("Espectro frontal", 2D) = "black" {}
+        _AparicionPerfil ("Espectro de perfil", 2D) = "black" {}
         _MainTex ("Textura", 2D) = "white" {}
         _NoiseTex ("Ruido de volumen", 2D) = "gray" {}
         _TintColor ("Tinte", Color) = (0.08, 0.35, 0.26, 1)
@@ -40,6 +44,8 @@ Shader "GDD/Aliento Negro Volumetrico"
         CGINCLUDE
             #include "UnityCG.cginc"
 
+            sampler2D _Bruma, _Aparicion, _AparicionFrontal, _AparicionPerfil;
+            float4 _CentroBruma;
             sampler2D _MainTex;
             float4 _MainTex_ST;
             sampler2D _NoiseTex;
@@ -85,6 +91,9 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float2 shapeUv : TEXCOORD3;
                 float4 screenPos : TEXCOORD4;
                 float azar : TEXCOORD5;
+                float4 plano : TEXCOORD6;
+                float4 espectro : TEXCOORD7;
+                float tipoEspectro : TEXCOORD8;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -102,6 +111,23 @@ Shader "GDD/Aliento Negro Volumetrico"
                 o.screenPos = ComputeScreenPos(o.vertex);
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
 
+                // Solo el rostro mira a la camara; la bruma se proyecta en el mapa.
+                float3 centro = UnityWorldToViewPos(_CentroBruma.xyz);
+                float3 rayo = UnityWorldToViewPos(o.worldPos);
+                const float intervaloEspectro = 22.0;
+                float ciclo = floor(_Time.y / intervaloEspectro);
+                float azar = frac((ciclo + 1.0) * 0.618034);
+                // Sorteo determinista e independiente, una sola mascara durante toda la aparicion.
+                float sorteoEspectro = frac(ciclo * 0.1031 + 0.58973);
+                sorteoEspectro *= sorteoEspectro + 33.33;
+                o.tipoEspectro = floor(frac(sorteoEspectro * (sorteoEspectro * 2.0)) * 3.0);
+                float tamano = lerp(0.60, 0.80, frac(azar * 11.37 + 0.31));
+                o.plano = float4(centro.xy * rayo.z - rayo.xy * centro.z, -rayo.z, tamano);
+                float fase = (_Time.y - ciclo * intervaloEspectro - 3.0 - 4.5 * azar) / 5.4;
+                // Una inclinación estable por aparición, hasta 24 grados a cada lado.
+                float giro = (frac(azar * 5.73 + 0.13) - 0.5) * 0.838;
+                o.espectro = float4(1.6 * (frac(azar * 3.7) - 0.5) - 5.6,
+                    (azar - 0.5) * 2.6 - 0.20, fase, giro);
                 UNITY_TRANSFER_FOG(o, o.vertex);
                 return o;
             }
@@ -139,6 +165,29 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float columna = n - fila * 8.0;
                 return tex2Dlod(_Flipbook, float4((columna + uv.x) / 8.0,
                     1.0 - (fila + 1.0 - uv.y) / 8.0, 0, 0));
+            }
+
+            float Pintura(float2 uv)
+            {
+                float2 espejo = abs(frac(uv * 0.5 + 0.5) * 2.0 - 1.0);
+                return tex2D(_Bruma, clamp(espejo, 0.003, 0.997)).r;
+            }
+
+            float MascaraEspectral(float2 cara, float tipo)
+            {
+                float4 uv = float4(saturate(cara), 0, 0);
+                // Tipo constante por ciclo: solo un acceso de textura por pixel visible.
+                float mascara = 0.0;
+                UNITY_BRANCH if (tipo < 0.5)
+                    mascara = tex2Dlod(_Aparicion, uv).r;
+                else
+                {
+                    UNITY_BRANCH if (tipo < 1.5)
+                        mascara = tex2Dlod(_AparicionFrontal, uv).r;
+                    else
+                        mascara = tex2Dlod(_AparicionPerfil, float4(1.0 - uv.x, uv.yzw)).r;
+                }
+                return mascara;
             }
 
             // soloCapa: la nube sola y premultiplicada, para la niebla de guerra.
@@ -225,7 +274,8 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float3 lightDirection = normalize(float3(-0.48, 0.78, -0.4));
                 float visualTime = _Time.y * 0.384;
                 float flow = visualTime * _NoiseSpeed;
-                float3 noisePosition = mul(_WorldToAliento, float4(volumePosition, 1)).xyz
+                // El relieve interno no se traslada en bloque con el emisor.
+                float3 noisePosition = mul(_WorldToAliento, float4(volumePosition + _CentroBruma.xyz * 0.64, 1)).xyz
                     * (_NoiseScale * 0.075) + float3(flow, -flow * 0.73, flow * 0.4);
                 float3 noiseLow = VolumeNoise(noisePosition);
                 float noiseA = saturate(noiseLow.r * 0.72 + noiseLow.g * 0.28);
@@ -249,10 +299,38 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float2 border = min(i.shapeUv, 1.0 - i.shapeUv);
                 edge *= smoothstep(0.0, 0.16, min(border.x, border.y));
                 float thickness = domeHeight * breakup * lerp(0.72, 1.0, textureAlpha);
-                float localX = mul(_WorldToAliento, float4(i.worldPos, 1)).x;
+                float3 local = mul(_WorldToAliento, float4(i.worldPos, 1)).xyz;
+                float localX = local.x;
+                // Dos cortes horizontales del mismo rayo conservan la perspectiva al
+                // panear. El fondo y el velo siguen solo parte del avance del frente.
+                float3 rayo = i.worldPos - _WorldSpaceCameraPos;
+                float2 pendiente = rayo.xz / max(0.01, -rayo.y);
+                float2 alto = _WorldSpaceCameraPos.xz + pendiente * (_WorldSpaceCameraPos.y - _CentroBruma.y + 0.3);
+                float2 bajo = alto + pendiente * 0.9;
+                float2 escala = float2(10.5, 21.75);
+                float2 uv = (bajo - _CentroBruma.xz * 0.22) / escala + float2(0.54, 0.49);
+                float2 uvVelo = (alto - _CentroBruma.xz * 0.52) / escala + float2(0.54, 0.49);
+                float t = _Time.y;
+                float2 deriva = float2(sin(t * 0.23), cos(t * 0.17)) * 0.034;
+                float2 flujo = tex2D(_NoiseTex, uv * 1.45 + float2(0.008, -0.026) * t).rg - 0.5;
+                float fondo = Pintura(uv + deriva + flujo * 0.11);
+                float veloFino = Pintura(float2(1.0 - uvVelo.x, uvVelo.y) * 1.41
+                    - 0.085 - deriva + flujo.yx * 0.17);
+                float luz = saturate(fondo * 0.94 + veloFino * 0.39 - 0.035);
+                float respiracion = sin(t * 0.82 + (alto.y - _CentroBruma.z) * 0.30 + flujo.x * 3.0);
+                float lengua = (1.0 - smoothstep(0.4, 2.4, local.y))
+                    * (1.3 + flujo.y * 3.2 + respiracion * 0.5);
+                float limite = localX - _DensityGradient.x - 1.15 + lengua + flujo.x * 3.8;
+                edge *= smoothstep(-3.5, 2.2, limite + luz)
+                    * (1.0 - smoothstep(1.65, 4.62, local.y - luz * 0.495));
+                // El cuerpo de la nube conserva su espesor aun en los huecos del velo.
+                thickness *= 1.06 + 0.18 * luz;
                 float depth = smoothstep(0.0, 1.0,
                     (localX - _DensityGradient.x) / max(0.01, _DensityGradient.y));
                 float densityRamp = lerp(0.50, 1.25, depth);
+                // Mas cuerpo en los lobulos interiores; conserva el borde de avance.
+                thickness *= 1.0 + 0.09 * smoothstep(0.53, 0.95, depth)
+                    * smoothstep(0.30, 0.72, domeHeight);
                 float2 screenUv = soloCapa ? i.vertex.xy * _MascaraNieblaTexel.xy
                     : i.screenPos.xy / max(0.0001, i.screenPos.w);
                 float visionDistance = length((screenUv - _CaminoVisionPantalla.xy)
@@ -322,6 +400,45 @@ Shader "GDD/Aliento Negro Volumetrico"
                     * coldRim * textureAlpha
                     + float3(0.16, 0.85, 0.62)
                     * (necroVein * 0.65 + filaments * 0.85) * _NecroPulse;
+                // Mantener la nube original. Los pliegues comparten el tinte de
+                // cada región y sólo modulan la luz sobre el cuerpo de partículas.
+                float halo = 1.0 - smoothstep(5.0, 14.0, abs(alto.x - _CentroBruma.x + 3.0));
+                // El relieve luminoso respira por bolsas locales, no como una
+                // banda solidaria con el frente. Reutilizar el ruido del volumen.
+                float bolsasDeLuz = smoothstep(0.28, 0.75, noiseB * 0.62 + noiseA * 0.38);
+                float brillo = lerp(luz * 0.30, bolsasDeLuz, 0.74)
+                    * lerp(0.48, 0.81, domeHeight) * lerp(0.83, 1.0, halo);
+                float sombra = 1.0 - smoothstep(0.0, 0.16, luz);
+                float3 bruma = color * (0.80 - 0.25 * sombra * halo + 0.23 * brillo)
+                    + _TintColor.rgb * (0.30 * brillo);
+                // Oscurecer solo acumulaciones interiores del ruido 3D, sin
+                // bajar la luz de toda la nube ni alterar su anclaje al terreno.
+                float acumulacion = dot(float3(noiseLow.g, noiseB, shadowNoise), float3(0.56, 0.26, 0.18));
+                float nudoInterior = smoothstep(0.51, 0.67, acumulacion)
+                    * smoothstep(0.26, 0.74, domeHeight);
+                bruma *= 1.0 - 0.42 * nudoInterior;
+                float fase = i.espectro.z;
+                UNITY_BRANCH if (_CentroBruma.w > 0.5 && fase > 0.0 && fase < 1.0)
+                {
+                    float2 plano = i.plano.xy / max(0.01, i.plano.z);
+                    float2 delta = plano - i.espectro.xy - float2(0.65, 1.2) * (fase - 0.5);
+                    float seno, coseno;
+                    sincos(i.espectro.w, seno, coseno);
+                    float2 cara = mul(float2x2(coseno, seno, -seno, coseno), delta)
+                        / ((4.25 + 0.8 * fase) * i.plano.w * 0.90) + 0.5 + flujo * 0.065;
+                    float mascara = sqrt(saturate(MascaraEspectral(cara, i.tipoEspectro)));
+                    float2 margen = min(cara, 1.0 - cara);
+                    float bordeCara = smoothstep(0.0, 0.045, min(margen.x, margen.y));
+                    float gesto = smoothstep(0.0, 0.38, min(fase, 1.0 - fase));
+                    float rasgos = smoothstep(0.075, 0.58, mascara) * gesto * bordeCara;
+                    // Realzar los rasgos por contraste con la bruma, sin blanco ni
+                    // depender del brillo superficial. No atraviesa bordes u oclusiones.
+                    bruma = lerp(bruma, max(bruma, _TintColor.rgb * 1.32)
+                        + _TintColor.rgb * 0.51, rasgos * 0.68);
+                    alpha += alpha * (1.0 - saturate(alpha))
+                        * (0.46 * rasgos * readability);
+                }
+                if (_CentroBruma.w > 0.5) color = bruma;
                 fixed4 result = fixed4(color, alpha);
                 UNITY_APPLY_FOG_COLOR(i.fogCoord, result, fixed4(0, 0, 0, 0));
                 if (soloCapa)

@@ -209,10 +209,10 @@ public class ModificadoresArmaUnidad : MonoBehaviour
         // Accesorios: auras y efectos personales de daño (físico, elemental, contra afligidos, élites, heridos, etc.).
         pct += EquipoEfectos.BonusDanioPct(atacante, objetivo, tipoDanio);
 
-        // Bestiario: estudio completo (nivel 4) del enemigo = +% de dano de todos tus personajes. No rige en el tutorial.
-        if (!TutorialDeCombateActivo()) { pct += BestiarioReglas.ObtenerBonusDanioContra(atacante, objetivo); }
+        // Bestiario: estudio completo (nivel 4) del enemigo = +% de dano de todos tus personajes.
+        pct += BestiarioReglas.ObtenerBonusDanioContra(atacante, objetivo);
 
-        if (esCritico && atacante.mod_CriticoDañoBonus != 0f && !TutorialDeCombateActivo())
+        if (esCritico && atacante.mod_CriticoDañoBonus != 0f)
         {
             pct += atacante.mod_CriticoDañoBonus > 0f ? atacante.mod_CriticoDañoBonus * factorCritico : atacante.mod_CriticoDañoBonus;
         }
@@ -256,7 +256,7 @@ public class ModificadoresArmaUnidad : MonoBehaviour
             if (esCritico && f.cazadorElitesCritPct != 0 && EsEliteOJefe(objetivo)) { pct += f.cazadorElitesCritPct; }
 
             // Contra tag: cada modificador suma una sola vez si el objetivo tiene su tag (da igual cuantos otros tags tenga).
-            if (f.bonusContraTag.Count > 0 && SonBandosOpuestos(atacante, objetivo) && !TutorialDeCombateActivo())
+            if (f.bonusContraTag.Count > 0 && SonBandosOpuestos(atacante, objetivo))
             {
                 for (int i = 0; i < f.bonusContraTag.Count; i++)
                 {
@@ -280,7 +280,7 @@ public class ModificadoresArmaUnidad : MonoBehaviour
 
         if (atacante.modsArma == null) { return total; }
         List<BonusContraTagFx> lista = atacante.modsArma.fx.bonusContraTag;
-        if (lista.Count == 0 || !SonBandosOpuestos(atacante, objetivo) || TutorialDeCombateActivo()) { return total; }
+        if (lista.Count == 0 || !SonBandosOpuestos(atacante, objetivo)) { return total; }
 
         for (int i = 0; i < lista.Count; i++)
         {
@@ -294,7 +294,7 @@ public class ModificadoresArmaUnidad : MonoBehaviour
     public static int ReduccionContraTagAtacante(Unidad defensor, Unidad atacante)
     {
         if (defensor == null || atacante == null || defensor.reduccionesContraTag == null) { return 0; }
-        if (!SonBandosOpuestos(defensor, atacante) || TutorialDeCombateActivo()) { return 0; }
+        if (!SonBandosOpuestos(defensor, atacante)) { return 0; }
 
         int total = 0;
         List<ReduccionContraTagFx> lista = defensor.reduccionesContraTag;
@@ -423,12 +423,6 @@ public class ModificadoresArmaUnidad : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ Utilidades de combate
-
-    private static bool TutorialDeCombateActivo()
-    {
-        BattleManager bm = BattleManager.Instance;
-        return bm != null && bm.scTutorialCombate != null && bm.scTutorialCombate.tutorialCombateActivo;
-    }
 
     private static bool TieneBuffNombre(Unidad u, string nombre)
     {

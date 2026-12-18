@@ -127,6 +127,26 @@ public class TooltipItems: MonoBehaviour
         UIFadeSlideUtility.ShowAt(tooltipObject, position);
     }
 
+
+    // Resultados usa la ficha de objeto (con atlas), no el tooltip genérico de estadísticas.
+    public bool MostrarRecompensa(Item item, Vector3 posicion, RectTransform origen)
+    {
+        if (item == null || tooltipObject == null || tooltipText == null) return false;
+        string contenido = ItemTooltipFormatter.ConstruirTooltip(item, iconos: iconosCombateSpriteAsset != null);
+        if (iconosCombateSpriteAsset != null)
+        {
+            contenido = System.Text.RegularExpressions.Regex.Replace(contenido,
+                @"(?:<size=[^>]+>)?<sprite\s+name=""([^""]+)"">(?:</size>)? *", coincidencia =>
+                {
+                    int hash = TMP_TextUtilities.GetHashCode(coincidencia.Groups[1].Value);
+                    var atlas = TMP_SpriteAsset.SearchForSpriteByHashCode(iconosCombateSpriteAsset, hash, true, out int indice);
+                    return atlas != null && indice >= 0 ? coincidencia.Value : string.Empty;
+                });
+        }
+        ShowTooltip(contenido, posicion, item, origen: origen);
+        return true;
+    }
+
     public void ShowTooltipComparado(string content, string contentEquipado, Vector3 position,
         Item item = null, Item itemEquipado = null, Personaje duenoEquipado = null, RectTransform origen = null)
     {
@@ -258,6 +278,7 @@ public class TooltipItems: MonoBehaviour
         Image icono = CrearRecuadro("Icono", raiz, Color.white).GetComponent<Image>();
         icono.preserveAspect = true;
         Image retrato = CrearRecuadro("Retrato", raiz, Color.white).GetComponent<Image>();
+        FichaPersonajeCampania.AplicarFiltro(retrato);
         retrato.preserveAspect = true;
         return new ColumnaItem
         {
@@ -383,7 +404,7 @@ public class TooltipItems: MonoBehaviour
 
         columna.rareza.color = item != null ? ItemTooltipFormatter.ObtenerColorBarraRareza(item.iRareza) : MetalOscuro;
         InventarioVentana.Anclar(columna.rareza.rectTransform, 0f, yDescripcion - 4f, AnchoColumna, 2f);
-        columna.icono.sprite = item != null ? item.imItem : null;
+        columna.icono.sprite = item != null ? item.IconoVisible : null;
         columna.icono.enabled = columna.icono.sprite != null;
         InventarioVentana.Anclar(columna.icono.rectTransform, 0f, yDescripcion + 4f, 36f, 36f);
 

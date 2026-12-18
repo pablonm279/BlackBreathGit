@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 public class IAGarraEspectral : IAHabilidad
 {
+    internal const float FactorDanioBase = 1.10f;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
@@ -63,18 +64,6 @@ public class IAGarraEspectral : IAHabilidad
      
    }
 
-      void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GarraEspectro");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     public override void EjecutarEfectosHabilidad(object obj)
     {
      if(obj is Unidad)
@@ -105,9 +94,8 @@ public class IAGarraEspectral : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) * FactorDanioBase;
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
-            VFXAplicar(objetivo.gameObject);
             danio -= danio/2; //Reduce 50% por roce
 
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -118,9 +106,8 @@ public class IAGarraEspectral : IAHabilidad
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) * FactorDanioBase;
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
-            VFXAplicar(objetivo.gameObject);
 
             objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
             
@@ -130,8 +117,7 @@ public class IAGarraEspectral : IAHabilidad
           else if (resultadoTirada == 3)
           {//CRITICO
           //  print("Critico");
-            VFXAplicar(objetivo.gameObject);
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) * FactorDanioBase;
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             
@@ -148,7 +134,7 @@ public class IAGarraEspectral : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) * FactorDanioBase;
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

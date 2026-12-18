@@ -104,7 +104,7 @@ public static class AvisoMuerteUI
     private static void Construir(Sprite spriteRetrato, ObituarioRegistroSaveData registro)
     {
         TMP_FontAsset fuenteTitulo = Resources.Load<TMP_FontAsset>("Fuentes/Cinzel/CinzelDecorative-Regular SDF");
-        TMP_FontAsset fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
+        TMP_FontAsset fuente = TipografiaInterfaz.Relato;
 
         raiz = new GameObject("AvisoMuerte", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         Canvas canvas = raiz.GetComponent<Canvas>();
@@ -113,7 +113,7 @@ public static class AvisoMuerteUI
         canvas.sortingOrder = 32000;
         CanvasScaler scaler = raiz.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        EscalaInterfazCanvas.Registrar(scaler, new Vector2(1920f, 1080f));
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         Image fondo = Crear<Image>("Fondo", raiz.transform, Vector2.zero, Vector2.zero);
@@ -130,6 +130,7 @@ public static class AvisoMuerteUI
         {
             Image retrato = Crear<Image>("Retrato", rp, new Vector2(0f, 242f), new Vector2(432f, 414f));
             retrato.sprite = spriteRetrato;
+            FichaPersonajeCampania.AplicarFiltro(retrato);
             retrato.preserveAspect = true;
             retrato.color = new Color32(220, 199, 174, 255);
             retrato.raycastTarget = false;
@@ -203,6 +204,12 @@ public static class AvisoMuerteUI
             Estilar(placeholder, fuente, 26f, ColorTenue);
             placeholder.text = T("Escribí unas palabras en su memoria…", "Write a few words in their memory…",
                 "Escreva algumas palavras em sua memória…", "写几句话纪念他……");
+            if (PlataformaRuntime.EsSteamDeck)
+            {
+                // Sin teclado fisico: en el Modo Juego el teclado en pantalla se abre con STEAM + X.
+                placeholder.text += "\n" + T("(STEAM + X abre el teclado)", "(STEAM + X opens the keyboard)",
+                    "(STEAM + X abre o teclado)", "（STEAM + X 打开键盘）");
+            }
             placeholder.fontStyle = FontStyles.Italic;
             placeholder.alignment = TextAlignmentOptions.TopLeft;
         }

@@ -207,6 +207,11 @@ public virtual void RecibirDanio(float danio, int tipoDanio, bool esCritico, Uni
   // El collider del obstaculo tapa a la casilla: reenvia el hover para mostrar su descripcion.
   private void OnMouseOver()
   {
+    if (scBattleManager != null && scBattleManager.EntradaBatallaBloqueadaPorUI)
+    {
+      return;
+    }
+
     if (CasillaPosicion != null && !string.IsNullOrEmpty(ObtenerTextoHover()))
     {
       CasillaPosicion.MostrarTooltipTerreno();

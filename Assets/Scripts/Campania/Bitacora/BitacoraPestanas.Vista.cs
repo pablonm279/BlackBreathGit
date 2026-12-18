@@ -12,6 +12,20 @@ public partial class BitacoraPestanas
             filas[i].fondo.color = i == indice ? Seleccion : Color.clear;
             filas[i].marca.enabled = i == indice;
         }
+        if (!EnBatalla && indice >= 0 && indice < filas.Count && lista.gameObject.activeInHierarchy)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(lista);
+            var fila = filas[indice].fondo.rectTransform;
+            var ventana = scrollLista.viewport;
+            float desde = ventana.InverseTransformPoint(fila.TransformPoint(fila.rect.min)).y;
+            float hasta = ventana.InverseTransformPoint(fila.TransformPoint(fila.rect.max)).y;
+            float ajuste = Mathf.Max(0, ventana.rect.yMin - desde) + Mathf.Min(0, ventana.rect.yMax - hasta);
+            if (Mathf.Abs(ajuste) > .01f)
+            {
+                scrollLista.StopMovement();
+                lista.anchoredPosition += Vector2.up * ajuste;
+            }
+        }
         tituloDetalle.text = nombre;
         Limpiar(detalle);
         Reiniciar(scrollDetalle);
@@ -52,7 +66,7 @@ public partial class BitacoraPestanas
         filas.Add((fondo, marca));
     }
 
-    private RectTransform DatosConIlustracion(Sprite sprite, float ancho, float alto)
+    private RectTransform DatosConIlustracion(Sprite sprite, float ancho, float alto, bool bestiario = false)
     {
         if (sprite == null)
             return detalle;
@@ -61,7 +75,12 @@ public partial class BitacoraPestanas
         Image ilustracion = Imagen("Ilustracion", grupo, Color.white);
         ilustracion.sprite = sprite;
         ilustracion.preserveAspect = true;
-        if (grafito != null)
+        if (bestiario)
+        {
+            ilustracion.color = Tinta;
+            if (grafitoBestiario != null) ilustracion.material = grafitoBestiario;
+        }
+        else if (EnBatalla && grafito != null)
             ilustracion.material = grafito;
         Caja(ilustracion.rectTransform, 0, 0, ancho, alto);
         RectTransform datos = Rect("Datos", grupo);
@@ -96,6 +115,7 @@ public partial class BitacoraPestanas
         var nombre = Texto(linea, etiqueta, 23);
         nombre.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
         var cifra = Texto(linea, valor, 23, FontStyles.Bold, HorizontalAlignmentOptions.Right);
+        cifra.font = TipografiaInterfaz.Datos;
         cifra.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
         Separador(padre, 4);
     }
@@ -110,15 +130,14 @@ public partial class BitacoraPestanas
 
     private TMP_FontAsset Fuente()
     {
-        return (BitacoraTextos.Idioma == TRADU.IdiomaChinoSimplificado ? log.PlantillaTexto?.font : fuente)
-            ?? log.PlantillaTexto?.font ?? TMP_Settings.defaultFontAsset;
+        return fuente ?? log.PlantillaTexto?.font ?? TMP_Settings.defaultFontAsset;
     }
 
     private TextMeshProUGUI Texto(Transform padre, string contenido, float tamano, FontStyles estilo = FontStyles.Normal,
         HorizontalAlignmentOptions alineacion = HorizontalAlignmentOptions.Left, Color? color = null)
     {
         var texto = Rect("Texto", padre).gameObject.AddComponent<TextMeshProUGUI>();
-        texto.font = Fuente();
+        texto.font = estilo == FontStyles.Bold && tamano >= 27 ? TipografiaInterfaz.Nombre : Fuente();
         texto.raycastTarget = false;
         texto.fontSize = tamano;
         texto.fontStyle = estilo;
@@ -126,6 +145,7 @@ public partial class BitacoraPestanas
         texto.horizontalAlignment = alineacion;
         texto.verticalAlignment = VerticalAlignmentOptions.Middle;
         texto.text = contenido;
+        if (!EnBatalla) EscaladoFuentesGlobal.PrepararAntesDeDibujar(texto);
         return texto;
     }
 
@@ -136,16 +156,17 @@ public partial class BitacoraPestanas
         sobre.sprite = imagen.sprite;
         Interior(sobre.rectTransform);
         var boton = imagen.gameObject.AddComponent<Button>();
+        boton.enabled = false;
         boton.targetGraphic = sobre;
         boton.navigation = new Navigation { mode = Navigation.Mode.None };
         ColorBlock colores = boton.colors;
         colores.normalColor = Color.clear;
-        colores.highlightedColor = new Color32(131, 83, 57, 27);
+        colores.highlightedColor = ViajeOscuro ? new Color32(255, 198, 118, 38) : new Color32(131, 83, 57, 27);
         colores.pressedColor = Seleccion;
         colores.selectedColor = Color.clear;
         colores.fadeDuration = 0.08f;
         boton.colors = colores;
-        sobre.canvasRenderer.SetColor(Color.clear);
+        boton.enabled = true;
         boton.onClick.AddListener(() => accion());
         return boton;
     }
@@ -183,7 +204,7 @@ public partial class BitacoraPestanas
         var scrollbar = pista.gameObject.AddComponent<Scrollbar>();
         var carril = Rect("Carril", pista.rectTransform);
         Interior(carril);
-        Image tirador = Imagen("Tirador", carril, new Color32(115, 72, 61, 184));
+        Image tirador = Imagen("Tirador", carril, ViajeOscuro ? LibroUI.Oro : new Color32(115, 72, 61, 184));
         tirador.raycastTarget = true;
         Interior(tirador.rectTransform);
         scrollbar.handleRect = tirador.rectTransform;

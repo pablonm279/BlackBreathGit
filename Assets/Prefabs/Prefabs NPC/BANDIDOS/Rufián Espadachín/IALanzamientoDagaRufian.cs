@@ -37,7 +37,7 @@ public class IALanzamientoDagaRufian : IAHabilidad
             .OrderByDescending(ObtenerPosX)
             .ToList();
 
-        int tiradaCompartida = Random.Range(1, 21);
+        int tiradaCompartida = SuerteCombate.TirarD20(scEstaUnidad);
         await PrepararInicioAnimacionConImpactoAsync(objetivos, null, async () =>
         {
             await LanzarDagaPorFila(objetivos);
@@ -74,13 +74,13 @@ public class IALanzamientoDagaRufian : IAHabilidad
 
         GameObject proyectil = new GameObject("Proyectil Daga Rasante");
         DagaRufianVuelo vuelo = proyectil.AddComponent<DagaRufianVuelo>();
-        vuelo.Configurar(inicio, fin);
+        vuelo.Configurar(inicio, fin, SecuenciaNPC.De(scEstaUnidad));
         await vuelo.EsperarFinalAsync();
     }
 
     public override void EjecutarEfectosHabilidad(object objetivo)
     {
-        AplicarConTirada(objetivo, Random.Range(1, 21));
+        AplicarConTirada(objetivo, SuerteCombate.TirarD20(scEstaUnidad));
     }
 
     private void AplicarConTirada(object objetivo, int tiradaCompartida)
@@ -103,18 +103,17 @@ public class IALanzamientoDagaRufian : IAHabilidad
                 return;
             }
 
-            float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioPlano;
             danio = danio / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
             if (resultado == 1) danio *= 0.5f;
             if (resultado == 3) danio += 2;
 
             unidadObjetivo.RecibirDanio(danio, TipoDanioCortante, resultado == 3, scEstaUnidad);
             unidadObjetivo.AplicarDebuffPorAtaquesreiterados(1);
-            CrearVfx(unidadObjetivo.gameObject);
         }
         else if (objetivo is Obstaculo obstaculo)
         {
-            float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioPlano;
             obstaculo.RecibirDanio(danio, TipoDanioCortante, false, scEstaUnidad);
         }
     }
@@ -138,13 +137,4 @@ public class IALanzamientoDagaRufian : IAHabilidad
         return null;
     }
 
-    private static void CrearVfx(GameObject objetivo)
-    {
-        GameObject prefab = Resources.Load<GameObject>("VFX/VFX_AtaqueDaga");
-        if (prefab == null || objetivo == null) return;
-
-        GameObject vfx = Object.Instantiate(prefab, objetivo.transform.position, Quaternion.identity, objetivo.transform);
-        Canvas canvas = vfx.GetComponentInChildren<Canvas>();
-        RenderOrderHelper.OrdenarCanvasEncima(canvas, objetivo.transform, 5);
-    }
 }

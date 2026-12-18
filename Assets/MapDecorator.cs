@@ -149,7 +149,8 @@ public class MapDecorator : MonoBehaviour
     readonly List<Transform> nodos = new List<Transform>();
     Material[] spritesArbolQuemado;
     readonly List<GameObject> arbolesBosque = new List<GameObject>();
-    readonly Dictionary<Nodo, (Vector3 centro, float radio)> clarosBosque = new Dictionary<Nodo, (Vector3, float)>();
+    readonly List<GameObject> rocasYRaicesBosque = new List<GameObject>();
+    readonly Dictionary<Nodo, (Vector3 centro, float radio, bool batalla)> clarosBosque = new Dictionary<Nodo, (Vector3, float, bool)>();
     float proximaRevisionClarosBosque;
 
     void OnDestroy()
@@ -216,11 +217,14 @@ public class MapDecorator : MonoBehaviour
     int zonaRelieveActual;
     float alturaRelieveActual;
     bool elevacionTerrenoSurBosqueDisponible;
+    Bounds limitesCrestasBosque;
     float elevacionSurBosqueMinX;
     float elevacionSurBosqueMaxX;
     float elevacionSurBosqueBordeInteriorZ;
     float elevacionSurBosqueProfundidad;
     float elevacionSurBosqueDireccionExteriorZ = -1f;
+    const float MargenCornisaPaso = 3f;
+    float radioAdornoPaso;
     bool precipicioTerrenoSurDisponible;
     float precipicioSurMinX;
     float precipicioSurMaxX;
@@ -484,6 +488,8 @@ public class MapDecorator : MonoBehaviour
         AplicarMaterialesAlientoNegro(zonaId);
         AplicarMaterialesClimaNiebla(zonaId);
         alturaRelieveActual = ObtenerAlturaRelieveParaZona(zonaId);
+        limitesCrestasBosque = zonaId == 1 && planeMesh.TryGetComponent(out MeshRenderer terrenoBosque)
+            ? terrenoBosque.bounds : default;
         PrepararElevacionTerrenoSurBosque();
         PrepararPrecipicioTerrenoSur();
         PrepararPrecipicioTerrenoNorte();
@@ -538,7 +544,15 @@ public class MapDecorator : MonoBehaviour
     float umbralPrincipalSobreExtension;
     public void PreferirPrincipalSobreExtension(float umbral) { umbralPrincipalSobreExtension = Mathf.Max(0f, umbral); }
 
+    static readonly RaycastHit[] hitsMuestreoSuelo = new RaycastHit[16];
+
     public bool TrySampleSurface(Vector3 worldPos, out Vector3 surfacePos, out Vector3 surfaceNormal, float normalOffset = 0f)
+        => TrySampleSurface(worldPos, out surfacePos, out surfaceNormal, normalOffset, false);
+
+    internal bool TrySampleTerrainMesh(Vector3 worldPos, out Vector3 surfacePos)
+        => TrySampleSurface(worldPos, out surfacePos, out _, 0f, true);
+
+    bool TrySampleSurface(Vector3 worldPos, out Vector3 surfacePos, out Vector3 surfaceNormal, float normalOffset, bool soloMalla)
     {
         surfacePos = worldPos;
         surfaceNormal = Vector3.up;
@@ -550,13 +564,20 @@ public class MapDecorator : MonoBehaviour
 
         Ray ray = new Ray(worldPos + Vector3.up * 200f, Vector3.down);
         int mask = 1 << planeMesh.gameObject.layer;
-        RaycastHit[] hits = Physics.RaycastAll(ray, 500f, mask, QueryTriggerInteraction.Ignore);
+        // Se llama varias veces por cuadro (clima y viento del Paso) y miles al decorar: sin RaycastAll no genera basura.
+        RaycastHit[] hits = hitsMuestreoSuelo;
+        int cantidadHits = Physics.RaycastNonAlloc(ray, hits, 500f, mask, QueryTriggerInteraction.Ignore);
+        if (cantidadHits >= hits.Length)
+        {
+            hits = Physics.RaycastAll(ray, 500f, mask, QueryTriggerInteraction.Ignore);
+            cantidadHits = hits.Length;
+        }
 
         bool found = false;
         float nearestDistance = float.PositiveInfinity;
         RaycastHit nearestHit = default;
 
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < cantidadHits; i++)
         {
             Collider hitCollider = hits[i].collider;
             if (hitCollider == null)
@@ -575,7 +596,7 @@ public class MapDecorator : MonoBehaviour
 
         if (found && umbralPrincipalSobreExtension > 0f && nearestHit.collider == planeColliderExtension)
         {
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < cantidadHits; i++)
             {
                 if (hits[i].collider == planeCollider && nearestHit.point.y - hits[i].point.y <= umbralPrincipalSobreExtension)
                 {
@@ -591,6 +612,8 @@ public class MapDecorator : MonoBehaviour
             surfacePos = nearestHit.point + surfaceNormal * normalOffset;
             return true;
         }
+
+        if (soloMalla) return false;
 
         float surfaceY = planeMesh.transform.position.y + EvaluateReliefHeightOffsetWorld(worldPos);
         surfaceNormal = CalculateReliefNormalWorld(worldPos);
@@ -620,32 +643,62 @@ public class MapDecorator : MonoBehaviour
 
     void LateUpdate()
     {
-        if (arbolesBosque.Count == 0 || Time.unscaledTime < proximaRevisionClarosBosque) return;
+        if ((arbolesBosque.Count == 0 && rocasYRaicesBosque.Count == 0) || Time.unscaledTime < proximaRevisionClarosBosque) return;
         proximaRevisionClarosBosque = Time.unscaledTime + .15f;
 
         var campania = CampaignManager.Instance;
         var mapa = campania != null ? campania.scMapaManager : null;
         if (mapa == null || mapa.scContenedordeNodos == null || campania.scAtributosZona == null
-            || campania.scAtributosZona.ID != 1 || campania.scAtributosZona.transform != transform) return;
+            || !BarricadaBosque.ZonaConModelos(campania.scAtributosZona.ID) || campania.scAtributosZona.transform != transform) return;
 
         ActualizarClarosBosque(mapa.scContenedordeNodos.listTodosNodos, mapa.ObtenerPasoMapa());
     }
 
     void ActualizarClarosBosque(IEnumerable<Nodo> nodos, float pasoMapa)
     {
-        float radio = Mathf.Clamp(pasoMapa * .21f, .9f, 1.4f);
+        float radioBase = Mathf.Clamp(pasoMapa * .21f, .9f, 1.4f);
+        var zona = CampaignManager.Instance.scAtributosZona;
         foreach (var nodo in nodos)
         {
             if (nodo == null || !nodo.isActiveAndEnabled || !nodo.revelado
-                || !nodo.EstaVisiblePorVision() || !clarosBosque.TryAdd(nodo, (nodo.transform.position, radio))) continue;
+                || !nodo.EstaVisiblePorVision()) continue;
 
-            for (int i = arbolesBosque.Count - 1; i >= 0; i--)
-            {
-                var arbol = arbolesBosque[i];
-                if (arbol != null && !DentroDeClaroBosque(arbol.transform.position, nodo.transform.position, radio)) continue;
-                if (arbol != null) arbol.SetActive(false);
-                arbolesBosque.RemoveAt(i);
-            }
+            // El misterio puede resolverse después de que se abrió el claro inicial.
+            bool abierto = clarosBosque.TryGetValue(nodo, out var previo);
+            if (abierto && previo.batalla && (nodo.tipoNodo != BarricadaBosque.CodigoAldea
+                || previo.radio >= BarricadaBosque.RadioClaro(nodo.tipoNodo))) continue;
+            if (abierto && !BarricadaBosque.TieneEscenario(nodo.tipoNodo)) continue;
+            int codigo = nodo.ObtenerCodigoMarcadorCampania();
+            if (codigo == Nodo.CodigoMarcadorEntradaSubterranea || codigo == Nodo.CodigoMarcadorSalidaSubterranea)
+                codigo = nodo.tipoNodo;
+            bool batalla = BarricadaBosque.Corresponde(nodo, codigo, zona);
+            if (abierto && !batalla) continue;
+            float radio = batalla ? BarricadaBosque.RadioClaro(codigo) : radioBase;
+            clarosBosque[nodo] = (nodo.transform.position, radio, batalla);
+            DespejarBosque(arbolesBosque, nodo.transform.position, radio);
+            if (batalla) DespejarBosque(rocasYRaicesBosque, nodo.transform.position, radio);
+        }
+    }
+
+    internal void DespejarAcceso(BarricadaBosque.Acceso acceso)
+    {
+        // Sólo el ramal de superficie. Conservar el bosque entre los dos extremos.
+        for (int i=0;i<acceso.senda.Length;i+=3)
+        {
+            float radio = i==acceso.senda.Length-1 ? .94f : .43f;
+            DespejarBosque(arbolesBosque, acceso.senda[i], radio);
+            DespejarBosque(rocasYRaicesBosque, acceso.senda[i], radio);
+        }
+    }
+
+    static void DespejarBosque(List<GameObject> objetos, Vector3 centro, float radio)
+    {
+        for (int i = objetos.Count - 1; i >= 0; i--)
+        {
+            var objeto = objetos[i];
+            if (objeto != null && !DentroDeClaroBosque(objeto.transform.position, centro, radio)) continue;
+            if (objeto != null) objeto.SetActive(false);
+            objetos.RemoveAt(i);
         }
     }
 
@@ -673,6 +726,7 @@ public class MapDecorator : MonoBehaviour
         }
 
         arbolesBosque.Clear();
+        rocasYRaicesBosque.Clear();
         clarosBosque.Clear();
         proximaRevisionClarosBosque = 0f;
         decoracionesRemoviblesSobreCaminos.Clear();
@@ -759,6 +813,7 @@ public class MapDecorator : MonoBehaviour
         this.distCamino = distCaminoOverride;
         this.distNodo   = distNodoOverride;
         this.radioPoisson = EscalarRadioDecoracionesPorCalidad(rOverride);
+        radioAdornoPaso = zonaRelieveActual == 2 ? RadioDecoracionPaso(prefab) : 0f;
         this.intentosPorPunto = kOverride;
         batchActualEsRellenoRemovible = EsRellenoRemovible(prefab, distCaminoOverride);
         desactivarSombrasDinamicasDecoracion =
@@ -1024,11 +1079,41 @@ public class MapDecorator : MonoBehaviour
         }
     }
 
+    internal int RecolectarTramosParaFuego(List<(Vector3 a, Vector3 b, float radio)> tramos)
+    {
+        tramos.Clear();
+        int firma = 17;
+        foreach (var linea in FindObjectsByType<LineRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
+        {
+            if (linea.gameObject.scene != gameObject.scene || linea.positionCount < 2
+                || linea.name.Contains("LineaVisionCorta")
+                || (!TieneTagCamino(linea.gameObject) && !linea.TryGetComponent<CaminoMesh>(out _))) continue;
+
+            float radio = CalcularRadioLimpiezaCamino(linea);
+            Vector3 a = LRPointWorld(linea, 0);
+            for (int i = 1; i < linea.positionCount; i++)
+            {
+                Vector3 b = LRPointWorld(linea, i);
+                tramos.Add((a, b, radio));
+                firma = unchecked((firma * 31 + a.GetHashCode()) * 31 + b.GetHashCode());
+                a = b;
+            }
+            // El ancho del camino cambia con el hover y el estado visual: no cuenta para la firma (evita rearmar el fuego).
+        }
+        return firma;
+    }
+
     public void OcultarDecoracionRemovibleSobreCamino(LineRenderer lr, bool forzar = false)
     {
         var zona = GetComponent<AtributosZona>();
         if (lr != null && zona != null && zona.ID == 1 && zona.bosqueardienteContenedorGameObjects != null)
-            zona.bosqueardienteContenedorGameObjects.GetComponent<AdornosBosqueArdiente>()
+        {
+            var bosque = zona.bosqueardienteContenedorGameObjects;
+            bosque.GetComponent<AdornosBosqueArdiente>()?.RetirarSobreCamino(lr, CalcularRadioLimpiezaCamino(lr));
+            bosque.GetComponent<AmbienteBosqueArdiente>()?.RevisarTrazadoFuego();
+        }
+        if (lr != null && zona != null && zona.ID == 3 && zona.nedukazalContenedorGameObjects != null)
+            zona.nedukazalContenedorGameObjects.GetComponent<AmbienteNedukazal>()
                 ?.RetirarSobreCamino(lr, CalcularRadioLimpiezaCamino(lr));
         if (lr != null && zona != null && zona.ID == 2 && zona.pasovientoheladoContenedorGameObjects != null)
             zona.pasovientoheladoContenedorGameObjects.GetComponent<AdornosPasoVientoHelado>()
@@ -1302,14 +1387,9 @@ public class MapDecorator : MonoBehaviour
 
     bool PasaExclusiones(Vector3 p)
     {
-        if (!PasaMargenCornisaFrontal(p)) return false;
+        if (!PasaMargenCornisasPaso(p, radioAdornoPaso)) return false;
 
         if (EstaDentroSectorExcluido(p))
-        {
-            return false;
-        }
-
-        if (EstaSobreGrietaPasoHelado(p, margenDecoracionGrietaPasoHelado))
         {
             return false;
         }
@@ -1368,7 +1448,7 @@ public class MapDecorator : MonoBehaviour
     public bool PasaMargenCornisaFrontal(Vector3 p, float radio = 0f)
     {
         if (zonaRelieveActual != 2 || !precipicioTerrenoSurDisponible) return true;
-        float margen = 3f + Mathf.Max(0f, radio);
+        float margen = MargenCornisaPaso + Mathf.Max(0f, radio);
         float lateral = Mathf.Max(0f, margenLateralPrecipicioTerrenoSur) + margen;
         if (p.x < precipicioSurMinX - lateral || p.x > precipicioSurMaxX + lateral) return true;
         float distanciaExterior = (p.z - precipicioSurBordeInteriorZ) * precipicioSurDireccionExteriorZ;
@@ -1387,24 +1467,68 @@ public class MapDecorator : MonoBehaviour
         return alturaSuperficie > alturaMinimaSuperficieDecoracion;
     }
 
-    bool EstaSobrePrecipicioTerrenoNorte(Vector3 worldPos)
+    // La separación Poisson mide la densidad del grupo, no el tamaño de la ilustración.
+    // Calculamos una vez por tanda la huella horizontal, incluso si el pivote está desplazado.
+    float RadioDecoracionPaso(GameObject prefab)
     {
-        if (!precipicioTerrenoNorteDisponible || zonaRelieveActual != 2)
+        // Instanciar usa rotación mundial identidad bajo el mapa, que tiene escala no uniforme.
+        var giroLocal = Quaternion.Inverse(transform.rotation) * Quaternion.Inverse(prefab.transform.rotation);
+        float radio2 = 0f;
+        foreach (var dibujo in prefab.GetComponentsInChildren<MeshRenderer>(true))
         {
-            return false;
+            if (!dibujo.TryGetComponent<MeshFilter>(out var filtro) || filtro.sharedMesh == null) continue;
+            Bounds caja = filtro.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 esquina = new Vector3((i & 1) == 0 ? caja.min.x : caja.max.x,
+                    (i & 2) == 0 ? caja.min.y : caja.max.y, (i & 4) == 0 ? caja.min.z : caja.max.z);
+                Vector3 delta = dibujo.transform.TransformPoint(esquina) - prefab.transform.position;
+                delta = transform.TransformVector(giroLocal * delta);
+                radio2 = Mathf.Max(radio2, delta.x * delta.x + delta.z * delta.z);
+            }
         }
+        // Reserva para la escala aleatoria de los árboles y el ajuste de vegetación del Paso.
+        float escala = prefab.GetComponentInChildren<RandomizeScaleAnchorBottom>(true) != null ? 2f : 1.2f;
+        return Mathf.Max(.25f, Mathf.Sqrt(radio2) * escala);
+    }
 
-        float seedA = relieveSeed * 0.00071f;
-        float seedB = relieveSeed * 0.00037f;
-        float mascaraLateral = CalcularMascaraLateralPrecipicioTerrenoNorte(worldPos, seedA, seedB);
-        if (mascaraLateral <= 0.5f)
+    public bool PasaMargenCornisasPaso(Vector3 p, float radio)
+    {
+        if (zonaRelieveActual != 2) return true;
+        // Incluye el inicio de la curva de caída del sur y el ancho de la huella.
+        radio = Mathf.Max(0f, radio);
+        if (!PasaMargenCornisaFrontal(p, radio + .35f)) return false;
+        if (grietaPasoHeladoDisponible)
         {
-            return false;
+            // La grieta puede estar rotada. Reservar también sus puntas, salientes y transición.
+            Vector3 delta = p - grietaPasoHeladoCentro;
+            float margenGrieta = Mathf.Max(MargenCornisaPaso, margenDecoracionGrietaPasoHelado) + radio
+                + Mathf.Max(0f, irregularidadBordeGrietaPasoHelado) + Mathf.Max(.05f, anchoTransicionGrietaPasoHelado);
+            if (Mathf.Abs(Vector3.Dot(delta, grietaPasoHeladoEjeLargo)) <= grietaPasoHeladoMitadLargo + margenGrieta
+                && Mathf.Abs(Vector3.Dot(delta, grietaPasoHeladoEjeAncho)) <= grietaPasoHeladoMitadAncho + margenGrieta)
+                return false;
         }
+        if (!precipicioTerrenoNorteDisponible) return true;
 
-        float borde = CalcularBordePrecipicioTerrenoNorte(worldPos.x, seedA, seedB);
-        float distanciaExterior = (worldPos.z - borde) * precipicioNorteDireccionExteriorZ;
-        return distanciaExterior >= 0f;
+        // En el norte la cornisa serpentea. Descartar primero los puntos lejos de la franja.
+        float margen = MargenCornisaPaso + radio + .5f;
+        float lateral = Mathf.Max(0f, margenLateralPrecipicioTerrenoNorte)
+            + Mathf.Max(0f, irregularidadLateralPrecipicioTerrenoNorte) + margen;
+        if (p.x < precipicioNorteMinX - lateral || p.x > precipicioNorteMaxX + lateral) return true;
+        float distancia = (p.z - precipicioNorteBordeInteriorZ) * precipicioNorteDireccionExteriorZ;
+        float irregularidad = Mathf.Max(0f, irregularidadBordePrecipicioTerrenoNorte);
+        if (distancia < -margen - irregularidad) return true;
+        if (distancia >= -margen + irregularidad) return false;
+
+        // El árbol puede invadir un saliente vecino aunque su centro quede sobre suelo plano.
+        float seedA = relieveSeed * .00071f, seedB = relieveSeed * .00037f;
+        int pasos = Mathf.CeilToInt(margen * 2f);
+        for (int i = -pasos; i <= pasos; i++)
+        {
+            float borde = CalcularBordePrecipicioTerrenoNorte(p.x + i * .5f, seedA, seedB);
+            if ((p.z - borde) * precipicioNorteDireccionExteriorZ >= -margen) return false;
+        }
+        return true;
     }
 
     float ObtenerAlturaSuperficieEstimada(Vector3 worldPos)
@@ -1705,7 +1829,7 @@ public class MapDecorator : MonoBehaviour
         return Vector2.Distance(P, A + t * AB);
     }
 
-    static float DistSegXZSqr(Vector3 p, Vector3 a, Vector3 b)
+    internal static float DistSegXZSqr(Vector3 p, Vector3 a, Vector3 b)
     {
         Vector2 P = new Vector2(p.x, p.z), A = new Vector2(a.x, a.z), B = new Vector2(b.x, b.z);
         Vector2 AB = B - A;
@@ -2059,22 +2183,13 @@ public class MapDecorator : MonoBehaviour
         float seedA = relieveSeed * 0.00071f;
         float seedB = relieveSeed * 0.00037f;
 
-        float warpX = SampleSignedPerlin(worldPos.x * frecuenciaWarpRelieve + seedA + 17.3f, worldPos.z * frecuenciaWarpRelieve - seedB + 91.7f) * intensidadWarpRelieve;
-        float warpZ = SampleSignedPerlin(worldPos.x * frecuenciaWarpRelieve - seedB + 47.1f, worldPos.z * frecuenciaWarpRelieve + seedA + 13.9f) * intensidadWarpRelieve;
-
-        float nx = worldPos.x + warpX;
-        float nz = worldPos.z + warpZ;
-
-        float principal = SampleSignedPerlin(nx * frecuenciaRelievePrincipal + seedA * 3.1f, nz * frecuenciaRelievePrincipal - seedB * 2.7f);
-        float secundario = SampleSignedPerlin(nx * frecuenciaRelieveSecundaria - 31.7f + seedB * 1.3f, nz * frecuenciaRelieveSecundaria + 18.8f - seedA * 1.7f);
-        float cresta = 1f - Mathf.Abs((Mathf.PerlinNoise(nx * (frecuenciaRelieveSecundaria * 0.72f) + 11.4f + seedA, nz * (frecuenciaRelieveSecundaria * 0.72f) - 23.6f + seedB) * 2f) - 1f);
-        cresta = (cresta - 0.5f) * 0.18f;
-
-        float combinado = principal * 0.74f + secundario * 0.26f + cresta;
+        float combinado = RelieveBase(worldPos, seedA, seedB, frecuenciaWarpRelieve,
+            intensidadWarpRelieve, frecuenciaRelievePrincipal, frecuenciaRelieveSecundaria);
         float relieve = combinado * alturaRelieveActual;
         relieve = SuavizarSubidaCercaPrecipicioTerrenoSur(worldPos, relieve);
         relieve = SuavizarSubidaCercaPrecipicioTerrenoNorte(worldPos, relieve, seedA, seedB);
         return relieve
+            + FondoBosqueArdiente.ElevacionCrestasIzquierdas(limitesCrestasBosque, worldPos)
             + EvaluateElevacionTerrenoSurBosque(worldPos)
             + EvaluatePrecipicioTerrenoSur(worldPos, seedA, seedB)
             + EvaluatePrecipicioTerrenoNorte(worldPos, seedA, seedB)
@@ -2192,6 +2307,17 @@ public class MapDecorator : MonoBehaviour
         return (-caida + ruidoAltura) * mascaraCaida * mascaraLateral;
     }
 
+    // Consulta solamente visual. Comparte la forma de la cornisa sin cambiar su física.
+    public bool TryObtenerCornisaNorteVisual(float x, out float borde, out float direccion)
+    {
+        borde = 0f;
+        direccion = precipicioNorteDireccionExteriorZ;
+        if (!precipicioTerrenoNorteDisponible || zonaRelieveActual != 2) return false;
+        float a = relieveSeed*.00071f, b = relieveSeed*.00037f;
+        borde = CalcularBordePrecipicioTerrenoNorte(x,a,b);
+        return CalcularMascaraLateralPrecipicioTerrenoNorte(new Vector3(x,0f,borde),a,b)>.36f;
+    }
+
     float CalcularBordePrecipicioTerrenoNorte(float worldX, float seedA, float seedB)
     {
         float frecuencia = Mathf.Max(0.001f, frecuenciaBordePrecipicioTerrenoNorte);
@@ -2256,16 +2382,6 @@ public class MapDecorator : MonoBehaviour
         float profundidad = Mathf.Max(1f, Mathf.Abs(profundidadGrietaPasoHelado));
         float ruidoFondo = CalcularRuidoFondoGrietaPasoHelado(worldPos, seedA, seedB);
         return (-profundidad + ruidoFondo) * mascara;
-    }
-
-    bool EstaSobreGrietaPasoHelado(Vector3 worldPos, float margenExtra)
-    {
-        if (!grietaPasoHeladoDisponible || zonaRelieveActual != 2)
-            return false;
-
-        float seedA = relieveSeed * 0.00071f;
-        float seedB = relieveSeed * 0.00037f;
-        return CalcularMascaraGrietaPasoHelado(worldPos, seedA, seedB, margenExtra) > 0.02f;
     }
 
     float CalcularMascaraGrietaPasoHelado(Vector3 worldPos, float seedA, float seedB, float margenExtra)
@@ -2347,6 +2463,25 @@ public class MapDecorator : MonoBehaviour
         return normal.sqrMagnitude > 0.0001f ? normal : Vector3.up;
     }
 
+    // Las regiones costeras comparten el relieve base sin modificar la semilla del viaje.
+    internal static float RelieveBase(Vector3 worldPos, float seedA, float seedB,
+        float frecuenciaWarpRelieve, float intensidadWarpRelieve, float frecuenciaRelievePrincipal,
+        float frecuenciaRelieveSecundaria)
+    {
+        float warpX = SampleSignedPerlin(worldPos.x * frecuenciaWarpRelieve + seedA + 17.3f, worldPos.z * frecuenciaWarpRelieve - seedB + 91.7f) * intensidadWarpRelieve;
+        float warpZ = SampleSignedPerlin(worldPos.x * frecuenciaWarpRelieve - seedB + 47.1f, worldPos.z * frecuenciaWarpRelieve + seedA + 13.9f) * intensidadWarpRelieve;
+
+        float nx = worldPos.x + warpX;
+        float nz = worldPos.z + warpZ;
+
+        float principal = SampleSignedPerlin(nx * frecuenciaRelievePrincipal + seedA * 3.1f, nz * frecuenciaRelievePrincipal - seedB * 2.7f);
+        float secundario = SampleSignedPerlin(nx * frecuenciaRelieveSecundaria - 31.7f + seedB * 1.3f, nz * frecuenciaRelieveSecundaria + 18.8f - seedA * 1.7f);
+        float cresta = 1f - Mathf.Abs((Mathf.PerlinNoise(nx * (frecuenciaRelieveSecundaria * 0.72f) + 11.4f + seedA, nz * (frecuenciaRelieveSecundaria * 0.72f) - 23.6f + seedB) * 2f) - 1f);
+        cresta = (cresta - 0.5f) * 0.18f;
+
+        return principal * 0.74f + secundario * 0.26f + cresta;
+    }
+
     static float SampleSignedPerlin(float x, float y)
     {
         return (Mathf.PerlinNoise(x, y) - 0.5f) * 2f;
@@ -2387,6 +2522,8 @@ public class MapDecorator : MonoBehaviour
         }
 
         var zonaDecoracion = GetComponent<AtributosZona>();
+        if (zonaDecoracion != null && zonaDecoracion.ID == 2
+            && FondoPasoVientoHelado.QuedaSuspendido(zonaDecoracion, planeCollider, pos)) return;
         float escalaArbol = zonaDecoracion != null && zonaDecoracion.ID == 1
             ? AdornosBosqueArdiente.EscalaArbol(prefab.name, pos) : 1f;
         if (escalaArbol <= 0f) return;
@@ -2431,16 +2568,26 @@ public class MapDecorator : MonoBehaviour
             decoracionesCelda.Add(go);
             versionDecoracionesRemovibles++;
         }
-        if (esArbolBosque)
+        bool esRocaORaiz = esBosqueArdiente && (prefab.name.StartsWith("BosqueArdiente - Piedra", System.StringComparison.Ordinal)
+            || prefab.name.StartsWith("BosqueArdiente - Raiz", System.StringComparison.Ordinal));
+        if (zonaDecoracion != null && zonaDecoracion.ID == 2)
+        {
+            esArbolBosque = prefab.name.StartsWith("PasoVientoHelado - Arbol", System.StringComparison.Ordinal);
+            esRocaORaiz = prefab.name.StartsWith("PasoVientoHelado - Piedra", System.StringComparison.Ordinal)
+                || prefab.name.StartsWith("PasoVientoHelado_Tronco", System.StringComparison.Ordinal)
+                || prefab.name.StartsWith("picohelado_maleza", System.StringComparison.Ordinal);
+        }
+        if (esArbolBosque || esRocaORaiz)
         {
             // Las tandas que terminan más tarde también respetan los claros abiertos.
             foreach (var claro in clarosBosque.Values)
             {
+                if (esRocaORaiz && !claro.batalla) continue;
                 if (!DentroDeClaroBosque(pos, claro.centro, claro.radio)) continue;
                 go.SetActive(false);
                 break;
             }
-            if (go.activeSelf) arbolesBosque.Add(go);
+            if (go.activeSelf) (esArbolBosque ? arbolesBosque : rocasYRaicesBosque).Add(go);
         }
         // Escala del prefab NO se toca (asegurate que este GameObject padre está en 1,1,1).
     }
@@ -2565,30 +2712,19 @@ public class MapDecorator : MonoBehaviour
             return false;
         }
 
-        Ray ray = new Ray(posMundo + Vector3.up * 200f, Vector3.down);
-        RaycastHit[] hits = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore);
-        bool encontrado = false;
-        float menorDistancia = float.PositiveInfinity;
-        Vector3 mejorPunto = posMundo;
-
-        for (int i = 0; i < hits.Length; i++)
-        {
-            if (hits[i].collider != colliderObjetivo || hits[i].distance >= menorDistancia)
-            {
-                continue;
-            }
-
-            menorDistancia = hits[i].distance;
-            mejorPunto = hits[i].point;
-            encontrado = true;
-        }
-
-        if (!encontrado)
+        // Solo interesa este collider: se le pregunta directo en vez de recorrer todo lo que cruza el rayo.
+        if (colliderObjetivo.isTrigger)
         {
             return false;
         }
 
-        punto = mejorPunto;
+        Ray ray = new Ray(posMundo + Vector3.up * 200f, Vector3.down);
+        if (!colliderObjetivo.Raycast(ray, out RaycastHit hit, 500f))
+        {
+            return false;
+        }
+
+        punto = hit.point;
         return true;
     }
 

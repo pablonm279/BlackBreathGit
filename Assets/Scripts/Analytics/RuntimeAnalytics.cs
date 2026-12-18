@@ -647,6 +647,7 @@ public static class RuntimeAnalytics
 
     private static bool EnsureProviderReady()
     {
+        if (EstudioBatalla.ModoEstudio.Activo) return false; // Estudio de Batalla: sin métricas
         if (!metricsReady)
         {
             Initialize();

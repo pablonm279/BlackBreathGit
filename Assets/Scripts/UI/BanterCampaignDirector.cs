@@ -601,7 +601,7 @@ public class BanterCampaignDirector : MonoBehaviour
     private bool HayPocosSuministros()
     {
         return campaignManager != null
-            && campaignManager.GetSuministrosActuales() < campaignManager.GetCivilesActual();
+            && campaignManager.GetSuministrosActuales() < campaignManager.ObtenerPoblacionConsumoComida();
     }
 
     private bool HaySobrecarga()
@@ -621,7 +621,7 @@ public class BanterCampaignDirector : MonoBehaviour
         {
             return true;
         }
-        if (idActividad < 4 || idActividad > 21)
+        if (idActividad < 4 || idActividad > 24)
         {
             return false;
         }

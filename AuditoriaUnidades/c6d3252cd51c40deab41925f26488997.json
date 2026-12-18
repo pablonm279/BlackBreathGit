@@ -1,0 +1,19 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La línea del párpado y el contorno de la nariz varían de peso como el perfil de Duelista 1.",
+    "sombras": "Los nuevos negros unen cabello, cuello y hombros como la gola del Caballero 1. Las mangas se dividen en cuñas.",
+    "textura": "El pelo se separa en mechones amplios y el bordado deja intervalos de paño, como la capa del Caballero 2.",
+    "luces": "El brillo se concentra en la gema y los botones tienen acentos cortos como los broches de Duelista 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. La barra recupera ojo, boca y borde de cuello. La hoja conserva la separación entre la cara y los rizos y deja ver el engaste del broche.",
+    "conjunto": "Duelista 2 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La blusa clara y el azul se reconocen junto a la Duelista 1, con perfil y mangas de un peso comparable al reposo de esta segunda variante."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Duelista2.png y Correccion/V2/Unity.png.",
+  "observaciones": "Duelista 2 · Barra y hoja aprobadas. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Duelista/Aparienciasalternativas/duelista_retrato.png": "99a7a0e8d140ed43c5f0c0306c15b11a2d078c3b",
+    "Assets/Resources/Visual/FichaDuelista2.png": "5487113e2f40a65d72423309179bbed52b512681"
+  }
+}

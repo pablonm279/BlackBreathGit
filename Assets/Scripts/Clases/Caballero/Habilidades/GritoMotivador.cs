@@ -96,7 +96,7 @@ public class GritoMotivador : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "A commanding shout that empowers allies.",
+          "Increases the party's damage. The Knight's companions also gain Valour.",
           lineas,
           proximaMejora);
         return;
@@ -121,7 +121,7 @@ public class GritoMotivador : Habilidad
         };
         if (NIVEL == 4) { lineasZh.Add(LineaDescripcion("骑士", $"每有一名友军受影响，就获得 +2 {valentiaSinIconoZh}。", 1)); }
         if (afectaEnemigos) { lineasZh.Add(LineaDescripcion("敌人", $"造成的伤害 -10%（持续 {duracionDebuffEnemigos} 回合）；无豁免。", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "一声号令，激励全体友军。", lineasZh, proximaMejoraZh);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "提高全队造成的伤害。骑士的同伴还会获得勇气。", lineasZh, proximaMejoraZh);
         return;
       }
 
@@ -144,7 +144,7 @@ public class GritoMotivador : Habilidad
         };
         if (NIVEL == 4) { lineas.Add(LineaDescripcion("Cavaleiro", $"Recebe +2 de {valentiaSinIcono} por aliado afetado.", 1)); }
         if (afectaEnemigos) { lineas.Add(LineaDescripcion("Inimigos", $"Causam -10% de Dano ({duracionDebuffEnemigos} turno); sem salvaguarda.", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Um grito de comando que fortalece os aliados.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloPt, "Aumenta o dano do grupo. Os companheiros do Cavaleiro também ganham Valentia.", lineas, proximaMejora);
         return;
       }
 
@@ -166,7 +166,7 @@ public class GritoMotivador : Habilidad
         };
         if (NIVEL == 4) { lineas.Add(LineaDescripcion("Caballero", $"Obtiene +2 de {valentiaSinIcono} por aliado afectado.", 1)); }
         if (afectaEnemigos) { lineas.Add(LineaDescripcion("Enemigos", $"Infligen -10% de Daño ({duracionDebuffEnemigos} turno); sin salvación.", 1)); }
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Un grito de mando que fortalece a los aliados.", lineas, proximaMejora);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloEs, "Aumenta el daño del grupo. Los compañeros del Caballero también ganan Valentía.", lineas, proximaMejora);
         return;
       }
 
@@ -339,12 +339,12 @@ public class GritoMotivador : Habilidad
       }
     }
 
-  public override async Task Resolver(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
+  protected override async Task ResolverInterno(List<object> Objetivos, Casilla cas) //Esto esta hecho para que anuncie el uso de la habilidad en el Log
   {
     ActualizarParametrosPorNivel();
     // El log de uso ahora está centralizado en Habilidad.Resolver
     VFXAplicarPropio(Usuario.gameObject);
-   await base.Resolver(Objetivos);
+   await base.ResolverInterno(Objetivos);
     
   }
 
@@ -354,7 +354,7 @@ public class GritoMotivador : Habilidad
     VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GritoMotivadorOrigen");
     GritoMotivadorVFX.Origen(objetivo.GetComponent<Unidad>()); // capa procedural extra
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
@@ -389,6 +389,12 @@ public class GritoMotivador : Habilidad
    RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5); 
             //---
   }
+    // Preview: casillas de todas las unidades afectadas (habilidad zonal).
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return lCasillasafectadas.Contains(objetivo) ? CasillasPreviewUnidadesPosibles() : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {

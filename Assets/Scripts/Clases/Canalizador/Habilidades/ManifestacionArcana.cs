@@ -324,6 +324,12 @@ public class ManifestacionArcana : Habilidad
       
     }
 
+    // Preview: casilla libre donde aparece la Manifestación.
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return objetivo.Presente == null && lCasillasafectadas.Contains(objetivo) ? new List<Casilla> { objetivo } : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {
@@ -391,6 +397,7 @@ public class ManifestacionArcana : Habilidad
 
      manifestacion.SetActive(true);
      cas.PonerObjetoEnCasilla(manifestacion);
+     CanalizadorVfx.Umbral(uMani);
      invocado = manifestacion;
      invocado.transform.rotation = Quaternion.Euler(0, 180, 0);
      BattleManager.Instance.scUIBarraOrdenTurno.ActualizarBarraOrdenTurno();

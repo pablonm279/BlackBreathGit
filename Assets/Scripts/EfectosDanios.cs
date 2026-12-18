@@ -32,7 +32,7 @@ public class EfectosDanios : MonoBehaviour
 
   public static float CriticoFuego(float danio, Unidad objetivo) 
   {
-        float final = danio - objetivo.ObtenerResistenciaA(1);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(1));
         
         int stacks = (int)(final/3);
         Estados.Aplicar_Ardiendo(objetivo, stacks);
@@ -43,7 +43,7 @@ public class EfectosDanios : MonoBehaviour
   public static float CriticoHielo(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(2);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(2));
         
         int stacks = (int)(final/4);
         Estados.Aplicar_Congelado(objetivo, stacks);
@@ -54,7 +54,7 @@ public class EfectosDanios : MonoBehaviour
   public static float CriticoRayo(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(3);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(3));
          
         Estados.Aplicar_Aturdido(objetivo, 1);
 
@@ -64,7 +64,7 @@ public class EfectosDanios : MonoBehaviour
   public static float CriticoAcido(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(4);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(4));
         
        Estados.Aplicar_Acido(objetivo, (int)(final/5));
 
@@ -73,7 +73,7 @@ public class EfectosDanios : MonoBehaviour
   public static float CriticoArcano(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(5);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(5));
         
          objetivo.estado_ResistenciasReducidas += 1;
 
@@ -82,7 +82,7 @@ public class EfectosDanios : MonoBehaviour
   public static float CriticoNecro(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(6);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(6));
         
          if(UnityEngine.Random.Range(0,100) < (final/2)) //0.5% chances de matar por cada daño.
          {
@@ -95,7 +95,7 @@ public class EfectosDanios : MonoBehaviour
    public static float CriticoDivino(float danio, Unidad objetivo) 
   {
         
-        float final = danio - objetivo.ObtenerResistenciaA(7);
+        float final = Unidad.AplicarResistenciaElementalDirecta(danio, objetivo.ObtenerResistenciaA(7));
         if(final > 0 && objetivo.TiradaSalvacion(3,17)) 
         {
             /////////////////////////////////////////////

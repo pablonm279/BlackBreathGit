@@ -11,7 +11,7 @@ public class Cons_ElixirResistenciaAcido : Consumible
   void Awake()
   {
     sNombreItem = TRADU.i.Traducir("Elixir de Resistencia al Ácido");
-        itemDescripcion = TRADU.i.Traducir("Aumenta la resistencia al Ácido en 5 por el combate.");
+        itemDescripcion = BitacoraTextos.T("Aumenta la resistencia al ácido un 25% por el combate.", "Increases acid resistance by 25% for the combat.", "Aumenta a resistência ao ácido em 25% durante o combate.", "本场战斗中酸性抗性 +25%。");
 
     }
 

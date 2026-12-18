@@ -323,7 +323,6 @@ public class FloatingTextAnimator : MonoBehaviour
 
     // ---------- Estilo unificado ----------
 
-    private const string RutaFuenteTexto = "Fuentes/Cardo/Cardo-Regular SDF";
     private static TMP_FontAsset fuenteCache;
     private RectTransform pildoraRect;
     private FloatingTextObsidianPanel pildoraImage;
@@ -334,7 +333,7 @@ public class FloatingTextAnimator : MonoBehaviour
     {
         if (fuenteCache == null)
         {
-            fuenteCache = Resources.Load<TMP_FontAsset>(RutaFuenteTexto);
+            fuenteCache = TipografiaInterfaz.Datos;
         }
 
         if (fuenteCache != null && tmp.font != fuenteCache)
@@ -351,9 +350,8 @@ public class FloatingTextAnimator : MonoBehaviour
         tmp.overflowMode = TextOverflowModes.Overflow;
 
         // Contorno fino oscuro + sombra suave para legibilidad sobre cualquier fondo.
-        tmp.outlineWidth = context == FloatingTextContext.CriticalDamage ? 0.1f : 0.06f;
-        tmp.outlineColor = new Color(0.04f, 0.04f, 0.06f, 0.85f);
-        Material mat = tmp.fontMaterial;
+        Material mat = TipografiaInterfaz.Contorno(tmp, new Color(0.04f, 0.04f, 0.06f, 0.85f),
+            context == FloatingTextContext.CriticalDamage ? 0.1f : 0.06f);
         if (mat != null && mat.HasProperty(ShaderUtilities.ID_UnderlayColor))
         {
             mat.EnableKeyword(ShaderUtilities.Keyword_Underlay);

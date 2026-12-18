@@ -42,7 +42,7 @@ public class REPRESENTACIONReconocimiento : Habilidad
         }
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           $"Reconnaissance {SufijoNivel()}",
-          "Passive: Grants the party an opening advantage.",
+          "Passive: Allies start with extra AP. Enemy reinforcements arrive later.",
           new[]
           {
             LineaDescripcion("Allies", $"{aliados} on the first turn."),
@@ -66,7 +66,7 @@ public class REPRESENTACIONReconocimiento : Habilidad
         if (iniciativa > 0) { aliadosZh += $"，先攻 +{iniciativa}"; }
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           $"侦察 {SufijoNivel()}",
-          "被动：为队伍带来开局优势。",
+          "被动：友军开局获得额外行动点，敌方增援推迟到达。",
           new[]
           {
             LineaDescripcion("友军", $"第一回合 {aliadosZh}。"),
@@ -88,7 +88,7 @@ public class REPRESENTACIONReconocimiento : Habilidad
         if (iniciativa > 0) { aliados += $", +{iniciativa} Iniciativa"; }
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           $"Reconhecimento {SufijoNivel()}",
-          "Passiva: concede uma vantagem inicial ao grupo.",
+          "Passiva: os aliados começam com mais AP e os reforços inimigos demoram mais para chegar.",
           new[]
           {
             LineaDescripcion("Aliados", $"{aliados} no primeiro turno."),
@@ -109,7 +109,7 @@ public class REPRESENTACIONReconocimiento : Habilidad
         if (iniciativa > 0) { aliados += $", +{iniciativa} Iniciativa"; }
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           $"Reconocimiento {SufijoNivel()}",
-          "Pasiva: otorga al grupo una ventaja inicial.",
+          "Pasiva: los aliados empiezan con más AP y los refuerzos enemigos tardan más en llegar.",
           new[]
           {
             LineaDescripcion("Aliados", $"{aliados} durante el primer turno."),

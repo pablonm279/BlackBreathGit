@@ -33,8 +33,9 @@ public sealed class BestiarioHabilidadInfo
 
     public bool HaceDanio => tipoDanio > 0 && (dados > 0 || plano > 0);
     public bool Ataca => atributo != AtributoAtaqueBestiario.Ninguno;
-    public int DanioMinimo => dados + plano;
-    public int DanioMaximo => dados * caras + plano;
+    public float factorDanioBase = 1f;
+    public int DanioMinimo => Mathf.RoundToInt((dados + plano) * factorDanioBase);
+    public int DanioMaximo => Mathf.RoundToInt((dados * caras + plano) * factorDanioBase);
 }
 
 public static class BestiarioHabilidades
@@ -76,12 +77,12 @@ public static class BestiarioHabilidades
 
     // nombre, PA, alcance (0 = no aplica), cuerpo a cuerpo, atributo de ataque, bonus de ataque, dados, caras, plano, tipo de dano, efecto, enfriamiento
     private static BestiarioHabilidadInfo H(string nombre, int ap, int alcance, bool melee, AtributoAtaqueBestiario atributo, int bonus,
-        int dados, int caras, int plano, int tipoDanio, Func<string> efecto, int enfriamiento = 0)
+        int dados, int caras, int plano, int tipoDanio, Func<string> efecto, int enfriamiento = 0, float factorDanioBase = 1f)
     {
         return new BestiarioHabilidadInfo
         {
             nombre = nombre, costoAP = ap, alcance = alcance, melee = melee, atributo = atributo, bonusAtaque = bonus,
-            dados = dados, caras = caras, plano = plano, tipoDanio = tipoDanio, efecto = efecto, enfriamiento = enfriamiento
+            dados = dados, caras = caras, plano = plano, tipoDanio = tipoDanio, efecto = efecto, enfriamiento = enfriamiento, factorDanioBase = factorDanioBase
         };
     }
 
@@ -133,10 +134,10 @@ public static class BestiarioHabilidades
     private static BestiarioHabilidadInfo RV()
     {
         return R("Aliento Negro", E(
-            "Reacción: al morir deja restos de Aliento Negro en el campo (quien los pise recupera 12 de vida y gana +3 Fortaleza, +3 Mental y +1 Ataque).",
-            "Reaction: on death it leaves Black Breath remnants on the field (whoever steps on them heals 12 and gains +3 Fortitude, +3 Mental and +1 Attack).",
-            "Reação: ao morrer deixa restos de Respiro Negro no campo (quem pisar recupera 12 de vida e ganha +3 Fortitude, +3 Mental e +1 Ataque).",
-            "反应：死亡时在场上留下黑息残迹（踩上者恢复12生命，坚韧+3，心智+3，攻击+1）。"));
+            "Reacción: al morir, deja restos de Aliento Negro. Quien los pisa recupera 12 de Vida y gana +3 de Fortaleza, +3 de Mental y +1 de Ataque.",
+            "Reaction: on death, leaves Black Breath remnants. Stepping on them restores 12 HP and grants +3 Fortitude, +3 Mental and +1 Attack.",
+            "Reação: ao morrer, deixa restos de Respiro Negro. Quem pisa neles recupera 12 de Vida e ganha +3 de Fortitude, +3 de Mental e +1 de Ataque.",
+            "反应：死亡时留下黑息残迹。踩上残迹的单位恢复12点生命，获得+3坚韧、+3心智和+1攻击。"));
     }
 
     private static BestiarioHabilidadInfo RLobo()
@@ -152,6 +153,27 @@ public static class BestiarioHabilidades
     {
         var datos = new Dictionary<string, List<BestiarioHabilidadInfo>>();
 
+        datos["HadaCeniza"] = new List<BestiarioHabilidadInfo>
+        {
+            H(HadaCenizaTextos.Golpe, GolpeFeerico.CostoAP, 0, true, Fu, 0, GolpeFeerico.Dados,
+                GolpeFeerico.Caras, GolpeFeerico.BonoDanio, 3,
+                Golpe(Unidad.TipoSalvacionMental, GolpeFeerico.DificultadMental,
+                    "sufre Mala Suerte durante 2 turnos", "suffers Bad Luck for 2 turns",
+                    "sofre Má Sorte por 2 turnos", "获得2回合厄运")),
+            H(HadaCenizaTextos.Burla, BurlaFeerica.CostoAP, BurlaFeerica.Alcance, false, Ni, 0,
+                0, 0, 0, 0,
+                Salv(Unidad.TipoSalvacionMental, BurlaFeerica.DificultadMental,
+                    "durante su próximo turno, sus habilidades hostiles solo pueden apuntar al Hada. Puede moverse o terminar su turno",
+                    "on its next turn, its hostile abilities can only target the Fairy. It can still move or end its turn",
+                    "no próximo turno, suas habilidades hostis só podem visar a Fada. Ainda pode se mover ou encerrar o turno",
+                    "下个回合只能以仙灵为目标使用敌对技能。仍可移动或结束回合"),
+                BurlaFeerica.Recarga),
+            R(HadaCenizaTextos.Don, E("Al morir, su asesino gana Buena Suerte durante 2 turnos.",
+                "On death, its killer gains Good Luck for 2 turns.",
+                "Ao morrer, quem a matou recebe Boa Sorte por 2 turnos.",
+                "死亡时，击杀者获得2回合好运。"))
+        };
+
         // ---- Bandidos ----
         datos["PerroAdiestrado"] = new List<BestiarioHabilidadInfo>
         {
@@ -160,10 +182,10 @@ public static class BestiarioHabilidades
                 nombre = "Mordida Perro Adiestrado", costoAP = 2, melee = true,
                 atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 0, dados = 2, caras = 6, plano = 2, tipoDanio = 1,
                 efecto = () => BitacoraTextos.T(
-                    "Si impacta, el objetivo debe superar una salvación de Fortaleza (CD 12) o queda inmovilizado y sangrando.",
-                    "On a hit, the target must pass a Fortitude save (DC 12) or be immobilized and bleeding.",
-                    "Se acertar, o alvo deve passar num teste de Fortitude (CD 12) ou ficará imobilizado e sangrando.",
-                    "命中时目标须通过坚韧豁免（难度12），否则被定身并流血。")
+                    "Si el golpe acierta, el objetivo hace una salvación de Fortaleza (CD 12). Si falla, queda inmovilizado y empieza a sangrar.",
+                    "On hit, the target makes a Fortitude save (DC 12). On failure, it is immobilised and starts bleeding.",
+                    "Ao ser atingido, o alvo faz um teste de Fortitude (CD 12). Se falhar, fica imobilizado e começa a sangrar.",
+                    "命中后，目标进行坚韧豁免（难度12）。若失败，目标将被定身并流血。")
             }
         };
 
@@ -184,10 +206,10 @@ public static class BestiarioHabilidades
                 nombre = "Empujón Rufián", costoAP = 1, melee = true, enfriamiento = 3,
                 atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 0, dados = 3, caras = 6, plano = 4, tipoDanio = 3,
                 efecto = () => BitacoraTextos.T(
-                    "Si impacta, el objetivo debe superar una salvación de Fortaleza (CD 14) o es empujado 2 casillas.",
-                    "On a hit, the target must pass a Fortitude save (DC 14) or be pushed back 2 tiles.",
-                    "Se acertar, o alvo deve passar num teste de Fortitude (CD 14) ou será empurrado 2 casas.",
-                    "命中时目标须通过坚韧豁免（难度14），否则被推开2格。")
+                    "El golpe empuja al objetivo 2 casillas si falla la salvación de Fortaleza (CD 14).",
+                    "On hit, the target is pushed back 2 tiles if it fails a Fortitude save (DC 14).",
+                    "O golpe empurra o alvo 2 casas se ele falhar no teste de Fortitude (CD 14).",
+                    "命中后，若目标未通过坚韧豁免（难度14），则被击退2格。")
             }
         };
 
@@ -197,6 +219,7 @@ public static class BestiarioHabilidades
             {
                 nombre = "Mazo Rufián", costoAP = 2, melee = true,
                 atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = -2, dados = 3, caras = 8, plano = 5, tipoDanio = 3,
+                factorDanioBase = IAGolpeMazoRufian.FactorDanioBase,
                 efecto = () => BitacoraTextos.T(
                     "Golpe pesado con mazo: difícil de acertar, pero muy dañino.",
                     "A heavy mace blow: hard to land, but very damaging.",
@@ -232,10 +255,10 @@ public static class BestiarioHabilidades
                 nombre = "Oportunista", reaccion = true, melee = true,
                 atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 1, dados = 2, caras = 8, plano = 3, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
-                    "Reacción: cuando un enemigo falla un ataque cuerpo a cuerpo contra él, contraataca con su espada larga. Una vez por ronda.",
-                    "Reaction: when an enemy misses a melee attack against it, it counterattacks with its long sword. Once per round.",
-                    "Reação: quando um inimigo erra um ataque corpo a corpo contra ele, contra-ataca com a espada longa. Uma vez por rodada.",
-                    "反应：当敌人对其近战攻击落空时，用长剑反击。每回合一次。")
+                    "Reacción: una vez por ronda, contraataca con la espada larga si un enemigo falla un ataque cuerpo a cuerpo contra él.",
+                    "Reaction: once per round, counters with a longsword when an enemy misses a melee attack against him.",
+                    "Reação: uma vez por rodada, contra-ataca com a espada longa se um inimigo errar um ataque corpo a corpo contra ele.",
+                    "反应：每轮一次，敌人对其发动的近战攻击落空时，以长剑反击。")
             }
         };
 
@@ -246,19 +269,19 @@ public static class BestiarioHabilidades
                 nombre = "Espada Corta Ladrón", costoAP = 2, melee = true,
                 atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 0, dados = 1, caras = 6, plano = 2, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
-                    "Con el arma envenenada, si impacta el objetivo debe superar una salvación de Fortaleza (CD 12) o queda envenenado.",
-                    "With a poisoned weapon, on a hit the target must pass a Fortitude save (DC 12) or be poisoned.",
-                    "Com a arma envenenada, se acertar o alvo deve passar num teste de Fortitude (CD 12) ou ficará envenenado.",
-                    "武器淬毒时，命中后目标须通过坚韧豁免（难度12），否则中毒。")
+                    "Si el arma tiene veneno, cada impacto obliga al objetivo a superar una salvación de Fortaleza (CD 12) para evitar el envenenamiento.",
+                    "While the weapon is poisoned, each hit forces the target to make a Fortitude save (DC 12) to avoid poisoning.",
+                    "Enquanto a arma estiver envenenada, o alvo precisa passar num teste de Fortitude (CD 12) a cada acerto para evitar o envenenamento.",
+                    "武器淬毒期间，每次命中都使目标进行坚韧豁免（难度12）。若失败，目标将中毒。")
             },
             new BestiarioHabilidadInfo
             {
                 nombre = "Envenenar Arma", costoAP = 3, enfriamiento = 3,
                 efecto = () => BitacoraTextos.T(
-                    "Envenena su arma durante 2 rondas: sus golpes pueden envenenar.",
-                    "Poisons its weapon for 2 rounds: its hits can poison.",
-                    "Envenena a arma por 2 rodadas: seus golpes podem envenenar.",
-                    "为武器淬毒，持续2回合：其攻击可能使目标中毒。")
+                    "Durante 2 rondas, sus golpes pueden envenenar al objetivo.",
+                    "For 2 rounds, hits with this weapon can poison the target.",
+                    "Durante 2 rodadas, os golpes dessa arma podem envenenar o alvo.",
+                    "接下来2轮内，武器命中时可能使目标中毒。")
             }
         };
 
@@ -271,19 +294,19 @@ public static class BestiarioHabilidades
                 "Projétil de ácido que respinga em área.",
                 "酸液弹，造成范围伤害。")),
             H("Proliferar Corrupción", 4, 6, false, Ni, 0, 0, 0, 0, 0, E(
-                "Deja Masa Contaminada (2 turnos): daña con ácido a quien la pise y potencia a los corrompidos.",
-                "Leaves Contaminated Mass (2 turns): burns whoever steps on it with acid and empowers the corrupted.",
-                "Deixa Massa Contaminada (2 turnos): queima com ácido quem pisar e fortalece os corrompidos.",
-                "留下污染团块（2回合）：踩上者受酸蚀伤害，并强化堕落者。"), 3)
+                "Deja Masa Contaminada durante 2 turnos. Cura y potencia a las criaturas de tipo Corrupto. Las demás reciben daño de ácido al pisarla.",
+                "Leaves Contaminated Mass for 2 turns. It heals and strengthens Corrupt creatures. Other units take acid damage when they step on it.",
+                "Deixa Massa Contaminada por 2 turnos. Ela cura e fortalece as criaturas do tipo Corrupto. As demais unidades sofrem dano de ácido ao pisar nela.",
+                "留下持续2回合的污染物。腐化类生物踩上后获得治疗和强化，其他单位则受到酸性伤害。"), 3)
         };
         datos["Devorador Corrompido"] = new List<BestiarioHabilidadInfo>
         {
             H("Garra de Devorador", 2, 0, true, Fu, 0, 1, 11, 2, 1, null),
             H("Devorar Sangre", 3, 0, true, Fu, 0, 2, 10, 4, 1, Golpe(1, 11,
-                "sufre Sangre Devorada (-2 PA y -2 Ataque, 2 rondas); si el objetivo es Corrupto, el Devorador queda Eufórico (+2 dado de crítico, +20% daño crítico, -1 Defensa, 3 rondas)",
-                "suffers Leeched Blood (-2 AP and -2 Attack, 2 rounds); if the target is Corrupt, the Devourer becomes Euphoric (+2 crit die, +20% crit damage, -1 Defense, 3 rounds)",
-                "sofre Sangue Devorado (-2 PA e -2 Ataque, 2 rodadas); se o alvo for Corrupto, o Devorador fica Eufórico (+2 dado de crítico, +20% de dano crítico, -1 Defesa, 3 rodadas)",
-                "受到「被吸食的血」（行动点-2、攻击-2，2回合）；若目标为堕落者，吞噬者进入亢奋（暴击骰+2，暴击伤害+20%，防御-1，3回合）"), 2)
+                "sufre Sangre Devorada (-2 PA y -2 Ataque, 2 rondas); si el objetivo es Corrupto, el Devorador queda Eufórico (+10% probabilidad de crítico, +20% daño crítico, -1 Defensa, 3 rondas)",
+                "suffers Leeched Blood (-2 AP and -2 Attack, 2 rounds); if the target is Corrupt, the Devourer becomes Euphoric (+10% crit chance, +20% crit damage, -1 Defense, 3 rounds)",
+                "sofre Sangue Devorado (-2 PA e -2 Ataque, 2 rodadas); se o alvo for Corrupto, o Devorador fica Eufórico (+10% de chance de crítico, +20% de dano crítico, -1 Defesa, 3 rodadas)",
+                "受到「被吸食的血」（行动点-2、攻击-2，2回合）；若目标为堕落者，吞噬者进入亢奋（暴击率+10%，暴击伤害+20%，防御-1，3回合）"), 2)
         };
         datos["Guerrero Corrompido"] = new List<BestiarioHabilidadInfo>
         {
@@ -292,15 +315,15 @@ public static class BestiarioHabilidades
         datos["Pustula Corrompida"] = new List<BestiarioHabilidadInfo>
         {
             H("Explosión Ácida", 3, 6, false, Ni, 0, 4, 10, 5, 7, E(
-                "Explota en área. Reflejos (CD 13) reduce el daño a la mitad; Fortaleza (CD 11) o contrae Enfermo (72 h de campaña).",
-                "Explodes in an area. Reflexes (DC 13) halves the damage; Fortitude (DC 11) or contract Sick (72 campaign hours).",
-                "Explode em área. Reflexos (CD 13) reduz o dano pela metade; Fortitude (CD 11) ou adoece (72 h de campanha).",
-                "范围爆炸。反射（难度13）使伤害减半；坚韧（难度11）失败则患病（战役72小时）。")),
+                "Explota en área. Superar la salvación de Reflejos (CD 13) reduce el daño a la mitad. Fallar la de Fortaleza (CD 11) causa Enfermedad durante 72 h de campaña.",
+                "Explodes in an area. A successful Reflex save (DC 13) halves the damage. A failed Fortitude save (DC 11) leaves the target Sick for 72 campaign hours.",
+                "Explode em área. Passar no teste de Reflexos (CD 13) reduz o dano pela metade. Se falhar no teste de Fortitude (CD 11), o alvo fica Doente por 72 h de campanha.",
+                "爆炸造成范围伤害。通过反射豁免（难度13）可使伤害减半。若未通过坚韧豁免（难度11），目标会患病，持续72个战役小时。")),
             R("Explosión póstuma", E(
-                "Reacción: al morir explota, dañando a las unidades adyacentes y a su atacante (si fue cuerpo a cuerpo).",
-                "Reaction: on death it explodes, damaging adjacent units and its attacker (if melee).",
-                "Reação: ao morrer explode, causando dano às unidades adjacentes e ao atacante (se corpo a corpo).",
-                "反应：死亡时爆炸，伤害相邻单位及其攻击者（若为近战）。"))
+                "Reacción: al morir, explota y daña a las unidades adyacentes. Si murió por un ataque cuerpo a cuerpo, también daña al atacante.",
+                "Reaction: explodes on death, damaging adjacent units. If a melee attack killed it, the attacker also takes damage.",
+                "Reação: ao morrer, explode e causa dano às unidades adjacentes. Se morreu por um ataque corpo a corpo, o atacante também sofre dano.",
+                "反应：死亡时爆炸，对相邻单位造成伤害。若死于近战攻击，攻击者也会受到伤害。"))
         };
 
         // ---- Subterraneos ----
@@ -337,10 +360,10 @@ public static class BestiarioHabilidades
         {
             H("Estocada Alabarda", 3, 0, true, Fu, 0, 2, 8, 2, 2, null, 1),
             H("Primer Golpe", 0, 1, false, Ni, 0, 0, 0, 0, 0, E(
-                "Marca casillas (1 turno, empuja a quien esté en ellas): el primer enemigo que las pise recibe una Estocada de Alabarda.",
-                "Marks tiles (1 turn, pushes whoever stands on them): the first enemy to step on one takes a Halberd Thrust.",
-                "Marca casas (1 turno, empurra quem estiver nelas): o primeiro inimigo que pisar recebe uma Estocada de Alabarda.",
-                "标记地块（1回合，推开其上的单位）：第一个踩上的敌人会受到戟刺。"), 2),
+                "Marca las casillas durante 1 turno y empuja a quienes las ocupan. El primer enemigo que entre en una de ellas recibe una Estocada de Alabarda.",
+                "Marks tiles for 1 turn and pushes their occupants away. The first enemy to enter a marked tile takes a Halberd Thrust.",
+                "Marca as casas por 1 turno e empurra quem estiver nelas. O primeiro inimigo que entrar numa casa marcada recebe uma Estocada de Alabarda.",
+                "标记地格1回合，并推开格内的单位。首个进入标记格的敌人会受到戟刺。"), 2),
             RV()
         };
         datos["Arquero Vengador"] = new List<BestiarioHabilidadInfo>
@@ -356,15 +379,15 @@ public static class BestiarioHabilidades
                 "Raio em área. Origem mágica.",
                 "范围射线。魔法来源。")),
             H("Liturgia de la Putrefacción", 3, 4, false, Ni, 0, 1, 2, 0, 9, E(
-                "Área, origen mágico. Mental (CD 15) o sufre Putrefacción (2 rondas): -2 Defensa, -2 Armadura, -15 Res. Necro.",
-                "Area, magical origin. Mental (DC 15) or suffer Putrefaction (2 rounds): -2 Defense, -2 Armor, -15 Necrotic res.",
-                "Área, origem mágica. Mental (CD 15) ou sofre Putrefação (2 rodadas): -2 Defesa, -2 Armadura, -15 Res. Necro.",
-                "范围，魔法来源。心智（难度15）失败则受腐烂（2回合）：防御-2，护甲-2，死灵抗性-15。"), 3),
+                "Área, origen mágico. Mental (CD 15) o sufre Putrefacción (2 rondas): -2 Defensa, -2 Armadura, -15% Res. Necro.",
+                "Area, magical origin. Mental (DC 15) or suffer Putrefaction (2 rounds): -2 Defense, -2 Armor, -15% Necrotic res.",
+                "Área, origem mágica. Mental (CD 15) ou sofre Putrefação (2 rodadas): -2 Defesa, -2 Armadura, -15% Res. Necro.",
+                "范围，魔法来源。心智（难度15）失败则受腐烂（2回合）：防御-2，护甲-2，死灵抗性-15%。"), 3),
             H("Oración de Kadryn", 3, 1, false, Ni, 0, 0, 0, 0, 0, E(
-                "Deja 4 restos de Aliento Negro en el campo (curan 12 y dan +3 Fortaleza, +3 Mental y +1 Ataque a quien los pise).",
-                "Leaves 4 Black Breath remnants on the field (heal 12 and grant +3 Fortitude, +3 Mental and +1 Attack to whoever steps on them).",
-                "Deixa 4 restos de Respiro Negro no campo (curam 12 e dão +3 Fortitude, +3 Mental e +1 Ataque a quem pisar).",
-                "在场上留下4处黑息残迹（踩上者恢复12生命，坚韧+3，心智+3，攻击+1）。"), 5),
+                "Deja 4 restos de Aliento Negro. Quien los pisa recupera 12 de Vida y gana +3 de Fortaleza, +3 de Mental y +1 de Ataque.",
+                "Leaves 4 Black Breath remnants. Stepping on one restores 12 HP and grants +3 Fortitude, +3 Mental and +1 Attack.",
+                "Deixa 4 restos de Respiro Negro. Quem pisa neles recupera 12 de Vida e ganha +3 de Fortitude, +3 de Mental e +1 de Ataque.",
+                "留下4处黑息残迹。踩上残迹的单位恢复12点生命，获得+3坚韧、+3心智和+1攻击。"), 5),
             RV()
         };
 
@@ -372,20 +395,20 @@ public static class BestiarioHabilidades
         datos["ArbolLamentos"] = new List<BestiarioHabilidadInfo>
         {
             H("Ataque Vaina", 2, 5, false, Ag, 6, 2, 11, 0, 1, E(
-                "Ataque en área. Fortaleza (CD 14) o es arrastrado a la primera fila.",
-                "Area attack. Fortitude (DC 14) or be dragged to the front row.",
-                "Ataque em área. Fortitude (CD 14) ou é arrastado para a primeira fila.",
-                "范围攻击。坚韧（难度14）失败则被拖到前排。")),
+                "Ataque de área. Arrastra a la primera fila a quienes fallen la salvación de Fortaleza (CD 14).",
+                "Area attack. Pulls targets that fail a Fortitude save (DC 14) to the front row.",
+                "Ataque em área. Arrasta para a primeira fila os alvos que falharem no teste de Fortitude (CD 14).",
+                "范围攻击。未通过坚韧豁免（难度14）的目标会被拖到前排。")),
             H("Crecimiento Espinoso", 3, 6, false, Ni, 0, 1, 9, 2, 2, E(
                 "Cubre casillas enemigas de Enredadera Espinosa (5 turnos): daña al pisarla; Reflejos (CD 14) o queda Inmóvil.",
                 "Covers enemy tiles with Thorny Vines (5 turns): damages on contact; Reflexes (DC 14) or be Immobilized.",
                 "Cobre casas inimigas de Trepadeira Espinhosa (5 turnos): causa dano ao pisar; Reflexos (CD 14) ou fica Imóvel.",
                 "用荆棘藤蔓覆盖敌方地块（5回合）：踩上受伤；反射（难度14）失败则被定身。"), 3),
             H("Lamento del Bosque", 2, 8, false, Ni, 0, 0, 0, 0, 0, E(
-                "Área, origen mágico. Mental (CD 15) o queda Amedrontado: -15% de daño (3 rondas).",
-                "Area, magical origin. Mental (DC 15) or be Frightened: -15% damage (3 rounds).",
-                "Área, origem mágica. Mental (CD 15) ou fica Amedrontado: -15% de dano (3 rodadas).",
-                "范围，魔法来源。心智（难度15）失败则惊惧：伤害-15%（3回合）。"), 4)
+                "Efecto mágico de área. Quien falle la salvación Mental (CD 15) queda Amedrentado e inflige un 15% menos de daño durante 3 rondas.",
+                "Area magic. Targets that fail a Mental save (DC 15) become Frightened and deal 15% less damage for 3 rounds.",
+                "Efeito mágico em área. Quem falhar no teste Mental (CD 15) fica Amedrontado e causa 15% menos dano por 3 rodadas.",
+                "范围魔法。未通过心智豁免（难度15）的目标陷入惊惧，造成的伤害降低15%，持续3轮。"), 4)
         };
         datos["Raiz Maldita"] = new List<BestiarioHabilidadInfo>
         {
@@ -394,10 +417,10 @@ public static class BestiarioHabilidades
         datos["ArbolMaldito"] = new List<BestiarioHabilidadInfo>
         {
             H("Condena del bosque", 4, 8, false, Ni, 0, 1, 8, 0, 9, E(
-                "Hasta 2 objetivos, origen mágico. Mental (CD 13) o recibe el daño y queda Condenado (2 turnos).",
-                "Up to 2 targets, magical origin. Mental (DC 13) or take the damage and be Condemned (2 turns).",
-                "Até 2 alvos, origem mágica. Mental (CD 13) ou recebe o dano e fica Condenado (2 turnos).",
-                "最多2个目标，魔法来源。心智（难度13）失败则受伤并已定罪（2回合）。")),
+                "Ataque mágico contra un máximo de 2 objetivos. Quien falle la salvación Mental (CD 13) recibe daño y queda Condenado durante 2 turnos.",
+                "Magic attack against up to 2 targets. Each target that fails a Mental save (DC 13) takes damage and is Condemned for 2 turns.",
+                "Ataque mágico contra até 2 alvos. Quem falhar no teste Mental (CD 13) sofre dano e fica Condenado por 2 turnos.",
+                "魔法攻击，最多影响2个目标。未通过心智豁免（难度13）的目标受到伤害，并被定罪2回合。")),
             H("Llamada Espectral", 4, 0, false, Ni, 0, 0, 0, 0, 0, E(
                 "Invoca 2 refuerzos espectrales.",
                 "Summons 2 spectral reinforcements.",
@@ -418,10 +441,10 @@ public static class BestiarioHabilidades
                 "Invoca uma Raiz Maldita.",
                 "召唤一条诅咒之根。"), 5),
             R("Estertor Maldito", E(
-                "Reacción: al morir, quien la mató debe superar Mental (CD 12) o recibe 2d6 de daño necrótico.",
-                "Reaction: on death, her killer must pass Mental (DC 12) or take 2d6 necrotic damage.",
-                "Reação: ao morrer, quem a matou deve passar em Mental (CD 12) ou recebe 2d6 de dano necrótico.",
-                "反应：死亡时，击杀者须通过心智（难度12），否则受到2d6死灵伤害。"))
+                "Reacción: quien la mate recibe 2d6 de daño necrótico si falla la salvación Mental (CD 12).",
+                "Reaction: her killer takes 2d6 necrotic damage on a failed Mental save (DC 12).",
+                "Reação: quem a matar sofre 2d6 de dano necrótico se falhar no teste Mental (CD 12).",
+                "反应：击杀者若未通过心智豁免（难度12），则受到2d6点死灵伤害。"))
         };
         datos["DriadaQuemada"] = new List<BestiarioHabilidadInfo>
         {
@@ -441,10 +464,10 @@ public static class BestiarioHabilidades
         {
             H("Golpe de Espectro", 3, 0, true, Fu, 2, 3, 6, 4, 9, null),
             H("Perdición", 2, 3, false, Ni, 0, 0, 0, 0, 0, E(
-                "Origen mágico. Mental (CD 13) o sufre Perdición (3 rondas): -1 PA, -2 Ataque, -2 Mental, -10 Res. Necro.",
-                "Magical origin. Mental (DC 13) or suffer Damnation (3 rounds): -1 AP, -2 Attack, -2 Mental, -10 Necrotic res.",
-                "Origem mágica. Mental (CD 13) ou sofre Perdição (3 rodadas): -1 PA, -2 Ataque, -2 Mental, -10 Res. Necro.",
-                "魔法来源。心智（难度13）失败则受湮灭（3回合）：行动点-1，攻击-2，心智-2，死灵抗性-10。"), 4)
+                "Origen mágico. Mental (CD 13) o sufre Perdición (3 rondas): -1 PA, -2 Ataque, -2 Mental, -50% Res. Necro.",
+                "Magical origin. Mental (DC 13) or suffer Damnation (3 rounds): -1 AP, -2 Attack, -2 Mental, -50% Necrotic res.",
+                "Origem mágica. Mental (CD 13) ou sofre Perdição (3 rodadas): -1 PA, -2 Ataque, -2 Mental, -50% Res. Necro.",
+                "魔法来源。心智（难度13）失败则受湮灭（3回合）：行动点-1，攻击-2，心智-2，死灵抗性-50%。"), 4)
         };
         datos["Fuego Fatuo"] = new List<BestiarioHabilidadInfo>
         {
@@ -460,17 +483,17 @@ public static class BestiarioHabilidades
                 "Si impacta, deja Ardiendo (2).",
                 "On a hit, sets the target Burning (2).",
                 "Se acertar, deixa o alvo Em Chamas (2).",
-                "命中时使目标燃烧（2）。")),
+                "命中时使目标燃烧（2）。"), factorDanioBase: IAMordiscoArdiente.FactorDanioBase),
             H("Aullido de la Manada", 2, 10, false, Ni, 0, 0, 0, 0, 0, E(
-                "Un aliado gana +1 Ataque, +2 Mental y +10% de daño crítico (3 rondas).",
-                "An ally gains +1 Attack, +2 Mental and +10% critical damage (3 rounds).",
-                "Um aliado ganha +1 Ataque, +2 Mental e +10% de dano crítico (3 rodadas).",
-                "一名盟友获得攻击+1、心智+2、暴击伤害+10%（3回合）。"), 3),
+                "Un aliado gana +1 Ataque, +2 Mental y +" + AullidoDeLaManada.BonusDanioCriticoAullido + "% de daño crítico (3 rondas).",
+                "An ally gains +1 Attack, +2 Mental and +" + AullidoDeLaManada.BonusDanioCriticoAullido + "% critical damage (3 rounds).",
+                "Um aliado ganha +1 Ataque, +2 Mental e +" + AullidoDeLaManada.BonusDanioCriticoAullido + "% de dano crítico (3 rodadas).",
+                "一名盟友获得攻击+1、心智+2、暴击伤害+" + AullidoDeLaManada.BonusDanioCriticoAullido + "%（3回合）。"), AullidoDeLaManada.EnfriamientoAullido),
             RLobo()
         };
         datos["LoboEspectral"] = new List<BestiarioHabilidadInfo>
         {
-            H("Garra Espectral", 2, 0, true, Fu, 0, 1, 8, 0, 2, Golpe(1, 7, "sangra (2)", "bleed (2)", "sangra (2)", "流血（2）")),
+            H("Garra Espectral", 2, 0, true, Fu, 0, 1, 8, 0, 2, Golpe(1, 7, "sangra (2)", "bleed (2)", "sangra (2)", "流血（2）"), factorDanioBase: IAGarraEspectral.FactorDanioBase),
             RLobo()
         };
         datos["Oso Espectral"] = new List<BestiarioHabilidadInfo>
@@ -489,7 +512,7 @@ public static class BestiarioHabilidades
         };
         datos["TreantEspectral"] = new List<BestiarioHabilidadInfo>
         {
-            H("Golpe Enredado", 1, 0, true, Fu, 0, 2, 8, 0, 3, Golpe(1, 8, "queda Inmóvil", "be Immobilized", "fica Imóvel", "被定身"))
+            H("Golpe Enredado", 1, 0, true, Fu, 0, 2, 8, GolpeEnredadera.DanioBasePlano, 3, Golpe(1, 8, "queda Inmóvil", "be Immobilized", "fica Imóvel", "被定身"))
         };
 
         // ---- Zarkil ----
@@ -519,10 +542,10 @@ public static class BestiarioHabilidades
                 "Área, origem mágica. Fortitude (CD 13) ou fica Enfraquecido: -15% de dano e -2 Ataque (2 rodadas).",
                 "范围，魔法来源。坚韧（难度13）失败则虚弱：伤害-15%，攻击-2（2回合）。"), 2),
             H("Víctima de la masacre", 2, 6, false, Ni, 0, 0, 0, 0, 0, E(
-                "Área. -2 Defensa y -6 a todas las resistencias elementales (2 rondas).",
-                "Area. -2 Defense and -6 to all elemental resistances (2 rounds).",
-                "Área. -2 Defesa e -6 em todas as resistências elementais (2 rodadas).",
-                "范围效果。防御-2，所有元素抗性-6（2回合）。"), 3),
+                "Área. -2 Defensa y -30% a todas las resistencias elementales (2 rondas).",
+                "Area. -2 Defense and -30% to all elemental resistances (2 rounds).",
+                "Área. -2 Defesa e -30% em todas as resistências elementais (2 rodadas).",
+                "范围效果。防御-2，所有元素抗性-30%（2回合）。"), 3),
             H("Llamada Zarkil", 5, 0, false, Ni, 0, 0, 0, 0, 0, E(
                 "Invoca 2 refuerzos; los aliados ganan +2 PA (1 ronda) y los enemigos deben superar Mental (CD 10) o quedan Aturdidos.",
                 "Summons 2 reinforcements; allies gain +2 AP (1 round) and enemies must pass Mental (DC 10) or be Stunned.",
@@ -593,11 +616,7 @@ public static class BestiarioHabilidades
                 "On a hit, causes Bleeding.",
                 "Se acertar, causa Sangramento.",
                 "命中时造成流血。")),
-            R("Condena", E(
-                "Reacción: al morir condena 2 turnos a quien dio el último golpe.",
-                "Reaction: on death it condemns whoever struck the last blow for 2 turns.",
-                "Reação: ao morrer condena por 2 turnos quem deu o último golpe.",
-                "反应：死亡时诅咒给予最后一击者2回合。"))
+            R("Mala Suerte", ReaccionEfigieAnimada.DescripcionMuerte)
         };
         datos["Guerrero Kale'Tav"] = new List<BestiarioHabilidadInfo>
         {
@@ -674,10 +693,10 @@ public static class BestiarioHabilidades
         datos["Suspiro de Escarcha"] = new List<BestiarioHabilidadInfo>
         {
             H("Roce Gélido", 2, 0, true, Fu, 4, 1, 6, 1, 5, E(
-                "Crítico con 19-20.",
-                "Critical on 19-20.",
-                "Crítico com 19-20.",
-                "19-20即为暴击。"))
+                "+5% de probabilidad de crítico.",
+                "+5% crit chance.",
+                "+5% de chance de crítico.",
+                "暴击率+5%。"))
         };
         Pas(datos, "Suspiro de Escarcha", P("Último Suspiro", E(
             "Al morir deja Picos de Escarcha en su casilla y en las contiguas de su columna.",
@@ -714,15 +733,15 @@ public static class BestiarioHabilidades
 
         // ---- Pasivas ----
         Pas(datos, "Ladron", P("Emboscada", E(
-            "Empieza el combate escondido. Mientras lo está gana Al Acecho: +1 Ataque, +1 dado de crítico y +10% de daño.",
-            "Starts combat hidden. While hidden it gains Stalking: +1 Attack, +1 crit die and +10% damage.",
-            "Começa o combate escondido. Enquanto estiver assim ganha À Espreita: +1 Ataque, +1 dado de crítico e +10% de dano.",
-            "战斗开始时处于隐匿。隐匿期间获得「伺机而动」：攻击+1，暴击骰+1，伤害+10%。")));
+            "Empieza el combate escondido. Mientras lo está gana Al Acecho: +1 Ataque, +5% de probabilidad de crítico y +10% de daño.",
+            "Starts combat hidden. While hidden it gains Stalking: +1 Attack, +5% crit chance and +10% damage.",
+            "Começa o combate escondido. Enquanto estiver assim ganha À Espreita: +1 Ataque, +5% de chance de crítico e +10% de dano.",
+            "战斗开始时处于隐匿。隐匿期间获得「伺机而动」：攻击+1，暴击率+5%，伤害+10%。")));
         Pas(datos, "RufianEspadachin", P("Evasión inicial", E(
-            "Empieza el combate con 1 de Evasión (+1 Defensa hasta que reciba daño).",
-            "Starts combat with 1 Evasion (+1 Defense until it takes damage).",
-            "Começa o combate com 1 de Evasão (+1 Defesa até receber dano).",
-            "战斗开始时拥有1层闪避（防御+1，受伤后消失）。")));
+            "Entra al combate con 2 cargas de Evasión (+2 Defensa). Pierde ambas al recibir daño.",
+            "Enters battle with 2 stacks of Evasion (+2 Defense). Loses both when taking damage.",
+            "Entra em combate com 2 acúmulos de Evasão (+2 Defesa). Perde ambos ao receber dano.",
+            "进入战斗时获得2层闪避（防御+2），受到伤害时失去这两层。")));
         Pas(datos, "RufianConMazo", P("Enfurecido", E(
             "Una vez, al quedar con 20 de vida o menos: +15% de daño, +1 PA y +2 Mental, pero -2 Defensa (2 rondas).",
             "Once, when it drops to 20 health or less: +15% damage, +1 AP and +2 Mental, but -2 Defense (2 rounds).",
@@ -805,10 +824,10 @@ public static class BestiarioHabilidades
         foreach (string idZarkil in new[] { "Zarkil Acechador", "Zarkil Alado", "Zarkil Comandante", "Zarkil Guerrero", "Zarkil Vociferador", "Zarkilever" })
         {
             Pas(datos, idZarkil, P("Masacre Zarkil", E(
-                "Con el clima Masacre de Nedukazal: +2 dado de crítico y +20% de daño crítico.",
-                "Under Nedukazal's Massacre weather: +2 crit die and +20% critical damage.",
-                "Com o clima Massacre de Nedukazal: +2 dado de crítico e +20% de dano crítico.",
-                "处于内杜卡扎尔的「屠戮」天气时：暴击骰+2，暴击伤害+20%。")));
+                "Con el clima Masacre de Nedukazal: +10% de probabilidad de crítico y +20% de daño crítico.",
+                "Under Nedukazal's Massacre weather: +10% crit chance and +20% critical damage.",
+                "Com o clima Massacre de Nedukazal: +10% de chance de crítico e +20% de dano crítico.",
+                "处于内杜卡扎尔的「屠戮」天气时：暴击率+10%，暴击伤害+20%。")));
         }
         Pas(datos, "Zarkilever", P("Regeneración", E(
             "Recupera 4 de vida por turno.", "Recovers 4 health per turn.", "Recupera 4 de vida por turno.", "每回合恢复4点生命。")));
@@ -820,10 +839,10 @@ public static class BestiarioHabilidades
                 "Começa o combate com 2 de Evasão (+2 Defesa até receber dano).",
                 "战斗开始时拥有2层闪避（防御+2，受伤后消失）。")),
             P("Tentado por Sangre", E(
-                "Al atacar a un enemigo con 60% de vida o menos: +2 dado de crítico, +15% de daño crítico y -2 Defensa (2 rondas).",
-                "When attacking an enemy at 60% health or less: +2 crit die, +15% critical damage and -2 Defense (2 rounds).",
-                "Ao atacar um inimigo com 60% de vida ou menos: +2 dado de crítico, +15% de dano crítico e -2 Defesa (2 rodadas).",
-                "攻击生命不超过60%的敌人时：暴击骰+2，暴击伤害+15%，防御-2（2回合）。")));
+                "Al atacar a un enemigo con 60% de vida o menos: +10% de probabilidad de crítico, +15% de daño crítico y -2 Defensa (2 rondas).",
+                "When attacking an enemy at 60% health or less: +10% crit chance, +15% critical damage and -2 Defense (2 rounds).",
+                "Ao atacar um inimigo com 60% de vida ou menos: +10% de chance de crítico, +15% de dano crítico e -2 Defesa (2 rodadas).",
+                "攻击生命不超过60%的敌人时：暴击率+10%，暴击伤害+15%，防御-2（2回合）。")));
         Pas(datos, "Guerrero Kale'Tav",
             P("Furioso por Herida", E(
                 "Al recibir una Herida gana permanentemente +1 Fuerza, +1 Agilidad y +1 PA.",
@@ -864,10 +883,10 @@ public static class BestiarioHabilidades
             "Alabardero Vengador", "Arquero Vengador", "Predicador del Aliento Negro", "Soldado Vengador" })
         {
             Pas(datos, idCorrupto, P("Influencia del Aliento Negro", E(
-                "Cambia según el nivel de Aliento Negro:\nDébil: -5% de daño, -1 Ataque, -5 Res. Necro.\nPresente: +1d4 necrótico, +5% de vida, regenera 1.\nFuerte: +1d6 necrótico, +1 Ataque, +10% de vida, regenera 3.\nEmpoderante: +1d8 necrótico, +2 Ataque, +15% de vida, regenera 5.\nSalvaciones de Mental y Fortaleza: -1% / +1% / +2% / +3%.",
-                "Changes with the Black Breath level:\nWeak: -5% damage, -1 Attack, -5 Necrotic res.\nPresent: +1d4 necrotic, +5% health, regenerates 1.\nStrong: +1d6 necrotic, +1 Attack, +10% health, regenerates 3.\nEmpowering: +1d8 necrotic, +2 Attack, +15% health, regenerates 5.\nMental and Fortitude saves: -1% / +1% / +2% / +3%.",
-                "Muda conforme o nível de Respiro Negro:\nFraco: -5% de dano, -1 Ataque, -5 Res. Necro.\nPresente: +1d4 necrótico, +5% de vida, regenera 1.\nForte: +1d6 necrótico, +1 Ataque, +10% de vida, regenera 3.\nFortalecedor: +1d8 necrótico, +2 Ataque, +15% de vida, regenera 5.\nTestes de Mental e Fortitude: -1% / +1% / +2% / +3%.",
-                "随黑息等级变化：\n微弱：伤害-5%，攻击-1，死灵抗性-5。\n存在：额外1d4死灵伤害，生命+5%，每回合再生1。\n强烈：额外1d6死灵伤害，攻击+1，生命+10%，每回合再生3。\n赋能：额外1d8死灵伤害，攻击+2，生命+15%，每回合再生5。\n心智与坚韧豁免：-1% / +1% / +2% / +3%。")));
+                "Cambia según el nivel de Aliento Negro:\nDébil: -5% de daño, -1 Ataque, -25% Res. Necro.\nPresente: +1d4 necrótico, +5% de vida, regenera 1.\nFuerte: +1d6 necrótico, +1 Ataque, +10% de vida, regenera 3.\nEmpoderante: +1d8 necrótico, +2 Ataque, +15% de vida, regenera 5.\nSalvaciones de Mental y Fortaleza: -1% / +1% / +2% / +3%.",
+                "Changes with the Black Breath level:\nWeak: -5% damage, -1 Attack, -25% Necrotic res.\nPresent: +1d4 necrotic, +5% health, regenerates 1.\nStrong: +1d6 necrotic, +1 Attack, +10% health, regenerates 3.\nEmpowering: +1d8 necrotic, +2 Attack, +15% health, regenerates 5.\nMental and Fortitude saves: -1% / +1% / +2% / +3%.",
+                "Muda conforme o nível de Respiro Negro:\nFraco: -5% de dano, -1 Ataque, -25% Res. Necro.\nPresente: +1d4 necrótico, +5% de vida, regenera 1.\nForte: +1d6 necrótico, +1 Ataque, +10% de vida, regenera 3.\nFortalecedor: +1d8 necrótico, +2 Ataque, +15% de vida, regenera 5.\nTestes de Mental e Fortitude: -1% / +1% / +2% / +3%.",
+                "随黑息等级变化：\n微弱：伤害-5%，攻击-1，死灵抗性-25%。\n存在：额外1d4死灵伤害，生命+5%，每回合再生1。\n强烈：额外1d6死灵伤害，攻击+1，生命+10%，每回合再生3。\n赋能：额外1d8死灵伤害，攻击+2，生命+15%，每回合再生5。\n心智与坚韧豁免：-1% / +1% / +2% / +3%。")));
         }
 
         // Las pasivas van al final de cada lista.

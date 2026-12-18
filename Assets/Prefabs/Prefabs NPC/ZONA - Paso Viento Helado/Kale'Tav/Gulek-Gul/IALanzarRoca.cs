@@ -168,6 +168,7 @@ public class IALanzarRoca : IAHabilidad
     Vector3 origen = roca.transform.position;
 
     float factorTiempo = EnemigoGulekGul.FactorTiempoHabilidad();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Roca",.65f*factorTiempo);
     EnemigoGulekGul gulek = scEstaUnidad as EnemigoGulekGul;
     int versionPose = gulek != null ? gulek.MostrarPoseTemporal(poseRocaAgacha) : 0;
     Vector3 destino;
@@ -228,6 +229,12 @@ public class IALanzarRoca : IAHabilidad
   private Vector3 ObtenerPuntoManos(Vector3 destino)
   {
     Unidad u = scEstaUnidad;
+    if (SecuenciaNPC.De(u)!=null && u.uImage!=null){
+      var rt=u.uImage.rectTransform;
+      var r=rt.rect;
+      float escala=SecuenciaNPC.De(u).Escala(r);
+      return rt.TransformPoint(new Vector3(r.center.x-93f*escala*SecuenciaNPC.CorreccionX(rt),SecuenciaNPC.De(u).Apoyo(r)+193f*escala,0));
+    }
     Vector3 centro = u.uImage != null ? u.uImage.transform.position : u.transform.position;
     float dir = Mathf.Sign(destino.x - u.transform.position.x);
     if (Mathf.Approximately(dir, 0f)) { dir = -1f; }
@@ -276,7 +283,7 @@ public class IALanzarRoca : IAHabilidad
       return;
     }
 
-    float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+    float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
     danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
     bool critico = resultado == 3;
 

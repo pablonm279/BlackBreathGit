@@ -70,6 +70,9 @@ public class TRADU : MonoBehaviour
     }
     public string Traducir(string textComponent)
     {
+        string traducidoHada = HadaCenizaTextos.Traducir(textComponent, nIdioma);
+        if (traducidoHada != null) return traducidoHada;
+
         string resultado = "SIN TRADUCCION";
 
         switch (nIdioma)
@@ -116,6 +119,8 @@ public class TRADU : MonoBehaviour
     private string TraducirChinoSimplificado(string texto)
     {
         if (string.IsNullOrEmpty(texto)) return texto;
+        if (texto == SuerteCombate.Buena) return "好运";
+        if (texto == SuerteCombate.Mala) return "厄运";
         if (ChineseLocalization.TryTranslate(texto, out string traducido)) return traducido;
 
         // Antes de rendirse y caer a inglés, probamos las mismas variantes de tolerancia
@@ -246,10 +251,10 @@ public class TRADU : MonoBehaviour
                     ? "</color></b> avança como pode, mas o frio da Passagem acaba penetrando mais do que deveria.\n\n"
                     : "</color></b> presses on as best they can, but the cold of the Pass eventually chills them more than expected.\n\n";
                 return true;
-            case "<color=#a0e812><b>\nDescansar en este lugar tendrá beneficios adicionales: +20% curación recibida.</b></color>":
+            case "<color=#a0e812><b>\nAl descansar aquí, recibes un 20% más de curación.</b></color>":
                 traduccion = portugues
-                    ? "<color=#a0e812><b>\nDescansar neste lugar concederá benefícios adicionais: +20% de cura recebida.</b></color>"
-                    : "<color=#a0e812><b>\nResting here grants an additional benefit: +20% healing received.</b></color>";
+                    ? "<color=#a0e812><b>\nAo descansar aqui, você recebe 20% a mais de cura.</b></color>"
+                    : "<color=#a0e812><b>\nRest here to receive 20% more healing.</b></color>";
                 return true;
             case "<color=#a0e812><b>La Caravana obtiene 1 estado positivo aleatorio.</b></color>":
                 traduccion = portugues
@@ -841,9 +846,9 @@ public class TRADU : MonoBehaviour
             return false;
         }
 
-        if (txt == "El grito de un guardia te lleva hasta el carro de las arcas. Un cofre fue forzado durante la noche y parte del botín ha desaparecido.\n\n")
+        if (txt == "Un guardia da la alarma. Alguien forzó un cofre del carro de las arcas durante la noche. Falta parte del Oro.\n\n")
         {
-            traduccion = "A guard's shout draws you to the wagon carrying the coffers. One chest was forced open during the night, and part of the loot is gone.\n\n";
+            traduccion = "A guard raises the alarm. Someone broke into a chest in the treasury wagon overnight. Some of the Gold is missing.\n\n";
             return true;
         }
         if (txt == "Unas marcas recientes junto al camino sugieren que alguien o algo sigue a la columna. La noticia corre rápido entre los carros traseros.\n\n")
@@ -881,9 +886,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef><b>The Caravan becomes Doubtful for the next battle.</b></color>";
             return true;
         }
-        if (txt == "El suelo es incómodo, el viento no afloja y los carros crujen toda la noche. Nadie descansa de verdad; la Caravana se levanta como si apenas hubiera dormido.\n\n")
+        if (txt == "El viento no afloja y los carros crujen toda la noche. En el suelo duro, pocos consiguen dormir.\n\n")
         {
-            traduccion = "The ground is uncomfortable, the wind never lets up, and the wagons creak all night. No one truly rests; the Caravan rises as though it barely slept.\n\n";
+            traduccion = "The wind never lets up and the wagons creak all night. Few manage to sleep on the hard ground.\n\n";
             return true;
         }
         if (txt == "<color=#ba3fef><b>La Caravana queda Aletargada.</b></color>")
@@ -916,9 +921,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef><b>The Caravan becomes Careless for 1 journey.</b></color>";
             return true;
         }
-        if (txt == "Uno de los guías perdió los mapas de la región. La Caravana deberá detenerse a buscarlos antes de internarse a ciegas en el camino.\n\n")
+        if (txt == "Un guía perdió los mapas de la región. La Caravana se detiene a buscarlos.\n\n")
         {
-            traduccion = "One of the guides lost the regional maps. The Caravan must stop to find them before pressing blindly into the road ahead.\n\n";
+            traduccion = "A guide lost the maps of the region. The Caravan stops to look for them.\n\n";
             return true;
         }
         if (txt == "<color=#ba3fef>-Revisarlos demorará la marcha: retraso de 5 horas.</color>\n\n")
@@ -931,9 +936,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef>-Ignore the warnings: 1-3 more Oxen will die.</color>\n\n";
             return true;
         }
-        if (txt == "Varios Civiles desaparecieron durante la marcha sin dejar rastro. Tras una búsqueda breve y estéril, solo queda consolar a sus familias y continuar.\n\n")
+        if (txt == "Varios Civiles desaparecieron durante la marcha. La búsqueda no dio resultado. Sus familias tendrán que seguir sin ellos.\n\n")
         {
-            traduccion = "Several Civilians vanished during the march without a trace. After a brief, fruitless search, all that remains is to comfort their families and move on.\n\n";
+            traduccion = "Several Civilians went missing on the march. The search turned up nothing. Their families must go on without them.\n\n";
             return true;
         }
         if (txt == "Uno de los Bueyes cayó enfermo y no puede continuar. Los cuidadores aconsejan revisar al resto antes de que la enfermedad se propague.\n\n")
@@ -2482,8 +2487,8 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef>-If you choose to abandon the supplies, you will lose 60 Supplies.</color>\n\n"; break;
             case "<color=#ba3fef>-Si decides abandonar los materiales, sacrificarás 20 Materiales para salvar la carga.</color>\n\n":
                 r = "<color=#ba3fef>-If you choose to abandon the materials, you will sacrifice 20 Materials to save the cargo.</color>\n\n"; break;
-            case "La Caravana encuentra un Río de buen caudal y agua que parece limpia. Varios Civiles, entusiasmados, se dirigen hacia él para refrescarse.\n\n":
-                r = "The Caravan finds a river with a strong current and water that looks clean. Several Civilians, excited, head toward it to cool off.\n\n"; break;
+            case "La Caravana llega a un río caudaloso. El agua parece limpia y varios Civiles corren a refrescarse.\n\n":
+                r = "The Caravan reaches a wide, fast-flowing river. The water looks clean, and several Civilians hurry down to cool off.\n\n"; break;
             case "El agua podría estar contaminada por el Aliento Negro. Puedes negarle a los Civiles el acceso al agua o dejarlos a su propia suerte.\n\n":
                 r = "The water could be contaminated by the Black Breath. You can deny the Civilians access to the water or leave them to their own fate.\n\n"; break;
             case "<color=#ba3fef>-Si les niegas el acceso perderás 15 de Esperanza.</color>\n\n":
@@ -2494,10 +2499,10 @@ public class TRADU : MonoBehaviour
                 r = " <i>(Determined by Black Breath)</i> chance they are contaminated and 25 Civilians die. If not contaminated they will rest (-1 Fatigue).</color>\n\n"; break;
             case "\nAparentemente tuvieron un incidente durante un entrenamiento leve que se dispusieron a realizar y en el cual ambos se lastimaron levemente.\n\n":
                 r = "\nApparently they had an incident during a light training they set out to do in which both were slightly injured.\n\n"; break;
-            case "La tensión sube y los demás caravaneros miran con incomodidad. Ambos reclaman tener la razón y esperan tu juicio.\n\n":
-                r = "Tension rises and the other caravaners look on uncomfortably. Both claim to be right and await your judgment.\n\n"; break;
-            case "<color=#ba3fef>-Debes apoyar a uno de los dos. El otro obtendrá Baja Moral por 5 días. Apoyas a:</color>\n\n":
-                r = "<color=#ba3fef>-You must side with one of the two. The other will gain Low Morale for 5 days. You back:</color>\n\n"; break;
+            case "Los demás se apartan. Cada uno insiste en que tiene razón y los dos esperan tu veredicto.\n\n":
+                r = "The others step back. Each insists the other is at fault. Both turn to you to settle the dispute.\n\n"; break;
+            case "<color=#ba3fef>-Apoya a uno de los dos. El otro sufrirá Baja Moral durante 5 días.</color>\n\n":
+                r = "<color=#ba3fef>-Choose whom to back. The other Hero will have Low Morale for 5 days.</color>\n\n"; break;
             case "Un Civil de origen noble se acerca a ti con altanería y comienza a cuestionar tu liderazgo. Argumentando que no estás tomando las decisiones correctas para el bienestar de la Caravana y que él mismo podría hacerlo mejor.\n":
                 r = "A Civilian of noble origin approaches you arrogantly and begins to question your leadership, arguing that you are not making the right decisions for the Caravan's well-being and that he himself could do better.\n"; break;
             case "Si bien sus puntos son poco coherentes, a medida que te habla en voz elevada, varios civiles comienzan a congregarse alrededor, curiosos.\n\n":
@@ -2532,10 +2537,10 @@ public class TRADU : MonoBehaviour
                 r = "If successful, they will gain 40 Experience. On a failure, the Caravan will lose 2 Oxen.\n\n"; break;
             case "<color=#ba3fef>-Si decides apartarte y ceder el paso, sumarás un retraso de 5 horas.</color>\n\n":
                 r = "<color=#ba3fef>-If you choose to step aside and yield the way, you will incur a 5 hour delay.</color>\n\n"; break;
-            case "Entre los troncos calcinados y la tierra ennegrecida, algunos Civiles descubren un pequeño brote verde abriéndose paso entre las brasas frías.\n\n":
-                r = "Among the charred trunks and blackened soil, some Civilians discover a small green sprout pushing through the cold embers.\n\n"; break;
-            case "La visión recorre rápidamente la Caravana. Por un instante, el Bosque Ardiente deja de parecer un lugar completamente perdido.\n\n":
-                r = "Word spreads quickly through the Caravan. For a moment, the Burning Forest no longer seems like a place beyond saving.\n\n"; break;
+            case "Entre los troncos calcinados, unos Civiles descubren un brote verde que asoma bajo la ceniza.\n\n":
+                r = "Among the charred trunks, a few Civilians spot a green shoot poking through the ash.\n\n"; break;
+            case "La noticia pasa de carro en carro. Aún crece algo en el Bosque Ardiente.\n\n":
+                r = "Word spreads from wagon to wagon. Something still grows in the Burning Forest.\n\n"; break;
             case "<color=#a0e812><b>+10 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+10 Hope</b></color>"; break;
             case "Al borde del camino, la Caravana encuentra restos de árboles derribados y estructuras carbonizadas. No todo quedó reducido a ceniza: parte de la madera todavía podría aprovecharse.\n\n":
@@ -2576,10 +2581,10 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef>-If you choose to dry them, you will leave later. 5 hour delay.</color>\n\n"; break;
             case "<color=#ba3fef>-Si decides desecharlas, perderás 18 Suministros.</color>\n\n":
                 r = "<color=#ba3fef>-If you choose to discard them, you will lose 18 Supplies.</color>\n\n"; break;
-            case "Una discusión menor cerca de la fogata fue subiendo de tono y terminó dejando al campamento entero de mal humor.\n\n":
-                r = "A minor argument by the fire kept escalating and ended with the whole camp in a sour mood.\n\n"; break;
-            case "Nadie salió herido, pero el descanso se sintió más pesado de lo normal.\n\n":
-                r = "No one was hurt, but the rest felt heavier than usual.\n\n"; break;
+            case "Una discusión junto al fuego despertó a medio campamento.\n\n":
+                r = "An argument by the fire woke half the camp.\n\n"; break;
+            case "Nadie salió herido. Los gritos duraron buena parte de la noche.\n\n":
+                r = "No one was hurt. The shouting went on for much of the night.\n\n"; break;
             case "<color=#ba3fef><b>-5 Esperanza</b></color>":
                 r = "<color=#ba3fef><b>-5 Hope</b></color>"; break;
             case "Al levantar el campamento, varios Civiles notan que faltan herramientas básicas de trabajo. Puede que hayan quedado tiradas en la oscuridad.\n\n":
@@ -2598,8 +2603,8 @@ public class TRADU : MonoBehaviour
                 r = "<color=#a0e812><b>-1 Fatigue</b></color>"; break;
             case "Alrededor del fogón, algunos Civiles y Héroes comparten historias simples, comida caliente y un rato de charla.\n\n":
                 r = "Around the campfire, some Civilians and Heroes share simple stories, hot food, and a while of conversation.\n\n"; break;
-            case "No soluciona nada, pero por unas horas la Caravana vuelve a sentirse un poco más unida.\n\n":
-                r = "It solves nothing, but for a few hours the Caravan feels a little more united again.\n\n"; break;
+            case "Hacía días que no se sentaban todos juntos.\n\n":
+                r = "It's been days since they all sat down together.\n\n"; break;
             case "<color=#a0e812><b>+6 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+6 Hope</b></color>"; break;
             case "Antes de dormir, un grupo de Civiles se ofrece a ayudar con tareas atrasadas del campamento.\n\n":
@@ -2628,8 +2633,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> woke several times with chills and discomfort. By dawn, they can barely stay on their feet.\n\n"; break;
             case "Uno de los Héroes se despertó varias veces con escalofríos y malestar. Al amanecer apenas puede sostenerse en pie.\n\n":
                 r = "One of the Heroes woke several times with chills and discomfort. By dawn, they can barely stay on their feet.\n\n"; break;
-            case "<color=#ba3fef><b>Obtiene Enfermo por 3 días.</b></color>":
-                r = "<color=#ba3fef><b>Gains Sick for 3 days.</b></color>"; break;
+            case "<color=#ba3fef><b>Estado Enfermo durante 3 días.</b></color>":
+                r = "<color=#ba3fef><b>Sick for 3 days.</b></color>"; break;
             case "</color></b> no logró descansar bien por una serie de pesadillas y sobresaltos.\n\n":
                 r = "</color></b> could not rest well because of a string of nightmares and sudden jolts awake.\n\n"; break;
             case "Uno de los Héroes no logró descansar bien por una serie de pesadillas y sobresaltos.\n\n":
@@ -2642,8 +2647,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> tried to use the rest to practice alone. One bad move ended in an unnecessary injury.\n\n"; break;
             case "Uno de los Héroes quiso aprovechar el descanso para practicar por su cuenta. Un mal movimiento terminó en una lesión innecesaria.\n\n":
                 r = "One of the Heroes tried to use the rest to practice alone. One bad move ended in an unnecessary injury.\n\n"; break;
-            case "<color=#ba3fef><b>Obtiene Herida.</b></color>":
-                r = "<color=#ba3fef><b>Gains Injury.</b></color>"; break;
+            case "<color=#ba3fef><b>Sufre una Herida.</b></color>":
+                r = "<color=#ba3fef><b>Suffers an Injury.</b></color>"; break;
             case "</color></b> encontró una pequeña bolsa atrapada entre mantas y cuerdas mientras acomodaba los carros.\n\n":
                 r = "</color></b> found a small pouch caught between blankets and ropes while rearranging the carts.\n\n"; break;
             case "Uno de los Héroes encontró una pequeña bolsa atrapada entre mantas y cuerdas mientras acomodaba los carros.\n\n":
@@ -2656,8 +2661,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> spent much of the rest going over the road's mistakes and successes by the fire.\n\n"; break;
             case "Uno de los Héroes pasó buena parte del descanso repasando errores y aciertos del camino junto al fuego.\n\n":
                 r = "One of the Heroes spent much of the rest going over the road's mistakes and successes by the fire.\n\n"; break;
-            case "La charla termina dándole una idea útil para lo que venga.\n\n":
-                r = "The talk ends up giving them a useful idea for what comes next.\n\n"; break;
+            case "Alguien pregunta qué harían distinto si volvieran a caer en una emboscada.\n\n":
+                r = "Someone asks what they'd do differently if they were ambushed again.\n\n"; break;
             case "<color=#a0e812><b>Gana 45 Experiencia.</b></color>":
                 r = "<color=#a0e812><b>Gains 45 Experience.</b></color>"; break;
             case "Antes de dormir, varios Civiles se acercan a <b><color=#d1006f>":
@@ -2666,8 +2671,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> to thank them for what they have been doing.\n\n"; break;
             case "Antes de dormir, varios Civiles se acercan a uno de los Héroes para agradecerle por lo que viene haciendo.\n\n":
                 r = "Before going to sleep, several Civilians approach one of the Heroes to thank them for what they have been doing.\n\n"; break;
-            case "No cambia el camino, pero sí la forma en que piensa enfrentarlo al día siguiente.\n\n":
-                r = "It does not change the road ahead, but it does change how they plan to face it the next day.\n\n"; break;
+            case "Hasta entonces, creía que nadie se había dado cuenta.\n\n":
+                r = "Until now, the Hero thought no one had noticed.\n\n"; break;
             case "<color=#a0e812><b>Obtiene Alta Moral por 4 días.</b></color>":
                 r = "<color=#a0e812><b>Gains High Morale for 4 days.</b></color>"; break;
             case "El viento nocturno arrastra brasas encendidas desde los árboles caídos y obliga a mover parte del campamento una y otra vez.\n\n":
@@ -2678,18 +2683,18 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef><b>+1 Fatigue, -4 Hope</b></color>"; break;
             case "Ya entrada la noche, un tronco que parecía apagado vuelve a encenderse cerca de los carros.\n\n":
                 r = "Well into the night, a log thought to be extinguished catches fire again near the carts.\n\n"; break;
-            case "Logran contenerlo antes de que pase a mayores, pero se consumen recursos en el apuro.\n\n":
-                r = "They manage to contain it before it spreads, but some of the supplies are lost to the flames.\n\n"; break;
+            case "Apagan el fuego a tiempo, aunque pierden parte de los Suministros.\n\n":
+                r = "They put out the fire in time, though some Supplies are lost.\n\n"; break;
             case "<color=#ba3fef><b>-12 Suministros</b></color>":
                 r = "<color=#ba3fef><b>-12 Supplies</b></color>"; break;
-            case "El suelo todavía guarda un calor tenue bajo la ceniza y por una vez el descanso no se siente hostil.\n\n":
-                r = "The ground still keeps a faint warmth under the ash, and for once the rest does not feel hostile.\n\n"; break;
-            case "El campamento logra dormir mejor de lo esperado.\n\n":
-                r = "The camp manages to sleep better than expected.\n\n"; break;
+            case "Bajo la ceniza, la tierra aún está tibia.\n\n":
+                r = "The ground beneath the ash is still warm.\n\n"; break;
+            case "Esta noche el calor alcanza para todos.\n\n":
+                r = "Tonight there's enough warmth for everyone.\n\n"; break;
             case "Entre raíces chamuscadas y troncos huecos, algunos Civiles encuentran hongos resistentes al calor todavía aprovechables.\n\n":
                 r = "Among scorched roots and hollow trunks, some Civilians find heat-resistant mushrooms that are still usable.\n\n"; break;
-            case "No es un gran banquete, pero alcanza para reforzar las reservas antes de partir.\n\n":
-                r = "It is no grand feast, but it is enough to reinforce the reserves before leaving.\n\n"; break;
+            case "Juntan suficientes para reponer parte de las reservas.\n\n":
+                r = "They gather enough to replenish some of their stores.\n\n"; break;
             case "<color=#a0e812><b>+18 Suministros</b></color>":
                 r = "<color=#a0e812><b>+18 Supplies</b></color>"; break;
             case "Durante la noche, los civiles reunidos divisan un destello de luz clara y hermosa en el horizonte hacia la dirección del puerto.\n":
@@ -2712,8 +2717,8 @@ public class TRADU : MonoBehaviour
                 r = "There is enough wood to fill a couple of wagons, but gathering it all will tire the participating Civilians and take a few hours.\n\n\n\n"; break;
             case "<color=#ba3fef>-Puedes juntar solo lo que está a mano y continuar sin retraso.</color> +15-26 Materiales \n\n":
                 r = "<color=#ba3fef>-You can gather only what is at hand and continue without delay.</color> +15-26 Materials \n\n"; break;
-            case "La Caravana se detiene en un claro donde pasta una manada de bueyes. Los animales parecen sanos y bien alimentados, pero están asustados por la presencia de la Caravana.\n":
-                r = "The Caravan stops in a clearing where a herd of oxen is grazing. The animals look healthy and well-fed, but are frightened by the Caravan's presence.\n"; break;
+            case "En un claro pasta una manada de bueyes sanos y bien alimentados. Al ver los carros, los animales se asustan.\n":
+                r = "A herd of healthy, well-fed oxen grazes in a clearing. The approaching wagons startle them.\n"; break;
             case "La Caravana se detiene al escuchar gritos de auxilio provenientes de un lado del camino. Al investigar encuentras a un puñado de Civiles escapando de una banda de bandidos en dirección a la Caravana.\n":
                 r = "The Caravan stops upon hearing cries for help from the side of the road. Investigating, you find a handful of Civilians fleeing a bandit gang toward the Caravan.\n"; break;
             case "'Son bandidos! no pudimos ver cuántos, pero se acercan.' - Dice un Civil aterrorizado. 'Ayúdanos'\n\n":
@@ -3170,8 +3175,8 @@ public class TRADU : MonoBehaviour
             case "\nSe conseguirán 18-30 Materiales y 70-110 Suministros.":
                 r = "\nYou will get 18-30 Materials and 70-110 Supplies.";
                 break;
-            case "<color=#a0e812><b>\n\nDescansar en este lugar tendrá beneficios adicionales: +20% efectividad a tareas de Recolección.</b></color>":
-                r = "<color=#a0e812><b>\n\nResting in this place will have additional benefits: +20% effectiveness on Gathering tasks.</b></color>";
+            case "<color=#a0e812><b>\n\nAl descansar aquí, las tareas de Recolección son un 20% más eficaces.</b></color>":
+                r = "<color=#a0e812><b>\n\nWhen you rest here, Gathering tasks are 20% more effective.</b></color>";
                 break;
             case " de oro. -5 Esperanza por el interrogatorio":
                 r = " Gold. -5 Hope for the interrogation";
@@ -4829,6 +4834,12 @@ public class TRADU : MonoBehaviour
             case "Provocado":
                 r = "Provoked";
                 break;
+            case "Buena Suerte":
+                r = "Good Luck";
+                break;
+            case "Mala Suerte":
+                r = "Bad Luck";
+                break;
             case "Adolorido":
                 r = "Wounded";
                 break;
@@ -5664,9 +5675,6 @@ public class TRADU : MonoBehaviour
             case "Tótem Ritual":
                 r = "Ritual Totem";
                 break;
-            case "Reacción: Al morir condena al enemigo que dió el último golpe.":
-                r = "REACTION: Upon death, it condemns the enemy that dealt the final blow.";
-                break;
             case " es condenado por 3 turnos.":
                 r = " is condemned for 3 turns.";
                 break;
@@ -5679,8 +5687,8 @@ public class TRADU : MonoBehaviour
             case "Corte Hoz":
                 r = "Sickle Cut";
                 break;
-            case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
-                r = "<i>Raised with the dark magic of the Kale'Tav, these effigies are spread throughout their territory as the first line of defense against those who dare to cross the Pass.</i>\n\n<color=#199F10>-Upon destruction, it condemns its attacker.\n-Causes bleeding.</color>\n<color=#EE0000>-Weak.</color>";
+            case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida, quien da el golpe final recibe Mala Suerte durante 1 turno.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
+                r = "<i>Raised with the dark magic of the Kale'Tav, these effigies are spread throughout their territory as the first line of defense against those who dare to cross the Pass.</i>\n\n<color=#199F10>-Whoever deals the final blow gains Bad Luck for 1 turn.\n-Causes bleeding.</color>\n<color=#EE0000>-Weak.</color>";
                 break;
             case "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>":
                 r = "<i>Carved from bone and frozen wood by the Kale'Tav witches, the totem channels the ritual's profane music. As long as it stands, the ritual advances.</i>\n\n<color=#199F10>-Heals the Kale'Tav at each stage.\n-Harms the minds of intruders.</color>\n<color=#EE0000>-Immobile.\n-If it falls, the Kale'Tav may flee.</color>";
@@ -6456,8 +6464,8 @@ public class TRADU : MonoBehaviour
             case "Ya entrada la noche, una figura se acerca al campamento con las manos a la vista y el equipo a cuestas.\n\n":
                 r = "Late into the night, a figure approaches the camp with their hands visible and their gear slung over their shoulder.\n\n";
                 break;
-            case "Cuenta que perdió a su grupo en el camino y pide un lugar en la Caravana. No promete milagros, pero sí pelear mientras le queden fuerzas.\n\n":
-                r = "They say they lost their group on the road and ask for a place in the Caravan. They promise no miracles, only to fight while they still have strength.\n\n";
+            case "Perdió a su grupo en el camino. Pide un lugar en la Caravana y ofrece luchar a tu lado.\n\n":
+                r = "Separated from the others on the road, the traveller asks to join the Caravan and offers to fight by your side.\n\n";
                 break;
             case "<color=#a0e812>-Si decides aceptar, un Héroe aleatorio se unirá a la Caravana.</color>\n\n":
                 r = "<color=#a0e812>-If you accept, a random Hero will join the Caravan.</color>\n\n";
@@ -6534,8 +6542,8 @@ public class TRADU : MonoBehaviour
             case "La Caravana encuentra un tótem recién erigido, cubierto con sangre seca y cintas agitadas por el viento.\n\n":
                 r = "The Caravan comes across a freshly raised totem, covered in dried blood and ribbons whipped by the wind.\n\n";
                 break;
-            case "Los Civiles entienden enseguida que no están cruzando un desierto vacío, sino un territorio que alguien defiende con fanatismo.\n\n":
-                r = "The Civilians quickly realize they are not crossing an empty wilderness, but a land defended with fanaticism.\n\n";
+            case "Los Civiles reconocen la advertencia. Los Kale'Tav defienden estas tierras.\n\n":
+                r = "The Civilians know a warning when they see one. The Kale'Tav defend this land.\n\n";
                 break;
             case "<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -3 Esperanza.</b></color>":
                 r = "<color=#ba3fef><b>Kale'Tav Strength increases by 1. -3 Hope.</b></color>";
@@ -6570,8 +6578,8 @@ public class TRADU : MonoBehaviour
             case "Una efigie Kale'Tav yace derribada a un lado del camino, partida por la mitad y cubierta de nieve.\n\n":
                 r = "A Kale'Tav effigy lies toppled at the side of the road, split in half and covered in snow.\n\n";
                 break;
-            case "La imagen corre rápido entre los Civiles: por una vez, algo del Paso parece menos invencible.\n\n":
-                r = "Word spreads quickly among the Civilians: for once, something in the Pass seems less than invincible.\n\n";
+            case "Los Civiles se pasan la noticia en voz baja. Alguien se atrevió a derribarla.\n\n":
+                r = "The Civilians whisper the news to one another. Someone dared to knock it down.\n\n";
                 break;
             case "<color=#a0e812><b>-1 Fuerza Kale'Tav, +5 Esperanza.</b></color>":
                 r = "<color=#a0e812><b>-1 Kale'Tav Strength, +5 Hope.</b></color>";
@@ -6639,17 +6647,17 @@ public class TRADU : MonoBehaviour
             case "<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -2 Esperanza.</b></color>":
                 r = "<color=#ba3fef><b>Kale'Tav Strength increases by 1. -2 Hope.</b></color>";
                 break;
-            case "La Caravana logra montar el campamento al abrigo de un paredón de roca que corta las peores ráfagas del Paso.\n\n":
-                r = "The Caravan manages to set camp sheltered by a rock wall that blocks the worst gusts of the Pass.\n\n";
+            case "La Caravana acampa al pie de un paredón de roca que frena las ráfagas más fuertes del Paso.\n\n":
+                r = "The Caravan camps at the foot of a cliff, sheltered from the worst of the wind in the Pass.\n\n";
                 break;
-            case "Por una noche, dormir no se siente como resistir una agresión constante.\n\n":
-                r = "For one night, sleeping does not feel like enduring a constant assault.\n\n";
+            case "Esta noche las lonas apenas se mueven.\n\n":
+                r = "Tonight the tent cloth barely stirs.\n\n";
                 break;
-            case "La noche cae y, contra toda costumbre del lugar, no se oyen tambores, cuervos ni cánticos a la distancia.\n\n":
-                r = "Night falls and, against all custom of the place, no drums, crows, or chants can be heard in the distance.\n\n";
+            case "Cae la noche. Por primera vez en días no se oyen tambores, cuervos ni cánticos a lo lejos.\n\n":
+                r = "Night falls. For the first time in days, there are no drums, no cawing crows, no distant chants.\n\n";
                 break;
-            case "Ese silencio extraño no inspira confianza, pero sí regala unas horas de paz que la Caravana necesitaba.\n\n":
-                r = "That strange silence does not inspire trust, but it does grant a few hours of peace that the Caravan needed.\n\n";
+            case "Al principio, todos escuchan con atención. Pasan las horas y el campamento se aquieta.\n\n":
+                r = "At first everyone listens closely. As the hours pass, the camp settles down.\n\n";
                 break;
             case "<color=#a0e812><b>+5 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+5 Hope</b></color>";
@@ -6672,8 +6680,8 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes contempla en silencio la aurora helada que se abre sobre las cumbres antes de la marcha.\n\n":
                 r = "One of the Heroes silently watches the frozen aurora opening above the peaks before the march.\n\n";
                 break;
-            case "La imagen queda grabada con fuerza y le devuelve algo de ánimo para lo que viene.\n\n":
-                r = "The sight stays etched strongly in their mind and gives them back some spirit for what lies ahead.\n\n";
+            case "Cuando se apagan los últimos colores, vuelve a los carros con mejor ánimo.\n\n":
+                r = "As the last colors fade, the Hero returns to the wagons in better spirits.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 35 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Gains 35 Experience and High Morale for 3 days.</b></color>";
@@ -6684,11 +6692,11 @@ public class TRADU : MonoBehaviour
             case "Los Civiles aprietan el paso sin que nadie se los ordene. Aunque no llegue a emerger nada, el simple sonido basta para desgastar a la Caravana.\n\n":
                 r = "The Civilians quicken their pace without anyone ordering them to. Even if nothing emerges, the sound alone is enough to wear down the Caravan.\n\n";
                 break;
-            case "Un tramo del camino se ha hundido y dejó un paso quebrado entre carros volcados, zanjas y piedras sueltas.\n\n":
-                r = "A stretch of the road has caved in, leaving a broken crossing among overturned carts, ditches, and loose stones.\n\n";
+            case "La calzada se hundió. Entre los carros volcados y las zanjas apenas queda espacio para pasar.\n\n":
+                r = "The road has collapsed. There's barely room to squeeze past the overturned wagons and ditches.\n\n";
                 break;
-            case "</color></b> puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n":
-                r = "</color></b> can try to guide the crossing before someone falls into the gap.\n\n";
+            case "</color></b> puede intentar guiar a la Caravana por el borde de la brecha.\n\n":
+                r = "</color></b> can try to lead the Caravan along the edge of the gap.\n\n";
                 break;
             case "<color=#ba3fef>-Tirada de Salvación: TS Reflejos DC ":
                 r = "<color=#ba3fef>-Saving Throw: Reflexes ST DC ";
@@ -6696,8 +6704,8 @@ public class TRADU : MonoBehaviour
             case ").</i> Si la supera, ganará 40 Experiencia. Si falla, obtendrá Herida.</color>\n\n":
                 r = ").</i> If successful, they gain 40 Experience. If they fail, they suffer a Wound.</color>\n\n";
                 break;
-            case "Uno de los Héroes puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n":
-                r = "One of the Heroes can try to guide the crossing before someone falls into the gap.\n\n";
+            case "Uno de los Héroes puede intentar guiar a la Caravana por el borde de la brecha.\n\n":
+                r = "One of the Heroes can try to lead the Caravan along the edge of the gap.\n\n";
                 break;
             case "<color=#ba3fef>-Si decides rodear la brecha, la Caravana ganará +1 Fatiga.</color>\n\n":
                 r = "<color=#ba3fef>-If you decide to go around the breach, the Caravan will gain +1 Fatigue.</color>\n\n";
@@ -6714,11 +6722,11 @@ public class TRADU : MonoBehaviour
             case "<color=#ba3fef>-Si decides seguir, el miedo se extenderá entre los Civiles. -5 Esperanza.</color>\n\n":
                 r = "<color=#ba3fef>-If you decide to move on, fear will spread among the Civilians. -5 Hope.</color>\n\n";
                 break;
-            case "En algún punto de Nedukazal suenan campanas de alarma, aunque nadie alcanza a ver de dónde vienen.\n\n":
-                r = "Somewhere in Nedukazal, alarm bells ring, though no one can tell where they are coming from.\n\n";
+            case "En algún lugar de Nedukazal repican las campanas de alarma. Desde el camino no se ve ninguna torre.\n\n":
+                r = "Alarm bells ring somewhere in Nedukazal. There's no tower in sight from the road.\n\n";
                 break;
-            case "El sonido viaja entre ruinas, corrales vacíos y casas abandonadas, y deja a la Caravana con la sensación de haber llegado demasiado tarde para ayudar a alguien.\n\n":
-                r = "The sound carries through ruins, empty pens, and abandoned houses, leaving the Caravan with the feeling that it arrived too late to help anyone.\n\n";
+            case "El eco rebota entre casas y corrales vacíos. ¿Queda alguien que pueda oírlas?\n\n":
+                r = "The bells echo through empty houses and pens. Who's left to hear the warning?\n\n";
                 break;
             case "Sombras veloces se recortan por momentos sobre tejados, tapias y galpones derruidos, y desaparecen antes de que nadie pueda apuntarlas bien.\n\n":
                 r = "Swift shadows appear for moments over rooftops, walls, and collapsed sheds, then vanish before anyone can aim properly.\n\n";
@@ -6750,11 +6758,11 @@ public class TRADU : MonoBehaviour
             case "La Caravana aprovecha esas luces para orientarse mejor entre caseríos arrasados y ruinas dispersas.\n\n":
                 r = "The Caravan uses those lights to get its bearings more easily among ravaged hamlets and scattered ruins.\n\n";
                 break;
-            case "Una vieja barricada de muebles, carros y vigas todavía sigue en pie y ofrece un breve reparo contra ataques y miradas desde las ruinas.\n\n":
-                r = "An old barricade of furniture, carts, and beams is still standing and offers brief shelter from attacks and watching eyes in the ruins.\n\n";
+            case "Una vieja barricada de muebles, carros y vigas oculta a la Caravana de posibles vigías entre las ruinas.\n\n":
+                r = "An old barricade of furniture, wagons and beams hides the Caravan from anyone watching the ruins.\n\n";
                 break;
-            case "No es segura a largo plazo, pero alcanza para que la Caravana recupere el aliento antes de seguir.\n\n":
-                r = "It is not safe in the long run, but it is enough for the Caravan to catch its breath before moving on.\n\n";
+            case "La Caravana se detiene a descansar antes de volver a campo abierto.\n\n":
+                r = "The Caravan stops to rest before heading back into the open.\n\n";
                 break;
             case "Detrás de una bodega semienterrada y casi tapada por escombros encuentran a un pequeño grupo de supervivientes escondidos.\n\n":
                 r = "Behind a half-buried storehouse nearly covered by rubble, they find a small group of survivors in hiding.\n\n";
@@ -6783,26 +6791,26 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes alcanza a ver a un puñado de habitantes de Nedukazal resistiendo con antorchas y lanzas improvisadas mientras otros evacuan un caserío cercano.\n\n":
                 r = "One of the Heroes catches sight of a handful of Nedukazal's inhabitants holding the line with torches and improvised spears while others evacuate a nearby hamlet.\n\n";
                 break;
-            case "El ejemplo no cambia la guerra, pero sí la forma en que retoma la marcha.\n\n":
-                r = "The example does not change the war, but it does change how they resume the march.\n\n";
+            case "Al verlos resistir, retoma la marcha con paso firme.\n\n":
+                r = "The sight of them holding their ground steadies the Hero's stride.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 45 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Gains 45 Experience and High Morale for 3 days.</b></color>";
                 break;
-            case "Al atravesar un viejo puesto de paso derruido, la Caravana encuentra un tramo cubierto entre columnas caídas y muros aún firmes, bastante más seguro que el terreno abierto.\n\n":
-                r = "While crossing a ruined old waystation, the Caravan finds a covered stretch between fallen columns and still-standing walls, much safer than the open ground.\n\n";
+            case "La Caravana atraviesa un viejo puesto en ruinas. Entre las columnas caídas aún quedan muros en pie.\n\n":
+                r = "The Caravan passes through a ruined outpost. A few walls still stand among the fallen columns.\n\n";
                 break;
-            case "Por un momento, avanzar deja de sentirse como exponerse a cada sombra.\n\n":
-                r = "For a moment, moving forward no longer feels like exposing yourselves to every shadow.\n\n";
+            case "Los carros avanzan a cubierto por primera vez en horas.\n\n":
+                r = "For the first time in hours, the wagons travel under cover.\n\n";
                 break;
-            case "El hollín, la humedad y el viento apagaron varias luces del campamento una y otra vez hasta volver la oscuridad insoportable.\n\n":
-                r = "Soot, dampness, and wind snuffed out several camp lights again and again until the darkness became unbearable.\n\n";
+            case "El hollín obstruye las lámparas. Cada vez que alguien consigue encender una mecha húmeda, el viento la apaga.\n\n":
+                r = "Soot clogs the lamps. Each time someone gets a damp wick to catch, the wind blows it out.\n\n";
                 break;
-            case "Nadie llega a descansar del todo bien cuando Nedukazal vuelve a tragarse la poca luz disponible.\n\n":
-                r = "No one truly rests well when Nedukazal swallows up the little light available once more.\n\n";
+            case "A oscuras, pocos se atreven a cerrar los ojos.\n\n":
+                r = "In the dark, few dare close their eyes.\n\n";
                 break;
-            case "La Caravana arma un descanso precario bajo el techo vencido de un galpón saqueado. Cada crujido hace mirar hacia arriba.\n\n":
-                r = "The Caravan makes a precarious camp under the sagging roof of a looted shed. Every creak draws eyes upward.\n\n";
+            case "La Caravana acampa en un galpón saqueado. Cada vez que cruje el techo hundido, todos alzan la vista.\n\n":
+                r = "The Caravan camps in a looted shed. Every time the sagging roof creaks, everyone looks up.\n\n";
                 break;
             case "</color></b> puede intentar asegurarlo antes de que ceda.\n\n":
                 r = "</color></b> can try to secure it before it gives way.\n\n";
@@ -6834,20 +6842,20 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes encuentra en una pared una larga lista de nombres escritos a las apuradas, tachados a medida que Nedukazal iba cayendo.\n\n":
                 r = "One of the Heroes finds on a wall a long list of names written in haste, crossed out as Nedukazal kept falling.\n\n";
                 break;
-            case "Después de leerla, el descanso ya no consigue apartarle esa imagen de la cabeza.\n\n":
-                r = "After reading it, the rest can no longer drive that image from their mind.\n\n";
+            case "Al cerrar los ojos, sigue viendo los nombres tachados.\n\n":
+                r = "Even with eyes closed, the crossed-out names are still there.\n\n";
                 break;
-            case "Desde un alto todavía firme, parte de la guardia consigue observar caminos, corrales y techos que desde abajo resultaban imposibles de leer.\n\n":
-                r = "From a vantage point still standing, part of the watch manages to observe roads, pens, and rooftops that were impossible to read from below.\n\n";
+            case "Desde lo alto, los guardias distinguen caminos, corrales y tejados que no se veían desde abajo.\n\n":
+                r = "From high up, the guards can make out roads, pens and rooftops hidden from view below.\n\n";
                 break;
-            case "A la mañana siguiente, la Caravana parte con una idea mucho más clara del terreno inmediato.\n\n":
-                r = "The next morning, the Caravan sets out with a much clearer idea of the immediate terrain.\n\n";
+            case "Desde allí se ve por dónde salir de las ruinas.\n\n":
+                r = "From here they can see a way out of the ruins.\n\n";
                 break;
-            case "Entre muros caídos, carretas rotas y lonas viejas, la Caravana consigue armar un fogón protegido del viento y de las miradas del terreno abierto.\n\n":
-                r = "Among fallen walls, broken carts, and old tarps, the Caravan manages to build a fire sheltered from the wind and from watching eyes across the open ground.\n\n";
+            case "Entre los muros derruidos, la Caravana usa lonas viejas y carretas rotas para resguardar el fogón del viento.\n\n":
+                r = "Among the ruined walls, the Caravan uses old tarps and broken carts to shelter the fire from the wind.\n\n";
                 break;
-            case "No es cómodo, pero sí lo bastante estable como para dormir mejor de lo esperado.\n\n":
-                r = "It is not comfortable, but it is stable enough to sleep better than expected.\n\n";
+            case "Desde el camino no se ve la luz del fuego. Esta noche pueden dormir tranquilos.\n\n":
+                r = "The firelight is hidden from the road. Tonight they can sleep in peace.\n\n";
                 break;
             case "Al reparo de un patio de posta, ocultos por lonas y carros volcados, encuentran a varios habitantes de Nedukazal esperando el momento para huir.\n\n":
                 r = "Sheltering in a coaching yard, hidden by tarps and overturned carts, they find several inhabitants of Nedukazal waiting for the moment to flee.\n\n";
@@ -6864,8 +6872,8 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes encuentra una carta que nunca llegó a salir de Nedukazal, escrita para alguien que esperaba noticias fuera del reino.\n\n":
                 r = "One of the Heroes finds a letter that never made it out of Nedukazal, written for someone waiting for news beyond the kingdom.\n\n";
                 break;
-            case "Leerla durante el descanso le devuelve perspectiva sobre por qué todavía vale la pena seguir.\n\n":
-                r = "Reading it during the rest restores their sense of why it is still worth pressing on.\n\n";
+            case "Al leerla, piensa en quienes aún esperan noticias de la Caravana.\n\n":
+                r = "The letter brings to mind those still waiting for word from the Caravan.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 40 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Gains 40 Experience and High Morale for 3 days.</b></color>";
@@ -7678,6 +7686,21 @@ public class TRADU : MonoBehaviour
             case "Tinta de Condena":
                 r = "Condemnation Ink";
                 break;
+            case "Vendas de campaña":
+                r = "Field Dressings";
+                break;
+            case "Café de marcha":
+                r = "Marching Coffee";
+                break;
+            case "Detiene el sangrado":
+                r = "Stops bleeding";
+                break;
+            case "Cura 4 de Vida y detiene el sangrado.":
+                r = "Restores 4 Health and stops bleeding.";
+                break;
+            case "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.":
+                r = "Grants +1 max AP and +1 to Mental saves for 2 rounds. Does not stack.";
+                break;
             case "Tonico Vital del Campamento":
                 r = "Camp Vital Tonic";
                 break;
@@ -8463,9 +8486,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef>-Se decidir deixá-la ir, -10 Esperança.</color>\n\n";
             return true;
         }
-        if (txt == "El grito de un guardia te lleva hasta el carro de las arcas. Un cofre fue forzado durante la noche y parte del botín ha desaparecido.\n\n")
+        if (txt == "Un guardia da la alarma. Alguien forzó un cofre del carro de las arcas durante la noche. Falta parte del Oro.\n\n")
         {
-            traduccion = "O grito de um guarda leva você até a carroça dos cofres. Um baú foi arrombado durante a noite, e parte do espólio desapareceu.\n\n";
+            traduccion = "Um guarda dá o alarme. Alguém arrombou um baú da carroça do tesouro durante a noite. Falta parte do Ouro.\n\n";
             return true;
         }
         if (txt == "Unas marcas recientes junto al camino sugieren que alguien o algo sigue a la columna. La noticia corre rápido entre los carros traseros.\n\n")
@@ -8503,9 +8526,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef><b>A Caravana fica Acobardada para o próximo combate.</b></color>";
             return true;
         }
-        if (txt == "El suelo es incómodo, el viento no afloja y los carros crujen toda la noche. Nadie descansa de verdad; la Caravana se levanta como si apenas hubiera dormido.\n\n")
+        if (txt == "El viento no afloja y los carros crujen toda la noche. En el suelo duro, pocos consiguen dormir.\n\n")
         {
-            traduccion = "O chão é desconfortável, o vento não dá trégua e as carroças rangem a noite inteira. Ninguém descansa de verdade; a Caravana se levanta como se mal tivesse dormido.\n\n";
+            traduccion = "O vento não dá trégua e as carroças rangem a noite inteira. Poucos conseguem dormir no chão duro.\n\n";
             return true;
         }
         if (txt == "<color=#ba3fef><b>La Caravana queda Aletargada.</b></color>")
@@ -8538,9 +8561,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef><b>A Caravana fica Descuidada por 1 viagem.</b></color>";
             return true;
         }
-        if (txt == "Uno de los guías perdió los mapas de la región. La Caravana deberá detenerse a buscarlos antes de internarse a ciegas en el camino.\n\n")
+        if (txt == "Un guía perdió los mapas de la región. La Caravana se detiene a buscarlos.\n\n")
         {
-            traduccion = "Um dos guias perdeu os mapas da região. A Caravana terá de parar para procurá-los antes de avançar às cegas pelo caminho.\n\n";
+            traduccion = "Um guia perdeu os mapas da região. A Caravana interrompe a marcha para procurá-los.\n\n";
             return true;
         }
         if (txt == "<color=#ba3fef>-Revisarlos demorará la marcha: retraso de 5 horas.</color>\n\n")
@@ -8553,9 +8576,9 @@ public class TRADU : MonoBehaviour
             traduccion = "<color=#ba3fef>-Ignorar os avisos: mais 1-3 Bois morrerão.</color>\n\n";
             return true;
         }
-        if (txt == "Varios Civiles desaparecieron durante la marcha sin dejar rastro. Tras una búsqueda breve y estéril, solo queda consolar a sus familias y continuar.\n\n")
+        if (txt == "Varios Civiles desaparecieron durante la marcha. La búsqueda no dio resultado. Sus familias tendrán que seguir sin ellos.\n\n")
         {
-            traduccion = "Vários Civis desapareceram durante a marcha sem deixar rastros. Após uma busca breve e inútil, resta apenas consolar suas famílias e seguir em frente.\n\n";
+            traduccion = "Vários Civis desapareceram durante a marcha. As buscas não deram resultado. As famílias terão de seguir sem eles.\n\n";
             return true;
         }
         if (txt == "Uno de los Bueyes cayó enfermo y no puede continuar. Los cuidadores aconsejan revisar al resto antes de que la enfermedad se propague.\n\n")
@@ -10123,8 +10146,8 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef>-Se decidir abandonar os suprimentos, perderá 60 Suprimentos.</color>\n\n"; break;
             case "<color=#ba3fef>-Si decides abandonar los materiales, sacrificarás 20 Materiales para salvar la carga.</color>\n\n":
                 r = "<color=#ba3fef>-Se decidir abandonar os materiais, sacrificará 20 Materiais para salvar a carga.</color>\n\n"; break;
-            case "La Caravana encuentra un Río de buen caudal y agua que parece limpia. Varios Civiles, entusiasmados, se dirigen hacia él para refrescarse.\n\n":
-                r = "A Caravana encontra um Rio de bom fluxo e água que parece limpa. Vários Civis, animados, vão até lá para se refrescar.\n\n"; break;
+            case "La Caravana llega a un río caudaloso. El agua parece limpia y varios Civiles corren a refrescarse.\n\n":
+                r = "A Caravana chega a um rio caudaloso. A água parece limpa e vários Civis correm até a margem para se refrescar.\n\n"; break;
             case "El agua podría estar contaminada por el Aliento Negro. Puedes negarle a los Civiles el acceso al agua o dejarlos a su propia suerte.\n\n":
                 r = "A água pode estar contaminada pelo Respiro Negro. Você pode negar aos Civis o acesso à água ou deixá-los à própria sorte.\n\n"; break;
             case "<color=#ba3fef>-Si les niegas el acceso perderás 15 de Esperanza.</color>\n\n":
@@ -10135,10 +10158,10 @@ public class TRADU : MonoBehaviour
                 r = " <i>(Determinado pelo Respiro Negro)</i> de chance de que se contaminem e 25 Civis morram. Se não estiver contaminada, eles descansarão (-1 Fadiga).</color>\n\n"; break;
             case "\nAparentemente tuvieron un incidente durante un entrenamiento leve que se dispusieron a realizar y en el cual ambos se lastimaron levemente.\n\n":
                 r = "\nAparentemente, eles tiveram um incidente durante um treino leve que decidiram fazer, no qual ambos se machucaram levemente.\n\n"; break;
-            case "La tensión sube y los demás caravaneros miran con incomodidad. Ambos reclaman tener la razón y esperan tu juicio.\n\n":
-                r = "A tensão aumenta, e os demais integrantes da caravana observam com desconforto. Ambos afirmam estar certos e aguardam seu julgamento.\n\n"; break;
-            case "<color=#ba3fef>-Debes apoyar a uno de los dos. El otro obtendrá Baja Moral por 5 días. Apoyas a:</color>\n\n":
-                r = "<color=#ba3fef>-Você deve apoiar um dos dois. O outro receberá Moral Baixa por 5 dias. Você apoia:</color>\n\n"; break;
+            case "Los demás se apartan. Cada uno insiste en que tiene razón y los dos esperan tu veredicto.\n\n":
+                r = "Os demais se afastam. Cada um insiste que tem razão e os dois esperam que você resolva a questão.\n\n"; break;
+            case "<color=#ba3fef>-Apoya a uno de los dos. El otro sufrirá Baja Moral durante 5 días.</color>\n\n":
+                r = "<color=#ba3fef>-Escolha quem apoiar. O outro Herói ficará com Moral Baixa por 5 dias.</color>\n\n"; break;
             case "Un Civil de origen noble se acerca a ti con altanería y comienza a cuestionar tu liderazgo. Argumentando que no estás tomando las decisiones correctas para el bienestar de la Caravana y que él mismo podría hacerlo mejor.\n":
                 r = "Um Civil de origem nobre se aproxima de você com arrogância e começa a questionar sua liderança, argumentando que você não está tomando as decisões corretas para o bem-estar da Caravana e que ele mesmo poderia fazer melhor.\n"; break;
             case "Si bien sus puntos son poco coherentes, a medida que te habla en voz elevada, varios civiles comienzan a congregarse alrededor, curiosos.\n\n":
@@ -10173,10 +10196,10 @@ public class TRADU : MonoBehaviour
                 r = "Se conseguir, ganhará 40 de Experiência. Se falhar, a Caravana perderá 2 Bois.\n\n"; break;
             case "<color=#ba3fef>-Si decides apartarte y ceder el paso, sumarás un retraso de 5 horas.</color>\n\n":
                 r = "<color=#ba3fef>-Se decidir se afastar e ceder passagem, terá um atraso de 5 horas.</color>\n\n"; break;
-            case "Entre los troncos calcinados y la tierra ennegrecida, algunos Civiles descubren un pequeño brote verde abriéndose paso entre las brasas frías.\n\n":
-                r = "Entre os troncos carbonizados e a terra escurecida, alguns Civis descobrem um pequeno broto verde abrindo caminho entre as brasas frias.\n\n"; break;
-            case "La visión recorre rápidamente la Caravana. Por un instante, el Bosque Ardiente deja de parecer un lugar completamente perdido.\n\n":
-                r = "A visão se espalha rapidamente pela Caravana. Por um instante, o Bosque Ardente deixa de parecer um lugar completamente perdido.\n\n"; break;
+            case "Entre los troncos calcinados, unos Civiles descubren un brote verde que asoma bajo la ceniza.\n\n":
+                r = "Entre os troncos carbonizados, alguns Civis avistam um broto verde despontando entre as cinzas.\n\n"; break;
+            case "La noticia pasa de carro en carro. Aún crece algo en el Bosque Ardiente.\n\n":
+                r = "A notícia passa de carroça em carroça. Ainda há vida no Bosque Ardente.\n\n"; break;
             case "<color=#a0e812><b>+10 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+10 Esperança</b></color>"; break;
             case "Al borde del camino, la Caravana encuentra restos de árboles derribados y estructuras carbonizadas. No todo quedó reducido a ceniza: parte de la madera todavía podría aprovecharse.\n\n":
@@ -10217,10 +10240,10 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef>-Se decidir secá-las, vocês vão partir mais tarde. Atraso de 5 horas.</color>\n\n"; break;
             case "<color=#ba3fef>-Si decides desecharlas, perderás 18 Suministros.</color>\n\n":
                 r = "<color=#ba3fef>-Se decidir descartá-las, perderá 18 Suprimentos.</color>\n\n"; break;
-            case "Una discusión menor cerca de la fogata fue subiendo de tono y terminó dejando al campamento entero de mal humor.\n\n":
-                r = "Uma discussão menor perto da fogueira foi aumentando de tom e terminou deixando o acampamento inteiro de mau humor.\n\n"; break;
-            case "Nadie salió herido, pero el descanso se sintió más pesado de lo normal.\n\n":
-                r = "Ninguém saiu ferido, mas o descanso pareceu mais pesado do que o normal.\n\n"; break;
+            case "Una discusión junto al fuego despertó a medio campamento.\n\n":
+                r = "Uma discussão perto da fogueira acordou metade do acampamento.\n\n"; break;
+            case "Nadie salió herido. Los gritos duraron buena parte de la noche.\n\n":
+                r = "Ninguém se feriu. A gritaria durou boa parte da noite.\n\n"; break;
             case "<color=#ba3fef><b>-5 Esperanza</b></color>":
                 r = "<color=#ba3fef><b>-5 Esperança</b></color>"; break;
             case "Al levantar el campamento, varios Civiles notan que faltan herramientas básicas de trabajo. Puede que hayan quedado tiradas en la oscuridad.\n\n":
@@ -10239,8 +10262,8 @@ public class TRADU : MonoBehaviour
                 r = "<color=#a0e812><b>-1 Fadiga</b></color>"; break;
             case "Alrededor del fogón, algunos Civiles y Héroes comparten historias simples, comida caliente y un rato de charla.\n\n":
                 r = "Ao redor da fogueira, alguns Civis e Heróis compartilham histórias simples, comida quente e um tempo de conversa.\n\n"; break;
-            case "No soluciona nada, pero por unas horas la Caravana vuelve a sentirse un poco más unida.\n\n":
-                r = "Não resolve nada, mas por algumas horas a Caravana volta a se sentir um pouco mais unida.\n\n"; break;
+            case "Hacía días que no se sentaban todos juntos.\n\n":
+                r = "Fazia dias que não se sentavam todos juntos.\n\n"; break;
             case "<color=#a0e812><b>+6 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+6 Esperança</b></color>"; break;
             case "Antes de dormir, un grupo de Civiles se ofrece a ayudar con tareas atrasadas del campamento.\n\n":
@@ -10269,8 +10292,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> acordou várias vezes com calafrios e mal-estar. Ao amanhecer, mal consegue se manter de pé.\n\n"; break;
             case "Uno de los Héroes se despertó varias veces con escalofríos y malestar. Al amanecer apenas puede sostenerse en pie.\n\n":
                 r = "Um dos Heróis acordou várias vezes com calafrios e mal-estar. Ao amanhecer, mal consegue se manter de pé.\n\n"; break;
-            case "<color=#ba3fef><b>Obtiene Enfermo por 3 días.</b></color>":
-                r = "<color=#ba3fef><b>Recebe Doente por 3 dias.</b></color>"; break;
+            case "<color=#ba3fef><b>Estado Enfermo durante 3 días.</b></color>":
+                r = "<color=#ba3fef><b>Doente por 3 dias.</b></color>"; break;
             case "</color></b> no logró descansar bien por una serie de pesadillas y sobresaltos.\n\n":
                 r = "</color></b> não conseguiu descansar bem por causa de uma sequência de pesadelos e sobressaltos.\n\n"; break;
             case "Uno de los Héroes no logró descansar bien por una serie de pesadillas y sobresaltos.\n\n":
@@ -10283,8 +10306,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> quis aproveitar o descanso para treinar por conta própria. Um movimento errado terminou em uma lesão desnecessária.\n\n"; break;
             case "Uno de los Héroes quiso aprovechar el descanso para practicar por su cuenta. Un mal movimiento terminó en una lesión innecesaria.\n\n":
                 r = "Um dos Heróis quis aproveitar o descanso para treinar por conta própria. Um movimento errado terminou em uma lesão desnecessária.\n\n"; break;
-            case "<color=#ba3fef><b>Obtiene Herida.</b></color>":
-                r = "<color=#ba3fef><b>Recebe Ferida.</b></color>"; break;
+            case "<color=#ba3fef><b>Sufre una Herida.</b></color>":
+                r = "<color=#ba3fef><b>Sofre uma Ferida.</b></color>"; break;
             case "</color></b> encontró una pequeña bolsa atrapada entre mantas y cuerdas mientras acomodaba los carros.\n\n":
                 r = "</color></b> encontrou uma pequena bolsa presa entre mantas e cordas enquanto arrumava as carroças.\n\n"; break;
             case "Uno de los Héroes encontró una pequeña bolsa atrapada entre mantas y cuerdas mientras acomodaba los carros.\n\n":
@@ -10297,8 +10320,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> passou boa parte do descanso revendo erros e acertos do caminho junto ao fogo.\n\n"; break;
             case "Uno de los Héroes pasó buena parte del descanso repasando errores y aciertos del camino junto al fuego.\n\n":
                 r = "Um dos Heróis passou boa parte do descanso revendo erros e acertos do caminho junto ao fogo.\n\n"; break;
-            case "La charla termina dándole una idea útil para lo que venga.\n\n":
-                r = "A conversa acaba lhe dando uma ideia útil para o que vier depois.\n\n"; break;
+            case "Alguien pregunta qué harían distinto si volvieran a caer en una emboscada.\n\n":
+                r = "Alguém pergunta o que fariam de outro jeito se caíssem em outra emboscada.\n\n"; break;
             case "<color=#a0e812><b>Gana 45 Experiencia.</b></color>":
                 r = "<color=#a0e812><b>Ganha 45 de Experiência.</b></color>"; break;
             case "Antes de dormir, varios Civiles se acercan a <b><color=#d1006f>":
@@ -10307,8 +10330,8 @@ public class TRADU : MonoBehaviour
                 r = "</color></b> para agradecer pelo que vem fazendo.\n\n"; break;
             case "Antes de dormir, varios Civiles se acercan a uno de los Héroes para agradecerle por lo que viene haciendo.\n\n":
                 r = "Antes de dormir, vários Civis se aproximam de um dos Heróis para agradecer pelo que vem fazendo.\n\n"; break;
-            case "No cambia el camino, pero sí la forma en que piensa enfrentarlo al día siguiente.\n\n":
-                r = "Isso não muda o caminho, mas muda a forma como pensa em enfrentá-lo no dia seguinte.\n\n"; break;
+            case "Hasta entonces, creía que nadie se había dado cuenta.\n\n":
+                r = "Até então, achava que ninguém tinha reparado.\n\n"; break;
             case "<color=#a0e812><b>Obtiene Alta Moral por 4 días.</b></color>":
                 r = "<color=#a0e812><b>Recebe Moral Alta por 4 dias.</b></color>"; break;
             case "El viento nocturno arrastra brasas encendidas desde los árboles caídos y obliga a mover parte del campamento una y otra vez.\n\n":
@@ -10319,18 +10342,18 @@ public class TRADU : MonoBehaviour
                 r = "<color=#ba3fef><b>+1 Fadiga, -4 Esperança</b></color>"; break;
             case "Ya entrada la noche, un tronco que parecía apagado vuelve a encenderse cerca de los carros.\n\n":
                 r = "Já noite alta, um tronco que se acreditava estar apagado volta a pegar fogo perto das carroças.\n\n"; break;
-            case "Logran contenerlo antes de que pase a mayores, pero se consumen recursos en el apuro.\n\n":
-                r = "Eles conseguem conter o fogo antes que se espalhe, mas parte dos suprimentos é consumida pelas chamas.\n\n"; break;
+            case "Apagan el fuego a tiempo, aunque pierden parte de los Suministros.\n\n":
+                r = "Conseguem apagar o fogo a tempo, mas perdem parte dos Suprimentos.\n\n"; break;
             case "<color=#ba3fef><b>-12 Suministros</b></color>":
                 r = "<color=#ba3fef><b>-12 Suprimentos</b></color>"; break;
-            case "El suelo todavía guarda un calor tenue bajo la ceniza y por una vez el descanso no se siente hostil.\n\n":
-                r = "O solo ainda guarda um calor leve sob a cinza e, pela primeira vez, o descanso não parece hostil.\n\n"; break;
-            case "El campamento logra dormir mejor de lo esperado.\n\n":
-                r = "O acampamento consegue dormir melhor do que o esperado.\n\n"; break;
+            case "Bajo la ceniza, la tierra aún está tibia.\n\n":
+                r = "Sob as cinzas, a terra ainda está morna.\n\n"; break;
+            case "Esta noche el calor alcanza para todos.\n\n":
+                r = "Esta noite há calor para todos.\n\n"; break;
             case "Entre raíces chamuscadas y troncos huecos, algunos Civiles encuentran hongos resistentes al calor todavía aprovechables.\n\n":
                 r = "Entre raízes chamuscadas e troncos ocos, alguns Civis encontram fungos resistentes ao calor ainda aproveitáveis.\n\n"; break;
-            case "No es un gran banquete, pero alcanza para reforzar las reservas antes de partir.\n\n":
-                r = "Não é um grande banquete, mas basta para reforçar as reservas antes de partir.\n\n"; break;
+            case "Juntan suficientes para reponer parte de las reservas.\n\n":
+                r = "Colhem o suficiente para repor parte das reservas.\n\n"; break;
             case "<color=#a0e812><b>+18 Suministros</b></color>":
                 r = "<color=#a0e812><b>+18 Suprimentos</b></color>"; break;
             case "Durante la noche, los civiles reunidos divisan un destello de luz clara y hermosa en el horizonte hacia la dirección del puerto.\n":
@@ -10353,8 +10376,8 @@ public class TRADU : MonoBehaviour
                 r = "Há madeira suficiente para encher um par de carroças, mas juntar tudo vai cansar os Civis que participarem e levará algumas horas.\n\n\n\n"; break;
             case "<color=#ba3fef>-Puedes juntar solo lo que está a mano y continuar sin retraso.</color> +15-26 Materiales \n\n":
                 r = "<color=#ba3fef>-Você pode recolher apenas o que está à mão e seguir sem atraso.</color> +15-26 Materiais \n\n"; break;
-            case "La Caravana se detiene en un claro donde pasta una manada de bueyes. Los animales parecen sanos y bien alimentados, pero están asustados por la presencia de la Caravana.\n":
-                r = "A Caravana para em uma clareira onde uma manada de bois está pastando. Os animais parecem saudáveis e bem alimentados, mas estão assustados com a presença da Caravana.\n"; break;
+            case "En un claro pasta una manada de bueyes sanos y bien alimentados. Al ver los carros, los animales se asustan.\n":
+                r = "Uma manada de bois saudáveis e bem alimentados pasta numa clareira. Os animais se assustam ao ver as carroças.\n"; break;
             case "La Caravana se detiene al escuchar gritos de auxilio provenientes de un lado del camino. Al investigar encuentras a un puñado de Civiles escapando de una banda de bandidos en dirección a la Caravana.\n":
                 r = "A Caravana para ao ouvir gritos de socorro vindos da lateral do caminho. Ao investigar, você encontra um punhado de Civis fugindo de uma quadrilha de bandidos em direção à Caravana.\n"; break;
             case "'Son bandidos! no pudimos ver cuántos, pero se acercan.' - Dice un Civil aterrorizado. 'Ayúdanos'\n\n":
@@ -10811,8 +10834,8 @@ public class TRADU : MonoBehaviour
             case "\nSe conseguirán 18-30 Materiales y 70-110 Suministros.":
                 r = "\nVocê conseguirá 18-30 Materiais e 70-110 Suprimentos.";
                 break;
-            case "<color=#a0e812><b>\n\nDescansar en este lugar tendrá beneficios adicionales: +20% efectividad a tareas de Recolección.</b></color>":
-                r = "<color=#a0e812><b>\n\nDescansar neste lugar terá benefícios adicionais: +20% de efetividade nas tarefas de Coleta.</b></color>";
+            case "<color=#a0e812><b>\n\nAl descansar aquí, las tareas de Recolección son un 20% más eficaces.</b></color>":
+                r = "<color=#a0e812><b>\n\nAo descansar aqui, as tarefas de Coleta são 20% mais eficazes.</b></color>";
                 break;
             case " de oro. -5 Esperanza por el interrogatorio":
                 r = " de ouro. -5 Esperança pelo interrogatório";
@@ -12470,6 +12493,12 @@ public class TRADU : MonoBehaviour
             case "Provocado":
                 r = "Provocado";
                 break;
+            case "Buena Suerte":
+                r = "Boa Sorte";
+                break;
+            case "Mala Suerte":
+                r = "Má Sorte";
+                break;
             case "Adolorido":
                 r = "Ferido";
                 break;
@@ -13293,9 +13322,6 @@ public class TRADU : MonoBehaviour
             case "Tótem Ritual":
                 r = "Totem Ritual";
                 break;
-            case "Reacción: Al morir condena al enemigo que dió el último golpe.":
-                r = "REAÇíÆ’O: ao morrer, condena o inimigo que deu o golpe final.";
-                break;
             case " es condenado por 3 turnos.":
                 r = " é condenado por 3 turnos.";
                 break;
@@ -13308,8 +13334,8 @@ public class TRADU : MonoBehaviour
             case "Corte Hoz":
                 r = "Corte de Foice";
                 break;
-            case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida condena a su atacante.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
-                r = "<i>Erguidas pela magia sombria dos Kale'Tav, estas efígies estão espalhadas por todo o seu território como primeira linha de defesa contra aqueles que ousam cruzar a Passagem.</i>\n\n<color=#199F10>-Ao ser destruída, condena seu atacante.\n-Causa sangramento.</color>\n<color=#EE0000>-Fracas.</color>";
+            case "<i>Armadas por la magia oscura de los Kale'Tav, estas efigies están por todo su territorio como primer linea de defensa en contra de quienes se atrevan a cruzar el Paso.</i>\n\n<color=#199F10>-Al ser destruida, quien da el golpe final recibe Mala Suerte durante 1 turno.\n-Provoca sangrado.</color>\n<color=#EE0000>-Débiles.</color>":
+                r = "<i>Erguidas pela magia sombria dos Kale'Tav, estas efígies estão espalhadas por todo o seu território como primeira linha de defesa contra aqueles que ousam cruzar a Passagem.</i>\n\n<color=#199F10>-Quem der o golpe final recebe Má Sorte por 1 turno.\n-Causa sangramento.</color>\n<color=#EE0000>-Fracas.</color>";
                 break;
             case "<i>Tallado en hueso y madera helada por las brujas Kale'Tav, el tótem canaliza la música profana del ritual. Mientras siga en pie, el ritual avanza.</i>\n\n<color=#199F10>-Cura a los Kale'Tav en cada etapa.\n-Daña la mente de los intrusos.</color>\n<color=#EE0000>-Inmóvil.\n-Si cae, los Kale'Tav pueden huir.</color>":
                 r = "<i>Entalhado em osso e madeira congelada pelas bruxas Kale'Tav, o totem canaliza a música profana do ritual. Enquanto estiver de pé, o ritual avança.</i>\n\n<color=#199F10>-Cura os Kale'Tav a cada etapa.\n-Fere a mente dos intrusos.</color>\n<color=#EE0000>-Imóvel.\n-Se cair, os Kale'Tav podem fugir.</color>";
@@ -14079,8 +14105,8 @@ public class TRADU : MonoBehaviour
             case "Ya entrada la noche, una figura se acerca al campamento con las manos a la vista y el equipo a cuestas.\n\n":
                 r = "Já noite adentro, uma figura se aproxima do acampamento com as mãos à vista e o equipamento nas costas.\n\n";
                 break;
-            case "Cuenta que perdió a su grupo en el camino y pide un lugar en la Caravana. No promete milagros, pero sí pelear mientras le queden fuerzas.\n\n":
-                r = "Conta que perdeu seu grupo na estrada e pede um lugar na Caravana. Não promete milagres, mas promete lutar enquanto ainda tiver forças.\n\n";
+            case "Perdió a su grupo en el camino. Pide un lugar en la Caravana y ofrece luchar a tu lado.\n\n":
+                r = "Perdeu o grupo pelo caminho. Pede um lugar na Caravana e se oferece para lutar ao seu lado.\n\n";
                 break;
             case "<color=#a0e812>-Si decides aceptar, un Héroe aleatorio se unirá a la Caravana.</color>\n\n":
                 r = "<color=#a0e812>-Se você aceitar, um Herói aleatório se juntará à Caravana.</color>\n\n";
@@ -14157,8 +14183,8 @@ public class TRADU : MonoBehaviour
             case "La Caravana encuentra un tótem recién erigido, cubierto con sangre seca y cintas agitadas por el viento.\n\n":
                 r = "A Caravana encontra um totem recém-erguido, coberto de sangue seco e fitas agitadas pelo vento.\n\n";
                 break;
-            case "Los Civiles entienden enseguida que no están cruzando un desierto vacío, sino un territorio que alguien defiende con fanatismo.\n\n":
-                r = "Os Civis entendem na hora que não estão cruzando um vazio deserto, mas um território que alguém defende com fanatismo.\n\n";
+            case "Los Civiles reconocen la advertencia. Los Kale'Tav defienden estas tierras.\n\n":
+                r = "Os Civis entendem o aviso. Os Kale'Tav defendem estas terras.\n\n";
                 break;
             case "<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -3 Esperanza.</b></color>":
                 r = "<color=#ba3fef><b>A Força Kale'Tav aumenta em 1. -3 Esperança.</b></color>";
@@ -14193,8 +14219,8 @@ public class TRADU : MonoBehaviour
             case "Una efigie Kale'Tav yace derribada a un lado del camino, partida por la mitad y cubierta de nieve.\n\n":
                 r = "Uma efígie Kale'Tav jaz derrubada à beira do caminho, partida ao meio e coberta de neve.\n\n";
                 break;
-            case "La imagen corre rápido entre los Civiles: por una vez, algo del Paso parece menos invencible.\n\n":
-                r = "A visão corre rápido entre os Civis: por uma vez, algo da Passagem parece menos invencível.\n\n";
+            case "Los Civiles se pasan la noticia en voz baja. Alguien se atrevió a derribarla.\n\n":
+                r = "Os Civis espalham a notícia em voz baixa. Alguém teve coragem de derrubá-la.\n\n";
                 break;
             case "<color=#a0e812><b>-1 Fuerza Kale'Tav, +5 Esperanza.</b></color>":
                 r = "<color=#a0e812><b>-1 Força Kale'Tav, +5 Esperança.</b></color>";
@@ -14262,17 +14288,17 @@ public class TRADU : MonoBehaviour
             case "<color=#ba3fef><b>La Fuerza Kale'Tav aumenta en 1. -2 Esperanza.</b></color>":
                 r = "<color=#ba3fef><b>A Força Kale'Tav aumenta em 1. -2 Esperança.</b></color>";
                 break;
-            case "La Caravana logra montar el campamento al abrigo de un paredón de roca que corta las peores ráfagas del Paso.\n\n":
-                r = "A Caravana consegue montar acampamento ao abrigo de um paredão de rocha que corta as piores rajadas da Passagem.\n\n";
+            case "La Caravana acampa al pie de un paredón de roca que frena las ráfagas más fuertes del Paso.\n\n":
+                r = "A Caravana acampa ao pé de um paredão de rocha que barra as rajadas mais fortes do Passo.\n\n";
                 break;
-            case "Por una noche, dormir no se siente como resistir una agresión constante.\n\n":
-                r = "Por uma noite, dormir não parece resistir a uma agressão constante.\n\n";
+            case "Esta noche las lonas apenas se mueven.\n\n":
+                r = "Esta noite as lonas mal se mexem.\n\n";
                 break;
-            case "La noche cae y, contra toda costumbre del lugar, no se oyen tambores, cuervos ni cánticos a la distancia.\n\n":
-                r = "A noite cai e, contra todo costume do lugar, não se ouvem tambores, corvos nem cânticos à distância.\n\n";
+            case "Cae la noche. Por primera vez en días no se oyen tambores, cuervos ni cánticos a lo lejos.\n\n":
+                r = "Anoitece. Pela primeira vez em dias, não se ouvem tambores, corvos nem cânticos ao longe.\n\n";
                 break;
-            case "Ese silencio extraño no inspira confianza, pero sí regala unas horas de paz que la Caravana necesitaba.\n\n":
-                r = "Esse silêncio estranho não inspira confiança, mas oferece algumas horas de paz de que a Caravana precisava.\n\n";
+            case "Al principio, todos escuchan con atención. Pasan las horas y el campamento se aquieta.\n\n":
+                r = "De início, todos apuram os ouvidos. Com o passar das horas, o acampamento sossega.\n\n";
                 break;
             case "<color=#a0e812><b>+5 Esperanza</b></color>":
                 r = "<color=#a0e812><b>+5 Esperança</b></color>";
@@ -14295,8 +14321,8 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes contempla en silencio la aurora helada que se abre sobre las cumbres antes de la marcha.\n\n":
                 r = "Um dos Heróis contempla em silêncio a aurora gelada que se abre sobre os picos antes da marcha.\n\n";
                 break;
-            case "La imagen queda grabada con fuerza y le devuelve algo de ánimo para lo que viene.\n\n":
-                r = "A imagem fica gravada com força e lhe devolve algum ânimo para o que vem pela frente.\n\n";
+            case "Cuando se apagan los últimos colores, vuelve a los carros con mejor ánimo.\n\n":
+                r = "Quando as últimas cores se apagam, volta às carroças com novo ânimo.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 35 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Ganha 35 Experiência e Moral Alta por 3 dias.</b></color>";
@@ -14307,11 +14333,11 @@ public class TRADU : MonoBehaviour
             case "Los Civiles aprietan el paso sin que nadie se los ordene. Aunque no llegue a emerger nada, el simple sonido basta para desgastar a la Caravana.\n\n":
                 r = "Os Civis apertam o passo sem que ninguém precise ordenar. Mesmo que nada chegue a emergir, o simples som basta para desgastar a Caravana.\n\n";
                 break;
-            case "Un tramo del camino se ha hundido y dejó un paso quebrado entre carros volcados, zanjas y piedras sueltas.\n\n":
-                r = "Um trecho do caminho afundou e deixou uma passagem quebrada entre carroças viradas, valas e pedras soltas.\n\n";
+            case "La calzada se hundió. Entre los carros volcados y las zanjas apenas queda espacio para pasar.\n\n":
+                r = "A estrada cedeu. Mal dá para passar entre as carroças tombadas e as valas.\n\n";
                 break;
-            case "</color></b> puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n":
-                r = "</color></b> pode tentar guiar a travessia antes que alguém caia no desnível.\n\n";
+            case "</color></b> puede intentar guiar a la Caravana por el borde de la brecha.\n\n":
+                r = "</color></b> pode tentar guiar a Caravana pela beira da cratera.\n\n";
                 break;
             case "<color=#ba3fef>-Tirada de Salvación: TS Reflejos DC ":
                 r = "<color=#ba3fef>-Teste de Resistência: TR Reflexos CD ";
@@ -14319,8 +14345,8 @@ public class TRADU : MonoBehaviour
             case ").</i> Si la supera, ganará 40 Experiencia. Si falla, obtendrá Herida.</color>\n\n":
                 r = ").</i> Se passar, ganhará 40 Experiência. Se falhar, sofrerá Ferida.</color>\n\n";
                 break;
-            case "Uno de los Héroes puede intentar guiar el cruce antes de que alguien caiga al desnivel.\n\n":
-                r = "Um dos Heróis pode tentar guiar a travessia antes que alguém caia no desnível.\n\n";
+            case "Uno de los Héroes puede intentar guiar a la Caravana por el borde de la brecha.\n\n":
+                r = "Um dos Heróis pode tentar guiar a Caravana pela beira da cratera.\n\n";
                 break;
             case "<color=#ba3fef>-Si decides rodear la brecha, la Caravana ganará +1 Fatiga.</color>\n\n":
                 r = "<color=#ba3fef>-Se decidir contornar a brecha, a Caravana ganhará +1 Fadiga.</color>\n\n";
@@ -14337,11 +14363,11 @@ public class TRADU : MonoBehaviour
             case "<color=#ba3fef>-Si decides seguir, el miedo se extenderá entre los Civiles. -5 Esperanza.</color>\n\n":
                 r = "<color=#ba3fef>-Se decidir seguir, o medo se espalhará entre os Civis. -5 Esperança.</color>\n\n";
                 break;
-            case "En algún punto de Nedukazal suenan campanas de alarma, aunque nadie alcanza a ver de dónde vienen.\n\n":
-                r = "Em algum ponto de Nedukazal soam sinos de alarme, embora ninguém consiga ver de onde vêm.\n\n";
+            case "En algún lugar de Nedukazal repican las campanas de alarma. Desde el camino no se ve ninguna torre.\n\n":
+                r = "Os sinos de alarme tocam em algum ponto de Nedukazal. Da estrada não se vê nenhuma torre.\n\n";
                 break;
-            case "El sonido viaja entre ruinas, corrales vacíos y casas abandonadas, y deja a la Caravana con la sensación de haber llegado demasiado tarde para ayudar a alguien.\n\n":
-                r = "O som viaja entre ruínas, currais vazios e casas abandonadas, e deixa a Caravana com a sensação de ter chegado tarde demais para ajudar alguém.\n\n";
+            case "El eco rebota entre casas y corrales vacíos. ¿Queda alguien que pueda oírlas?\n\n":
+                r = "O som ecoa entre casas e currais vazios. Quem ainda está lá para ouvir o aviso?\n\n";
                 break;
             case "Sombras veloces se recortan por momentos sobre tejados, tapias y galpones derruidos, y desaparecen antes de que nadie pueda apuntarlas bien.\n\n":
                 r = "Sombras velozes se recortam por instantes sobre telhados, cercas e galpões destruídos, e desaparecem antes que alguém consiga mirar direito.\n\n";
@@ -14373,11 +14399,11 @@ public class TRADU : MonoBehaviour
             case "La Caravana aprovecha esas luces para orientarse mejor entre caseríos arrasados y ruinas dispersas.\n\n":
                 r = "A Caravana aproveita essas luzes para se orientar melhor entre povoados arrasados e ruínas dispersas.\n\n";
                 break;
-            case "Una vieja barricada de muebles, carros y vigas todavía sigue en pie y ofrece un breve reparo contra ataques y miradas desde las ruinas.\n\n":
-                r = "Uma velha barricada de móveis, carroças e vigas ainda segue de pé e oferece um breve abrigo contra ataques e olhares das ruínas.\n\n";
+            case "Una vieja barricada de muebles, carros y vigas oculta a la Caravana de posibles vigías entre las ruinas.\n\n":
+                r = "Uma velha barricada de móveis, carroças e vigas esconde a Caravana de quem estiver de olho nas ruínas.\n\n";
                 break;
-            case "No es segura a largo plazo, pero alcanza para que la Caravana recupere el aliento antes de seguir.\n\n":
-                r = "Não é segura a longo prazo, mas basta para que a Caravana recupere o fôlego antes de seguir.\n\n";
+            case "La Caravana se detiene a descansar antes de volver a campo abierto.\n\n":
+                r = "A Caravana faz uma pausa para descansar antes de voltar a campo aberto.\n\n";
                 break;
             case "Detrás de una bodega semienterrada y casi tapada por escombros encuentran a un pequeño grupo de supervivientes escondidos.\n\n":
                 r = "Atrás de um depósito semienterrado e quase coberto por escombros, encontram um pequeno grupo de sobreviventes escondidos.\n\n";
@@ -14406,26 +14432,26 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes alcanza a ver a un puñado de habitantes de Nedukazal resistiendo con antorchas y lanzas improvisadas mientras otros evacuan un caserío cercano.\n\n":
                 r = "Um dos Heróis chega a ver um punhado de habitantes de Nedukazal resistindo com tochas e lanças improvisadas enquanto outros evacuam um povoado próximo.\n\n";
                 break;
-            case "El ejemplo no cambia la guerra, pero sí la forma en que retoma la marcha.\n\n":
-                r = "O exemplo não muda a guerra, mas muda a forma como retoma a marcha.\n\n";
+            case "Al verlos resistir, retoma la marcha con paso firme.\n\n":
+                r = "Ao ver a resistência dos moradores, retoma a marcha a passos firmes.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 45 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Ganha 45 Experiência e Moral Alta por 3 dias.</b></color>";
                 break;
-            case "Al atravesar un viejo puesto de paso derruido, la Caravana encuentra un tramo cubierto entre columnas caídas y muros aún firmes, bastante más seguro que el terreno abierto.\n\n":
-                r = "Ao atravessar um velho posto de passagem destruído, a Caravana encontra um trecho coberto entre colunas caídas e muros ainda firmes, bem mais seguro que o terreno aberto.\n\n";
+            case "La Caravana atraviesa un viejo puesto en ruinas. Entre las columnas caídas aún quedan muros en pie.\n\n":
+                r = "A Caravana atravessa um antigo posto em ruínas. Algumas paredes ainda estão de pé entre as colunas caídas.\n\n";
                 break;
-            case "Por un momento, avanzar deja de sentirse como exponerse a cada sombra.\n\n":
-                r = "Por um momento, avançar deixa de parecer se expor a cada sombra.\n\n";
+            case "Los carros avanzan a cubierto por primera vez en horas.\n\n":
+                r = "Pela primeira vez em horas, as carroças avançam ao abrigo dos muros.\n\n";
                 break;
-            case "El hollín, la humedad y el viento apagaron varias luces del campamento una y otra vez hasta volver la oscuridad insoportable.\n\n":
-                r = "A fuligem, a umidade e o vento apagaram várias luzes do acampamento repetidas vezes, até tornar a escuridão insuportável.\n\n";
+            case "El hollín obstruye las lámparas. Cada vez que alguien consigue encender una mecha húmeda, el viento la apaga.\n\n":
+                r = "A fuligem entope as lamparinas. Toda vez que alguém consegue acender um pavio úmido, o vento apaga a chama.\n\n";
                 break;
-            case "Nadie llega a descansar del todo bien cuando Nedukazal vuelve a tragarse la poca luz disponible.\n\n":
-                r = "Ninguém consegue descansar de verdade quando Nedukazal volta a engolir a pouca luz disponível.\n\n";
+            case "A oscuras, pocos se atreven a cerrar los ojos.\n\n":
+                r = "No escuro, poucos se atrevem a fechar os olhos.\n\n";
                 break;
-            case "La Caravana arma un descanso precario bajo el techo vencido de un galpón saqueado. Cada crujido hace mirar hacia arriba.\n\n":
-                r = "A Caravana monta um descanso precário sob o teto cedido de um galpão saqueado. Cada estalo faz todos olharem para cima.\n\n";
+            case "La Caravana acampa en un galpón saqueado. Cada vez que cruje el techo hundido, todos alzan la vista.\n\n":
+                r = "A Caravana acampa num galpão saqueado. A cada rangido do telhado vergado, todos olham para cima.\n\n";
                 break;
             case "</color></b> puede intentar asegurarlo antes de que ceda.\n\n":
                 r = "</color></b> pode tentar reforçá-lo antes que desabe.\n\n";
@@ -14457,20 +14483,20 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes encuentra en una pared una larga lista de nombres escritos a las apuradas, tachados a medida que Nedukazal iba cayendo.\n\n":
                 r = "Um dos Heróis encontra em uma parede uma longa lista de nomes escritos às pressas, riscados à medida que Nedukazal ia caindo.\n\n";
                 break;
-            case "Después de leerla, el descanso ya no consigue apartarle esa imagen de la cabeza.\n\n":
-                r = "Depois de lê-la, o descanso já não consegue tirar essa imagem da cabeça.\n\n";
+            case "Al cerrar los ojos, sigue viendo los nombres tachados.\n\n":
+                r = "Mesmo de olhos fechados, ainda vê os nomes riscados.\n\n";
                 break;
-            case "Desde un alto todavía firme, parte de la guardia consigue observar caminos, corrales y techos que desde abajo resultaban imposibles de leer.\n\n":
-                r = "De um ponto alto ainda firme, parte da guarda consegue observar caminhos, currais e telhados que lá de baixo eram impossíveis de ler.\n\n";
+            case "Desde lo alto, los guardias distinguen caminos, corrales y tejados que no se veían desde abajo.\n\n":
+                r = "Do alto, os guardas avistam caminhos, currais e telhados que não se viam lá de baixo.\n\n";
                 break;
-            case "A la mañana siguiente, la Caravana parte con una idea mucho más clara del terreno inmediato.\n\n":
-                r = "Na manhã seguinte, a Caravana parte com uma ideia muito mais clara do terreno imediato.\n\n";
+            case "Desde allí se ve por dónde salir de las ruinas.\n\n":
+                r = "Dali dá para ver uma saída das ruínas.\n\n";
                 break;
-            case "Entre muros caídos, carretas rotas y lonas viejas, la Caravana consigue armar un fogón protegido del viento y de las miradas del terreno abierto.\n\n":
-                r = "Entre muros caídos, carroças quebradas e lonas velhas, a Caravana consegue montar um fogareiro protegido do vento e dos olhares vindos do terreno aberto.\n\n";
+            case "Entre los muros derruidos, la Caravana usa lonas viejas y carretas rotas para resguardar el fogón del viento.\n\n":
+                r = "Entre as paredes em ruínas, a Caravana usa lonas velhas e carroças quebradas para proteger a fogueira do vento.\n\n";
                 break;
-            case "No es cómodo, pero sí lo bastante estable como para dormir mejor de lo esperado.\n\n":
-                r = "Não é confortável, mas é estável o bastante para dormir melhor do que o esperado.\n\n";
+            case "Desde el camino no se ve la luz del fuego. Esta noche pueden dormir tranquilos.\n\n":
+                r = "Da estrada não se vê a luz da fogueira. Esta noite todos podem dormir em paz.\n\n";
                 break;
             case "Al reparo de un patio de posta, ocultos por lonas y carros volcados, encuentran a varios habitantes de Nedukazal esperando el momento para huir.\n\n":
                 r = "Ao abrigo de um pátio de posta, ocultos por lonas e carroças viradas, encontram vários habitantes de Nedukazal esperando o momento de fugir.\n\n";
@@ -14487,8 +14513,8 @@ public class TRADU : MonoBehaviour
             case "Uno de los Héroes encuentra una carta que nunca llegó a salir de Nedukazal, escrita para alguien que esperaba noticias fuera del reino.\n\n":
                 r = "Um dos Heróis encontra uma carta que nunca chegou a sair de Nedukazal, escrita para alguém que esperava notícias fora do reino.\n\n";
                 break;
-            case "Leerla durante el descanso le devuelve perspectiva sobre por qué todavía vale la pena seguir.\n\n":
-                r = "Lê-la durante o descanso lhe devolve perspectiva sobre por que ainda vale a pena seguir em frente.\n\n";
+            case "Al leerla, piensa en quienes aún esperan noticias de la Caravana.\n\n":
+                r = "Ao ler a carta, pensa em quem ainda espera notícias da Caravana.\n\n";
                 break;
             case "<color=#a0e812><b>Gana 40 Experiencia y Alta Moral por 3 días.</b></color>":
                 r = "<color=#a0e812><b>Ganha 40 Experiência e Moral Alta por 3 dias.</b></color>";
@@ -15300,6 +15326,21 @@ public class TRADU : MonoBehaviour
                 break;
             case "Tinta de Condena":
                 r = "Tinta de Condenação";
+                break;
+            case "Vendas de campaña":
+                r = "Bandagens de campanha";
+                break;
+            case "Café de marcha":
+                r = "Café de marcha";
+                break;
+            case "Detiene el sangrado":
+                r = "Estanca o sangramento";
+                break;
+            case "Cura 4 de Vida y detiene el sangrado.":
+                r = "Recupera 4 de Vida e estanca o sangramento.";
+                break;
+            case "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.":
+                r = "Concede +1 PA máximo e +1 nos testes de resistência mental por 2 rodadas. Não acumula.";
                 break;
             case "Tonico Vital del Campamento":
                 r = "Tônico Vital do Acampamento";

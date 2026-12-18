@@ -59,6 +59,8 @@ public sealed class VisualPolishRuntime : MonoBehaviour
   [SerializeField] private bool normalizeScreenSpaceCanvases = true;
   [SerializeField] private Vector2 uiReferenceResolution = new Vector2(1920f, 1080f);
   [SerializeField] [Range(0f, 1f)] private float uiMatchWidthOrHeight = 0.5f;
+  [Tooltip("Usa ScreenMatchMode.Expand: identico en 16:9 y sin recortes ni apretones en 16:10 (Steam Deck) o ultrawide.")]
+  [SerializeField] private bool expandCanvasesForAnyAspect = true;
 
   [Header("Defaults (if prefs are missing)")]
   [SerializeField] private bool defaultVsyncEnabled = true;
@@ -107,6 +109,17 @@ public sealed class VisualPolishRuntime : MonoBehaviour
 
   // Reaplica solo el volumen global (brillo, contraste, filtro de daltonismo): mas liviano que
   // ApplyPostProcessingPrefsNow, pensado para sliders que se arrastran.
+  private static float? pruebaBrillo, pruebaContraste;
+  private static AccessibilitySettings.ColorBlindMode? pruebaFiltro;
+
+  internal static void PrevisualizarColor(float? brillo, float? contraste, AccessibilitySettings.ColorBlindMode? filtro)
+  {
+    pruebaBrillo = brillo;
+    pruebaContraste = contraste;
+    pruebaFiltro = filtro;
+    RefreshColorGradingNow();
+  }
+
   public static void RefreshColorGradingNow()
   {
 #if UNITY_POST_PROCESSING_STACK_V2
@@ -201,8 +214,13 @@ public sealed class VisualPolishRuntime : MonoBehaviour
       }
 
       scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-      scaler.referenceResolution = uiReferenceResolution;
-      scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+      EscalaInterfazCanvas.Registrar(scaler, uiReferenceResolution);
+      // Expand: el lienzo virtual nunca es menor que la referencia (1920x1080). En 16:9 da exactamente
+      // la misma escala que antes; en 16:10 (Steam Deck 1280x800, monitores 1920x1200) evita que la UI
+      // se apriete a lo ancho, y en ultrawide (21:9) evita que se recorte arriba/abajo.
+      scaler.screenMatchMode = expandCanvasesForAnyAspect
+        ? CanvasScaler.ScreenMatchMode.Expand
+        : CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
       scaler.matchWidthOrHeight = clampedMatch;
     }
   }
@@ -643,7 +661,7 @@ public sealed class VisualPolishRuntime : MonoBehaviour
     GraphicsQuality.Settings calidad = GraphicsQuality.Current;
     bool postFxEnabled = calidad.postProcessing;
     float brightnessIncrease = isMainMenu ? 0.02f : 0.10f;
-    float brightness = Mathf.Clamp01(PrefFloat(PrefBrightness, defaultBrightness) + brightnessIncrease);
+    float brightness = Mathf.Clamp01((pruebaBrillo ?? PrefFloat(PrefBrightness, defaultBrightness)) + brightnessIncrease);
     float sceneBrightnessExposureRange = brightnessExposureRange;
     if (isMainMenu)
     {
@@ -657,7 +675,7 @@ public sealed class VisualPolishRuntime : MonoBehaviour
       sceneBrightnessExposureRange += 0.24f;
     }
     float brightnessExposureOffset = (Mathf.Clamp01(brightness) - 0.5f) * 2f * sceneBrightnessExposureRange;
-    float contrast = Mathf.Clamp(PrefFloat(PrefContrast, defaultContrast), 0.5f, 1.5f);
+    float contrast = Mathf.Clamp(pruebaContraste ?? PrefFloat(PrefContrast, defaultContrast), 0.5f, 1.5f);
     float contrastDelta = contrast - 1f;
     float contrastOffset = -Mathf.Sign(contrastDelta) * Mathf.Pow(Mathf.Abs(contrastDelta) * 2f, 1.2f) * (contrastOffsetRange * 0.5f);
 
@@ -732,14 +750,14 @@ public sealed class VisualPolishRuntime : MonoBehaviour
     else if (isCampaign)
     {
       color.temperature.Override(-5f);
-      color.saturation.Override(-3f);
+      color.saturation.Override(-11f);
       baseExposure = 0.18f;
       baseContrast = 6f;
     }
     else if (isBattle)
     {
       color.temperature.Override(-3f);
-      color.saturation.Override(-1f);
+      color.saturation.Override(-9f);
       baseExposure = 0.04f;
       baseContrast = 5f;
     }
@@ -748,7 +766,7 @@ public sealed class VisualPolishRuntime : MonoBehaviour
     color.contrast.Override(Mathf.Clamp(baseContrast + contrastOffset, -100f, 100f));
 
     // Accesibilidad: filtro para daltonismo (mezclador de canales; identidad cuando esta apagado).
-    float[] mezcla = AccessibilitySettings.GetColorMixer();
+    float[] mezcla = AccessibilitySettings.GetColorMixer(pruebaFiltro ?? AccessibilitySettings.ColorBlind);
     color.mixerRedOutRedIn.Override(mezcla[0]);
     color.mixerRedOutGreenIn.Override(mezcla[1]);
     color.mixerRedOutBlueIn.Override(mezcla[2]);

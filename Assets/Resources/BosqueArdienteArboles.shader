@@ -11,7 +11,8 @@ Shader "Campania/Bosque Ardiente/Sprites carbonizados"
         Cull Off
         LOD 150
         CGPROGRAM
-        #pragma surface surf Corteza alphatest:_Cutoff addshadow fullforwardshadows
+        // noforwardadd: las luces puntuales del fuego no redibujan cada árbol (miles de draw calls); llegan solo como luz por vértice.
+        #pragma surface surf Corteza alphatest:_Cutoff addshadow fullforwardshadows noforwardadd
         #pragma target 3.0
         sampler2D _MainTex;
         struct Input { float2 uv_MainTex; float3 worldPos; };

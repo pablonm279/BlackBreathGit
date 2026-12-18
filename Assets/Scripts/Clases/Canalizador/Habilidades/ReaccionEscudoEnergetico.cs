@@ -52,10 +52,14 @@ public class ReaccionEscudoEnergetico : Reaccion
         List<object> objetivos = uTriggerer != null ? new List<object> { uTriggerer } : null;
         if (objetivos != null)
         {
+          var imagen = scEstaUnidad.GetComponent<UnidadPoseController>()?.targetImage;
+          var motor = imagen != null ? imagen.GetComponent<UnidadAnimacionIlustrada>() : null;
+          motor?.canalizador?.ReplicarEscudo();
           await descargaArcana.PrepararImpactoManualAsync(objetivos, scEstaUnidad?.CasillaPosicion);
+          motor?.ConfirmarImpactoHabilidad();
         }
 
-        int tirada =  UnityEngine.Random.Range(1,21);
+        int tirada =  SuerteCombate.TirarD20(scEstaUnidad);
         if(NIVEL > 2){ tirada++;}
 
         descargaArcana.ReiniciarResistenciaMagica();

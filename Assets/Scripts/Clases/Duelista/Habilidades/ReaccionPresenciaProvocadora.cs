@@ -48,7 +48,10 @@ public class ReaccionPresenciaProvocadora : Reaccion
         }
 
         int ms = Mathf.RoundToInt(Mathf.Max(0.1f, delay * 0.5f) * 1000f);
+        var motor = SecuenciaDuelista.Motor(scEstaUnidad);
+        motor?.AccionDuelista("Desafio", ms * .002f, true);
         await BattleManager.DelayCombateAsync(ms);
+        motor?.ConfirmarImpactoHabilidad();
 
         if (estocada == null)
         {
@@ -57,7 +60,7 @@ public class ReaccionPresenciaProvocadora : Reaccion
 
         if (estocada != null && uTriggerer.HP_actual > 0f)
         {
-            int tirada = Random.Range(1, 21);
+            int tirada = SuerteCombate.TirarD20(scEstaUnidad);
             estocada.EjecutarRiposteContra(uTriggerer, tirada, ObtenerBonusAtaqueReaccion(), ObtenerBonusDanioPlanoReaccion());
         }
 

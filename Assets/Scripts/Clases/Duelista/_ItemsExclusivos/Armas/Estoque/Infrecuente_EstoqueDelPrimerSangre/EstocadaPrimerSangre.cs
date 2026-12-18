@@ -193,7 +193,7 @@ public class EstocadaPrimerSangre : Estocada
         if (obj is Obstaculo obstaculo)
         {
             int atributoMixto = Mathf.CeilToInt((scEstaUnidad.mod_CarFuerza + scEstaUnidad.mod_CarAgilidad) / 2f);
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
             obstaculo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
         }
@@ -227,7 +227,7 @@ public class EstocadaPrimerSangre : Estocada
         }
         else
         {
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
             if (resultadoTirada == 1)
             {

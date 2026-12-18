@@ -11,7 +11,12 @@ public class IALenguetazo : IAHabilidad
     [SerializeField] private int bonusAtaque = 3;
     [SerializeField] private float danioBase = 5f;
     [SerializeField] private int tipoDanio = 3; // 3: Contundente
-    [SerializeField] private float vfxDuracion = 0.35f;
+    // Lenguetazo A a 48 fps. Contacto en 96 y fin de la recogida en 124.
+    private const int ContactoMs = 2000;
+    private const int RecogidaMs = 584;
+    internal const int EsperaMinimaMs = ContactoMs + RecogidaMs + 400;
+
+    protected override int PausaAntesVolverMs => ContactoMs + RecogidaMs;
 
     void Awake()
     {
@@ -40,31 +45,15 @@ public class IALenguetazo : IAHabilidad
 
         object objetivo = EstablecerObjetivoPrioritario();
 
-        if (objetivo is Unidad unidadObjetivo)
-        {
-            VFXAplicar(unidadObjetivo.gameObject);
-        }
-      
-        PrepararInicioAnimacion(null, objetivo);//Despues de establecer objetivo
-    
+        PrepararInicioAnimacion(null, objetivo);
         scEstaUnidad.ReproducirAnimacionAtaque();
-        await BattleManager.DelayCombateAsync(2000);
+        SecuenciaNPC.De(scEstaUnidad)?.Lenguetazo(objetivo as Unidad);
+        await BattleManager.DelayCombateAsync(ContactoMs);
 
-        AplicarEfectosHabilidad(objetivo);
         hActualCooldown = hCooldownMax;
-    }
-
-      void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_LenguetazoZarkilever");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
+        if (!PuedeResolverAccionIA()) return;
+        AplicarEfectosHabilidad(objetivo);
+        await BattleManager.DelayCombateAsync(RecogidaMs);
     }
 
     public override void EjecutarEfectosHabilidad(object obj)
@@ -137,35 +126,6 @@ public class IALenguetazo : IAHabilidad
         saboreado.AplicarBuff(objetivo, scEstaUnidad, true);
         ComponentCopier.CopyComponent(saboreado, objetivo.gameObject);
     }
-
-  /*  private void DesplegarLenguaVfx(Transform objetivo)
-    {
-        if (objetivo == null)
-        {
-            return;
-        }
-
-        GameObject vfx = new GameObject("VFX_Lenguetazo");
-        LineRenderer line = vfx.AddComponent<LineRenderer>();
-        line.positionCount = 2;
-        line.useWorldSpace = true;
-        line.numCapVertices = 5;
-        line.numCornerVertices = 5;
-        line.startWidth = 0.08f;
-        line.endWidth = 0.12f;
-        line.material = new Material(ShaderCache.Find("Sprites/Default"));
-        line.startColor = new Color(0.7f, 0.1f, 0.08f, 0.9f);
-        line.endColor = new Color(0.6f, 0.05f, 0.05f, 0.35f);
-        line.sortingOrder = 5;
-
-        Vector3 origen = scEstaUnidad.transform.position + new Vector3(0f, 0.9f, 0f);
-        Vector3 destino = objetivo.position + new Vector3(0f, 0.6f, 0f);
-
-        line.SetPosition(0, origen);
-        line.SetPosition(1, destino);
-
-        Destroy(vfx, vfxDuracion);
-    }*/
 
     public override object EstablecerObjetivoPrioritario()
     {

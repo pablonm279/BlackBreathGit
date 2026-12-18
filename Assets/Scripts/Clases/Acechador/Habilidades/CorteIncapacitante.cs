@@ -144,7 +144,7 @@ public class CorteIncapacitante : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "Short sword attack. Can cripple the target.",
+        "The strike can immobilise the target and reduce its Attack and damage.",
         lineas,
         proximaMejora,
         mostrarIconoMelee: true);
@@ -173,16 +173,16 @@ public class CorteIncapacitante : Habilidad
       {
         lZh.Add(LineaDescripcion("被动", $"短剑精通（等级 {nivelMaestria}）。"));
       }
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "短剑攻击。可使目标失能。", lZh, proxZh, mostrarIconoMelee: true);
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "这一击有几率使目标无法移动，降低其攻击和造成的伤害。", lZh, proxZh, mostrarIconoMelee: true);
       return;
     }
 
     if (esPortugues)
     {
-      string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangramento","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 na Rolagem de Ataque.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +3 Sangramento. Opção B: +1 turno de duração.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Falha",$"Incapacitado: Imóvel, -20% de dano e -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Ataque com espada curta. Pode incapacitar o alvo.",l,prox,mostrarIconoMelee:true); return;
+      string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangramento","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 na Rolagem de Ataque.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +3 Sangramento. Opção B: +1 turno de duração.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Falha",$"Incapacitado: Imóvel, -20% de dano e -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"O golpe pode imobilizar o alvo e reduzir seu Ataque e o dano que ele causa.",l,prox,mostrarIconoMelee:true); return;
     }
     {
-      string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangrado","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 a la Tirada de Ataque.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +3 Sangrado. Opción B: +1 turno de duración.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Salvación fallida",$"Incapacitado: Inmóvil, -20% de daño y -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Ataque con espada corta. Puede incapacitar al objetivo.",l,prox,mostrarIconoMelee:true); return;
+      string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangrado","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 a la Tirada de Ataque.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +3 Sangrado. Opción B: +1 turno de duración.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Salvación fallida",$"Incapacitado: Inmóvil, -20% de daño y -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"El golpe puede inmovilizar al objetivo y reducir su Ataque y su daño.",l,prox,mostrarIconoMelee:true); return;
     }
 
     string cuerpo = "";
@@ -391,14 +391,13 @@ public class CorteIncapacitante : Habilidad
       {//ROCE
         print("Roce");
         AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 1);
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
         EfectoAdicional(objetivo);
 
 
@@ -408,9 +407,8 @@ public class CorteIncapacitante : Habilidad
         print("Golpe");
         AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 2);
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
-        VFXAplicar(objetivo.gameObject);
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
 
         EfectoAdicional(objetivo);
@@ -421,9 +419,8 @@ public class CorteIncapacitante : Habilidad
         print("Crítico");
         AcechadorVfx.CorteIncapacitante(scEstaUnidad, objetivo, 3);
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioCriticoMaestria);
-        VFXAplicar(objetivo.gameObject);
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
 
         EfectoAdicional(objetivo);
@@ -437,7 +434,7 @@ public class CorteIncapacitante : Habilidad
       //---
 
       VFXAplicar(objetivo.gameObject);
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 3 + damExtra + scEstaUnidad.mod_CarFuerza;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -448,7 +445,7 @@ public class CorteIncapacitante : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteIncapacitante");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

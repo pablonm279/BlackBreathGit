@@ -224,14 +224,130 @@ public class Estocada : Habilidad
         BattleManager.Instance.HabilidadActiva = this;
     }
 
-    protected override Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    private UnidadPoseController posePasada;
+    private UnidadAnimacionIlustrada ilustracionPasada;
+    private CorteFilaEstoqueFx estelaPasada;
+    private Vector3 origenPunta;
+    private Vector3 direccionPasada;
+    private Vector3 contactoPasada;
+    private Vector3 fondoPasada;
+
+    protected override async Task ResolverInterno(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
-        return base.EsperarPreImpactoAsync(objetivos, casillaOrigenTrampas);
+        try
+        {
+            await base.ResolverInterno(objetivos, casillaOrigenTrampas);
+        }
+        finally
+        {
+            TerminarPasada();
+        }
     }
 
-    protected override Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    protected override async Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
-        return base.EsperarPostImpactoAsync(objetivos, casillaOrigenTrampas);
+        Unidad blanco = objetivos?.Count == 1 ? objetivos[0] as Unidad : null;
+        Casilla casilla = blanco != null ? blanco.CasillaPosicion : null;
+        UnidadPoseController pose = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
+        UnidadAnimacionIlustrada ilustracion = pose != null && pose.targetImage != null
+            ? pose.targetImage.GetComponent<UnidadAnimacionIlustrada>() : null;
+        // El acercamiento melee ya desplaza a la Duelista. La estocada animada
+        // se resuelve en el sitio, sin la pasada adicional de los sprites antiguos.
+        if (omitirAnimacionDeUso || casilla == null || ilustracion == null || ilustracion.UsaSecuenciaDuelista
+            || ilustracion.PosePasadaEstocada == null || scEstaUnidad.estado_inmovil > 0)
+        {
+            await base.EsperarPreImpactoAsync(objetivos, casillaOrigenTrampas);
+            return;
+        }
+
+        Casilla fondo = casilla;
+        foreach (Casilla candidata in casilla.ObtenerCasillasenMismaFila())
+        {
+            if (candidata.posX < fondo.posX) fondo = candidata;
+        }
+
+        await BattleManager.DelayCombateAsync(65);
+        posePasada = pose;
+        ilustracionPasada = ilustracion;
+        posePasada.EnterSkillPoseHold(ilustracion.PosePasadaEstocada);
+        ilustracion.AvanceDuelista("Estocada", .18f);
+        origenPunta = ilustracion.PuntaPasadaEstocada(true);
+        Vector3 origen = VfxKit.Pies(scEstaUnidad);
+        Vector3 destino = fondo.transform.position;
+        direccionPasada = new Vector3(destino.x - origen.x, destino.y - origen.y, 0f).normalized;
+        if (direccionPasada == Vector3.zero) direccionPasada = Vector3.right * VfxKit.Frente(scEstaUnidad);
+
+        Vector3 centroBlanco = VfxKit.Pecho(blanco, 0.55f);
+        contactoPasada = direccionPasada * Mathf.Max(0f, Vector3.Dot(centroBlanco - origenPunta, direccionPasada));
+        destino.z = origen.z;
+        fondoPasada = destino - origen + direccionPasada * (VfxKit.Cas * 0.28f);
+        estelaPasada = DuelistaVfx.IniciarCorteFila(origenPunta, 0.6f);
+        DuelistaVfx.ArranqueCargaDeEstoque(scEstaUnidad, 0.45f);
+        await AnimarPasadaAsync(Vector3.zero, contactoPasada, DuracionPasada(contactoPasada.magnitude), true);
+    }
+
+    protected override async Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    {
+        if (ilustracionPasada == null)
+        {
+            await base.EsperarPostImpactoAsync(objetivos, casillaOrigenTrampas);
+            return;
+        }
+
+        await AnimarPasadaAsync(contactoPasada, fondoPasada, DuracionPasada((fondoPasada - contactoPasada).magnitude), true);
+        if (estelaPasada != null) Destroy(estelaPasada.gameObject);
+        estelaPasada = null;
+        await BattleManager.DelayCombateAsync(80);
+        if (posePasada != null && posePasada.poseMover != null && PuedeAnimarPasada())
+            posePasada.EnterSkillPoseHold(posePasada.poseMover);
+        await AnimarPasadaAsync(fondoPasada, Vector3.zero, 0.29f, false);
+        TerminarPasada();
+    }
+
+    private static float DuracionPasada(float distancia)
+    {
+        return Mathf.Clamp(distancia / Mathf.Max(0.01f, VfxKit.Cas * 17f), 0.035f, 0.24f);
+    }
+
+    private bool PuedeAnimarPasada()
+    {
+        return ilustracionPasada != null && scEstaUnidad != null && scEstaUnidad.isActiveAndEnabled
+            && scEstaUnidad.HP_actual > 0f && scEstaUnidad.estado_congelado <= 0 && scEstaUnidad.estado_aturdido <= 0;
+    }
+
+    private async Task AnimarPasadaAsync(Vector3 desde, Vector3 hasta, float duracion, bool ida)
+    {
+        float tiempo = 0f;
+        while (tiempo < duracion && PuedeAnimarPasada())
+        {
+            if (BattleManager.Instance == null || !BattleManager.Instance.PausaCombateActiva)
+            {
+                tiempo += Time.deltaTime;
+                float t = Mathf.Clamp01(tiempo / duracion);
+                float progreso = !ida ? Mathf.Lerp(.51f, 1f, t) :
+                    (hasta == contactoPasada ? Mathf.Lerp(.18f, .36f, t) : Mathf.Lerp(.36f, .51f, t));
+                ilustracionPasada.AvanceDuelista("Estocada", progreso);
+                ilustracionPasada.DesplazarPose(Vector3.Lerp(desde, hasta, ida ? t : Mathf.SmoothStep(0f, 1f, t)));
+                if (ida && estelaPasada != null)
+                {
+                    Vector3 punta = ilustracionPasada.PuntaPasadaEstocada();
+                    float largo = Mathf.Clamp(Vector3.Dot(punta - origenPunta, direccionPasada), 0f, VfxKit.Cas * 0.85f);
+                    estelaPasada.Seguir(punta - direccionPasada * largo, punta);
+                }
+            }
+            await Task.Yield();
+        }
+    }
+
+    private void TerminarPasada()
+    {
+        if (estelaPasada != null) Destroy(estelaPasada.gameObject);
+        if (ilustracionPasada != null) ilustracionPasada.DesplazarPose(Vector3.zero);
+        if (posePasada != null)
+            posePasada.ExitPoseHold(scEstaUnidad != null && scEstaUnidad.HP_actual > 0f);
+        estelaPasada = null;
+        ilustracionPasada = null;
+        posePasada = null;
     }
 
     public override void AplicarEfectosHabilidad(object obj, int tirada, Casilla nada)
@@ -245,7 +361,7 @@ public class Estocada : Habilidad
         {
             int atributoMixto = ObtenerAtributoMixtoActual();
             Obstaculo objetivo = (Obstaculo)obj;
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
             objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -269,8 +385,24 @@ public class Estocada : Habilidad
         }
     }
 
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(GameObject objetivo, bool critico = false, bool respuesta = false)
     {
+        if (respuesta && objetivo != null)
+        {
+            DuelistaVfx.Respuesta(objetivo.GetComponent<Unidad>(), critico);
+            return;
+        }
+        var motor = SecuenciaDuelista.Motor(scEstaUnidad);
+        if (motor != null && motor.UsaSecuenciaDuelista && objetivo != null && objetivo.TryGetComponent(out Unidad blanco))
+        {
+            DuelistaVfx.ContactoEstocada(VfxKit.Pecho(blanco, .55f), critico);
+            return;
+        }
+        if (PuedeAnimarPasada())
+        {
+            DuelistaVfx.ContactoEstocada(ilustracionPasada.PuntaPasadaEstocada(), critico);
+            return;
+        }
         VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Estocada");
         if (VFXenObjetivo == null)
         {
@@ -278,6 +410,7 @@ public class Estocada : Habilidad
         }
 
         GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
+        AudioDuelista.SoloImagen(vfx);
         vfx.transform.parent = objetivo.transform;
 
         Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
@@ -412,6 +545,7 @@ public class Estocada : Habilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, atributoMixto, bonusAtaqueTotal, criticoRango, objetivo, 0);
+        AudioDuelista.Impacto(gastarAPPorPifia ? "Toque" : "Respuesta", resultadoTirada);
 
         if (resultadoTirada == -1)
         {
@@ -430,30 +564,30 @@ public class Estocada : Habilidad
         else if (resultadoTirada == 1)
         {
             print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
             danio -= danio / 2;
 
             objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-            VFXAplicar(objetivo.gameObject);
+            VFXAplicar(objetivo.gameObject, false, !gastarAPPorPifia);
         }
         else if (resultadoTirada == 2)
         {
             print("Golpe");
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
 
             objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-            VFXAplicar(objetivo.gameObject);
+            VFXAplicar(objetivo.gameObject, false, !gastarAPPorPifia);
         }
         else if (resultadoTirada == 3)
         {
             print("Crítico");
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + atributoMixto + bonusDanioPlano;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
 
             objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-            VFXAplicar(objetivo.gameObject);
+            VFXAplicar(objetivo.gameObject, true, !gastarAPPorPifia);
         }
 
         objetivo.AplicarDebuffPorAtaquesreiterados(1);

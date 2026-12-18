@@ -9,6 +9,20 @@ public class ArrowFlight : MonoBehaviour
 
     private float startTime;
     private float journeyLength;
+    private float ventanaContactoReal;
+    private float segundosVueloReal;
+
+    // Opcional: el emisor conserva su propio momento de resolución; solo anticipamos el trayecto.
+    internal void AjustarVentanaContactoReal(float segundos)
+    {
+        ventanaContactoReal = Mathf.Max(0.001f, segundos);
+    }
+
+    internal void ConfirmarContactoVisual()
+    {
+        if (ventanaContactoReal <= 0f || llegoAlDestino || !startMarker || !endMarker) return;
+        LlegarAlDestino(GetStartPosition(), GetEndPosition(), Mathf.Max(journeyLength, 0.0001f));
+    }
 
     public float parabola;
     private float parabolaBase;
@@ -36,6 +50,11 @@ public class ArrowFlight : MonoBehaviour
     Obstaculo obstaculoDestino;
 
     static readonly List<ArrowFlight> vuelosActivos = new List<ArrowFlight>();
+
+    internal void CerrarSiNoHayContactoProgramado()
+    {
+        if (ventanaContactoReal > 0f && !llegoAlDestino && !resultadoRecibido) Destruir();
+    }
 
     void Awake()
     {
@@ -186,7 +205,13 @@ public class ArrowFlight : MonoBehaviour
             distanciaTotal = 0.0001f;
         }
 
-        float fracJourney = Mathf.Clamp01(distCovered / distanciaTotal);
+        if (ventanaContactoReal > 0f && (BattleManager.Instance == null || !BattleManager.Instance.PausaCombateActiva))
+        {
+            segundosVueloReal += Time.unscaledDeltaTime;
+        }
+        float fracJourney = ventanaContactoReal > 0f
+            ? Mathf.Min(0.97f, segundosVueloReal / ventanaContactoReal)
+            : Mathf.Clamp01(distCovered / distanciaTotal);
 
         Vector3 origen = GetStartPosition();
         Vector3 destino = GetEndPosition();
@@ -196,27 +221,33 @@ public class ArrowFlight : MonoBehaviour
 
         if (fracJourney < 1f)
         {
-            float previewT = Mathf.Clamp01(fracJourney + (Time.deltaTime * velocidad / distanciaTotal));
+            float avance = ventanaContactoReal > 0f ? Time.unscaledDeltaTime / ventanaContactoReal : Time.deltaTime * velocidad / distanciaTotal;
+            float previewT = Mathf.Clamp01(fracJourney + avance);
             Vector3 preview = CalculateParabolicPath(origen, destino, parabola, previewT);
             transform.LookAt(preview);
         }
 
         float remainingDistance = Vector3.Distance(nextPosition, destino);
 
-        if (remainingDistance <= 0.03f || fracJourney >= 0.999f)
+        if (ventanaContactoReal <= 0f && (remainingDistance <= 0.03f || fracJourney >= 0.999f))
         {
-            transform.position = destino;
-            origenContinuacion = origen;
-            destinoContinuacion = destino;
-            distanciaContinuacion = distanciaTotal;
-            tiempoLlegada = Time.time;
-            llegoAlDestino = true;
-            CompletarImpacto();
+            LlegarAlDestino(origen, destino, distanciaTotal);
+        }
+    }
 
-            if (resultadoRecibido)
-            {
-                ResolverResultadoRecibido();
-            }
+    void LlegarAlDestino(Vector3 origen, Vector3 destino, float distanciaTotal)
+    {
+        transform.position = destino;
+        origenContinuacion = origen;
+        destinoContinuacion = destino;
+        distanciaContinuacion = distanciaTotal;
+        tiempoLlegada = Time.time;
+        llegoAlDestino = true;
+        CompletarImpacto();
+
+        if (resultadoRecibido)
+        {
+            ResolverResultadoRecibido();
         }
     }
 
@@ -250,6 +281,10 @@ public class ArrowFlight : MonoBehaviour
         if (llegoAlDestino)
         {
             ResolverResultadoRecibido();
+        }
+        else
+        {
+            ConfirmarContactoVisual();
         }
     }
 
@@ -385,8 +420,10 @@ public class ArrowFlight : MonoBehaviour
         obstaculoDestino = unidadDestino == null && endMarker != null ? endMarker.GetComponentInParent<Obstaculo>() : null;
     }
 
+    internal Vector3? salidaLancero;
     Vector3 GetStartPosition()
     {
+        if(salidaLancero.HasValue)return salidaLancero.Value;
         if (startMarker == null)
         {
             return transform.position;

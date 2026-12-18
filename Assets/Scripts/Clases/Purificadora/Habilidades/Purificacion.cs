@@ -316,7 +316,7 @@ public class Purificacion : Habilidad
       Unidad objetivo = (Unidad)obj;
       float dificultadAtributo = 9 + scEstaUnidad.mod_CarPoder;
 
-      VFXAplicar(objetivo.gameObject);
+       LiturgiaFx.Purificar(objetivo);
 
 
       float damDivino =  2 + UnityEngine.Random.Range(1, 6) + (scEstaUnidad.mod_CarPoder / 2); //Se pone la mitad, si no se salva, se duplica el daño
@@ -357,29 +357,16 @@ public class Purificacion : Habilidad
 
   }
 
-  public override Task Resolver(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
+  protected override Task ResolverInterno(List<object> Objetivos, Casilla casillaOrigenTrampas)
   {
 
 
 
-    return base.Resolver(Objetivos, casillaOrigenTrampas);
+    return base.ResolverInterno(Objetivos, casillaOrigenTrampas);
 
   }
   
   
-     void VFXAplicar(GameObject objetivo)
-    {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_Purificacion");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-   PurificadoraReceptorSutilFx.CrearPurificacion(objetivo.GetComponent<Unidad>());
-
-    }
 
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -456,7 +443,3 @@ public class Purificacion : Habilidad
     
     
 }
-
-
-
-

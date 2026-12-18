@@ -101,6 +101,7 @@ public class IAPisoton : IAHabilidad
     PrepararInicioAnimacion(objetivos.Cast<object>().ToList(), null);
 
     float factorTiempo = EnemigoGulekGul.FactorTiempoHabilidad();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Pisoton",.5f*factorTiempo);
     EnemigoGulekGul gulek = scEstaUnidad as EnemigoGulekGul;
     int versionPose = gulek != null ? gulek.MostrarPoseTemporal(posePisoton) : 0;
     try
@@ -167,7 +168,7 @@ public class IAPisoton : IAHabilidad
 
       bool falla = objetivo.TiradaSalvacion(TipoSalvacionReflejos, dificultad);
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       if (!falla)
       {

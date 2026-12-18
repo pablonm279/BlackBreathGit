@@ -1345,6 +1345,9 @@ public static class PresagioRegionPendienteStore
 
   private static void Guardar()
   {
+#if UNITY_EDITOR
+    if (!string.IsNullOrEmpty(SaveGameService.DirectorioEnsayo)) return;
+#endif
     PlayerPrefs.SetString(PlayerPrefsKey, JsonUtility.ToJson(datos));
     PlayerPrefs.Save();
   }

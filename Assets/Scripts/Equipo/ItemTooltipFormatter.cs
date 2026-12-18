@@ -59,10 +59,10 @@ public static class ItemTooltipFormatter
         return CatalogoModificadoresArma.IdiomaActual();
     }
 
-    private static string T3(string es, string en, string pt)
+    private static string T3(string es, string en, string pt, string zh = null)
     {
         int idioma = IdiomaTooltip();
-        return idioma == 1 ? en : idioma == 2 ? pt : es;
+        return idioma == 1 ? TextosEquipoZh.Z(en, zh) : idioma == 2 ? pt : es;
     }
 
     // ------------------------------------------------------------------ Datos estructurados
@@ -98,11 +98,17 @@ public static class ItemTooltipFormatter
     {
         public string clave, es, en, pt, icono, sufijo;
         public bool dado;
+        public int factor; // multiplicador al mostrar (0 = 1). Resistencias elementales: 1 punto = 5%.
     }
 
-    private static InfoStat S(string clave, string es, string en, string pt, string icono = null, string sufijo = "", bool dado = false)
+    private static InfoStat S(string clave, string es, string en, string pt, string icono = null, string sufijo = "", bool dado = false, int factor = 1)
     {
-        return new InfoStat { clave = clave, es = es, en = en, pt = pt, icono = icono, sufijo = sufijo, dado = dado };
+        return new InfoStat { clave = clave, es = es, en = en, pt = pt, icono = icono, sufijo = sufijo, dado = dado, factor = factor };
+    }
+
+    private static int Factor(InfoStat info)
+    {
+        return info.factor == 0 ? 1 : info.factor;
     }
 
     // Orden de aparicion de las estadisticas.
@@ -120,13 +126,13 @@ public static class ItemTooltipFormatter
         S("buffTSFortaleza", "TS Fortaleza", "Fortitude save", "TS Fortitude", "ic_fortaleza"),
         S("buffTSReflejo", "TS Reflejos", "Reflex save", "TS Reflexos", "ic_Reflejos"),
         S("buffTSMental", "TS Mental", "Mental save", "TS Mental", "ic_mental"),
-        S("buffResFuego", "Res. Fuego", "Fire res.", "Res. Fogo", "dano_fuego"),
-        S("buffResHielo", "Res. Hielo", "Ice res.", "Res. Gelo", "dano_hielo"),
-        S("buffResRayo", "Res. Rayo", "Lightning res.", "Res. Raio", "dano_rayo"),
-        S("buffResAcido", "Res. Ácido", "Acid res.", "Res. Ácido", "dano_acido"),
-        S("buffResArcano", "Res. Arcano", "Arcane res.", "Res. Arcano", "dano_arcano"),
-        S("buffResNecro", "Res. Necro", "Necrotic res.", "Res. Necro", "dano_necro"),
-        S("buffResDivino", "Res. Divino", "Divine res.", "Res. Divino", "dano_divino"),
+        S("buffResFuego", "Res. Fuego", "Fire res.", "Res. Fogo", "dano_fuego", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResHielo", "Res. Hielo", "Ice res.", "Res. Gelo", "dano_hielo", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResRayo", "Res. Rayo", "Lightning res.", "Res. Raio", "dano_rayo", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResAcido", "Res. Ácido", "Acid res.", "Res. Ácido", "dano_acido", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResArcano", "Res. Arcano", "Arcane res.", "Res. Arcano", "dano_arcano", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResNecro", "Res. Necro", "Necrotic res.", "Res. Necro", "dano_necro", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
+        S("buffResDivino", "Res. Divino", "Divine res.", "Res. Divino", "dano_divino", "%", false, Unidad.PorcentajePorPuntoResistenciaElementalInt),
         S("bonusDanioFuegoInicioCombate", "Daño de Fuego", "Fire damage", "Dano de Fogo", "dano_fuego", "", true),
         S("bonusDanioHieloInicioCombate", "Daño de Hielo", "Ice damage", "Dano de Gelo", "dano_hielo", "", true),
         S("bonusDanioRayoInicioCombate", "Daño de Rayo", "Lightning damage", "Dano de Raio", "dano_rayo", "", true),
@@ -182,7 +188,7 @@ public static class ItemTooltipFormatter
         int fuerza, int agi, int poder, int iniciativa, int apMax, int valMax, int hpMax, int armadura, int defensa,
         int tsReflejo, int tsFortaleza, int tsMental, int resFuego, int resRayo, int resHielo, int resArcano, int resAcido, int resNecro, int resDivino)
     {
-        d["buffFuerza"] = fuerza; d["buffAgi"] = agi; d["buffPoder"] = poder; d["buffIniciativa"] = iniciativa;
+        d["buffFuerza"] = Mathf.Min(fuerza, Item.MaxBonoAtributo); d["buffAgi"] = Mathf.Min(agi, Item.MaxBonoAtributo); d["buffPoder"] = Mathf.Min(poder, Item.MaxBonoAtributo); d["buffIniciativa"] = iniciativa;
         d["buffApMax"] = apMax; d["buffValMax"] = valMax; d["buffhpMax"] = hpMax; d["buffArmadura"] = armadura; d["buffDefensa"] = defensa;
         d["buffTSReflejo"] = tsReflejo; d["buffTSFortaleza"] = tsFortaleza; d["buffTSMental"] = tsMental;
         d["buffResFuego"] = resFuego; d["buffResRayo"] = resRayo; d["buffResHielo"] = resHielo; d["buffResArcano"] = resArcano;
@@ -408,12 +414,12 @@ public static class ItemTooltipFormatter
     private static string FormatearValorStat(InfoStat info, int valor)
     {
         if (info.dado) { return valor == 1 ? "+1" : "+1d" + valor; }
-        return (valor > 0 ? "+" : string.Empty) + valor + info.sufijo;
+        return (valor > 0 ? "+" : string.Empty) + (valor * Factor(info)) + info.sufijo;
     }
 
     private static string EtiquetaStat(InfoStat info)
     {
-        return IdiomaTooltip() == 1 ? info.en : IdiomaTooltip() == 2 ? info.pt : info.es;
+        return IdiomaTooltip() == 1 ? TextosEquipoZh.Z(info.en) : IdiomaTooltip() == 2 ? info.pt : info.es;
     }
 
     private static InfoStat BuscarInfoStat(string clave)
@@ -464,7 +470,7 @@ public static class ItemTooltipFormatter
                 // Lo que suman los modificadores va anotado en el color de su tier (si es todo el valor, solo la marca de tier).
                 bool parcial = s.aporte != s.valor && !info.dado;
                 valor += parcial
-                    ? " <size=78%><color=" + ColorTier(s.tierAporte) + ">(+" + s.aporte + info.sufijo + ")</color></size>"
+                    ? " <size=78%><color=" + ColorTier(s.tierAporte) + ">(+" + (s.aporte * Factor(info)) + info.sufijo + ")</color></size>"
                     : " <color=" + ColorTier(s.tierAporte) + "><size=" + TamanioPuntoTier(s.tierAporte) + "%>•</size></color>";
             }
 
@@ -479,7 +485,7 @@ public static class ItemTooltipFormatter
                     // Dados: si el item gana o pierde la estadistica entera se muestra el dado; si solo cambian las caras, solo la flecha.
                     string txt = info.dado
                         ? (anterior == 0 || s.valor == 0 ? flecha + (System.Math.Abs(delta) == 1 ? "1" : "1d" + System.Math.Abs(delta)) : flecha)
-                        : flecha + System.Math.Abs(delta) + info.sufijo;
+                        : flecha + (System.Math.Abs(delta) * Factor(info)) + info.sufijo;
                     valor += IndicadorDiferencia(delta, txt);
                 }
             }
@@ -675,16 +681,18 @@ public static class ItemTooltipFormatter
         public string titulo;     // nombre base (con el +N de Mejora coloreado)
         public string epiteto;    // epiteto procedural (puede ser vacio)
         public string meta;       // "Epico - Mandoble - Caballero"
-        public string resumen;    // estadisticas clave en una linea (con iconos)
+        public string resumen;
         public string buscable;   // texto plano en minusculas para la busqueda
         public int mejora;
+
+        public string NombreFila => titulo + (string.IsNullOrEmpty(epiteto) ? string.Empty : "  <size=82%><i>" + epiteto + "</i></size>");
     }
 
     // Se calcula una vez por item (el contenido de un item no cambia); quien llama puede cachearlo.
     public static TextoInventarioItem ConstruirTextoInventario(Item item)
     {
         TextoInventarioItem t = new TextoInventarioItem();
-        if (item == null) { t.titulo = t.epiteto = t.meta = t.resumen = t.buscable = string.Empty; return t; }
+        if (item == null) { t.titulo = t.epiteto = t.meta = t.buscable = string.Empty; return t; }
 
         DatosTooltip datos = ReunirDatos(item);
         t.mejora = datos.mejoraNivel;
@@ -704,40 +712,17 @@ public static class ItemTooltipFormatter
         t.titulo = titulo;
         t.epiteto = epiteto;
         t.meta = ConstruirLineaMeta(item, ColorRarezaHex(item.iRareza), null);
-
-        List<string> partes = new List<string>();
-        int maxStats = 4;
-        for (int i = 0; i < datos.stats.Count && partes.Count < maxStats; i++)
+        if (datos.stats.Count > 0)
         {
-            LineaStat s = datos.stats[i];
-            InfoStat info = BuscarInfoStat(s.clave);
-            string valor = "<b><color=" + ColorValorGrilla + ">" + FormatearValorStat(info, s.valor) + "</color></b>";
-            string icono = Icono(info.icono, true);
-            partes.Add((string.IsNullOrEmpty(icono) ? string.Empty : icono + " ")
-                + "<color=" + ColorMetaTexto + ">" + EtiquetaStat(info) + "</color> " + valor);
+            var stat = datos.stats[0];
+            var info = BuscarInfoStat(stat.clave);
+            t.resumen = FormatearValorStat(info, stat.valor) + " " + EtiquetaStat(info);
         }
-
-        if (datos.mejoraNivel > 0 && !(item is Armadura))
-        {
-            partes.Add("<color=" + ColorMejoraAcento + ">" + T3("Mejora", "Upgrade", "Melhoria") + " +" + datos.mejoraNivel + "</color>");
-        }
-
-        if (datos.mods.Count > 0)
-        {
-            partes.Add("<color=" + ColorAura + ">" + datos.mods.Count + " " + (datos.mods.Count == 1 ? T3("modificador", "modifier", "modificador") : T3("modificadores", "modifiers", "modificadores")) + "</color>");
-        }
-
-        if (datos.lineasHabilidades.Count > 0 && partes.Count < maxStats + 2)
-        {
-            partes.Add("<color=" + ColorHabilidadGrilla + ">" + T3("Habilidad", "Ability", "Habilidade") + "</color>");
-        }
-
-        if (datos.lineasConsumible.Count > 0)
-        {
-            partes.Add("<color=" + ColorConsumibleGrilla + ">" + datos.lineasConsumible[0] + "</color>");
-        }
-
-        t.resumen = string.Join("   ", partes.ToArray());
+        else if (datos.lineasConsumible.Count > 0) t.resumen = datos.lineasConsumible[0];
+        else if (datos.mods.Count > 0) t.resumen = datos.mods[0].texto;
+        else if (datos.lineasHabilidades.Count > 0) t.resumen = datos.lineasHabilidades[0];
+        else t.resumen = t.meta;
+        t.resumen = LibroUI.Limpiar(t.resumen).Split('\n')[0];
 
         StringBuilder sb = new StringBuilder();
         sb.Append(titulo).Append(' ').Append(epiteto).Append(' ').Append(t.meta).Append(' ');
@@ -898,6 +883,7 @@ public static class ItemTooltipFormatter
             case 4: return "Espada Corta";
             case 5: return "Guantelete";
             case 6: return "Estoque";
+            case 7: return "Alabarda";
         }
 
         string nombre = item != null && !string.IsNullOrWhiteSpace(item.sNombreItem)
@@ -909,6 +895,7 @@ public static class ItemTooltipFormatter
         if (nombre.Contains("bast") || nombre.Contains("baculo")) { return "Baculo"; }
         if (nombre.Contains("arco")) { return "Arco"; }
         if (nombre.Contains("estoque")) { return "Estoque"; }
+        if (nombre.Contains("alabarda")) { return "Alabarda"; }
         if (nombre.Contains("espada")) { return "Espada Corta"; }
         return "Arma";
     }
@@ -934,10 +921,16 @@ public static class ItemTooltipFormatter
             return "Vestidura";
         }
 
+        if (nombre.Contains("brigantina"))
+        {
+            return "Brigantina";
+        }
+
         int clase = ObtenerClasePrincipal(item);
         if (clase == 1) { return "Coraza"; }
         if (clase == 6) { return "Gambeson"; }
         if (clase == 3) { return "Vestidura"; }
+        if (clase == 7) { return "Brigantina"; }
         return "Armadura";
     }
 
@@ -951,7 +944,7 @@ public static class ItemTooltipFormatter
         for (int i = 0; i < item.IDClasesQuePuedenUsarEsteItem.Count; i++)
         {
             int id = item.IDClasesQuePuedenUsarEsteItem[i];
-            if (id >= 1 && id <= 6)
+            if (id >= 1 && id <= 7)
             {
                 return id;
             }
@@ -971,7 +964,7 @@ public static class ItemTooltipFormatter
         for (int i = 0; i < item.IDClasesQuePuedenUsarEsteItem.Count; i++)
         {
             int id = item.IDClasesQuePuedenUsarEsteItem[i];
-            if (id < 1 || id > 6)
+            if (id < 1 || id > 7)
             {
                 continue;
             }
@@ -1001,6 +994,7 @@ public static class ItemTooltipFormatter
             case 4: return "Acechador";
             case 5: return "Canalizador";
             case 6: return "Duelista";
+            case 7: return "Alabardero";
             default: return string.Empty;
         }
     }
@@ -1057,6 +1051,11 @@ public static class ItemTooltipFormatter
             lineas.Add("<b>" + Traducir("Remueve buffs") + "</b>");
         }
 
+        if (data.removerSangrado && !data.removerEstadosNegativos)
+        {
+            lineas.Add("<b>" + Traducir("Detiene el sangrado") + "</b>");
+        }
+
         if (data.removerEstadosNegativos)
         {
             lineas.Add("<b>" + Traducir("Limpia estados negativos") + "</b>");
@@ -1097,6 +1096,11 @@ public static class ItemTooltipFormatter
 
         lineas.Add($"<b>{Traducir("Aplica buff: ")}</b>{nombreBuff} ({Traducir("Duración: ")}{duracion})");
 
+        if (data.impedirAcumularBuff)
+        {
+            lineas.Add(T3("No se acumula", "Does not stack", "Não acumula", "不可叠加"));
+        }
+
         if (!tieneBuffStats)
         {
             return;
@@ -1113,18 +1117,18 @@ public static class ItemTooltipFormatter
         AgregarLineaStat(lineas, "Defensa: ", buff.cantDefensa);
         AgregarLineaStat(lineas, "Ataque: ", buff.cantAtaque);
         AgregarLineaStat(lineas, "Daño %: ", buff.cantDanioPorcentaje, "%");
-        AgregarLineaStat(lineas, "Crit dado: ", buff.cantCritDado);
+        AgregarLineaStat(lineas, "Probabilidad de crítico: ", buff.cantCritDado * 5, "%"); // 1 dado = 5%
         AgregarLineaStat(lineas, "Daño Crítico %: ", buff.cantCritDanio, "%");
         AgregarLineaStat(lineas, "TS Reflejos: ", buff.cantTsReflejos);
         AgregarLineaStat(lineas, "TS Fortaleza: ", buff.cantTsFortaleza);
         AgregarLineaStat(lineas, "TS Mental: ", buff.cantTsMental);
-        AgregarLineaStat(lineas, "Resistencia Fuego: ", buff.cantResFue);
-        AgregarLineaStat(lineas, "Resistencia Hielo: ", buff.cantResHie);
-        AgregarLineaStat(lineas, "Resistencia Rayo: ", buff.cantResRay);
-        AgregarLineaStat(lineas, "Resistencia Acido: ", buff.cantResAci);
-        AgregarLineaStat(lineas, "Resistencia Arcano: ", buff.cantResArc);
-        AgregarLineaStat(lineas, "Resistencia Necrótica: ", buff.cantResNec);
-        AgregarLineaStat(lineas, "Resistencia Divina: ", buff.cantResDiv);
+        AgregarLineaStat(lineas, "Resistencia Fuego: ", buff.cantResFue * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Hielo: ", buff.cantResHie * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Rayo: ", buff.cantResRay * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Acido: ", buff.cantResAci * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Arcano: ", buff.cantResArc * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Necrótica: ", buff.cantResNec * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarLineaStat(lineas, "Resistencia Divina: ", buff.cantResDiv * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
         AgregarLineaStat(lineas, "Barrera inicial: ", buff.cantBarrera);
         AgregarLineaStat(lineas, "Bonus daño fuego: ", buff.cantDamBonusElementalFue);
         AgregarLineaStat(lineas, "Bonus daño hielo: ", buff.cantDamBonusElementalHie);
@@ -1224,14 +1228,14 @@ public static class ItemTooltipFormatter
         AgregarModDebuff(mods, "TS Reflejos", efecto.modTSReflejos);
         AgregarModDebuff(mods, "TS Fortaleza", efecto.modTSFortaleza);
         AgregarModDebuff(mods, "TS Mental", efecto.modTSMental);
-        AgregarModDebuff(mods, "Res Fuego", efecto.modResFuego);
-        AgregarModDebuff(mods, "Res Hielo", efecto.modResHielo);
-        AgregarModDebuff(mods, "Res Rayo", efecto.modResRayo);
-        AgregarModDebuff(mods, "Res Ácido", efecto.modResAcido);
-        AgregarModDebuff(mods, "Res Arcano", efecto.modResArcano);
-        AgregarModDebuff(mods, "Res Necro", efecto.modResNecro);
-        AgregarModDebuff(mods, "Res Divino", efecto.modResDivino);
-        AgregarModDebuff(mods, "Crit dado", efecto.modCritDado);
+        AgregarModDebuff(mods, "Res Fuego", efecto.modResFuego * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Hielo", efecto.modResHielo * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Rayo", efecto.modResRayo * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Ácido", efecto.modResAcido * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Arcano", efecto.modResArcano * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Necro", efecto.modResNecro * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Res Divino", efecto.modResDivino * Unidad.PorcentajePorPuntoResistenciaElementalInt, "%"); // 1 punto = 5%
+        AgregarModDebuff(mods, "Probabilidad de crítico", efecto.modCritDado * 5, "%"); // 1 dado = 5%
         AgregarModDebuff(mods, "Daño Crítico %", efecto.modCritDanioPorcentaje, "%");
         AgregarModDebuff(mods, "Sangrado", efecto.stacksSangrado, "T");
         AgregarModDebuff(mods, "Ardiendo", efecto.stacksArdiendo, "T");
@@ -1377,6 +1381,13 @@ public static class ItemTooltipFormatter
             return string.Empty;
         }
 
+        // Alabardero: textos inline en 4 idiomas (no tienen clave en TRADU).
+        if (txt == "Alabardero") { return BitacoraTextos.NombreClase(7); }
+        if (txt == "Alabarda") { return BitacoraTextos.T("Alabarda", "Halberd", "Alabarda", "长戟"); }
+        if (txt == "Brigantina") { return BitacoraTextos.T("Brigantina", "Brigandine", "Brigantina", "布面甲"); }
+        if (txt == "Probabilidad de crítico: ") { return BitacoraTextos.T("Probabilidad de crítico: ", "Crit Chance: ", "Chance de crítico: ", "暴击率："); }
+        if (txt == "Probabilidad de crítico") { return BitacoraTextos.T("Probabilidad de crítico", "Crit Chance", "Chance de crítico", "暴击率"); }
+
         if (TRADU.i == null)
         {
             return txt;
@@ -1485,5 +1496,3 @@ public static class ItemTooltipFormatter
         return traducido;
     }
 }
-
-

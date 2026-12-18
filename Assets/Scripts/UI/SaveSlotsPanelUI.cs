@@ -45,7 +45,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
 
   private enum Accion { Guardar, Cargar, Borrar }
 
-  private sealed class Fila
+  internal sealed class Fila
   {
     public int slot;
     public Image fondo;
@@ -70,6 +70,8 @@ public class SaveSlotsPanelUI : MonoBehaviour
   private UnityEngine.Audio.AudioMixerGroup grupoAudio;
   private float volumenClick = 1f;
   private readonly List<Fila> filas = new List<Fila>();
+  internal IReadOnlyList<Fila> FilasMargen => filas;
+  internal TMP_Text EstadoMargen => textoEstado;
   private TextMeshProUGUI textoEstado;
 
   // Geometria de las filas: se calcula a partir del marco real del menu (ver CalcularGeometria).
@@ -297,11 +299,11 @@ public class SaveSlotsPanelUI : MonoBehaviour
     texto.textWrappingMode = TextWrappingModes.Normal;
     texto.overflowMode = TextOverflowModes.Overflow;
     // Autoajuste: respeta la escala de texto global del jugador sin desbordar la fila.
-    float escala = Mathf.Max(0.5f, EscaladoFuentesGlobal.EscalaTextoActual);
     texto.enableAutoSizing = true;
-    texto.fontSizeMax = tamano * escala;
+    texto.fontSizeMax = tamano;
     texto.fontSizeMin = Mathf.Max(5f, tamano * 0.55f);
-    texto.fontSize = tamano * escala;
+    texto.fontSize = tamano;
+    EscaladoFuentesGlobal.RegistrarTamanoBase(texto);
     return texto;
   }
 

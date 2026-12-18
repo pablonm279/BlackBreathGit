@@ -246,7 +246,7 @@ public sealed class UnidadAmbientMotionFx : MonoBehaviour
     siluetaRect.localScale = Vector3.one * (1.002f + respiracion * amplitudEscala);
     siluetaRect.localEulerAngles = Vector3.zero;
     // La IA ya respira sobre su propia malla: no dibujar una segunda figura desalineada.
-    bool respiraOriginal = animacionIlustrada != null && animacionIlustrada.UsaSpritesOriginalesIA;
+    bool respiraOriginal = animacionIlustrada != null && (animacionIlustrada.UsaSpritesOriginalesIA || animacionIlustrada.UsaSecuenciaDuelista || animacionIlustrada.UsaSecuenciaAcechador || animacionIlustrada.UsaSecuenciaAlabardero || animacionIlustrada.UsaSecuenciaCaballero || animacionIlustrada.purificadora != null || animacionIlustrada.explorador != null);
     silueta.color = new Color(0.48f, 0.58f, 0.62f, respiraOriginal ? 0f : visibilidad * alphaSilueta);
 
     RectTransform sombraRect = sombra.rectTransform;

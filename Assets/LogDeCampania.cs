@@ -125,16 +125,19 @@ public class LogDeCampania : Bitacora
 
     public bool TryObtenerNumeroDiaViaje(int indice, out int dia)
     {
-        return TryLeerNumeroDiaCampania(ObtenerEntradaCampania(indice), out dia);
+        return TryLeerDiaViajeVisible(indice, out dia);
     }
 
-    public string ObtenerTextoViaje(int indice, out bool recursos, out bool batalla)
+    public string ObtenerTextoViaje(int indice, out bool recursos, out bool batalla, out string hora)
     {
-        CategoriaEntrada tipo = ClasificarEntrada(ObtenerEntradaCampania(indice));
-        recursos = tipo == CategoriaEntrada.Recursos;
-        batalla = tipo == CategoriaEntrada.Batalla;
-        return ObtenerEntradaCampaniaFormateada(indice, SpriteAssetRecursos != null);
+        TipoEntradaViaje tipo = TipoEntradaCampaniaVisible(indice);
+        recursos = tipo == TipoEntradaViaje.Recursos;
+        batalla = tipo == TipoEntradaViaje.Batalla;
+        return ObtenerEntradaViajeSinHora(indice, SpriteAssetRecursos != null, out hora);
     }
+
+    internal bool EsEntradaNarrativaViaje(int indice) =>
+        TipoEntradaCampaniaVisible(indice) is not (TipoEntradaViaje.Dia or TipoEntradaViaje.Recursos);
 
     private void OnEnable()
     {
@@ -168,12 +171,16 @@ public class LogDeCampania : Bitacora
         if (EntradaTextoUI.BloquearAtajos)
             return;
 
-        float ruedaMouse = Input.mouseScrollDelta.y;
-        if (ruedaMouse > 0.01f || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp))
+        float ruedaMouse = EntradaPuntero.Scroll.y;
+        // LB / RB pasan paginas solo si no los usa un menu abierto (Personajes, Opciones...).
+        CampaignManager campaniaActual = CampaignManager.Instance;
+        bool hombrosLibres = !OpcionesCargarPlayerPrefsUI.HayAbierta
+            && (campaniaActual == null || campaniaActual.scMenuCaravana == null || !campaniaActual.scMenuCaravana.TieneMenuAbierto);
+        if (ruedaMouse > 0.01f || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp) || (hombrosLibres && EntradaMando.PaginaAnteriorDown()))
         {
             MostrarPaginaAnterior();
         }
-        else if (ruedaMouse < -0.01f || Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.PageDown))
+        else if (ruedaMouse < -0.01f || Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.PageDown) || (hombrosLibres && EntradaMando.PaginaSiguienteDown()))
         {
             MostrarPaginaSiguiente();
         }
@@ -491,10 +498,9 @@ public class LogDeCampania : Bitacora
         }
 
         TextMeshProUGUI fuente = plantillaEntradaLibro != null ? plantillaEntradaLibro : txtLog;
+        TipografiaInterfaz.Asignar(texto, TipografiaInterfaz.Relato);
         if (fuente != null)
         {
-            texto.font = fuente.font;
-            texto.fontSharedMaterial = fuente.fontSharedMaterial;
             texto.enableKerning = fuente.enableKerning;
             texto.richText = fuente.richText;
         }
@@ -675,7 +681,7 @@ public class LogDeCampania : Bitacora
         while (indice < CantidadEntradasCampania)
         {
             string texto = ObtenerEntradaCampaniaFormateada(indice, false);
-            string textoLibro = FormatearTextoEntradaLibro(texto);
+            string textoLibro = FormatearTextoEntradaLibro(texto, TipoEntradaCampaniaVisible(indice));
             MedicionEntradaLibro medicionEntrada = MedirEntradaLibro(textoLibro, anchoPagina);
             float alturaConEspacio = medicionEntrada.AlturaAvance;
             if (indice > indiceInicial)
@@ -743,16 +749,16 @@ public class LogDeCampania : Bitacora
     }
 
     // Da formato (tamano/negrita/alineacion) segun el tipo de entrada. El color se aplica aparte en ColorearEntradaLibro.
-    private static string FormatearTextoEntradaLibro(string texto)
+    private static string FormatearTextoEntradaLibro(string texto, TipoEntradaViaje tipo)
     {
-        switch (ClasificarEntrada(texto))
+        switch (tipo)
         {
-            case CategoriaEntrada.Dia:
+            case TipoEntradaViaje.Dia:
                 return "<align=center><b><size=125%><u>" + LimpiarEncabezadoDia(texto) + "</u></size></b></align>";
-            case CategoriaEntrada.Recursos:
+            case TipoEntradaViaje.Recursos:
                 return "<size=82%>" + texto + "</size>";
-            case CategoriaEntrada.Batalla:
-            case CategoriaEntrada.Camino:
+            case TipoEntradaViaje.Batalla:
+            case TipoEntradaViaje.Camino:
                 return "<b>" + texto + "</b>";
             default:
                 return texto;
@@ -765,7 +771,7 @@ public class LogDeCampania : Bitacora
     }
 
     // Reemplaza el negro uniforme por un color segun el tipo de entrada.
-    private static string ColorearEntradaLibro(string textoFormateado, string textoOriginal)
+    private static string ColorearEntradaLibro(string textoFormateado, string textoOriginal, TipoEntradaViaje tipo)
     {
         string basico = AplicarFiltroTextoNegroBitacora(textoFormateado);
         const string prefijoNegro = "<color=#000000>";
@@ -775,13 +781,13 @@ public class LogDeCampania : Bitacora
         }
 
         string color;
-        switch (ClasificarEntrada(textoOriginal))
+        switch (tipo)
         {
-            case CategoriaEntrada.Dia: color = "#4a2208"; break;
-            case CategoriaEntrada.Recursos: color = "#5a4a38"; break;
-            case CategoriaEntrada.Camino: color = "#3a2f22"; break;
-            case CategoriaEntrada.Descanso: color = "#2f4a5a"; break;
-            case CategoriaEntrada.Batalla: color = EsVictoriaLibro(textoOriginal) ? "#1f4d1f" : "#7a1a12"; break;
+            case TipoEntradaViaje.Dia: color = "#4a2208"; break;
+            case TipoEntradaViaje.Recursos: color = "#5a4a38"; break;
+            case TipoEntradaViaje.Camino: color = "#3a2f22"; break;
+            case TipoEntradaViaje.Descanso: color = "#2f4a5a"; break;
+            case TipoEntradaViaje.Batalla: color = EsVictoriaLibro(textoOriginal) ? "#1f4d1f" : "#7a1a12"; break;
             default: return basico;
         }
 
@@ -871,7 +877,8 @@ public class LogDeCampania : Bitacora
         {
             TextMeshProUGUI entrada = ObtenerEntradaLibroView(indiceVista, pagina);
             string texto = ObtenerEntradaCampaniaFormateada(i, false);
-            string textoLibro = FormatearTextoEntradaLibro(texto);
+            var tipo = TipoEntradaCampaniaVisible(i);
+            string textoLibro = FormatearTextoEntradaLibro(texto, tipo);
             MedicionEntradaLibro medicionEntrada = MedirEntradaLibro(textoLibro, anchoPagina);
 
             RectTransform rect = entrada.rectTransform;
@@ -882,7 +889,7 @@ public class LogDeCampania : Bitacora
             rect.anchoredPosition = new Vector2(0f, -cursorY);
             rect.sizeDelta = new Vector2(0f, medicionEntrada.AlturaVisual);
 
-            entrada.text = ColorearEntradaLibro(textoLibro, texto);
+            entrada.text = ColorearEntradaLibro(textoLibro, texto, tipo);
             entrada.gameObject.SetActive(true);
 
             cursorY += medicionEntrada.AlturaAvance + espaciadoEntradasLibro;

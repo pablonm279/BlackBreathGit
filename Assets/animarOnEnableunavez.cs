@@ -15,21 +15,13 @@ public class animarOnEnableunavez : MonoBehaviour
 
     private void OnEnable()
     {
-        if (animator == null)
+        if (!animator || !animator.isActiveAndEnabled || !animator.runtimeAnimatorController)
             return;
 
-        // Reset animator and restart the desired state from the beginning each time the object enables
+        // Rebind vuelve al estado inicial. Unity evaluará el primer cuadro una vez
+        // activada la jerarquía completa, incluso si el Animator pertenece a un hijo.
         animator.Rebind();
-        animator.Update(0f);
-
         if (!string.IsNullOrEmpty(stateName))
-        {
             animator.Play(stateName, 0, 0f);
-        }
-        else
-        {
-            var state = animator.GetCurrentAnimatorStateInfo(0);
-            animator.Play(state.fullPathHash, 0, 0f);
-        }
     }
 }

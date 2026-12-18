@@ -14,6 +14,7 @@ internal sealed class HoverVistaCampania : MonoBehaviour, IPointerEnterHandler, 
     Action<HoverVistaCampania> abrir;
 
     Action<bool> resaltar;
+    internal bool Suspendido { get; set; }
 
     internal void Configurar(Action<HoverVistaCampania> vista, Action<bool> resaltarAncla = null)
     {
@@ -23,6 +24,8 @@ internal sealed class HoverVistaCampania : MonoBehaviour, IPointerEnterHandler, 
 
     public void OnPointerEnter(PointerEventData datos)
     {
+        if (datos.dragging || Suspendido)
+            return;
         CerrarActual();
         abrir?.Invoke(this);
         resaltar?.Invoke(propietario == this);
@@ -53,7 +56,7 @@ internal sealed class HoverVistaCampania : MonoBehaviour, IPointerEnterHandler, 
     }
 
     internal void Mostrar(RectTransform ancla, Vector2 tamaño, float escala, bool lateral, Action<RectTransform> contenido,
-        Func<RectTransform, float> medirAlto = null)
+        Func<RectTransform, float> medirAlto = null, bool juntoAlRetrato = false)
     {
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas == null || ancla == null)
@@ -76,8 +79,8 @@ internal sealed class HoverVistaCampania : MonoBehaviour, IPointerEnterHandler, 
         ventana.sizeDelta = tamaño;
         var capa = ventana.gameObject.AddComponent<Canvas>();
         capa.overrideSorting = true;
-        capa.sortingLayerID = raiz.sortingLayerID;
-        capa.sortingOrder = raiz.sortingOrder + OrdenSobreRaiz;
+        capa.sortingLayerID = canvas.sortingLayerID;
+        capa.sortingOrder = Mathf.Min(32767, Mathf.Max(canvas.sortingOrder, raiz.sortingOrder) + OrdenSobreRaiz);
         var interacción = ventana.gameObject.AddComponent<CanvasGroup>();
         interacción.interactable = false;
         interacción.blocksRaycasts = false;
@@ -96,7 +99,14 @@ internal sealed class HoverVistaCampania : MonoBehaviour, IPointerEnterHandler, 
         Vector2 tamañoReal = tamaño * escala;
         float x = (abajo.x + arriba.x) * 0.5f - tamañoReal.x * 0.5f;
         float y = arriba.y + margen + tamañoReal.y;
-        if (lateral)
+        float espacioIzquierdo = abajo.x - área.xMin;
+        float espacioDerecho = área.xMax - arriba.x;
+        if (juntoAlRetrato && Mathf.Max(espacioIzquierdo, espacioDerecho) >= tamañoReal.x + 2 * margen)
+        {
+            x = espacioDerecho > espacioIzquierdo ? arriba.x + margen : abajo.x - margen - tamañoReal.x;
+            y = (arriba.y + abajo.y + tamañoReal.y) * .5f;
+        }
+        else if (lateral)
         {
             x = arriba.x + margen;
             y = área.center.y + área.height * 0.06f + tamañoReal.y * 0.5f;

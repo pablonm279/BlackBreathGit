@@ -23,6 +23,9 @@ public class TooltipAutoHeight : MonoBehaviour
     private Coroutine fadeRoutine;
 
     private bool anchoAdaptable;
+    private bool ajustarComoFolio;
+
+    internal void ActivarAjusteFolio(){ajustarComoFolio=true;needsRefresh=true;}
     private float anchoMaximoAdaptable;
 
     public RectTransform Fondo => background;
@@ -134,10 +137,31 @@ public class TooltipAutoHeight : MonoBehaviour
         // preferred height del texto con wrapping para ese ancho
         Vector2 pref = text.GetPreferredValues(text.text, availableWidth, 0);
 
-        float targetHeight = Mathf.Clamp(pref.y + GetVerticalPadding(), minHeight, maxHeight);
+        float natural = Mathf.Max(minHeight, pref.y + GetVerticalPadding());
+        float targetHeight = Mathf.Clamp(natural, minHeight, maxHeight);
 
         // Aplicar altura (Pivot abajo => crece hacia arriba)
-        background.sizeDelta = new Vector2(anchoActual, targetHeight);
+        Vector2 tamano = new Vector2(anchoActual, targetHeight);
+        if (ajustarComoFolio)
+        {
+            var canvas = background.GetComponentInParent<Canvas>();
+            var raiz = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            float altoLibre = raiz ? Mathf.Max(minHeight, raiz.rect.height - 30f) : maxHeight;
+            // No recortar una descripción larga al máximo fijo de un tooltip normal.
+            if (natural <= altoLibre)
+            {
+                text.rectTransform.localScale = Vector3.one;
+                text.rectTransform.sizeDelta = Vector2.zero;
+                background.sizeDelta = new Vector2(anchoActual, natural);
+            }
+            else
+                background.sizeDelta = TooltipFolioHabilidad.EncajarTexto(text.rectTransform,
+                    new Vector2(anchoActual,natural),new Vector2(anchoActual,altoLibre),Vector2.zero);
+        }
+        else
+            background.sizeDelta = anchoAdaptable
+                ? BotonHabilidad.ReducirCuadroDescripcion(text.rectTransform, tamano, new Vector2(fixedWidth, minHeight), Vector2.zero)
+                : tamano;
 
         // Forzar rebuild por si hay layouts arriba
         Canvas.ForceUpdateCanvases();

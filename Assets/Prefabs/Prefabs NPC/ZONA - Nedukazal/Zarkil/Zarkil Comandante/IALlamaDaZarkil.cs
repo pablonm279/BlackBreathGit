@@ -72,6 +72,7 @@ public class IALlamaDaZarkil : IAHabilidad
     hActualCooldown = hCooldownMax;
 
     PrepararInicioAnimacion(null, null);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Llamada", .45f);
     VFXAplicar(scEstaUnidad.gameObject);
     EnemigoSoporteVfx.Invocacion(scEstaUnidad, EnemigoSoporteVfx.ColorBrasa, EnemigoSoporteVfx.ColorRojoZarkil);
  //   scEstaUnidad?.ReproducirAnimacionHabilidadNoHostil();
@@ -189,7 +190,7 @@ public class IALlamaDaZarkil : IAHabilidad
   {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_RefuerzosComandanteZarkil");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

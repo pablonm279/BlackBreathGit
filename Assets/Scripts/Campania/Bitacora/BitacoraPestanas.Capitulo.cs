@@ -12,6 +12,7 @@ public partial class BitacoraPestanas
         public int numero;
         public int inicio;
         public int fin;
+        public int entradas;
     }
 
     private static readonly Regex AdornoEncabezadoManual = new Regex(@"(?m)^(\s*<b>)?-{2,}[ \t]*(?=\S)");
@@ -30,7 +31,7 @@ public partial class BitacoraPestanas
         for (int i = 0; i < etiquetas.Length; i++)
         {
             bool activo = (int)log.FiltroActual == i;
-            textosFiltro[i].font = Fuente();
+            textosFiltro[i].font = TipografiaInterfaz.Rotulo;
             textosFiltro[i].text = etiquetas[i];
             textosFiltro[i].color = activo ? Bordo : Tinta;
             rayasFiltro[i].gameObject.SetActive(activo);
@@ -43,10 +44,16 @@ public partial class BitacoraPestanas
         {
             bool cabecera = log.TryObtenerNumeroDiaViaje(i, out int dia);
             if (!cabecera && actual != null)
+            {
+                if (log.EsEntradaNarrativaViaje(i)) actual.entradas++;
                 continue;
+            }
+            // Conserva prólogo/filas antiguas aunque haya un encabezado repetido del mismo día.
+            if (cabecera && actual?.numero == dia) continue;
             if (actual != null)
                 actual.fin = i;
-            actual = new DiaViaje { numero = cabecera ? dia : 1, inicio = cabecera ? i + 1 : i };
+            actual = new DiaViaje { numero = cabecera ? dia : 1, inicio = cabecera ? i + 1 : i,
+                entradas = !cabecera && log.EsEntradaNarrativaViaje(i) ? 1 : 0 };
             dias.Add(actual);
         }
 
@@ -62,7 +69,7 @@ public partial class BitacoraPestanas
         for (int i = 0; i < dias.Count; i++)
         {
             int indice = i;
-            CrearFila(Dia(dias[i].numero), () => SeleccionarDia(indice));
+            CrearFila(Dia(dias[i].numero) + "  ·  " + dias[i].entradas, () => SeleccionarDia(indice));
         }
         SeleccionarDia(Mathf.Max(0, dias.FindIndex(dia => dia.numero == diaSeleccionado)));
     }
@@ -129,11 +136,41 @@ public partial class BitacoraPestanas
         AbrirDetalle(indice, Dia(dia.numero));
         for (int i = dia.inicio; i < dia.fin; i++)
         {
-            string texto = log.ObtenerTextoViaje(i, out bool recursos, out bool batalla);
-            var entrada = Parrafo(detalle, texto, recursos ? 22 : 24,
-                batalla ? FontStyles.Bold : FontStyles.Normal, recursos ? Tenue : Tinta);
-            entrada.spriteAsset = log.SpriteAssetRecursos;
-            entrada.overrideColorTags = true;
+            if (log.TryObtenerNumeroDiaViaje(i, out _)) continue;
+            string texto = log.ObtenerTextoViaje(i, out bool recursos, out bool batalla, out string hora);
+            if (recursos)
+            {
+                Parrafo(detalle, BitacoraTextos.T("Recursos al inicio", "Starting resources", "Recursos iniciais", "当日初始资源"),
+                    19, FontStyles.Bold, Bordo);
+                var saldo = Parrafo(detalle, texto.Replace(" | ", "    ·    "), 22, FontStyles.Normal, Tinta);
+                saldo.spriteAsset = log.SpriteAssetRecursos;
+            }
+            else
+            {
+                RectTransform renglon = string.IsNullOrEmpty(hora) ? detalle : Rect("Hora y suceso", detalle);
+                if (renglon != detalle)
+                {
+                    var columnas = renglon.gameObject.AddComponent<HorizontalLayoutGroup>();
+                    columnas.spacing = 10;
+                    columnas.childAlignment = TextAnchor.UpperLeft;
+                    columnas.childControlWidth = columnas.childControlHeight = true;
+                    columnas.childForceExpandWidth = columnas.childForceExpandHeight = false;
+                    var reloj = Parrafo(renglon, hora, 19, FontStyles.Normal, Tenue);
+                    reloj.font = TipografiaInterfaz.Datos;
+                    reloj.enableWordWrapping = false;
+                    var medida = reloj.gameObject.AddComponent<LayoutElement>();
+                    medida.minWidth = medida.preferredWidth = Mathf.Max(59, reloj.preferredWidth + 5);
+                }
+                var entrada = Parrafo(renglon, texto, 24, batalla ? FontStyles.Bold : FontStyles.Normal, Tinta);
+                if (renglon != detalle)
+                {
+                    var ancho = entrada.gameObject.AddComponent<LayoutElement>();
+                    ancho.minWidth = ancho.preferredWidth = 0;
+                    ancho.flexibleWidth = 1;
+                }
+                entrada.spriteAsset = log.SpriteAssetRecursos;
+                entrada.overrideColorTags = true;
+            }
             Separador(detalle, 4);
         }
     }
@@ -144,9 +181,9 @@ public partial class BitacoraPestanas
         if (indice < 0 || EntradaTextoUI.BloquearAtajos)
             return;
         int siguiente = indice;
-        if ((Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp)) && indice + 1 < dias.Count)
+        if ((Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.PageUp) || EntradaMando.PaginaAnteriorDown()) && indice + 1 < dias.Count)
             siguiente++;
-        else if ((Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.PageDown)) && indice > 0)
+        else if ((Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.PageDown) || EntradaMando.PaginaSiguienteDown()) && indice > 0)
             siguiente--;
 
         if (siguiente != indice)
@@ -246,7 +283,7 @@ public partial class BitacoraPestanas
         string flavour = FlavourEnemigo(ficha?.nombre);
         if (!string.IsNullOrEmpty(flavour))
             Parrafo(detalle, "“" + flavour + "”", 24, FontStyles.Italic);
-        var datos = DatosConIlustracion(ficha?.ilustracion != null ? ficha.ilustracion : ficha?.retrato, 216, 266);
+        var datos = DatosConIlustracion(BestiarioCatalogo.IlustracionVigente(ficha), 216, 266, true);
         // Nivel 1: vida e iniciativa.
         if (ficha != null && ficha.vida > 0)
             Dato(datos, BitacoraTextos.Vida, Cifra(ficha.vida));
@@ -467,6 +504,15 @@ public partial class BitacoraPestanas
         Dato(detalle, BitacoraTextos.DanioHecho, registro.danioHecho.ToString());
         Dato(detalle, BitacoraTextos.DanioRecibido, registro.danioRecibido.ToString());
         MostrarHomenaje(registro);
+        if (!string.IsNullOrEmpty(registro.origenPersonal))
+        {
+            Separador(detalle, 8);
+            Parrafo(detalle, BitacoraTextos.T("Diario personal", "Personal journal", "Diário pessoal", "个人日记"), 26, FontStyles.Italic, Bordo);
+            Parrafo(detalle, registro.origenPersonal, 24, FontStyles.Normal);
+            if (registro.diarioPersonal != null)
+                foreach (string nota in registro.diarioPersonal)
+                    Parrafo(detalle, nota, 24, FontStyles.Normal);
+        }
     }
 
     private static string EstadoHomenajeCorto(ObituarioRegistroSaveData registro)
@@ -565,7 +611,7 @@ public partial class BitacoraPestanas
         rect.pivot = new Vector2(1, 0.5f);
         rect.anchoredPosition = Vector2.zero;
         rect.sizeDelta = new Vector2(182, 38);
-        Image fondo = Imagen("Fondo", rect, disponible ? (activo ? Tinta : Bordo) : Papel);
+        Image fondo = Imagen("Fondo", rect, ViajeOscuro ? (activo ? new Color32(100,47,33,255) : new Color32(55,32,22,255)) : disponible ? (activo ? Tinta : Bordo) : Papel);
         Interior(fondo.rectTransform, 1, 1, 1, 1);
         Button boton = Boton(fondo, accion);
         ColorBlock colores = boton.colors;
@@ -606,7 +652,8 @@ public partial class BitacoraPestanas
             BitacoraTextos.T("Personajes", "Characters", "Personagens", "角色"),
             BitacoraTextos.T("Estados", "Status effects", "Estados", "状态"),
             BitacoraTextos.T("Exploración", "Exploration", "Exploração", "探索"),
-            HeridasManualTexto.Titulo
+            HeridasManualTexto.Titulo,
+            ManualCaravana.Titulo
         };
         string[] temasCombate =
         {
@@ -632,9 +679,10 @@ public partial class BitacoraPestanas
                 25, FontStyles.Bold | FontStyles.SmallCaps, Bordo);
             for (int i = 0; i < lista.Length; i++)
             {
-                int tema = i + 1;
+                // Mostrar las mejoras junto a Recursos sin renumerar las solapas de escena.
+                int tema = combate || i < 4 ? i + 1 : i == 4 ? ManualCaravana.Tema : i;
                 int indiceFila = fila++;
-                string nombre = lista[i];
+                string nombre = lista[tema - 1];
                 CrearFila(nombre, () => SeleccionarTema(tema, nombre, combate, indiceFila));
                 if (combate == temaEsCombate && tema == (combate ? temaCombateSeleccionado : temaSeleccionado))
                 {
@@ -679,9 +727,9 @@ public partial class BitacoraPestanas
             MostrarContenidoManual(manualCombate, tema, nombre);
             return;
         }
-        if (tema == HeridasManualTexto.TemaManual) // tema armado por codigo (sin contenido en la escena)
+        if (tema == HeridasManualTexto.TemaManual || tema == ManualCaravana.Tema) // tema armado por codigo (sin contenido en la escena)
         {
-            string[] parrafos = HeridasManualTexto.Parrafos();
+            string[] parrafos = tema == ManualCaravana.Tema ? ManualCaravana.Parrafos() : HeridasManualTexto.Parrafos();
             for (int i = 0; i < parrafos.Length; i++)
             {
                 if (i > 0)

@@ -91,7 +91,7 @@ public class MarcarPresa : Habilidad
       lineas.Add(LineaDescripcion("On marked kill", $"+{recompensaVal} {valentia}, +{recompensaApMax} {ap}, +{recompensaTsMental} {salvacionMental} (3 turns).", 1));
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "Marks one enemy and improves attacks against it.",
+        "Marks an enemy. Attacks against it are more accurate and critical hits deal more damage.",
         lineas,
         proximaMejora);
       return;
@@ -131,7 +131,7 @@ public class MarcarPresa : Habilidad
       lineasZh.Add(LineaDescripcion("击杀已标记目标时", $"+{recompensaVal} {valentiaZh}，+{recompensaApMax} {apZh}，+{recompensaTsMental} {salvacionMentalZh}（持续 3 回合）。", 1));
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "标记一名敌人，并强化对其发起的攻击。",
+        "标记一名敌人。攻击该目标更容易命中，暴击伤害也更高。",
         lineasZh,
         proximaMejoraZh);
       return;
@@ -164,7 +164,7 @@ public class MarcarPresa : Habilidad
       lineas.Add(LineaDescripcion("Ao abater o marcado", $"+{recompensaVal} {valentia}, +{recompensaApMax} {ap}, +{recompensaTsMental} {resistenciaMental} (3 turnos).", 1));
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloPt,
-        "Marca um inimigo e melhora os ataques contra ele.",
+        "Marca um inimigo. Os ataques contra ele ficam mais precisos e os acertos críticos causam mais dano.",
         lineas,
         proximaMejora);
       return;
@@ -196,7 +196,7 @@ public class MarcarPresa : Habilidad
       lineas.Add(LineaDescripcion("Al matar al marcado", $"+{recompensaVal} {valentia}, +{recompensaApMax} {ap}, +{recompensaTsMental} {salvacionMental} (3 turnos).", 1));
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloEs,
-        "Marca a un enemigo y mejora los ataques contra él.",
+        "Marca a un enemigo. Los ataques contra él son más precisos y sus críticos causan más daño.",
         lineas,
         proximaMejora);
       return;
@@ -338,7 +338,7 @@ public class MarcarPresa : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_MarcarPresa");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

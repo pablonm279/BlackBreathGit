@@ -6,6 +6,11 @@ using System;
 
 public class CorteHorizontal : Habilidad
 {
+    // Mantener el gesto hasta que termine de caer el peso antes del regreso.
+    protected override int DelayPostImpactoMeleeMs =>
+        SecuenciaCaballero.Motor(scEstaUnidad)?.UsaSecuenciaCaballero == true
+            ? Mathf.Max(345, base.DelayPostImpactoMeleeMs) : base.DelayPostImpactoMeleeMs;
+
    
 
     [SerializeField] private GameObject VFXenObjetivo;
@@ -343,7 +348,7 @@ public class CorteHorizontal : Habilidad
     }
     
     
-    public override async Task Resolver(List<object> Objetivos, Casilla cas)
+    protected override async Task ResolverInterno(List<object> Objetivos, Casilla cas)
     {
         BattleManager batalla = BattleManager.Instance;
         Casilla seleccion = cas != null ? cas : batalla.casillaClickHabilidad;
@@ -361,7 +366,7 @@ public class CorteHorizontal : Habilidad
             && batalla.TryFiltrarObjetivosHostilesPorProvocacion(scEstaUnidad, esHostil, Objetivos, out _);
         if (!puedeAproximarse)
         {
-            await base.Resolver(Objetivos, centro);
+            await base.ResolverInterno(Objetivos, centro);
             return;
         }
 
@@ -371,7 +376,7 @@ public class CorteHorizontal : Habilidad
         try
         {
             hizoAproximacion = await acercamiento.PrepararAproximacionAlCentroAsync(llegada);
-            await base.Resolver(Objetivos, centro);
+            await base.ResolverInterno(Objetivos, centro);
         }
         finally
         {
@@ -462,6 +467,7 @@ public class CorteHorizontal : Habilidad
 
        float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, criticoRango, objetivo, 1/*!!1 solo en caballero*/); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Barrido", resultadoTirada);
        print("Resultado tirada "+resultadoTirada);
 
 
@@ -481,7 +487,7 @@ public class CorteHorizontal : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 2; }
@@ -498,7 +504,7 @@ public class CorteHorizontal : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 2; }
 
@@ -512,7 +518,7 @@ public class CorteHorizontal : Habilidad
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         if (NIVEL > 1) { danio += 2; }
 
@@ -530,7 +536,7 @@ public class CorteHorizontal : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

@@ -26,6 +26,28 @@ public class FloatingTextBackground : MonoBehaviour
     private float alpha = DefaultAlpha;
     private float externalAlpha = 1f;
     private bool extendFromRight;
+    private bool marcha;
+    private CanvasGroup grupoMarcha;
+    internal void VestirMarcha(){
+        Sprite papel=LibroUI.Arte("Consejo");
+        if(!papel || !backgroundImage)return;
+        marcha=true;
+        // Fondo y señal cuelgan del canvas raíz, fuera del grupo del texto.
+        if(!backgroundRect.TryGetComponent(out grupoMarcha))
+            grupoMarcha=backgroundRect.gameObject.AddComponent<CanvasGroup>();
+        grupoMarcha.blocksRaycasts=false;
+        grupoMarcha.alpha=externalAlpha;
+        backgroundImage.sprite=papel;
+        backgroundImage.type=Image.Type.Sliced;
+        backgroundImage.pixelsPerUnitMultiplier=4f;
+        horizontalPadding=new Vector2(28,19);verticalPadding=12;
+        bool alerta=targetText && targetText.color==LibroUI.Rojo;
+        var marca=LibroUI.Imagen(backgroundRect,"Señal",9,10,alerta?4:2,14,null,alerta?LibroUI.Rojo:LibroUI.Oro);
+        marca.rectTransform.anchorMin=new Vector2(0,0);
+        marca.rectTransform.anchorMax=new Vector2(0,1);
+        marca.rectTransform.anchoredPosition=new Vector2(11,0);
+        marca.rectTransform.sizeDelta=new Vector2(alerta?4:2,-20);
+    }
 
     public static FloatingTextBackground Attach(TextMeshProUGUI target)
     {
@@ -131,6 +153,7 @@ public class FloatingTextBackground : MonoBehaviour
     public void SetExternalAlpha(float value)
     {
         externalAlpha = Mathf.Clamp01(value);
+        if (grupoMarcha) grupoMarcha.alpha = externalAlpha;
     }
 
     // Para detectar el mouse sobre la franja visible del texto sin bloquear clics (raycastTarget sigue apagado).
@@ -160,7 +183,7 @@ public class FloatingTextBackground : MonoBehaviour
         targetText.ForceMeshUpdate();
         Bounds textBounds = targetText.textBounds;
         float leftPadding = horizontalPadding.x;
-        if (extendFromRight)
+        if (extendFromRight && !marcha)
         {
             // El degradado izquierdo ocupa un % del ancho total (hasta el borde de pantalla):
             // el relleno crece para que el texto empiece ya dentro de la zona opaca de la sombra.
@@ -179,7 +202,7 @@ public class FloatingTextBackground : MonoBehaviour
         Vector2 bottomLocal = parentRect.InverseTransformPoint(bottomWorld);
         Vector2 topLocal = parentRect.InverseTransformPoint(topWorld);
         float leftX = extendFromRight ? leftLocal.x : parentRect.rect.xMin;
-        float rightX = extendFromRight ? parentRect.rect.xMax : rightLocal.x;
+        float rightX = extendFromRight && !marcha ? parentRect.rect.xMax : rightLocal.x;
         float centerY = (bottomLocal.y + topLocal.y) * 0.5f;
         float width = Mathf.Max(1f, rightX - leftX);
         float height = Mathf.Max(1f, Mathf.Abs(topLocal.y - bottomLocal.y));
@@ -192,8 +215,8 @@ public class FloatingTextBackground : MonoBehaviour
         backgroundRect.localScale = Vector3.one;
         backgroundRect.sizeDelta = new Vector2(width, height);
 
-        Color backgroundColor = Color.black;
-        backgroundColor.a = alpha * targetText.color.a * externalAlpha;
+        Color backgroundColor = marcha ? new Color(.96f,.90f,.79f) : Color.black;
+        backgroundColor.a = marcha ? .96f*targetText.color.a : alpha * targetText.color.a * externalAlpha;
         backgroundImage.color = backgroundColor;
         backgroundImage.enabled = true;
     }

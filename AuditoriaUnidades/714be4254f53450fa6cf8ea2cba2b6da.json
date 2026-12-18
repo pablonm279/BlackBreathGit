@@ -1,0 +1,19 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Párpado fino y mandíbula firme varían el trazo como en el rostro del Caballero 2.",
+    "sombras": "Los pliegues del manto comparten un negro de fondo como las mangas de Duelista 1.",
+    "textura": "Los rizos y el guante destacan frente al peto despejado como gola y coraza de Caballero 1.",
+    "luces": "Reflejos cortos sobre el león y la cadena como el broche de ave del Caballero 2.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. Se distinguen el ojo, la oreja y el collar en ambas vistas. La barra recupera además el león y parte del guante sin perder el perfil al reducir.",
+    "conjunto": "Alabardero 2 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. El reencuadre acerca la escala de cara y torso a la del Alabardero 1 y conserva la variante Linaje."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Alabardero2.png y Correccion/V2/Unity.png.",
+  "observaciones": "Alabardero 2 · Barra y hoja aprobadas. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Resources/Alabardero/Apariencia2/retrato.png": "a2d65dba943ddd428cd11acf3fb2717c1abcfdcf",
+    "Assets/Resources/Visual/FichaAlabardero2.png": "36135629ee91139ba417ced99ea7d4af7df32aa6"
+  }
+}

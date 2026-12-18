@@ -52,6 +52,10 @@ El usuario autorizó el procesamiento por código para quitar el fondo, recortar
 
 Si el PNG compuesto se ve limpio pero Unity muestra un halo, revisar importación, filtrado, compresión, material y capas que duplican la imagen. Corregir la causa comprobada; no desactivar efectos generales para ocultar el problema.
 
+### Torso por piezas: antes de exportar clips
+
+Sin cabeza ni brazos, completar la tela o armadura interior en las uniones de cuello y mangas. No rellenar el fondo, la transparencia exterior ni espacios intencionales entre partes. Mantener piezas, silueta original y apoyo; ajustar el anclaje solo donde la pose lo pida. Revisar cuerpo montado en reposo, desplazamiento y ataque sobre un fondo contrastante, a escala de juego y ampliado, antes de la auditoria.
+
 ## 5. Igualar tamaño y registrar los pies
 
 1. Comparar el **cuerpo** con las poses originales de atento, movimiento y habilidad: cabeza, torso y distancia de la cabeza a los pies. No normalizar por el rectángulo total, porque la espada, ramas o una capa extendida cambian sus dimensiones.

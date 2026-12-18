@@ -23,6 +23,7 @@ public class AtaqueVaina : IAHabilidad
       nombre = "Ataque Vaina";
       Usuario = this.gameObject;
       scEstaUnidad = Usuario.GetComponent<Unidad>();
+      if (scEstaUnidad && scEstaUnidad.uImage) arteOriginal = scEstaUnidad.uImage.sprite;
       hAncho = 3;
       esMelee = false;
       hAlcance = 5;
@@ -47,12 +48,16 @@ public class AtaqueVaina : IAHabilidad
     
    }
 
+    Sprite arteOriginal;
+
     void Start()
     {
       prioridad = pPrioridad;
+      LamentosAspecto2D.Instalar(scEstaUnidad, arteOriginal);
     }
 
   object Objetivo;
+  LamentosAspecto2D aspectoVaina;
    public async override Task ActivarHabilidad()
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
@@ -60,9 +65,19 @@ public class AtaqueVaina : IAHabilidad
       scEstaUnidad.ReproducirAnimacionAtaque();
 
       Objetivo = EstablecerObjetivoPrioritario();
-      AjustesAudio.ReproducirClipEnPunto(sonidoAtaqueVaina, scEstaUnidad.transform.position, 0.9f);
-      ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Vaina);
-      ArbolLamentosVFX.CrearLatigazo(scEstaUnidad, Objetivo);
+      aspectoVaina = scEstaUnidad.GetComponent<LamentosAspecto2D>();
+      if (aspectoVaina && aspectoVaina.Casteo(TipoVFXArbolLamentos.Vaina))
+      {
+        var objetivoVfx = Objetivo is Component componente ? componente.gameObject : Objetivo as GameObject;
+        aspectoVaina.Latigazo(objetivoVfx);
+      }
+      else
+      {
+        aspectoVaina = null;
+        SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Vaina", 1.3f);
+        ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Vaina);
+        ArbolLamentosVFX.CrearLatigazo(scEstaUnidad, Objetivo);
+      }
                 PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
           
@@ -70,13 +85,19 @@ public class AtaqueVaina : IAHabilidad
       await BattleManager.DelayCombateAsync(1300);
       //Esto es cuando el objetivo es uno solo,
       AplicarEfectosHabilidad(Objetivo);
+      if (aspectoVaina) aspectoVaina.ResolvioVaina();
      
    }
        void VFXAplicar(GameObject objetivo)
     {
+      if (aspectoVaina)
+      {
+        LamentosRitual2D.HeridaVaina(objetivo);
+        return;
+      }
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeRaiz");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
 
     Color colorVaina = new Color(0.18f, 0.055f, 0.012f, 1f);
@@ -140,7 +161,7 @@ public class AtaqueVaina : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -153,7 +174,7 @@ public class AtaqueVaina : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -166,7 +187,7 @@ public class AtaqueVaina : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -181,7 +202,7 @@ public class AtaqueVaina : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
            objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

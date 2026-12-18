@@ -8,12 +8,198 @@ public sealed partial class AdornosPasoVientoHelado
     readonly List<Vector4> obstaculosTroncos = new List<Vector4>();
     static readonly Vector3[] BordesDetalle = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
 
+    const float EscalaVestigios = .80f;
+    const float TinteVestigios = .93f;
+    Material laminas, restos;
+    readonly Mesh[] siluetas = new Mesh[8];
+
+    // Cortes en pixeles del atlas de 1254. La copa entra en el hueco bajo la cornamenta.
+    // Cada fila define Y, borde izquierdo y borde derecho. El pivote queda al pie del dibujo.
+    static readonly Vector3[][] cortes = {
+        new[]{new Vector3(0,5,578),new Vector3(175,5,578),new Vector3(240,5,484),
+            new Vector3(382,5,484),new Vector3(469,5,484),new Vector3(570,5,570),new Vector3(658,5,570)},
+        new[]{new Vector3(77,590,1250),new Vector3(180,590,1250),new Vector3(250,488,1250),
+            new Vector3(408,488,1250),new Vector3(487,600,1250),new Vector3(640,600,1250)},
+        new[]{new Vector3(668,0,608),new Vector3(803,0,608),new Vector3(975,0,608),new Vector3(1225,0,608)},
+        new[]{new Vector3(730,630,1250),new Vector3(1210,630,1250)},
+        // Segunda lámina: carreta, piedras votivas, grupo de alerces y osamenta.
+        new[]{new Vector3(75,4,610),new Vector3(610,4,610)},
+        new[]{new Vector3(4,630,1248),new Vector3(150,630,1248),new Vector3(190,630,1248),
+            new Vector3(230,630,1248),new Vector3(270,630,1248),new Vector3(305,630,1248),new Vector3(605,630,1248)},
+        new[]{new Vector3(645,2,605),new Vector3(880,2,605),new Vector3(1220,2,605)},
+        new[]{new Vector3(670,612,1252),new Vector3(1200,612,1252)}
+    };
+
+    void PrepararLaminas()
+    {
+        var atlas = Resources.Load<Texture2D>("PasoVientoHeladoReliquias");
+        if (atlas == null) { Debug.LogWarning("[Paso] No se encontró el atlas de vestigios."); return; }
+        laminas = new Material(materialHierba) { name = "Vestigios del Paso", mainTexture = atlas };
+        laminas.color = new Color(TinteVestigios, TinteVestigios, TinteVestigios, 1f);
+        laminas.SetFloat("_UsarColorVertices",0);
+        laminas.SetFloat("_LaminaPaso",1);
+        laminas.SetFloat("_Cutoff",.38f);
+        var segundo = Resources.Load<Texture2D>("PasoVientoHeladoRestos");
+        if (segundo != null)
+            restos = new Material(laminas) { name="Restos del Paso", mainTexture=segundo };
+    }
+
+    static readonly float[] bases = {620,594,1168,1160,570,563,1167,1160};
+    static readonly float[] ejes = {360,989,340,950,344,954,292,922};
+    static readonly float[] tamanos = {2.15f,1.90f,1.65f,1.7f,1.82f,2.24f,2.43f,1.92f};
+
+    // En el atlas de restos, la tela libre termina antes del nudo y de la roca inferior.
+    // Las filas y columnas fijas impiden que el shader interpole viento sobre la piedra.
+    static readonly float[] columnasEstandarte = {630,680,730,780,830,875,1248};
+
+    Mesh Silueta(int tipo)
+    {
+        if (siluetas[tipo] != null) return siluetas[tipo];
+        var filas = cortes[tipo];
+        float pie = bases[tipo];
+        float eje = ejes[tipo];
+        var v = new List<Vector3>();
+        var uv = new List<Vector2>();
+        var colores = new List<Color>();
+        var indices = new List<int>();
+        bool estandarte = tipo == 5;
+        int columnas = estandarte ? columnasEstandarte.Length : 2;
+        foreach (var fila in filas)
+        {
+            int k = v.Count;
+            for(int j=0;j<columnas;j++)
+            {
+                float x = estandarte ? columnasEstandarte[j] : (j==0 ? fila.y : fila.z);
+                float alto = (pie-fila.x)/600f;
+                v.Add(new Vector3((x-eje)/600f,alto,alto*.42f));
+                uv.Add(new Vector2(x/1254f,1-fila.x/1254f));
+                float peso = tipo==1 || tipo==6 ? Mathf.Max(0,alto)*.28f :
+                    (tipo==0 || tipo==2) && j==0 ? Mathf.Clamp01(alto*1.8f) : 0;
+                if (estandarte && fila.x > 150 && fila.x < 305)
+                    peso = Mathf.InverseLerp(875f, 647f, x);
+                colores.Add(new Color(1,1,1,peso));
+            }
+            if (k == 0) continue;
+            for (int i=k; i<k+columnas-1; i++)
+            {
+                Triangulo(indices,i-columnas,i-columnas+1,i);
+                Triangulo(indices,i,i-columnas+1,i+1);
+            }
+        }
+        var mesh = new Mesh {name="Lámina del Paso "+tipo,hideFlags=HideFlags.DontSave};
+        mesh.SetVertices(v); mesh.SetUVs(0,uv); mesh.SetColors(colores); mesh.SetTriangles(indices,0);
+        mesh.RecalculateNormals();
+        mallas.Add(mesh);
+        return siluetas[tipo]=mesh;
+    }
+
+    // La parte alta del dibujo se proyecta hacia el fondo sobre el plano del camino.
+    // La franja es conservadora para la cámara oblicua y no depende del zoom al generar.
+    static float ProyeccionLamina(float radio,int tipo)
+    {
+        float alto=(bases[tipo]-cortes[tipo][0].x)/600f;
+        return alto*radio*tamanos[tipo]*2.25f;
+    }
+
+    bool TapaRecorrido(Vector3 pie,float radio,int tipo)
+    {
+        float largo=ProyeccionLamina(radio,tipo);
+        var extremo=pie+Vector3.forward*largo;
+        foreach(var nodo in nodos)
+            if(DistanciaSegmentoXZ(nodo,pie,extremo)<radio+paso*.18f) return true;
+        var franja=new Adorno {centro=(pie+extremo)*.5f,eje=Vector3.forward,semilargo=largo*.5f};
+        foreach(var tramo in caminos)
+        {
+            float ancho=radio+tramo.margen;
+            if(Mathf.Min(tramo.a.x,tramo.b.x)>pie.x+ancho || Mathf.Max(tramo.a.x,tramo.b.x)<pie.x-ancho) continue;
+            if(DistanciaTroncoCamino(franja,tramo.a,tramo.b)<ancho) return true;
+        }
+        return false;
+    }
+
+    void ColocarLamina(Vector3 centro,float radio,int tipo)
+    {
+        var go = new GameObject("Vestigio del Paso "+tipo) {layer=zona.TexturaTerreno.gameObject.layer};
+        go.transform.SetParent(raiz.transform,false);
+        go.transform.position=centro;
+        go.transform.localScale=Vector3.one*radio*tamanos[tipo];
+        go.AddComponent<MeshFilter>().sharedMesh=Silueta(tipo);
+        var dibujo=go.AddComponent<MeshRenderer>();
+        dibujo.sharedMaterial=esculturas!=null && (tipo==0 || tipo==5) ? esculturas : tipo>=4 ? restos : laminas;
+        dibujo.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        adornos.Add(new Adorno {objeto=go,centro=centro,radio=radio,proyeccion=ProyeccionLamina(radio,tipo)});
+    }
+
+
+    IEnumerator DistribuirVestigios(int calidad)
+    {
+        // Repartir por superficie, independientemente de los nodos y la posición de la caravana.
+        int columnas=calidad==0 ? 10 : calidad==1 ? 12 : 14, filas=calidad==0 ? 4 : 6;
+        var anteriores=new List<Vector3>[8];
+        for(int k=0;k<anteriores.Length;k++) anteriores[k]=new List<Vector3>();
+        // Se conserva el índice 4 de la carreta en el atlas compartido, fuera del reparto.
+        int[] mezcla=restos != null
+            ? new[]{5,6,3,0,7,1,6,2,3,6,1,7,5,3,6,0,1,2,6}
+            : new[]{0,1,3,2,1,3,1,2,3,1};
+        int total=0;
+        float escala=Mathf.Clamp(paso,4.5f,5.8f);
+        // Alternar franjas evita que todos los hitos de un tipo queden en la misma fila.
+        for(int i=0;i<columnas*filas;i++)
+        {
+            int x=i/filas, z=(i%filas+x*2)%filas;
+            for(int j=0;j<28;j++)
+            {
+                float u=(x+Rango(.05f,.95f))/columnas, v=(z+Rango(.05f,.95f))/filas;
+                var p=new Vector3(terreno.min.x+u*terreno.size.x,terreno.center.y,terreno.min.z+v*terreno.size.z);
+                float radio=escala*Rango(.155f,.218f)*(j>=18 ? .82f : 1f);
+                // Se admite hierba a los pies. Se mantienen los márgenes de caminos, nodos y cornisas.
+                if(!LugarNatural(p,radio,paso*.22f,out var centro,true)) continue;
+                int tipo=mezcla[total%mezcla.Length];
+                bool Libre(int id)
+                {
+                    float distancia=escala*(id==1 || id==3 || id==6 ? 1.12f : 2.35f);
+                    foreach(var otro in anteriores[id])
+                        if(DistanciaXZ(otro,centro)<distancia) return false;
+                    return true;
+                }
+                if(!Libre(tipo))
+                {
+                    if(j<9) continue;
+                    tipo=restos!=null && Libre(6) ? 6 : Libre(3) ? 3 : 1;
+                    if(!Libre(tipo)) continue;
+                }
+                // La silueta inclinada puede sobresalir del círculo de apoyo.
+                float huella = radio * tamanos[tipo] * .8f;
+                if (!decorador.PasaMargenCornisasPaso(centro, huella)) continue;
+                if(TapaRecorrido(centro,radio,tipo)) continue;
+                // Mantener los claros originales y reducir juntos el dibujo, la sombra y su proyección.
+                if (tipo == 3 && esculturas != null)
+                {
+                    // La pizarra natural del atlas se reemplaza, no se combina con una piedra encima.
+                    float ancho = radio * EscalaVestigios * 1.17f;
+                    float alto = radio * Mathf.Lerp(.53f,.78f,Mathf.PerlinNoise(centro.x*.37f,centro.z*.41f));
+                    if (!PasaHuellaPiedra(centro,ancho,alto)) continue;
+                    ColocarPizarraNevada(centro,ancho,alto,calidad);
+                }
+                else ColocarLamina(centro,radio * EscalaVestigios,tipo);
+                anteriores[tipo].Add(centro);
+                total++;
+                break;
+            }
+            if(i%5==4) yield return null;
+        }
+#if UNITY_EDITOR
+        Debug.Log($"[Paso] Vestigios colocados {total}, efigies {anteriores[0].Count}, enebros {anteriores[1].Count}, cercos {anteriores[2].Count}, pizarra {anteriores[3].Count}, piedras votivas {anteriores[5].Count}, alerces {anteriores[6].Count}, osamentas {anteriores[7].Count}");
+#endif
+    }
+
     IEnumerator GenerarDetallesNaturales(int calidad)
     {
         if (materialHierba == null) yield break;
         vegetacionExistente.Clear();
         obstaculosTroncos.Clear();
         // Respeta el apoyo de árboles, rocas y aldeas ya colocados por el decorador.
+        string nombreMaleza = zona.PasoVientoHelado_Maleza1 != null ? zona.PasoVientoHelado_Maleza1.name+"(Clone)" : null;
         foreach (Transform hijo in decorador.transform)
         {
             if (!hijo.gameObject.activeSelf || !hijo.name.EndsWith("(Clone)")) continue;
@@ -21,14 +207,18 @@ public sealed partial class AdornosPasoVientoHelado
             float radio = renderer != null ? Mathf.Clamp(Mathf.Min(renderer.bounds.size.x, renderer.bounds.size.z) * .25f, .18f, paso * .4f) : .25f;
             vegetacionExistente.Add(new Vector4(hijo.position.x, 0, hijo.position.z, radio));
             // La hierba menuda y los decals pueden quedar debajo de un tronco; árboles, rocas y aldeas no.
-            if (renderer != null && (renderer.bounds.size.y > .75f || radio > paso * .2f))
+            if (zona.PasoVientoHelado_Maleza1 != null && hijo.name == nombreMaleza) continue;
+            if (renderer == null || renderer.bounds.size.y > .55f || radio > .48f)
                 obstaculosTroncos.Add(new Vector4(hijo.position.x, 0, hijo.position.z, radio));
         }
 
+        PrepararLaminas();
+        if (laminas != null) yield return DistribuirVestigios(calidad);
         // Un puñado de candidatos por manchón favorece los huecos sin crear una grilla visible.
         int cantidad = Mathf.Clamp(Mathf.RoundToInt(terreno.size.x * terreno.size.z / (paso * paso * 1.5f)), 32, 90);
         if (calidad == 0) cantidad = Mathf.RoundToInt(cantidad * .6f);
         else if (calidad == 1) cantidad = Mathf.RoundToInt(cantidad * .8f);
+        if (laminas != null) cantidad = (cantidad+2)/3;
         for (int i = 0; i < cantidad; i++)
         {
             float radio = paso * Rango(.13f, .23f), mejor = -1f;
@@ -43,7 +233,7 @@ public sealed partial class AdornosPasoVientoHelado
                 foreach (var ocupado in vegetacionExistente) espacio = Mathf.Min(espacio, DistanciaXZ(candidato, ocupado) - ocupado.w);
                 if (espacio > mejor) { mejor = espacio; centro = candidato; }
             }
-            if (mejor >= 0) CrearDetalleNatural(centro, radio, i % 4);
+            if (mejor >= 0) CrearDetalleNatural(centro,radio,i%4);
             if (i % 4 == 3) yield return null;
         }
 
@@ -117,7 +307,7 @@ public sealed partial class AdornosPasoVientoHelado
         centro = punto;
         if (punto.x - radio < terreno.min.x || punto.x + radio > terreno.max.x
             || punto.z - radio < terreno.min.z || punto.z + radio > terreno.max.z
-            || !decorador.PasaMargenCornisaFrontal(punto, radio)) return false;
+            || !decorador.PasaMargenCornisasPaso(punto, radio)) return false;
         if (!decorador.TrySampleSurface(punto, out centro, out var normal) || normal.y < .86f
             || centro.y < zona.TexturaTerreno.transform.position.y - .65f) return false;
         foreach (var nodo in nodos)

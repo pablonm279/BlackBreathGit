@@ -53,15 +53,16 @@ public sealed class ModificadorArmaDefinicion
         }
     }
 
-    // {0}=v1 {1}=v2 {2}=v3 {3}=DC total {4}=nombre del tag (solo modificadores "contra tag")
+    // {0}=v1 {1}=v2 {2}=v3 {3}=DC total {4}=nombre del tag (solo modificadores "contra tag") {5}=v1 en % de resistencia elemental (1 punto = 5%)
     public string Descripcion(int tier, int idioma, string tag = null)
     {
         if (descripcionDinamica != null) { return descripcionDinamica(tier, Math.Max(0, Math.Min(2, idioma))); }
         string fmt = descripciones[Math.Max(0, Math.Min(2, idioma))];
         if (string.IsNullOrEmpty(fmt)) { fmt = descripciones[0] ?? string.Empty; }
+        else if (idioma == 1) { fmt = TextosEquipoZh.Z(fmt); }
         string nombreTag = TagsCombate.NombreMostrado(tag);
         if (RequiereTag && string.IsNullOrEmpty(nombreTag)) { nombreTag = "?"; }
-        return string.Format(fmt, V1(tier), V2(tier), V3(tier), CatalogoModificadoresArma.DCBaseImpactos + V1(tier), nombreTag);
+        return string.Format(fmt, V1(tier), V2(tier), V3(tier), CatalogoModificadoresArma.DCBaseImpactos + V1(tier), nombreTag, V1(tier) * Unidad.PorcentajePorPuntoResistenciaElementalInt);
     }
 
     // idx 0 = adjetivo masculino, 1 = adjetivo femenino, 2 = complemento ("del Verdugo")
@@ -71,7 +72,8 @@ public sealed class ModificadorArmaDefinicion
         if (string.IsNullOrEmpty(raw)) { raw = nombres[0] ?? string.Empty; }
         string[] partes = raw.Split('|');
         if (parte >= partes.Length) { parte = partes.Length - 1; }
-        return partes[Math.Max(0, parte)];
+        string elegido = partes[Math.Max(0, parte)];
+        return idioma == 1 ? TextosEquipoZh.Z(elegido) : elegido;
     }
 
     public bool EsElegibleParaClases(IList<int> clasesArma)
@@ -142,10 +144,10 @@ public static partial class CatalogoModificadoresArma
         return 0;
     }
 
-    private static string T(string es, string en, string pt)
+    private static string T(string es, string en, string pt, string zh = null)
     {
         int idioma = IdiomaActual();
-        return idioma == 1 ? en : idioma == 2 ? pt : es;
+        return idioma == 1 ? TextosEquipoZh.Z(en, zh) : idioma == 2 ? pt : es;
     }
 
     private static void Asegurar()
@@ -231,7 +233,7 @@ public static partial class CatalogoModificadoresArma
         // Reduccion de daño recibido de atacantes con el tag elegido. v1 = % de reduccion.
         AddArmadura(ModArmaduraId.ReduccionContraTag, 1, new[] { 15, 20, 25, 30 },
             "Protector|Protectora|del Guardián", "Warding|Warding|of the Warden", "Protetor|Protetora|do Guardião",
-            "−{0}% de daño recibido de enemigos con el tag {4}", "−{0}% damage taken from enemies with the {4} tag", "−{0}% de dano recebido de inimigos com a tag {4}",
+            "Recibes un {0}% menos de daño de enemigos de tipo {4}", "Take {0}% less damage from enemies of type {4}", "Você recebe {0}% menos dano de inimigos do tipo {4}",
             null).compilarConTag = (fx, a, b, c, tag) => fx.reduccionContraTag.Add(new ReduccionContraTagFx { tag = tag, pct = a });
 
         ConstruirArmadurasProcedurales();
@@ -257,9 +259,9 @@ public static partial class CatalogoModificadoresArma
             "+{0}% daño físico", "+{0}% physical damage", "+{0}% dano físico",
             (fx, a, b, c) => fx.danioFisicoPct += a);
 
-        Add(ModArmaId.RangoCritico, 1, T1a4, new[] { 18, 17, 16, 15 }, null,
+        Add(ModArmaId.RangoCritico, 1, T1a4, new[] { 5, 10, 15, 20 }, null, // v2 = % mostrado (1 dado = 5%)
             "Afilado|Afilada|del Filo Cruel", "Keen|Keen|of the Cruel Edge", "Afiado|Afiada|do Fio Cruel",
-            "Crítico con {1}–20", "Critical on {1}–20", "Crítico com {1}–20",
+            "+{1}% probabilidad de crítico", "+{1}% crit chance", "+{1}% de chance de crítico",
             (fx, a, b, c) => fx.critDado += a);
 
         Add(ModArmaId.DanioCritico, 1, pct10b, null, null,
@@ -302,7 +304,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.RoboVida, 1, pct5, null, null,
             "Vampírico|Vampírica|del Vampiro", "Vampiric|Vampiric|of the Leech", "Vampírico|Vampírica|do Vampiro",
-            "Recupera {0}% del daño efectivo infligido", "Restores {0}% of the effective damage dealt", "Recupera {0}% do dano efetivo causado",
+            "Recuperas Vida equivalente al {0}% del daño efectivo que infliges", "Heal for {0}% of the damage you actually deal", "Recupera Vida equivalente a {0}% do dano efetivamente causado",
             (fx, a, b, c) => fx.roboVidaPct += a);
 
         Add(ModArmaId.CuracionAlMatar, 1, pct5, null, null,
@@ -313,7 +315,7 @@ public static partial class CatalogoModificadoresArma
         // ---------------- Estados y condiciones ----------------
         Add(ModArmaId.Sangrado, 1, chance, stacks, null,
             "Sangriento|Sangrienta|de la Sangría", "Bleeding|Bleeding|of Bloodletting", "Sangrento|Sangrenta|da Sangria",
-            "{0}% de aplicar {1} acumulaciones de Sangrado al causar daño", "{0}% chance to apply {1} stacks of Bleeding when dealing damage", "{0}% de aplicar {1} acúmulos de Sangramento ao causar dano",
+            "Al causar daño, tienes un {0}% de probabilidad de aplicar Sangrado +{1}", "Dealing damage has a {0}% chance to apply Bleed +{1}", "Ao causar dano, há {0}% de chance de aplicar Sangramento +{1}",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp("Sangrado", a, 1, 0, 0);
@@ -323,7 +325,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.Veneno, 1, chance, stacks, null,
             "Venenoso|Venenosa|de la Víbora", "Venomous|Venomous|of the Viper", "Venenoso|Venenosa|da Víbora",
-            "{0}% de aplicar {1} acumulaciones de Veneno al causar daño", "{0}% chance to apply {1} stacks of Poison when dealing damage", "{0}% de aplicar {1} acúmulos de Veneno ao causar dano",
+            "Al causar daño, tienes un {0}% de probabilidad de aplicar Veneno +{1}", "Dealing damage has a {0}% chance to apply Poison +{1}", "Ao causar dano, há {0}% de chance de aplicar Veneno +{1}",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp("Veneno", a, 1, 0, 0);
@@ -391,7 +393,7 @@ public static partial class CatalogoModificadoresArma
             "Replicante|Replicante|de la Réplica", "Retaliating|Retaliating|of Retaliation", "Replicante|Replicante|da Réplica",
             "+{0}% daño en contraataques", "+{0}% damage on counterattacks", "+{0}% de dano em contra-ataques",
             (fx, a, b, c) => fx.contraataquePct += a,
-            0, new[] { 1, 6 }); // Caballero y Duelista
+            0, new[] { 1, 6, 7 }); // Caballero, Duelista y Alabardero (reaccion de Zona de control)
 
         Add(ModArmaId.PrecisionBajoPresion, 1, T1a4, null, null,
             "Sereno|Serena|de la Serenidad", "Composed|Composed|of Composure", "Sereno|Serena|da Serenidade",
@@ -400,7 +402,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.GolpeDebilitante, 1, chance, null, null,
             "Debilitante|Debilitante|de la Flaqueza", "Weakening|Weakening|of Weakness", "Debilitante|Debilitante|da Fraqueza",
-            "{0}% de aplicar −2 Ataque durante 1 turno al causar daño", "{0}% chance to apply −2 Attack for 1 turn when dealing damage", "{0}% de aplicar −2 Ataque por 1 turno ao causar dano",
+            "Al causar daño, tienes un {0}% de probabilidad de reducir el Ataque del objetivo en 2 durante 1 turno", "Dealing damage has a {0}% chance to reduce the target's Attack by 2 for 1 turn", "Ao causar dano, há {0}% de chance de reduzir o Ataque do alvo em 2 por 1 turno",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Debilitado", "Weakened", "Enfraquecido"), a, 1, 0, 0);
@@ -425,7 +427,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.GolpeDebilitanteSalvaciones, 1, chance, T1a4, null,
             "Desmoralizante|Desmoralizante|de la Desmoralización", "Demoralizing|Demoralizing|of Demoralization", "Desmoralizante|Desmoralizante|da Desmoralização",
-            "{0}% de aplicar −{1} a Reflejos, Fortaleza y Mental durante 1 turno (no acumulable)", "{0}% chance to apply −{1} to Reflex, Fortitude and Mental saves for 1 turn (does not stack)", "{0}% de aplicar −{1} em Reflexos, Fortitude e Mental por 1 turno (não acumulável)",
+            "{0}% de probabilidad de reducir en {1} los Reflejos, la Fortaleza y la salvación Mental del objetivo durante 1 turno. No se acumula", "{0}% chance to reduce the target's Reflex, Fortitude and Mental saves by {1} for 1 turn. Does not stack", "{0}% de chance de reduzir em {1} as salvaguardas de Reflexos, Fortitude e Mental do alvo por 1 turno. Não acumula",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Salvaciones reducidas", "Saves reduced", "Salvaguardas reduzidas"), a, 1, 0, 0);
@@ -444,14 +446,14 @@ public static partial class CatalogoModificadoresArma
         // Ambos aplican solo si el objetivo tiene el tag elegido (ver ModificadoresArmaUnidad).
         Add(ModArmaId.DanioContraTag, 1, new[] { 1, 1, 2, 2 }, new[] { 10, 15, 20, 25 }, null,
             "Rastreador|Rastreadora|del Rastreador", "Tracking|Tracking|of the Tracker", "Rastreador|Rastreadora|do Rastreador",
-            "+{0} Ataque y +{1}% de daño contra enemigos con el tag {4}", "+{0} Attack and +{1}% damage against enemies with the {4} tag", "+{0} Ataque e +{1}% de dano contra inimigos com a tag {4}",
+            "+{0} al Ataque y +{1}% de daño contra enemigos de tipo {4}", "+{0} Attack and +{1}% damage against enemies of type {4}", "+{0} de Ataque e +{1}% de dano contra inimigos do tipo {4}",
             null).compilarConTag = (fx, a, b, c, tag) => fx.bonusContraTag.Add(new BonusContraTagFx { tag = tag, ataque = a, danioPct = b });
 
         // ---------------- Impactos con tirada de salvacion ----------------
         // v1 = ajuste a la DC base. La salvacion se realiza en cada impacto que causa daño.
         Add(ModArmaId.ImpactoContundente, 1, T1a4, null, null,
             "Contundente|Contundente|del Embate", "Crushing|Crushing|of the Onslaught", "Contundente|Contundente|do Embate",
-            "Al impactar: TS Fortaleza (DC {3}) o es empujado 1 casilla", "On hit: Fortitude save (DC {3}) or be pushed back 1 tile", "Ao acertar: TS Fortitude (DC {3}) ou é empurrado 1 casa",
+            "Al impactar, si el objetivo falla la TS de Fortaleza (CD {3}), retrocede 1 casilla", "On hit, push the target back 1 tile if it fails a Fortitude save (DC {3})", "Ao acertar, empurra o alvo 1 casa se ele falhar no teste de Fortitude (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Empujado", "Pushed", "Empurrado"), 100, 1, 1, DCBaseImpactos + a);
@@ -461,7 +463,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.ImpactoDesestabilizador, 1, T1a4, null, null,
             "Desestabilizador|Desestabilizadora|del Desequilibrio", "Destabilizing|Destabilizing|of Imbalance", "Desestabilizador|Desestabilizadora|do Desequilíbrio",
-            "Al impactar: TS Fortaleza (DC {3}) o pierde 1 PA", "On hit: Fortitude save (DC {3}) or lose 1 AP", "Ao acertar: TS Fortitude (DC {3}) ou perde 1 PA",
+            "Al impactar, si el objetivo falla la TS de Fortaleza (CD {3}), pierde 1 PA", "On hit, the target loses 1 AP if it fails a Fortitude save (DC {3})", "Ao acertar, o alvo perde 1 PA se falhar no teste de Fortitude (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Desestabilizado", "Destabilized", "Desestabilizado"), 100, 1, 1, DCBaseImpactos + a);
@@ -471,7 +473,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.ImpactoDesorientador, 1, T1a4, null, null,
             "Desorientador|Desorientadora|del Desconcierto", "Disorienting|Disorienting|of Bewilderment", "Desorientador|Desorientadora|do Desconcerto",
-            "Al impactar: TS Mental (DC {3}) o −2 Ataque durante 1 turno", "On hit: Mental save (DC {3}) or −2 Attack for 1 turn", "Ao acertar: TS Mental (DC {3}) ou −2 Ataque por 1 turno",
+            "Al impactar, si el objetivo falla la TS Mental (CD {3}), pierde 2 de Ataque durante 1 turno", "On hit, the target loses 2 Attack for 1 turn if it fails a Mental save (DC {3})", "Ao acertar, o alvo perde 2 de Ataque por 1 turno se falhar no teste Mental (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Desorientado", "Disoriented", "Desorientado"), 100, 1, 3, DCBaseImpactos + a);
@@ -481,7 +483,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.ImpactoParalizante, 1, new[] { -3, -2, -1, 0 }, null, null,
             "Paralizante|Paralizante|de la Parálisis", "Paralyzing|Paralyzing|of Paralysis", "Paralisante|Paralisante|da Paralisia",
-            "Al impactar: TS Fortaleza (DC {3}) o pierde su próximo turno completo", "On hit: Fortitude save (DC {3}) or lose the next full turn", "Ao acertar: TS Fortitude (DC {3}) ou perde o próximo turno completo",
+            "Al impactar, si el objetivo falla la TS de Fortaleza (CD {3}), pierde su próximo turno", "On hit, the target skips its next turn if it fails a Fortitude save (DC {3})", "Ao acertar, o alvo perde o próximo turno se falhar no teste de Fortitude (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Paralizado", "Paralyzed", "Paralisado"), 100, 1, 1, DCBaseImpactos + a);
@@ -491,7 +493,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.GolpeExpuesto, 1, T1a4, new[] { 1, 1, 2, 2 }, null,
             "Revelador|Reveladora|de la Grieta", "Exposing|Exposing|of the Gap", "Revelador|Reveladora|da Fenda",
-            "Al impactar: TS Reflejos (DC {3}) o −{1} Defensa durante 1 turno", "On hit: Reflex save (DC {3}) or −{1} Defense for 1 turn", "Ao acertar: TS Reflexos (DC {3}) ou −{1} Defesa por 1 turno",
+            "Al impactar, si el objetivo falla la TS de Reflejos (CD {3}), pierde {1} de Defensa durante 1 turno", "On hit, the target loses {1} Defense for 1 turn if it fails a Reflex save (DC {3})", "Ao acertar, o alvo perde {1} de Defesa por 1 turno se falhar no teste de Reflexos (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Expuesto", "Exposed", "Exposto"), 100, 1, 2, DCBaseImpactos + a);
@@ -501,7 +503,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.ImpactoPerturbador, 1, new[] { 0, 0, 0, 0 }, T1a4, new[] { 1, 1, 2, 2 },
             "Perturbador|Perturbadora|del Desasosiego", "Unsettling|Unsettling|of Unrest", "Perturbador|Perturbadora|da Inquietação",
-            "Al impactar: TS Mental (DC {3}) o TS Mental −{1} y −{2} PA durante 1 turno", "On hit: Mental save (DC {3}) or Mental save −{1} and −{2} AP for 1 turn", "Ao acertar: TS Mental (DC {3}) ou TS Mental −{1} e −{2} PA por 1 turno",
+            "Al impactar, si el objetivo falla la TS Mental (CD {3}), pierde {1} de TS Mental y {2} PA durante 1 turno", "On hit, the target loses {1} to Mental saves and {2} AP for 1 turn if it fails a Mental save (DC {3})", "Ao acertar, se o alvo falhar no teste Mental (CD {3}), perde {1} na salvaguarda Mental e {2} PA por 1 turno",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Perturbado", "Unsettled", "Perturbado"), 100, 1, 3, DCBaseImpactos + a);
@@ -512,7 +514,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.ImpactoCorrosivo, 1, new[] { 0, 0, 0, 0 }, T1a4, null,
             "Corrosivo|Corrosiva|de la Corrosión", "Corroding|Corroding|of Corrosion", "Corrosivo|Corrosiva|da Corrosão",
-            "Al impactar: TS Fortaleza (DC {3}) o Armadura efectiva −{1} durante 1 turno", "On hit: Fortitude save (DC {3}) or effective Armor −{1} for 1 turn", "Ao acertar: TS Fortitude (DC {3}) ou Armadura efetiva −{1} por 1 turno",
+            "Al impactar, si el objetivo falla la TS de Fortaleza (CD {3}), pierde {1} de Armadura efectiva durante 1 turno", "On hit, the target loses {1} effective Armor for 1 turn if it fails a Fortitude save (DC {3})", "Ao acertar, o alvo perde {1} de Armadura efetiva por 1 turno se falhar no teste de Fortitude (CD {3})",
             (fx, a, b, c) =>
             {
                 DebuffImpactoArmaData d = Imp(T("Corroído", "Corroded", "Corroído"), 100, 1, 1, DCBaseImpactos + a);
@@ -534,6 +536,7 @@ public static partial class CatalogoModificadoresArma
         if (!armadura)
         {
             int dano = 5 * nivel;
+            if (idioma == 1 && TextosEquipoZh.EsChino) { return "强化 +" + nivel + "：+" + nivel + " 攻击，伤害 +" + dano + "%。"; }
             return idioma == 1 ? "Upgrade +" + nivel + ": +" + nivel + " Attack and +" + dano + "% damage."
                  : idioma == 2 ? "Melhoria +" + nivel + ": +" + nivel + " de Ataque e +" + dano + "% de dano."
                  : "Mejora +" + nivel + ": +" + nivel + " de Ataque y +" + dano + "% de daño.";
@@ -543,6 +546,7 @@ public static partial class CatalogoModificadoresArma
         string es = "Mejora +" + nivel + ": +" + arm + " de Armadura" + (def > 0 ? " y +" + def + " de Defensa" : "") + ".";
         string en = "Upgrade +" + nivel + ": +" + arm + " Armor" + (def > 0 ? " and +" + def + " Defense" : "") + ".";
         string pt = "Melhoria +" + nivel + ": +" + arm + " de Armadura" + (def > 0 ? " e +" + def + " de Defesa" : "") + ".";
+        if (idioma == 1 && TextosEquipoZh.EsChino) { return "强化 +" + nivel + "：+" + arm + " 护甲" + (def > 0 ? "，+" + def + " 防御" : "") + "。"; }
         return idioma == 1 ? en : idioma == 2 ? pt : es;
     }
 
@@ -662,7 +666,7 @@ public static partial class CatalogoModificadoresArma
 
         AddArmadura(ModArmaduraId.ResistenciaEstados, 1, pct10,
             "Purificado|Purificada|de la Pureza", "Cleansed|Cleansed|of Purity", "Purificado|Purificada|da Pureza",
-            "{0}% de probabilidad de evitar la aplicación de un estado negativo", "{0}% chance to avoid being afflicted with a negative status", "{0}% de chance de evitar a aplicação de um estado negativo",
+            "{0}% de probabilidad de evitar un estado negativo", "{0}% chance to resist a negative status", "{0}% de chance de evitar um estado negativo",
             (fx, a, b, c) => fx.resEstadosPct += a);
 
         AddArmadura(ModArmaduraId.DefensaDesesperada, 1, T1a4,
@@ -688,16 +692,16 @@ public static partial class CatalogoModificadoresArma
         int[] chance = { 20, 30, 40, 50 };
         AddArmadura(ModArmaduraId.ProteccionSangrado, 1, chance,
             "Cauterizado|Cauterizada|de la Cauterización", "Cauterized|Cauterized|of Cauterization", "Cauterizado|Cauterizada|da Cauterização",
-            "{0}% de probabilidad de evitar la aplicación de Sangrado", "{0}% chance to avoid being afflicted with Bleeding", "{0}% de chance de evitar a aplicação de Sangramento",
+            "{0}% de probabilidad de evitar el Sangrado", "{0}% chance to resist Bleed", "{0}% de chance de evitar Sangramento",
             (fx, a, b, c) => fx.protSangradoPct += a);
         AddArmadura(ModArmaduraId.ProteccionVeneno, 1, chance,
             "Inoculado|Inoculada|del Antídoto", "Inoculated|Inoculated|of the Antidote", "Inoculado|Inoculada|do Antídoto",
-            "{0}% de probabilidad de evitar la aplicación de Veneno", "{0}% chance to avoid being afflicted with Poison", "{0}% de chance de evitar a aplicação de Veneno",
+            "{0}% de probabilidad de evitar el Veneno", "{0}% chance to resist Poison", "{0}% de chance de evitar Veneno",
             (fx, a, b, c) => fx.protVenenoPct += a);
 
         AddArmadura(ModArmaduraId.ProteccionGolpesCriticos, 1, pct10,
             "Amortiguador|Amortiguadora|de la Amortiguación", "Cushioned|Cushioned|of Cushioning", "Amortecedor|Amortecedora|do Amortecimento",
-            "{0}% de probabilidad de convertir un crítico recibido en un impacto normal", "{0}% chance to turn a critical hit taken into a normal hit", "{0}% de chance de converter um crítico recebido em um impacto normal",
+            "{0}% de probabilidad de que un crítico recibido cuente como un golpe normal", "{0}% chance to take a normal hit instead of a critical hit", "{0}% de chance de receber um acerto normal em vez de um crítico",
             (fx, a, b, c) => fx.protCriticoPct += a);
 
         AddArmadura(ModArmaduraId.ProteccionDistancia, 1, pct10,
@@ -715,7 +719,7 @@ public static partial class CatalogoModificadoresArma
 
         AddArmadura(ModArmaduraId.ProteccionAdaptativa, 1, new[] { 2, 3, 4, 5 },
             "Adaptable|Adaptable|de la Adaptación", "Adaptive|Adaptive|of Adaptation", "Adaptável|Adaptável|da Adaptação",
-            "−{0}% de daño recibido por cada impacto que cause daño (máx. 3 acumulaciones, {1}%)", "−{0}% damage taken for each damaging hit (max 3 stacks, {1}%)", "−{0}% de dano recebido por cada impacto que cause dano (máx. 3 acúmulos, {1}%)",
+            "Cada golpe que te daña reduce un {0}% el daño que recibes el resto del combate (máx. 3 acumulaciones, {1}%)", "Each hit that damages you reduces damage taken by {0}% for the rest of combat (max 3 stacks, {1}%)", "Cada golpe que causa dano a você reduz o dano recebido em {0}% até o fim do combate (máx. 3 acúmulos, {1}%)",
             (fx, a, b, c) => { fx.adaptativaPctPorAcumulacion += a; fx.adaptativaPctMax += b; },
             new[] { 6, 9, 12, 15 });
 
@@ -753,7 +757,7 @@ public static partial class CatalogoModificadoresArma
     {
         AddArmadura(id, 1, valores,
             nEs, nEn, nPt,
-            "+{0} a la resistencia de " + elemEs, "+{0} " + elemEn + " resistance", "+{0} de resistência a " + elemPt,
+            "+{5}% a la resistencia de " + elemEs, "+{5}% " + elemEn + " resistance", "+{5}% de resistência a " + elemPt,
             (fx, a, b, c) => fx.resElemento[tipoDanio] += a);
     }
 

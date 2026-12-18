@@ -98,7 +98,7 @@ public sealed class BattleWheelPerspective : MonoBehaviour
 
     if (PuedeLeerRueda())
     {
-      float rueda = Input.mouseScrollDelta.y;
+      float rueda = EntradaPuntero.Scroll.y;
       if (Mathf.Abs(rueda) > 0.001f)
       {
         float paso = rueda > 0f ? pasoAcercamiento : pasoAlejamiento;

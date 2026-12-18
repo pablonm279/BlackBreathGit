@@ -48,6 +48,8 @@ internal sealed class KaleTavFuerzaWidget : MonoBehaviour
         var objeto = new GameObject("Fuerza Kale'Tav", typeof(RectTransform), typeof(Image), typeof(CanvasGroup)) { layer = contenedor.gameObject.layer };
         objeto.transform.SetParent(contenedor, false);
         objeto.transform.SetAsFirstSibling();
+        // Canvas propio: las ranuras laten cada cuadro y asi no obligan a rearmar toda la barra superior.
+        objeto.AddComponent<Canvas>();
         var widget = objeto.AddComponent<KaleTavFuerzaWidget>();
         widget.Construir(zona, campaña, marco);
         return widget;
@@ -109,7 +111,7 @@ internal sealed class KaleTavFuerzaWidget : MonoBehaviour
         rect.anchorMin = rect.anchorMax = new Vector2(.91f, .31f);
         rect.sizeDelta = new Vector2(34f, 20f);
         numero = etiqueta.GetComponent<TextMeshProUGUI>();
-        numero.font = zona.txtNombreZona.font;
+        numero.font = TipografiaInterfaz.Datos;
         numero.fontSize = 18f;
         numero.enableAutoSizing = true;
         numero.fontSizeMin = 12f;

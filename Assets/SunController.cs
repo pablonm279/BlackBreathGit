@@ -64,13 +64,22 @@ public class SunController : MonoBehaviour
     Color _initialAmbientColor;
     bool _initialAmbientCaptured;
     bool perfilPasoVientoHelado;
+    bool perfilNedukazal;
     bool luzPasoInicializada;
     float intensidadPasoObjetivo;
     Color colorPasoObjetivo, ambientePasoObjetivo;
+    static readonly int LuzCaminoPasoId = Shader.PropertyToID("_PasoIluminacionCamino");
+    static readonly int LuzCaminoNedukazalId = Shader.PropertyToID("_NedukazalIluminacionCamino");
 
     public void ConfigurarPasoVientoHelado()
     {
         perfilPasoVientoHelado = true;
+    }
+
+    // Nedukazal: paleta propia por hora (AmbienteNedukazal), relativa a la intensidad original del sol.
+    public void ConfigurarNedukazal()
+    {
+        perfilNedukazal = true;
     }
 
     void LateUpdate()
@@ -84,6 +93,7 @@ public class SunController : MonoBehaviour
             luz.color = Color.Lerp(luz.color, colorPasoObjetivo, t);
         }
         if (controlarLuzAmbiente) RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, ambientePasoObjetivo, t);
+        PublicarLuzCaminosRegionales(luz);
     }
 
     void Awake()
@@ -137,6 +147,22 @@ public class SunController : MonoBehaviour
         {
             RenderSettings.ambientLight = ambiente;
         }
+        PublicarLuzCaminosRegionales(luz);
+    }
+
+    void PublicarLuzCaminosRegionales(Light luz)
+    {
+        if ((!perfilPasoVientoHelado && !perfilNedukazal) || !luz || !luz.isActiveAndEnabled) return;
+        // Sólo el sol real de esta región, no la direccional auxiliar de caminos.
+        bool lineal = QualitySettings.activeColorSpace == ColorSpace.Linear;
+        Color sol = lineal ? luz.color.linear : luz.color;
+        Color ambiente = RenderSettings.ambientLight;
+        if (lineal) ambiente = ambiente.linear;
+        float intensidad = luz.intensity * .72f;
+        Shader.SetGlobalVector(perfilNedukazal ? LuzCaminoNedukazalId : LuzCaminoPasoId, new Vector4(
+            sol.r * intensidad + ambiente.r,
+            sol.g * intensidad + ambiente.g,
+            sol.b * intensidad + ambiente.b, 1f));
     }
 
     void EvaluarHoraAbsoluta(float hora, out float intensidad, out Color color, out Color ambiente)
@@ -148,6 +174,12 @@ public class SunController : MonoBehaviour
             // Sin clamp: la Tormenta de Nieve pasa de 1 y oscurece mas que la nevada comun.
             intensidad *= Mathf.LerpUnclamped(1f, .82f, nubosidad);
             ambiente *= Mathf.LerpUnclamped(1f, .93f, nubosidad);
+            return;
+        }
+        if (perfilNedukazal)
+        {
+            AmbienteNedukazal.EvaluarHora(hora, out float factorNedukazal, out color, out ambiente);
+            intensidad = _initialIntensity * factorNedukazal;
             return;
         }
 

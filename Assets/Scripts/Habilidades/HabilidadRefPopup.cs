@@ -74,6 +74,12 @@ public static class HabilidadRefPopup
       return;
     }
 
+    if (textoOrigen.GetComponentInParent<TooltipFolioCombate>() is TooltipFolioCombate folio)
+    {
+      MostrarFolio(habilidad, textoOrigen.spriteAsset, (RectTransform)folio.transform);
+      return;
+    }
+
     TooltipAutoHeight autoAltura = textoOrigen.GetComponentInParent<TooltipAutoHeight>();
     RectTransform panelOrigen = autoAltura != null && autoAltura.Fondo != null
       ? autoAltura.Fondo
@@ -86,8 +92,6 @@ public static class HabilidadRefPopup
     habilidad.ActualizarDescripcion();
     string descripcion = BotonHabilidad.ConstruirDescripcionFormateada(habilidad, textoOrigen.spriteAsset, false, false);
 
-    // Altura de "marco" alrededor del texto, medida en el cuadro original.
-    float margenVertical = Mathf.Max(0f, panelOrigen.rect.height - textoOrigen.rectTransform.rect.height);
     string rutaTexto = RutaRelativa(panelOrigen, textoOrigen.transform);
 
     clon = UnityEngine.Object.Instantiate(panelOrigen.gameObject, panelOrigen.parent);
@@ -111,20 +115,60 @@ public static class HabilidadRefPopup
     }
 
     RectTransform rectClon = (RectTransform)clon.transform;
-    float anchoBase = autoAltura != null ? Mathf.Min(panelOrigen.rect.width, autoAltura.AnchoBase) : panelOrigen.rect.width;
+    // Medir la habilidad enlazada sin heredar la reducción del texto del cuadro principal.
+    Vector2 margenes = autoAltura != null ? Vector2.zero : Vector2.one * (2 * BotonHabilidad.MargenDescripcionBatalla);
+    textoClon.rectTransform.localScale = Vector3.one;
+    textoClon.rectTransform.sizeDelta = -margenes;
+    float anchoBase = autoAltura != null ? autoAltura.AnchoBase : textoOrigen.rectTransform.rect.width + margenes.x;
     rectClon.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, anchoBase);
     clon.SetActive(true);
 
-    textoClon.richText = true;
-    textoClon.text = descripcion;
+    EscaladoFuentesGlobal.RegistrarClon(textoOrigen, textoClon);
+    TooltipFolioHabilidad.Aplicar(textoClon, rectClon, descripcion);
     textoClon.ForceMeshUpdate();
     float anchoTexto = Mathf.Max(1f, textoClon.rectTransform.rect.width);
     float altoTexto = textoClon.GetPreferredValues(descripcion, anchoTexto, 0f).y;
-    rectClon.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(AlturaMinima, altoTexto + margenVertical));
+    float margenVertical = Mathf.Max(0f, rectClon.rect.height - textoClon.rectTransform.rect.height);
+    var canvas = panelOrigen.GetComponentInParent<Canvas>();
+    float altoMaximo = canvas && canvas.rootCanvas.transform is RectTransform raiz
+      ? Mathf.Max(AlturaMinima, (raiz.rect.height-24f) / Mathf.Max(.01f, panelOrigen.localScale.y*Escala)) : Mathf.Infinity;
+    Vector2 reducido = TooltipFolioHabilidad.EncajarTexto(textoClon.rectTransform,
+      new Vector2(anchoBase, Mathf.Max(AlturaMinima, altoTexto + margenVertical)), new Vector2(anchoBase, altoMaximo), margenes);
+    rectClon.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, reducido.x);
+    rectClon.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, reducido.y);
 
     rectClon.localScale = panelOrigen.localScale * Escala;
     Colocar(rectClon, panelOrigen);
     clon.transform.SetAsLastSibling();
+  }
+
+  private static void MostrarFolio(Habilidad habilidad, TMP_SpriteAsset atlas, RectTransform panelOrigen)
+  {
+    if (panelOrigen.parent == null) return;
+    habilidad.ActualizarDescripcion();
+
+    // No clonar la celda que disparó el glosario: un enlace referencia
+    // otra habilidad completa. Como el popup anterior, no acepta raycasts.
+    clon = new GameObject("HabilidadRefPopup(Folio)", typeof(RectTransform), typeof(Image));
+    clon.layer = panelOrigen.gameObject.layer;
+    clon.GetComponent<Image>().raycastTarget = false;
+    RectTransform rect = (RectTransform)clon.transform;
+    rect.SetParent(panelOrigen.parent, false);
+    rect.localScale = panelOrigen.localScale * Escala;
+    var texto = LibroUI.Caja(rect, "Datos originales", 0, 0, 1, 1).gameObject.AddComponent<TextMeshProUGUI>();
+    texto.raycastTarget = false;
+    var folio = clon.AddComponent<TooltipFolioCombate>();
+    folio.Preparar(texto, habilidad, atlas,
+      BotonHabilidad.ConstruirDescripcionFormateada(habilidad, atlas, false, false), false);
+
+    float ancho = panelOrigen.rect.width;
+    var canvas = panelOrigen.GetComponentInParent<Canvas>();
+    float alto = canvas && canvas.rootCanvas.transform is RectTransform raiz
+      ? Mathf.Max(AlturaMinima, (raiz.rect.height - 24f) / Mathf.Max(.01f, rect.localScale.y))
+      : Mathf.Infinity;
+    rect.sizeDelta = folio.Medir(ancho, alto, true);
+    Colocar(rect, panelOrigen);
+    rect.SetAsLastSibling();
   }
 
   public static void Ocultar()
@@ -168,6 +212,15 @@ public static class HabilidadRefPopup
     float ancho = esquinas[3].x - esquinas[0].x;
     Canvas canvas = original.GetComponentInParent<Canvas>();
     Camera camara = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+
+    float altoPx = RectTransformUtility.WorldToScreenPoint(camara, esquinas[1]).y
+      - RectTransformUtility.WorldToScreenPoint(camara, esquinas[0]).y;
+    if (altoPx > Screen.height - 20f && Screen.height > 20)
+    {
+      rectClon.localScale *= (Screen.height - 20f) / altoPx;
+      rectClon.GetWorldCorners(esquinas);
+      ancho = esquinas[3].x - esquinas[0].x;
+    }
 
     float derechaPantalla = RectTransformUtility.WorldToScreenPoint(camara, esquinas[3]).x;
     if (derechaPantalla > Screen.width)

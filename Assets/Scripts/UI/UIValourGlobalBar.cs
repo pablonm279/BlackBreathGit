@@ -32,6 +32,17 @@ public class UIValourGlobalBar : MonoBehaviour
   [SerializeField] private Color colorTextoFuera = new Color(0.96f, 0.99f, 0.98f, 1f); // Fuera del fill
   [SerializeField] private Color colorContornoTexto = new Color(0.02f, 0.05f, 0.06f, 0.85f);
   [SerializeField, Range(0f, 1f)] private float anchoContornoTexto = 0.14f;
+  [Header("Tamaño de la barra")]
+  [SerializeField, Range(0.5f, 1.5f)] private float escalaBarra = 0.9f;
+
+  [Header("Texto legible sobre la zona oscura")]
+  [SerializeField] private Color colorTextoZonaOscura = new Color(1f, 0.97f, 0.88f, 1f);
+  [SerializeField] private Color colorContornoLegible = new Color(0.02f, 0.04f, 0.05f, 1f);
+  [SerializeField, Range(0f, 1f)] private float anchoContornoLegible = 0.16f;
+  [SerializeField] private Color colorSombraTexto = new Color(0f, 0f, 0f, 0.9f);
+  [SerializeField] private Vector2 offsetSombraTexto = new Vector2(0.6f, -0.6f);
+  [SerializeField, Range(0f, 1f)] private float dilateSombraTexto = 0.35f;
+  [SerializeField, Range(0f, 1f)] private float suavidadSombraTexto = 0.35f;
   [Header("Texto Bonus (Bueno/Malo)")]
   [SerializeField] private Color colorBonusBueno = new Color(0.27f, 0.88f, 0.47f, 1f);
   [SerializeField] private Color colorBonusMalo = new Color(0.90f, 0.30f, 0.30f, 1f);
@@ -45,6 +56,7 @@ public class UIValourGlobalBar : MonoBehaviour
   private RectTransform rectTransformBarra;
   private Vector3 escalaBaseBarra = Vector3.one;
   private Coroutine pulsoUmbralRoutine;
+  private bool escalaBarraAplicada;
 
   private void Awake()
   {
@@ -52,6 +64,30 @@ public class UIValourGlobalBar : MonoBehaviour
     if (rectTransformBarra != null)
     {
       escalaBaseBarra = rectTransformBarra.localScale;
+    }
+    AplicarEscalaBarra();
+  }
+
+  // Achica la barra (fondo + fill + textos) sin achicar sus tooltips.
+  private void AplicarEscalaBarra()
+  {
+    if (escalaBarraAplicada || fondoBarra == null || Mathf.Approximately(escalaBarra, 1f) || escalaBarra <= 0f)
+    {
+      return;
+    }
+
+    escalaBarraAplicada = true;
+    RectTransform rectFondo = fondoBarra.rectTransform;
+    rectFondo.localScale *= escalaBarra;
+
+    float compensacion = 1f / escalaBarra;
+    for (int i = 0; i < rectFondo.childCount; i++)
+    {
+      Transform hijo = rectFondo.GetChild(i);
+      if (hijo.name.StartsWith("tooltip", System.StringComparison.OrdinalIgnoreCase))
+      {
+        hijo.localScale *= compensacion;
+      }
     }
   }
 
@@ -337,8 +373,7 @@ public class UIValourGlobalBar : MonoBehaviour
       return;
     }
 
-    texto.outlineColor = colorContornoTexto;
-    texto.outlineWidth = anchoContornoTexto;
+    AplicarContornoYSombra(texto);
 
     if (!usarColorPartidoPorFill)
     {
@@ -359,7 +394,7 @@ public class UIValourGlobalBar : MonoBehaviour
     Bounds boundsTexto = texto.textBounds;
     float limiteFillLocalFallback = Mathf.Lerp(boundsTexto.min.x, boundsTexto.max.x, Mathf.Clamp01(fill01));
     Color32 colorDentro = colorTexto;
-    Color32 colorFuera = colorTextoFuera;
+    Color32 colorFuera = colorTextoZonaOscura;
 
     for (int i = 0; i < textInfo.characterCount; i++)
     {
@@ -399,6 +434,25 @@ public class UIValourGlobalBar : MonoBehaviour
     texto.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
   }
 
+  // Contorno oscuro + sombra suave: el texto claro se despega del fondo oscuro
+  // y el texto oscuro sobre el fill queda igual de legible.
+  private void AplicarContornoYSombra(TextMeshProUGUI texto)
+  {
+    TipografiaInterfaz.Asignar(texto, texto == txtEstado ? TipografiaInterfaz.Detalle : TipografiaInterfaz.Datos);
+    Material mat = TipografiaInterfaz.Contorno(texto, colorContornoLegible, anchoContornoLegible);
+    if (mat == null || !mat.HasProperty(ShaderUtilities.ID_UnderlayColor))
+    {
+      return;
+    }
+
+    mat.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+    mat.SetColor(ShaderUtilities.ID_UnderlayColor, colorSombraTexto);
+    mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, offsetSombraTexto.x);
+    mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, offsetSombraTexto.y);
+    mat.SetFloat(ShaderUtilities.ID_UnderlayDilate, dilateSombraTexto);
+    mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, suavidadSombraTexto);
+  }
+
   private void AplicarColorPlanoTexto(TextMeshProUGUI texto, Color color)
   {
     if (texto == null)
@@ -406,8 +460,7 @@ public class UIValourGlobalBar : MonoBehaviour
       return;
     }
 
-    texto.outlineColor = colorContornoTexto;
-    texto.outlineWidth = anchoContornoTexto;
+    AplicarContornoYSombra(texto);
     texto.color = color;
     texto.ForceMeshUpdate();
 

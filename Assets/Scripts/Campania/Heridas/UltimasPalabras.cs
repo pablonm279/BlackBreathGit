@@ -62,7 +62,7 @@ public static class UltimasPalabras
 
     public static string DeClase(int idClase, int variante)
     {
-        Frase[] frases = idClase >= 1 && idClase <= 6 ? FrasesPorClase[idClase] : FrasesPorClase[0];
+        Frase[] frases = idClase >= 1 && idClase <= 7 ? FrasesPorClase[idClase] : FrasesPorClase[0];
         Frase f = frases[Mathf.Clamp(variante, 0, frases.Length - 1)];
         return T(f.es, f.en, f.pt, f.zh);
     }
@@ -75,7 +75,7 @@ public static class UltimasPalabras
 
     private static Frase F(string es, string en, string pt, string zh) => new Frase(es, en, pt, zh);
 
-    // Indice 0 = generica (sin clase); 1..6 = IDClase. El orden importa: el Obituario guarda la posicion sorteada,
+    // Indice 0 = generica (sin clase); 1..7 = IDClase. El orden importa: el Obituario guarda la posicion sorteada,
     // asi que las frases nuevas van siempre al final.
     private static readonly Frase[][] FrasesPorClase =
     {
@@ -211,6 +211,25 @@ public static class UltimasPalabras
                 "Pelo menos morri com estilo, não?", "至少我死得有风度，对吧？"),
             F("Que me recuerden por mis victorias... no por esto.", "Remember me for my victories... not for this.",
                 "Lembrem-se de mim pelas minhas vitórias... não por isto.", "记住我的胜利……而不是这一幕。"),
+        },
+        new[] // 7 Alabardero
+        {
+            F("Mi apellido... que lo escriban bien.", "My family name... make sure they spell it right.",
+                "Meu sobrenome... que o escrevam direito.", "我的姓氏……可别写错了。"),
+            F("Mantuve la fila. Decidles que mantuve la fila.", "I held the line. Tell them I held the line.",
+                "Mantive a fileira. Digam que mantive a fileira.", "我守住了阵线。告诉他们，我守住了。"),
+            F("Pagad el banquete con lo que quede en mi bolsa.", "Pay for the feast with whatever is left in my purse.",
+                "Paguem o banquete com o que restar na minha bolsa.", "用我钱袋里剩下的钱办场宴席吧。"),
+            F("Ni siquiera se me cayó el sombrero.", "My hat didn't even fall off.",
+                "Nem o chapéu me caiu.", "我的帽子都没掉。"),
+            F("Que nadie toque mi alabarda. Nadie la merece.", "No one touches my halberd. No one deserves it.",
+                "Que ninguém toque na minha alabarda. Ninguém a merece.", "谁也别碰我的长戟。没人配得上它。"),
+            F("Esto no estaba en el contrato de mi padre.", "This was not in my father's contract.",
+                "Isto não estava no contrato do meu pai.", "这可不在我父亲的契约里。"),
+            F("Admitidlo... fui el mejor de todos.", "Admit it... I was the best of you all.",
+                "Admitam... eu fui o melhor de todos.", "承认吧……我是你们中最好的。"),
+            F("Qué vulgar... morir en el barro.", "How vulgar... to die in the mud.",
+                "Que vulgar... morrer na lama.", "多么粗俗……竟死在泥里。"),
         },
     };
 }

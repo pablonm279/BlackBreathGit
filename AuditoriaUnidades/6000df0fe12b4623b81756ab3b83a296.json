@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El ala negra enmarca el perfil fino y el labio como en Duelista 1.",
+    "sombras": "Los pliegues bordó descargan en cuñas negras como la capa del Caballero 2.",
+    "textura": "El grano se reserva al cuero de la hombrera, como el correaje frente a la cara del Caballero 1.",
+    "luces": "Los broches y hebillas cortan la sombra con los acentos puntuales de Duelista 1.",
+    "definicion": "Comparé los nativos de barra original de 320 × 392 px y final de 290 × 392 px, la hoja de 512 × 644 px y la prueba en Unity de 85 × 113 y 197 × 247 px. Se conservan la separación del ala y la nariz, el perfil y el encaje del cuello. El borde de la máscara limita la punta de la pluma en barra.",
+    "conjunto": "Duelista 1 en Conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y la otra apariencia de su clase. El acabado del retrato encaja con los tres patrones en ambas escalas de campaña. La boina y la pluma la distinguen de los rizos de Duelista 2 sin cambiar la escala de la cara."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Taller C:\\Users\\Pablo\\Documents\\ChatGPT\\Black Breath\\Auditoria general\\Retratos/Conjunto.png, Unity.png, Correccion/Control/Duelista1.png y Correccion/V2/Unity.png.",
+  "observaciones": "Duelista 1 · Barra aprobada. Hoja sin cambios, usada para comparar. Revisé el banco aislado Correccion/V2/Unity.png con filtro, máscara, sombra y marco de barra en estado normal y resaltado. Ilustración estática. La prueba no cubre la campaña completa ni la animación.",
+  "archivos": {
+    "Assets/Scripts/Clases/Duelista/duelista_retrato.png": "c5a6f7319c20bd44c72bbaf602772aad9a5bc4c9"
+  }
+}

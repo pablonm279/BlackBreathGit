@@ -1,0 +1,23 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "La silueta de los dedos domina ahora sobre las líneas discontinuas de los tendones como en el guante de la Duelista bordó.",
+    "sombras": "La axila enlaza con el pecho y el muslo se oscurece bajo la mano, como las placas bajo la capa del Alabardero veterano.",
+    "textura": "Las marcas del cráneo dejan planos más lisos en la rodilla y el antebrazo, como el contraste entre rizos y cara de la Duelista azul.",
+    "luces": "El borde ocre se interrumpe en codo y mano. Las bolsas ya no centellean una a una, con la contención de los herrajes del Alabardero veterano."
+  },
+  "auditor": "/root/auditor_arte_bosque",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/DevoradorCorrompido_A-Idle.png y Secuencias/DevoradorCorrompido_A.png",
+  "observaciones": "Racimo localizado en el hombro frente al gran saco de la Alimaña. La extensión de Garra mantiene la lectura de la mano. Conservar la espalda encorvada, el hombro verde mate y la longitud de los dedos. Cierra Idle y Turno con el mismo encorvamiento y apoyo. En Garra y Devorar se distinguen los dedos extendidos y el racimo sigue circunscrito al hombro. Diferencia del ajuste de luminosidad entre extremos de Idle y Turno de 0,03 y 0,01 sobre 255, respectivamente. Solo las 8 páginas de Salida verificadas por SHA-256 en Secuencias/DevoradorCorrompido_A.json. Muestreo de cinco momentos por cada uno de 8 clips, sin Play ni inspección visual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p0.png": "47c499081a169a06f8eccba2ab2702e72e934af5",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p1.png": "5158b6831b5c3deb9510549b5ffb051c299e3b67",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p2.png": "a8510c4d4db251b2163474fcb0a6a2586fc155ba",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p3.png": "04d62da6695b7018298e3c5bb6fed25d14444d76",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p4.png": "72813c1df1f74f19932030c54b90c981b49f5970",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p5.png": "661d372af198343fb7b39e11cddbee8a5707ace6",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p6.png": "09f2576506a2fa977fbbefaf57681170cf03355f",
+    "Assets/Resources/Enemigos48/DevoradorCorrompido/A/p7.png": "22de5a2aa9dfd6d7b32586a7414982d5831f5c81"
+  }
+}

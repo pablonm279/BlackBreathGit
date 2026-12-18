@@ -80,7 +80,7 @@ public class CastigaraLosMalvados : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           tituloEn,
-          "Marks an enemy; damaging allies triggers Divine punishment.",
+          "Marks an enemy. If it damages one of your allies and fails its save, it takes Divine damage and loses its remaining AP.",
           new[]
           {
             LineaDescripcion("Target", "1 enemy"),
@@ -118,7 +118,7 @@ public class CastigaraLosMalvados : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloZh,
-          "标记一名敌人；对友军造成伤害会触发神圣惩罚。",
+          "标记一名敌人。该敌人伤害你的友军后，若豁免失败，就会受到神圣伤害并失去剩余行动点。",
           new[]
           {
             LineaDescripcion("目标", "1 名敌人"),
@@ -150,7 +150,7 @@ public class CastigaraLosMalvados : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloPt,
-          "Marca um inimigo; causar dano a aliados ativa a punição Divina.",
+          "Marca um inimigo. Se ele ferir um aliado seu e falhar na salvaguarda, sofre dano Divino e perde os AP restantes.",
           new[]
           {
             LineaDescripcion("Alvo", "1 inimigo"),
@@ -181,7 +181,7 @@ public class CastigaraLosMalvados : Habilidad
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
           tituloEs,
-          "Marca a un enemigo; dañar a los aliados activa el castigo Divino.",
+          "Marca a un enemigo. Si daña a un aliado tuyo y falla la salvación, sufre daño Divino y pierde los AP restantes.",
           new[]
           {
             LineaDescripcion("Objetivo", "1 enemigo"),
@@ -350,8 +350,7 @@ public class CastigaraLosMalvados : Habilidad
         TRADU.i.Traducir("usa ") +
         TRADU.i.Traducir(nombre) + " -> " +
         TRADU.i.Traducir(objetivo.uNombre) + ".");
-      VFXAplicar(objetivo.gameObject);
-      PurificadoraVfx.Castigar(objetivo);
+      LiturgiaFx.Castigar(objetivo);
       //Agrega la reacción 
       ReaccionCastigarMalvados reaccion = new ReaccionCastigarMalvados();
       reaccion.variableUnidad = scEstaUnidad;
@@ -365,18 +364,6 @@ public class CastigaraLosMalvados : Habilidad
     }
     
   
-     void VFXAplicar(GameObject objetivo)
-    {
-      VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CastigarMalvados");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
 
     //Provisorio
     private List<Unidad> lObjetivosPosibles = new List<Unidad>();
@@ -458,7 +445,3 @@ public class CastigaraLosMalvados : Habilidad
    
  
 }
-
-
-
-

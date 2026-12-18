@@ -72,7 +72,7 @@ public class UIFadeSlide : MonoBehaviour
       return;
     }
 
-    if (!TryScreenToAnchored((Vector2)Input.mousePosition + followMouseOffset, out Vector2 anchored))
+    if (!TryScreenToAnchored((Vector2)EntradaPuntero.Posicion + followMouseOffset, out Vector2 anchored))
     {
       return;
     }

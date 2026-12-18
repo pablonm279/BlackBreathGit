@@ -267,11 +267,11 @@ public class AccessibilityPanelUI : MonoBehaviour
     texto.alignment = alineacion;
     texto.color = color;
     texto.textWrappingMode = TextWrappingModes.NoWrap;
-    float escala = Mathf.Max(0.5f, EscaladoFuentesGlobal.EscalaTextoActual);
     texto.enableAutoSizing = true;
-    texto.fontSizeMax = tamano * escala;
+    texto.fontSizeMax = tamano;
     texto.fontSizeMin = Mathf.Max(5f, tamano * 0.55f);
-    texto.fontSize = tamano * escala;
+    texto.fontSize = tamano;
+    EscaladoFuentesGlobal.RegistrarTamanoBase(texto);
     return texto;
   }
 
@@ -322,6 +322,13 @@ public class AccessibilityPanelUI : MonoBehaviour
 
   private void OnAjustesCambiados()
   {
+    // Un panel que nunca llego a activarse no recibe OnDestroy: si ya fue destruido, se desuscribe aca.
+    if (this == null)
+    {
+      AccessibilitySettings.Changed -= OnAjustesCambiados;
+      return;
+    }
+
     if (isActiveAndEnabled) { Refrescar(); }
   }
 

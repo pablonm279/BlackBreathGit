@@ -58,8 +58,6 @@ public class ClaseAcechador : Unidad
 
     public override void GanarEscondido(int n)
     {
-        if (BattleManager.Instance.scTutorialCombate.tutorialCombateActivo) { return; } // En el tutorial de combate no se gana escondido
-        
         base.GanarEscondido(n);
         // Obtener buff
         /////////////////////////////////////////////
@@ -69,8 +67,8 @@ public class ClaseAcechador : Unidad
         buff.boolfDebufftBuff = true;
         buff.DuracionBuffRondas = -1;
         buff.cantAtaque += 2;
-        buff.cantCritDado += 1;
-        buff.cantDanioPorcentaje += 10;
+        buff.cantCritDado += 4;
+        buff.cantCritDaño += 15;
         buff.AplicarBuff(this);
 
         // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff

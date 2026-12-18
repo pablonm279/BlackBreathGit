@@ -320,7 +320,7 @@ public class TiroconArcoRalentizante : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
@@ -336,7 +336,7 @@ public class TiroconArcoRalentizante : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -348,7 +348,7 @@ public class TiroconArcoRalentizante : Habilidad
       {//CRITICO
         print("Crítico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 1 + scEstaUnidad.mod_CarAgilidad;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioMarca);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -365,7 +365,7 @@ public class TiroconArcoRalentizante : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+1+scEstaUnidad.mod_CarAgilidad;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -389,6 +389,8 @@ public class TiroconArcoRalentizante : Habilidad
         buff.AplicarBuff(objetivo);
         // Agrega el componente Buff al objeto objetivo y asigna la configuracin del buff
         Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
+        Color ocre = new Color(.55f, .49f, .30f);
+        VfxKit.AnilloSuelo(VfxKit.Pies(objetivo), ocre, .54f, .20f, .25f, .32f);
 
 
     }
@@ -407,6 +409,7 @@ public class TiroconArcoRalentizante : Habilidad
     private async Task LanzarProyectilAsync(object objetivo)
     {
         await BattleManager.DelayCombateAsync(200);
+        SecuenciaExplorador.De(scEstaUnidad)?.rig.Soltar();
 
         GameObject flechaPrefab = scEstaUnidad.bonusdam_fuego > 0
             ? BattleManager.Instance.contenedorPrefabs.FlechaFuego
@@ -417,7 +420,7 @@ public class TiroconArcoRalentizante : Habilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(flechaPrefab);
+        GameObject proyectil = AudioClases.Proyectil(scEstaUnidad, nameof(TiroconArcoRalentizante), flechaPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -433,6 +436,7 @@ public class TiroconArcoRalentizante : Habilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 0.45f, 5.8f);
+            flight.parabola *= 0.68f; // Arco 32% mas bajo
             await flight.EsperarImpactoAsync();
         }
         else

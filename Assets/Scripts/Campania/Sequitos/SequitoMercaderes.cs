@@ -152,7 +152,9 @@ public class SequitoMercaderes : MonoBehaviour
 
         int costo = cm.ObtenerCostoCompraConPresagios(item.iPrecio);
         if (cm.GetOroActuales() < costo) { return false; }
-        if (!cm.scMenuPersonajes.scEquipo.HayEspacioInventario()) { return false; }
+        Equipo equipo = cm.scMenuPersonajes != null ? cm.scMenuPersonajes.scEquipo : null;
+        if (equipo == null || equipo.listInventario == null || !equipo.HayEspacioInventario()
+            || equipo.listInventario.Contains(item.gameObject)) { return false; }
 
         DespinearItem(item);
         cm.scMenuPersonajes.scEquipo.listInventario.Add(item.gameObject);
@@ -187,7 +189,7 @@ public class SequitoMercaderes : MonoBehaviour
         string nombreVisible = TRADU.i.Traducir(nombre);
         int idioma = CatalogoModificadoresArma.IdiomaActual();
         cm.EscribirLog(idioma == 1
-            ? "-You sold " + nombreVisible + " to the Merchants for " + precio + " gold."
+            ? TextosEquipoZh.Z("-You sold " + nombreVisible + " to the Merchants for " + precio + " gold.", "-你以 " + precio + " 金币将" + nombreVisible + "卖给了商人。")
             : idioma == 2
                 ? "-Você vendeu " + nombreVisible + " aos Mercadores por " + precio + " de ouro."
                 : "-Vendiste " + nombreVisible + " a los Mercaderes por " + precio + " de oro.");
@@ -201,39 +203,14 @@ public class SequitoMercaderes : MonoBehaviour
     {
         if (ventanaUI != null || AsegurarVentana()) { ventanaUI.Refrescar(); }
 
-        //Mejora Tiendas
-        int tier = CampaignManager.Instance.sequitoMercaderesTier;
-        txtTierTiendas.text = TRADU.i.Traducir("Tamaño Tiendas: ") + (int)tier;
-        int valor = 30 + CampaignManager.Instance.sequitoMercaderesTier * 12;
-        txtCostoMejoraTiendas.text = valor + TRADU.i.Traducir(" Materiales");
-
-
-        if (tier > 2)
-        {
-            btnMejorarTiendas.SetActive(false);
-        }
-        else
-        {
-            btnMejorarTiendas.SetActive(true);
-        }
-
-
-        if (CampaignManager.Instance.GetMaterialesActuales() < 30 + (CampaignManager.Instance.sequitoMercaderesTier * 12))
-        {
-            txtCostoMejoraTiendas.color = Color.red;
-        }
-        else
-        {
-            txtCostoMejoraTiendas.color = new Color(40, 40, 0);
-        }
-
     }
 
     public void MejorarTiendas()
     {
-        if (CampaignManager.Instance.GetMaterialesActuales() >= 30 + (CampaignManager.Instance.sequitoMercaderesTier * 12) && CampaignManager.Instance.sequitoMercaderesTier < 3)
+        int costo = CostoMejoraTiendas();
+        if (CampaignManager.Instance.GetMaterialesActuales() >= costo && CampaignManager.Instance.sequitoMercaderesTier < 3)
         {
-            CampaignManager.Instance.CambiarMaterialesActuales(-(30 + (CampaignManager.Instance.sequitoMercaderesTier * 12)));
+            CampaignManager.Instance.CambiarMaterialesActuales(-costo);
             CampaignManager.Instance.sequitoMercaderesTier++;
             Actualizar();
         }
@@ -339,9 +316,9 @@ public class SequitoMercaderes : MonoBehaviour
             armadurasDisponibles,
             accesoriosDisponibles,
             consumiblesDisponibles,
-            random);
-        ReemplazarArmasPorProcedurales();
-        AplicarModificadoresProceduralesAArmaduras();
+            random, cantidadObjetivo);
+        ReemplazarArmasPorProcedurales(random, hayItemPineado ? itemPineadoActual : null);
+        AplicarModificadoresProceduralesAArmaduras(random);
         if (hayItemPineado)
         {
             ItemsVendidos.Add(itemPineadoActual);
@@ -378,12 +355,12 @@ public class SequitoMercaderes : MonoBehaviour
     private const int IntentosItemEspecial = 40;
 
     // Arma procedural del grupo con al menos un modificador (se vuelve a tirar hasta conseguirla).
-    private Arma GenerarArmaEspecial(ItemDatabase db, System.Random rng)
+    private Arma GenerarArmaEspecial(ItemDatabase db, System.Random rng, IList<Item> yaOfrecidos)
     {
         if (db == null) { return null; }
         for (int i = 0; i < IntentosItemEspecial; i++)
         {
-            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(db, rng);
+            Arma generada = GeneradorArmasProcedurales.GenerarParaGrupo(db, rng, yaOfrecidos);
             if (generada == null) { return null; }
             if (EsItemEspecial(generada)) { return generada; }
             Destroy(generada.gameObject);
@@ -421,7 +398,7 @@ public class SequitoMercaderes : MonoBehaviour
     // Poner en false para volver a las armaduras sin modificadores.
     private const bool UsarModificadoresDeArmaduras = true;
 
-    private void AplicarModificadoresProceduralesAArmaduras()
+    private void AplicarModificadoresProceduralesAArmaduras(System.Random rng)
     {
         if (!UsarModificadoresDeArmaduras)
         {
@@ -434,7 +411,6 @@ public class SequitoMercaderes : MonoBehaviour
             return;
         }
 
-        System.Random rng = new System.Random();
         for (int i = 0; i < ItemsVendidos.Count; i++)
         {
             if (ItemsVendidos[i] is Armadura armadura)
@@ -469,7 +445,7 @@ public class SequitoMercaderes : MonoBehaviour
     // Poner en false para volver al comportamiento anterior (armas hechas a mano desde la ItemDatabase).
     private const bool UsarArmasProcedurales = true;
 
-    private void ReemplazarArmasPorProcedurales()
+    private void ReemplazarArmasPorProcedurales(System.Random rng, Item reservado)
     {
         if (!UsarArmasProcedurales)
         {
@@ -482,7 +458,9 @@ public class SequitoMercaderes : MonoBehaviour
             return;
         }
 
-        System.Random rng = new System.Random();
+        // No contar las armas a reemplazar: solo las definitivas y la reservada.
+        var ofrecidos = new List<Item>();
+        if (reservado is Arma) ofrecidos.Add(reservado);
         for (int i = 0; i < ItemsVendidos.Count; i++)
         {
             if (!(ItemsVendidos[i] is Arma))
@@ -490,7 +468,7 @@ public class SequitoMercaderes : MonoBehaviour
                 continue;
             }
 
-            Arma generada = GenerarArmaEspecial(db, rng);
+            Arma generada = GenerarArmaEspecial(db, rng, ofrecidos);
             Destroy(ItemsVendidos[i].gameObject);
             if (generada == null)
             {
@@ -500,6 +478,7 @@ public class SequitoMercaderes : MonoBehaviour
             }
 
             ItemsVendidos[i] = generada;
+            ofrecidos.Add(generada);
         }
     }
 
@@ -540,14 +519,14 @@ public class SequitoMercaderes : MonoBehaviour
         List<Armadura> armadurasDisponibles,
         List<Accesorio> accesoriosDisponibles,
         List<Consumible> consumiblesDisponibles,
-        System.Random random)
+        System.Random random, int cantidadObjetivo)
     {
         if (random == null)
         {
             random = new System.Random();
         }
 
-        while (ItemsVendidos.Count < intItemsaVender)
+        while (ItemsVendidos.Count < cantidadObjetivo)
         {
             List<Item> candidatos = new List<Item>();
             candidatos.AddRange(FiltrarItemsValidos(armasDisponibles));
@@ -791,7 +770,7 @@ public class SequitoMercaderes : MonoBehaviour
             btnItemEnVenta scBtnItem = btnItem.GetComponent<btnItemEnVenta>();
 
             scBtnItem.ConfigurarSequito(this);
-            scBtnItem.imageMuestraItem.sprite = goItem.GetComponent<Item>().imItem;
+            scBtnItem.imageMuestraItem.sprite = goItem.GetComponent<Item>().IconoVisible;
             scBtnItem.itemRepresentado = goItem.GetComponent<Item>();
             scBtnItem.ConfigurarPin(Pin, EsItemPineado(goItem.GetComponent<Item>()));
 
@@ -1172,7 +1151,7 @@ public class SequitoMercaderes : MonoBehaviour
 
         for (int i = 0; i < cantArmas; i++)
         {
-            Arma generada = GenerarArmaEspecial(database, random);
+            Arma generada = GenerarArmaEspecial(database, random, oferta);
             if (generada == null) { break; }
             oferta.Add(generada);
         }

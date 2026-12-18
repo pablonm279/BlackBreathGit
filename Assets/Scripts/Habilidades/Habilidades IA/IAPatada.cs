@@ -58,6 +58,7 @@ public class IAPatada : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
       bool hayOtraMeleePendiente = false; // Fuerza retorno antes de otro ataque
+      AudioNPC.Accion(this);
       await EjecutarMeleeConAproximacionAsync(Objetivo, async () =>
       {
         if (Objetivo == null)
@@ -106,7 +107,7 @@ public class IAPatada : IAHabilidad
           else if (resultadoTirada == 1)
           {//ROCE
          //   print("Roce");
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
@@ -119,7 +120,7 @@ public class IAPatada : IAHabilidad
           {//GOLPE
          //   print("Golpe");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             
@@ -131,7 +132,7 @@ public class IAPatada : IAHabilidad
           {//CRITICO
           //  print("Crítico");
 
-            float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             
@@ -146,7 +147,7 @@ public class IAPatada : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }

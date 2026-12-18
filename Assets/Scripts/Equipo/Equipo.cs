@@ -114,7 +114,7 @@ public class Equipo : MonoBehaviour
       return;
     }
 
-    scBtnItem.imageMuestraItem.sprite = item.imItem;
+    scBtnItem.imageMuestraItem.sprite = item.IconoVisible;
     scBtnItem.itemRepresentado = item;
     scBtnItem.SetOscurecido(oscurecido);
   }
@@ -322,6 +322,7 @@ public class Equipo : MonoBehaviour
       case 4: return "Acechador";
       case 5: return "Canalizador";
       case 6: return "Duelista";
+      case 7: return BitacoraTextos.NombreClase(7); // Alabardero: ya localizado (sin clave en TRADU)
       default: return "Personaje";
     }
   }
@@ -344,12 +345,16 @@ public class Equipo : MonoBehaviour
   public void ActualizarEquipo(Personaje scPerssel)
   {
     ResetearBuffs();
+    Item.AplicarTopeAtributos(scPerssel.itemArma);
+    Item.AplicarTopeAtributos(scPerssel.itemArmadura);
+    Item.AplicarTopeAtributos(scPerssel.Accesorio1);
+    Item.AplicarTopeAtributos(scPerssel.Accesorio2);
 
 
    #region //ARMAS
    if(scPerssel.itemArma != null)
    {
-    imItemArma.sprite = scPerssel.itemArma.imItem;
+    imItemArma.sprite = scPerssel.itemArma.IconoVisible;
     //Aplica a buff total los buffs del arma
     BuffTOTALEQUIPOFuerza += scPerssel.itemArma.buffFuerza;
     BuffTOTALEQUIPOAgi += scPerssel.itemArma.buffAgi;
@@ -424,7 +429,7 @@ if (scPerssel.itemArma.habilidadExtra2 != null) // Agrega la habilidad extra 2 d
    #region //ARMADURAS
    if(scPerssel.itemArmadura != null)
    {
-    imItemArmadura.sprite = scPerssel.itemArmadura.imItem;
+    imItemArmadura.sprite = scPerssel.itemArmadura.IconoVisible;
     //Aplica a buff total los buffs del Armadura
     BuffTOTALEQUIPOFuerza += scPerssel.itemArmadura.buffFuerza;
     BuffTOTALEQUIPOAgi += scPerssel.itemArmadura.buffAgi;
@@ -483,7 +488,7 @@ if (scPerssel.itemArmadura.habilidadExtra2 != null) // Agrega la habilidad extra
    #region //Accesorio1
    if(scPerssel.Accesorio1 != null)
    {
-    imItemAccesorio1.sprite = scPerssel.Accesorio1.imItem;
+    imItemAccesorio1.sprite = scPerssel.Accesorio1.IconoVisible;
     //Aplica a buff total los buffs del Accesorio1
     BuffTOTALEQUIPOFuerza += scPerssel.Accesorio1.buffFuerza;
     BuffTOTALEQUIPOAgi += scPerssel.Accesorio1.buffAgi;
@@ -543,7 +548,7 @@ if (scPerssel.Accesorio1.habilidadExtra2 != null) // Agrega la habilidad extra 2
    #region //Accesorio2
    if(scPerssel.Accesorio2 != null)
    {
-    imItemAccesorio2.sprite = scPerssel.Accesorio2.imItem;
+    imItemAccesorio2.sprite = scPerssel.Accesorio2.IconoVisible;
     //Aplica a buff total los buffs del Accesorio2
     BuffTOTALEQUIPOFuerza += scPerssel.Accesorio2.buffFuerza;
     BuffTOTALEQUIPOAgi += scPerssel.Accesorio2.buffAgi;
@@ -603,14 +608,14 @@ if (scPerssel.Accesorio2.habilidadExtra2 != null) // Agrega la habilidad extra 2
    #region //Consumible1
    if(scPerssel.Consumible1 != null)
    {
-     imItemConsumible1.sprite = scPerssel.Consumible1.imItem;
+     imItemConsumible1.sprite = scPerssel.Consumible1.IconoVisible;
    }else{ imItemConsumible1.sprite = vacio;}
    #endregion
 
    #region //Consumible2
    if(scPerssel.Consumible2 != null)
    {
-     imItemConsumible2.sprite = scPerssel.Consumible2.imItem;
+     imItemConsumible2.sprite = scPerssel.Consumible2.IconoVisible;
    }else{ imItemConsumible2.sprite = vacio;}
    #endregion
    

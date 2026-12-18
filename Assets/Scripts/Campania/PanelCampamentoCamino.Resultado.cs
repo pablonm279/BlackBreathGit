@@ -12,6 +12,26 @@ public sealed partial class PanelCampamentoCamino
     RectTransform vistaDecisiones;
     RectTransform vistaResultado;
     float alturaActual = Alto;
+    static readonly Color AzulResultado = new Color32(150, 200, 236, 255);
+    static readonly Color TituloResultado = new Color32(196, 176, 143, 255);
+    TextMeshProUGUI resumenResultado;
+    RectTransform separadorResultado;
+    readonly List<TextMeshProUGUI> lineasResultado = new List<TextMeshProUGUI>();
+    RectTransform botonResultado;
+    RectTransform fondoResultado;
+    int cuadrosReubicar;
+
+    // Alto real del texto ya envuelto en su ancho final (GetPreferredValues solo puede quedarse corto).
+    static float AltoTexto(TextMeshProUGUI texto, float ancho)
+    {
+        texto.rectTransform.sizeDelta = new Vector2(ancho, 1000);
+        texto.ForceMeshUpdate(true);
+        float alto = texto.GetPreferredValues(texto.text, ancho, 0).y;
+        var info = texto.textInfo;
+        if (info.lineCount > 0)
+            alto = Mathf.Max(alto, info.lineInfo[0].ascender - info.lineInfo[info.lineCount - 1].descender);
+        return Mathf.Ceil(alto);
+    }
 
     public static void MostrarResultado(GameObject anfitrion, ResultadoCampamentoEnCamino resultado, UnityAction cerrar)
     {
@@ -23,9 +43,9 @@ public sealed partial class PanelCampamentoCamino
         if (panel == null)
             return;
 
-        panel.ConfigurarResultado(resultado, cerrar);
         anfitrion.SetActive(true);
         panel.gameObject.SetActive(true);
+        panel.ConfigurarResultado(resultado, cerrar);
     }
 
     void ConfigurarResultado(ResultadoCampamentoEnCamino resultado, UnityAction cerrar)
@@ -41,47 +61,74 @@ public sealed partial class PanelCampamentoCamino
 
         vistaResultado = Rect(marco, "Resultado de campamento");
         var fondo = Rect(vistaResultado, "Fondo");
-        MarcoDeConsulta(fondo, sobrio: true, raycast: true);
+        LibroDocumento.Vestir(Sólido(fondo, Color.white, true), "Acta");
+        LibroDocumento.Vincular(vistaResultado, "Acta");
 
-        var encabezado = Texto(vistaResultado, "Título", 34, resultado.encuentroPerdido ? Aviso : Marfil, estilo: FontStyles.Bold);
+        var encabezado = Texto(vistaResultado, "Título", 34, resultado.encuentroPerdido ? Aviso : TituloResultado, estilo: FontStyles.Bold);
         encabezado.text = resultado.encuentroPerdido
             ? L("Campamento perdido", "The Camp Is Lost", "Acampamento perdido", "营地失守")
             : L("Campamento en el Camino", "Roadside Camp", "Acampamento na Estrada", "路边营地");
+        AjustarTexto(encabezado, 24, 34);
         Ubicar(encabezado.rectTransform, MargenResultado, 22, InteriorResultado, 45);
 
-        var resumen = Texto(vistaResultado, "Desenlace", 24, Marfil);
-        resumen.text = NarrativaResultado(resultado);
-        float altoResumen = Mathf.Max(34, Mathf.Ceil(resumen.GetPreferredValues(resumen.text, InteriorResultado, 0).y) + 4);
-        Ubicar(resumen.rectTransform, MargenResultado, 70, InteriorResultado, altoResumen);
-        float y = 70 + altoResumen;
+        resumenResultado = Texto(vistaResultado, "Desenlace", 24, Marfil);
+        resumenResultado.textWrappingMode = TextWrappingModes.Normal;
+        resumenResultado.text = NarrativaResultado(resultado);
         var cambios = CambiosDelCampamento(resultado);
+        separadorResultado = null;
         if (cambios.Count > 0)
         {
-            var regla = Rect(vistaResultado, "Separador");
-            Ubicar(regla, MargenResultado, y + 5, InteriorResultado, 1);
-            Sólido(regla, new Color32(161, 133, 93, 120));
-            y += 16;
+            separadorResultado = Rect(vistaResultado, "Separador");
+            Sólido(separadorResultado, new Color32(161, 133, 93, 120));
         }
+        lineasResultado.Clear();
         foreach (var cambio in cambios)
         {
             var línea = Texto(vistaResultado, "Cambio", 22, cambio.color);
+            línea.textWrappingMode = TextWrappingModes.Normal;
             línea.text = cambio.texto;
-            float alto = Mathf.Max(29, Mathf.Ceil(línea.GetPreferredValues(línea.text, InteriorResultado, 0).y) + 2);
+            EnlacesEstadoEvento.VincularFueraDeEvento(línea);
+            lineasResultado.Add(línea);
+        }
+
+        botonResultado = Rect(vistaResultado, "Continuar");
+        var etiqueta = Texto(botonResultado, "Continuar", 21, Marfil, TextAlignmentOptions.Center);
+        etiqueta.text = L("Continuar", "Continue", "Continuar", "继续");
+        AjustarTexto(etiqueta, 15, 21);
+        Ubicar(etiqueta.rectTransform, 4, 1, 150, 38);
+        Botón(botonResultado, etiqueta, cerrar);
+
+        fondoResultado = fondo;
+        ReubicarResultado();
+        // TMP puede medir mal el primer cuadro (lienzo recién activado): se vuelve a medir unos cuadros.
+        cuadrosReubicar = 3;
+        AjustarMarco();
+    }
+
+    void ReubicarResultado()
+    {
+        if (vistaResultado == null || resumenResultado == null)
+            return;
+
+        float altoResumen = Mathf.Max(34, AltoTexto(resumenResultado, InteriorResultado) + 4);
+        Ubicar(resumenResultado.rectTransform, MargenResultado, 70, InteriorResultado, altoResumen);
+        float y = 70 + altoResumen;
+        if (separadorResultado != null)
+        {
+            Ubicar(separadorResultado, MargenResultado, y + 14, InteriorResultado, 1);
+            y += 30;
+        }
+        foreach (var línea in lineasResultado)
+        {
+            float alto = Mathf.Max(29, AltoTexto(línea, InteriorResultado) + 2);
             Ubicar(línea.rectTransform, MargenResultado, y, InteriorResultado, alto);
             y += alto;
         }
 
-        var botón = Rect(vistaResultado, "Continuar");
-        Ubicar(botón, AnchoResultado - MargenResultado - 158, y + 9, 158, 40);
-        var etiqueta = Texto(botón, "Continuar", 21, Marfil, TextAlignmentOptions.Center);
-        etiqueta.text = L("Continuar", "Continue", "Continuar", "继续");
-        Ubicar(etiqueta.rectTransform, 4, 1, 150, 38);
-        Botón(botón, etiqueta, cerrar);
-
-        alturaActual = y + 70;
-        Ubicar(fondo, 0, 0, AnchoResultado, alturaActual);
+        Ubicar(botonResultado, AnchoResultado - MargenResultado - 158, y + 14, 158, 40);
+        alturaActual = y + 14 + 40 + 34;
+        Ubicar(fondoResultado, 0, 0, AnchoResultado, alturaActual);
         Ubicar(vistaResultado, 0, 0, AnchoResultado, alturaActual);
-        AjustarMarco();
     }
 
     static List<(string texto, Color color)> CambiosDelCampamento(ResultadoCampamentoEnCamino resultado)
@@ -89,17 +136,21 @@ public sealed partial class PanelCampamentoCamino
         var cambios = new List<(string texto, Color color)>();
         string incorporación = L("Se une · {0}", "Joined the caravan · {0}", "Agora na caravana · {0}", "加入 · {0}");
         if (resultado.sequitoIncorporado)
-            cambios.Add((string.Format(incorporación, resultado.nombreSequito), Marfil));
+            cambios.Add((string.Format(incorporación, resultado.nombreSequito), AzulResultado));
         if (resultado.protectorIncorporado)
-            cambios.Add((string.Format(incorporación, resultado.nombreProtector) + "   ·   " + resultado.nombreClaseProtector, Marfil));
+        {
+            cambios.Add((string.Format(incorporación, resultado.nombreProtector) + "   ·   " + resultado.nombreClaseProtector, AzulResultado));
+            cambios.Add((L("1 carga de ", "1 stack of ", "1 acúmulo de ", "1层")
+                + EnlacesEstadoEvento.TextoEstado(TipoEstadoCaravana.Compromiso), AzulResultado));
+        }
         if (resultado.sequitoYaEstabaPresente)
             cambios.Add((L("El séquito ya viajaba con la caravana.", "The retinue was already with the caravan.",
-                "O séquito já viajava com a caravana.", "随行团已在车队中。"), Bronce));
+                "O séquito já viajava com a caravana.", "随行团已在车队中。"), AzulResultado));
         if (resultado.protectorSinPlaza)
             cambios.Add((L("Sin espacio suficiente para el protector.", "There is no room for the protector.",
                 "Não há vaga para o protetor.", "车队没有守卫的空位。"), Aviso));
         if (resultado.oroGastado > 0)
-            cambios.Add(($"−{resultado.oroGastado} " + L("Oro", "Gold", "de ouro", "金币"), Bronce));
+            cambios.Add(($"−{resultado.oroGastado} " + L("Oro", "Gold", "de ouro", "金币"), AzulResultado));
         if (resultado.esperanzaPerdida > 0)
             cambios.Add(($"−{resultado.esperanzaPerdida} " + L("Esperanza", "Hope", "Esperança", "希望"), Aviso));
         return cambios;

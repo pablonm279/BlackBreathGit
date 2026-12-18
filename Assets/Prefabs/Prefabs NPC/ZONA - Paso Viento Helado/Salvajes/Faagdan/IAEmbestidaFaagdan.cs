@@ -140,7 +140,7 @@ public class IAEmbestidaFaagdan : IAHabilidad
       return;
     }
 
-    float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+    float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
     danio = danio / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
     objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
     //objetivo.AplicarDebuffPorAtaquesreiterados(1);
@@ -216,6 +216,7 @@ public class IAEmbestidaFaagdan : IAHabilidad
     scEstaUnidad.IniciarPoseAtaqueSostenida(true);
     ReproducirVfxAcompanamiento();
     FaagdanVfx.Arranque(origen, dirX);
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Embestida",.71f*duracionIda);
     FaagdanVfx.Estela(scEstaUnidad.transform, duracionIda);
     try
     {
@@ -231,6 +232,7 @@ public class IAEmbestidaFaagdan : IAHabilidad
       if (scEstaUnidad != null && scEstaUnidad.transform != null)
       {
         FaagdanVfx.Frenada(scEstaUnidad.transform.position, dirX);
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.52f),new Color(.86f,.82f,.68f),.34f,.07f,.18f,.35f);
       }
 
       if (PausaImpactoMs > 0)
@@ -378,7 +380,7 @@ public class IAEmbestidaFaagdan : IAHabilidad
       return;
     }
 
-    GameObject vfx = Instantiate(vfxAcompanamientoPrefab, scEstaUnidad.transform.position, Quaternion.identity);
+    GameObject vfx = AudioClases.Visual(vfxAcompanamientoPrefab, scEstaUnidad.transform.position, Quaternion.identity);
     vfx.transform.SetParent(scEstaUnidad.transform, true);
     vfx.transform.localScale *= 0.8f;
 

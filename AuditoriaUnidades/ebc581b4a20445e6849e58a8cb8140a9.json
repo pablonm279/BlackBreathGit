@@ -1,0 +1,22 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El corte oscuro bajo la muñeca pesa más que las líneas de los dedos como en los guantes y las mangas de la Duelista.",
+    "sombras": "La sombra bajo las puntas del hombro reúne el tórax como bajo las placas del Alabardero. El costillar queda atrás, como en el Espectro del Bosque.",
+    "textura": "Las estrías de la corona se alternan con bandas amplias de niebla como los detalles del galón con el paño azul de la Duelista.",
+    "luces": "Los blancos se concentran en rostro y crestas altas como en los cantos superiores de la coraza del Alabardero. Las costillas pasan a gris azulado."
+  },
+  "auditor": "/root/auditor_arte_escarcha",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/GritoEscarcha_A-Idle.png y Secuencias/GritoEscarcha_A.png",
+  "observaciones": "En Abrazo se puede seguir la muñeca por delante del pecho hasta los dedos. La boca cian y la silueta de bruma persisten en las tres tomas. Conservar el escalonamiento entre muñeca y pecho, la corona helada y los bucles de niebla. Corona, manos y cola de bruma mantienen la silueta en los cierres de Idle y Turno. En Abrazo y Garra 20–21 la muñeca se distingue del costillar gris y el máximo de luz sigue en la cara. Salto máximo del cambio de luminosidad media de 0,519/255. Verificados 7 SHA-256 de Salida. Cinco muestras por cada uno de 8 clips más cierres y pares puntuales a tamaño nativo. Sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p0.png": "854110dde564054bcdd5df3d751097c0fb507904",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p1.png": "0420669afbfd8554575e768f959e4c12a6c6d84c",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p2.png": "ff40faa4a7fd7a46d2b85eb9974061f59eadf4a3",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p3.png": "b6c1ed86fc8ef0849fa3a2fb162ef73003b0e0c5",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p4.png": "1bf3e058ad1b8c158e06e49f66b72d0037a94b64",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p5.png": "09189c3cb79563d4af42c430ebd4599fa895c8f2",
+    "Assets/Resources/Enemigos48/GritoEscarcha/A/p6.png": "d7e6440fb73b00a35db871163a0ec53740264170"
+  }
+}

@@ -60,6 +60,7 @@ public class IAZarkilGrito : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
     scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Grito", 1f);
 
     
     VFXAplicar(gameObject);
@@ -165,7 +166,7 @@ public class IAZarkilGrito : IAHabilidad
   {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_VociferadorZarkilGrito");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

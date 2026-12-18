@@ -100,7 +100,7 @@ public class CorteVerticalSediento : Habilidad
         string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           titulo,
-          "A heavy strike that becomes more accurate against wounded targets.",
+          "Increases accuracy and critical chance against targets at half health or less, except Constructs.",
           new[]
           {
             LineaDescripcion("Target", ObjetivoMeleeUnitarioIngles),
@@ -119,7 +119,7 @@ public class CorteVerticalSediento : Habilidad
         string cortanteZh = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "斩击伤害", "dano_cortante");
         string criticoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
         string criticoSinIconoZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "一记沉重的打击，对受伤的目标更加精准。", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "对生命值不超过一半的目标提高命中率和暴击率，构造体除外。", new[]
         {
           LineaDescripcion("目标", "1 名近战范围内的敌人"), LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{cortanteZh}。"),
           LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defensaZh}。大失败：10%。{criticoZh}：{criticoPorcentaje}%。", 1),
@@ -130,7 +130,7 @@ public class CorteVerticalSediento : Habilidad
       if (esPortugues)
       {
         string forca = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Força ({stats.Fuerza})"); string defesa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defesa", "IconoDefensa"); string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "dano Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico"); string criticoSemIcone = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Um golpe pesado que fica mais preciso contra alvos feridos.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Aumenta a precisão e a chance de crítico contra alvos com metade da Vida ou menos, exceto Construtos.", new[]
         {
           LineaDescripcion("Alvo", "1 alvo em alcance corpo a corpo"), LineaDescripcion("Efeito", $"Ao acertar, causa {rangoDanio} + {forca} como {cortante}."),
           LineaDescripcion("Rolagem de Ataque", $"1d20 + {forca}{bonusTirada} vs {defesa}. Falha crítica: 10%. {critico}: {criticoPorcentaje}%.", 1),
@@ -139,7 +139,7 @@ public class CorteVerticalSediento : Habilidad
       }
       {
         string fuerza = TerminoDescripcion(TerminoDescripcionId.Fuerza, $"Fuerza ({stats.Fuerza})"); string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defensa", "IconoDefensa"); string cortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "daño Cortante", "dano_cortante"); string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico", "critico"); string criticoSinIcono = TerminoDescripcion(TerminoDescripcionId.Critico, "Crítico");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Un golpe pesado que se vuelve más preciso contra objetivos heridos.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "Mejora la precisión y la probabilidad de crítico contra objetivos con la mitad de la Vida o menos, salvo Constructos.", new[]
         {
           LineaDescripcion("Objetivo", "1 objetivo en alcance cuerpo a cuerpo"), LineaDescripcion("Efecto", $"Al impactar, inflige {rangoDanio} + {fuerza} como {cortante}."),
           LineaDescripcion("Tirada de Ataque", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Pifia: 10%. {critico}: {criticoPorcentaje}%.", 1),
@@ -217,12 +217,14 @@ public class CorteVerticalSediento : Habilidad
         
        }
 
+      bool bonificacionSedienta = false;
       if (!objetivo.TieneTag("Constructo"))
       { 
         if (objetivo.PorcentajeVidaActual() <= 50)
         {
           bonusAtaqueTotal += 1;
-          criticoRango += 1; 
+          criticoRango += 1;
+          bonificacionSedienta = true;
         }
 
 
@@ -231,6 +233,7 @@ public class CorteVerticalSediento : Habilidad
 
 
        int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaqueTotal, criticoRango, objetivo, 1); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       AudioCaballero.Impacto("Sediento", resultadoTirada);
        print("Resultado tirada "+resultadoTirada);
 
 
@@ -250,14 +253,14 @@ public class CorteVerticalSediento : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
 
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, bonificacionSedienta);
 
 
       }
@@ -265,11 +268,11 @@ public class CorteVerticalSediento : Habilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, bonificacionSedienta);
 
 
       }
@@ -277,11 +280,11 @@ public class CorteVerticalSediento : Habilidad
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        VFXAplicar(objetivo, resultadoTirada, bonificacionSedienta);
     
       }
      
@@ -293,23 +296,34 @@ public class CorteVerticalSediento : Habilidad
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
        objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
      }
     }
     
-    void VFXAplicar(GameObject objetivo)
+    void VFXAplicar(Unidad u, int resultado, bool bonificacionSedienta)
     {
+      if (u == null) return;
+      GameObject objetivo = u.gameObject;
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CorteVertical");
       if (VFXenObjetivo == null || objetivo == null) { return; }
 
-      GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
+      GameObject vfx = AudioCaballero.InstanciarVisual(VFXenObjetivo, objetivo.transform.position, objetivo.transform.rotation);
       vfx.transform.parent = objetivo.transform;
 
       Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
       RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, objetivo.transform, 500);
+
+      float intensidad = resultado == 1 ? .62f : resultado == 3 ? 1.22f : 1f;
+      Vector3 punto = VfxKit.Pecho(u, .51f);
+      Color vino = new Color(.48f, .18f, .19f);
+      VfxKit.Destello(punto, vino, .055f, .32f * intensidad, .16f, bonificacionSedienta ? .41f : .24f);
+      if (bonificacionSedienta)
+        VfxKit.Rafaga(punto, vino, new Color(.28f, .095f, .10f), resultado == 3 ? 4 : 2,
+          new VfxKit.Particulas { radio = .04f, velMin = .16f, velMax = .45f, tamMin = .013f,
+            tamMax = .024f, vidaMin = .14f, vidaMax = .26f, gravedad = .55f, alphaPico = .45f });
     }
     bool ChequearTieneSiguesTu(Unidad obj)
     { 

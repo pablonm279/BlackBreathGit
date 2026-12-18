@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 public class RotuloHabilidadEnemigaUI : MonoBehaviour
 {
-    private const string RutaFuente = "Fuentes/Fondamento/Fondamento-Regular SDF";
     private const float DuracionPredeterminada = 1.8f;
     private const float AnchoMinimo = 210f;
     private const float AnchoMaximo = 460f;
@@ -64,8 +63,8 @@ public class RotuloHabilidadEnemigaUI : MonoBehaviour
 
         CanvasScaler scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        EscalaInterfazCanvas.Registrar(scaler, new Vector2(1920f, 1080f));
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // igual en 16:9; sin recortes en otras proporciones
         scaler.matchWidthOrHeight = 0.5f;
 
         RotuloHabilidadEnemigaUI controlador = root.GetComponent<RotuloHabilidadEnemigaUI>();
@@ -119,7 +118,7 @@ public class RotuloHabilidadEnemigaUI : MonoBehaviour
         textoRect.offsetMax = new Vector2(-32f, -8f);
 
         textoRotulo = texto.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset fuente = Resources.Load<TMP_FontAsset>(RutaFuente);
+        TMP_FontAsset fuente = TipografiaInterfaz.Nombre;
         if (fuente != null)
         {
             textoRotulo.font = fuente;

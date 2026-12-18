@@ -17,6 +17,8 @@ public class PrePartidaTooltip : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     [Header("Referencia opcional")]
     [SerializeField] private PrePartidaTooltipManager manager;
+    internal System.Action<PrePartidaTooltip, bool> VistaPersonalizada;
+    internal string ClaveOriginal => textoEspanol;
 
     private void Awake()
     {
@@ -25,14 +27,16 @@ public class PrePartidaTooltip : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     private void OnDisable()
     {
-        if (manager != null)
-        {
-            manager.Ocultar(this);
-        }
+        Ocultar();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (VistaPersonalizada != null)
+        {
+            VistaPersonalizada(this, true);
+            return;
+        }
         BuscarManager();
         if (manager != null)
         {
@@ -42,6 +46,12 @@ public class PrePartidaTooltip : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        Ocultar();
+    }
+
+    private void Ocultar()
+    {
+        VistaPersonalizada?.Invoke(this, false);
         if (manager != null)
         {
             manager.Ocultar(this);

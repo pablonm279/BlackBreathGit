@@ -52,7 +52,7 @@ public class IAAlimaniaProliferar : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AlimaniaProliferar");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
@@ -65,6 +65,7 @@ public class IAAlimaniaProliferar : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
       scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Proliferar", .8f);
             PrepararInicioAnimacion(null,scEstaUnidad);//Despues de establecer objetivo
 
 

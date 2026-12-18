@@ -215,6 +215,7 @@ public class GolpeBaston : Habilidad
        print("Resultado tirada "+resultadoTirada);
      
      
+       LiturgiaFx.Golpe(scEstaUnidad, VfxKit.Pecho(objetivo), resultadoTirada);
        if(resultadoTirada == -1)
        {//PIFIA 
          print("Pifia");
@@ -231,7 +232,7 @@ public class GolpeBaston : Habilidad
        else if (resultadoTirada == 1)
        {//ROCE
          print("Roce");
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
 
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
@@ -245,7 +246,7 @@ public class GolpeBaston : Habilidad
        {//GOLPE
          print("Golpe");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -255,7 +256,7 @@ public class GolpeBaston : Habilidad
        {//CRITICO
          print("Crítico");
 
-         float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
+         float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza+danioMarca;
          danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
          objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
@@ -266,10 +267,11 @@ public class GolpeBaston : Habilidad
      else if (obj is Obstaculo) //Acá van los efectos a Obstaculos
      {
        Obstaculo objetivo = (Obstaculo)obj;
+       LiturgiaFx.Golpe(scEstaUnidad, LiturgiaFx.Centro(objetivo), 2);
        //---
 
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX)+scEstaUnidad.mod_CarFuerza;
        danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
        
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -486,7 +488,3 @@ public class GolpeBaston : Habilidad
       return 0; //Devuelve 0 si no hay nada 
     }
 }
-
-
-
-

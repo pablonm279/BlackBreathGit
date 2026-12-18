@@ -5,7 +5,7 @@ using UnityEngine;
 // Progreso Ritual I..VI: una vez por turno del Tótem.
 // - Sube la etapa del ritual (buff "Ritual N" + VFX persistente mas intenso). En la etapa 5 el ritual se completa.
 // - Cura 10% de la vida maxima a cada Kale'Tav vivo en el campo.
-// - Cada unidad del jugador tira TS Mental CD 10; si falla recibe 1d8 de daño Arcano.
+// - No hace daño a los personajes del jugador (desde 2026-12-08 solo cura).
 public class IAProgresoRitual : IAHabilidad
 {
     private TotemRitualKaleTav totem;
@@ -65,6 +65,7 @@ public class IAProgresoRitual : IAHabilidad
 
         PrepararInicioAnimacion(null, totem);
         float f = DracoHieloVfx.FactorTiempo();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Ritual",.50f*f);
         await BattleManager.DelayCombateAsync(Mathf.RoundToInt(500 * f));
 
         if (!PuedeResolverAccionIA() || totem == null)
@@ -85,6 +86,8 @@ public class IAProgresoRitual : IAHabilidad
 
         BattleManager bm = BattleManager.Instance;
         totem.AvanzarEtapa();
+        for(int i=0;i<3;++i)
+            VfxKit.AnilloVertical(VfxKit.Pecho(totem,.33f+i*.23f),new Color(.98f,.12f,.17f),.19f+.048f*totem.etapaRitual,.065f,.23f+i*.082f,.48f);
         int etapa = totem.etapaRitual;
 
         if (totem.RitualCompleto)
@@ -119,27 +122,6 @@ public class IAProgresoRitual : IAHabilidad
                     u.RecibirCuracion(u.mod_maxHP * KaleTavTotemRitual.CuracionKaleTavPorcentaje, true);
                     TotemRitualVfx.CuracionRitual(u);
                 }
-            }
-        }
-
-        // TS Mental de los personajes del jugador.
-        if (bm.ladoB != null)
-        {
-            foreach (Unidad u in new List<Unidad>(bm.ladoB.unidadesLado))
-            {
-                if (u == null || u.HP_actual <= 0f || !u.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                if (!u.TiradaSalvacion(KaleTavTotemRitual.TipoSalvacionMental, KaleTavTotemRitual.DificultadTSProgreso)) // FALSE = se salva
-                {
-                    continue;
-                }
-
-                float danio = TiradaDeDados.TirarDados(KaleTavTotemRitual.DanioProgresoDados, KaleTavTotemRitual.DanioProgresoCaras);
-                TotemRitualVfx.ImpactoArcano(u);
-                u.RecibirDanio(danio, KaleTavTotemRitual.TipoDanioArcano, false, totem);
             }
         }
     }

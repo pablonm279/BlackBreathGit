@@ -6,6 +6,7 @@ public class TutorialTarget : MonoBehaviour
   private static readonly Dictionary<string, TutorialTarget> targets = new Dictionary<string, TutorialTarget>();
 
   public string targetId;
+  private bool creadoEnVista;
   public RectTransform rectTransform;
   public Transform worldTransform;
   public Camera worldCamera;
@@ -20,6 +21,19 @@ public class TutorialTarget : MonoBehaviour
 
     targets.TryGetValue(targetId, out TutorialTarget target);
     return target;
+  }
+
+  // Los controles del libro se reconstruyen al elegir una mejora.
+  // No cambiar el registro de la partida normal ni depender del idioma del botón.
+  internal static void Vincular(RectTransform control, string id)
+  {
+    if (!control || !TutorialDirector.Instance || !TutorialDirector.Instance.IsRunning) return;
+    if (!control.TryGetComponent<TutorialTarget>(out var marca))
+      marca = control.gameObject.AddComponent<TutorialTarget>();
+    marca.rectTransform = control;
+    marca.creadoEnVista = true;
+    marca.targetId = id;
+    if (control.gameObject.activeInHierarchy) targets[id] = marca;
   }
 
   private void Reset()
@@ -75,6 +89,9 @@ public class TutorialTarget : MonoBehaviour
   {
     if (!string.IsNullOrEmpty(targetId))
     {
+      // La jerarquía antigua aún puede activarse, invisible, debajo del libro.
+      if (!creadoEnVista && targets.TryGetValue(targetId, out var actual) && actual &&
+          actual.creadoEnVista && actual.isActiveAndEnabled) return;
       targets[targetId] = this;
     }
   }

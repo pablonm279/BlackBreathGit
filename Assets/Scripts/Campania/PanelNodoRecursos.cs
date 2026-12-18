@@ -1,248 +1,272 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using static LibroUI;
+using static BitacoraTextos;
 
 internal sealed class PanelNodoRecursos : MonoBehaviour
 {
-    const float Ancho = 858;
-    const float Margen = 45;
-    const float AnchoContenido = Ancho - 2 * Margen;
-    const float AnchoBoton = 172;
-    const float AltoBoton = 45;
-    const float AltoBotin = 68;
-    const float AnchoUnion = 40;
-    static readonly Color Marfil = new Color32(232, 204, 173, 255);
-    static readonly Color MarfilTitulo = new Color32(241, 210, 176, 255);
-    static readonly Color Laton = new Color32(192, 151, 99, 255);
-    static readonly Color Oliva = new Color32(169, 181, 115, 255);
-    static readonly Rect RecortePlaca = new Rect(0, 0.243f, 1, 0.521f);
+    static readonly Color Cobre = new Color32(237,189,144,255);
+    static readonly Color Papel = new Color32(242,230,204,255);
+    static readonly Color Hielo = new Color32(164,208,221,255);
+    enum Fase { Inicial, Calculando, Contando, Completo, Cerrado }
+    Fase fase;
+    RectTransform marco, lienzo;
+    CanvasGroup grupo;
+    TextMeshProUGUI titulo, relato, descanso, accion;
+    BotonEventoCampania boton;
+    Image foco;
+    bool encima;
+    float apertura, inicio;
+    AudioSource voz;
+    AudioClip pulso, cuenta, salida;
+    Fila materiales, suministros;
 
-    RectTransform marco;
-    RectTransform lienzo;
-    RectTransform separadorTitulo;
-    RectTransform franjaBotin;
-    RectTransform separadorPie;
-    RectTransform boton;
-    TextMeshProUGUI titulo;
-    TextMeshProUGUI relato;
-    TextMeshProUGUI materiales;
-    TextMeshProUGUI suministros;
-    TextMeshProUGUI descanso;
-    TextMeshProUGUI continuar;
-    TMP_FontAsset fuente;
-    Material materialTexto;
-    float alto;
-
-    internal static PanelNodoRecursos Crear(EventosAdmin admin, TMP_FontAsset fuenteOriginal, TMP_SpriteAsset iconos)
+    sealed class Fila
     {
-        Canvas canvas = admin.GetComponentInParent<Canvas>();
-        Texture2D fondo = Resources.Load<Texture2D>("PanelEventosCampania/FondoNodoRecursos");
-        Texture2D placa = Resources.Load<Texture2D>("PanelEventosCampania/PlacaDecision");
-        if (canvas == null || fondo == null || placa == null)
-            return null;
-
-        RectTransform rect = CrearRect("Panel de nodo de recursos", admin.transform);
-        var panel = rect.gameObject.AddComponent<PanelNodoRecursos>();
-        panel.marco = rect;
-        panel.lienzo = (RectTransform)canvas.rootCanvas.transform;
-        panel.fuente = Resources.Load<TMP_FontAsset>("Fuentes/Cardo/Cardo-Regular SDF");
-        if (panel.fuente == null)
-            panel.fuente = fuenteOriginal;
-        if (panel.fuente != null && panel.fuente.material != null)
-            panel.materialTexto = CrearMaterialTexto(panel.fuente.material);
-
-        var superficieMarco = rect.gameObject.AddComponent<RawImage>();
-        superficieMarco.texture = fondo;
-        superficieMarco.color = new Color32(255, 249, 241, 255);
-
-        panel.titulo = panel.Texto(rect, "Título", 38, MarfilTitulo, FontStyles.Bold);
-        panel.titulo.alignment = TextAlignmentOptions.Center;
-        panel.titulo.characterSpacing = 2.2f;
-        panel.separadorTitulo = panel.CrearSeparador(rect, "Filete del título", true);
-        panel.relato = panel.Texto(rect, "Relato", 23, Marfil);
-        panel.CrearFranjaBotin(rect, iconos);
-        panel.separadorPie = panel.CrearSeparador(rect, "Filete del descanso");
-        panel.descanso = panel.Texto(rect, "Bonificación de descanso", 22, Oliva);
-
-        panel.boton = CrearRect("Continuar", rect);
-        var superficie = panel.boton.gameObject.AddComponent<RawImage>();
-        superficie.texture = placa;
-        superficie.uvRect = RecortePlaca;
-        panel.continuar = panel.Texto(panel.boton, "Acción", 24, MarfilTitulo);
-        panel.continuar.alignment = TextAlignmentOptions.Center;
-        panel.continuar.enableAutoSizing = true;
-        panel.continuar.fontSizeMin = 15;
-        panel.continuar.fontSizeMax = 24;
-        Ubicar(panel.continuar.rectTransform, 10, 2, AnchoBoton - 20, AltoBoton - 4);
-        panel.boton.gameObject.AddComponent<BotonEventoCampania>().Configurar(superficie, panel.continuar, admin.ElegirOpcionB);
-        return panel;
-    }
-
-    internal void Mostrar(string nombre, string introduccion, string bono, string accion,
-        Vector2Int rangoMateriales, Vector2Int rangoSuministros)
-    {
-        titulo.text = nombre;
-        relato.text = introduccion.Trim();
-        materiales.text = TextoRecurso(materiales, "materiales", "Materiales", rangoMateriales);
-        suministros.text = TextoRecurso(suministros, "suministros", "Suministros", rangoSuministros);
-        descanso.text = bono.Replace("<color=#a0e812>", "").Replace("</color>", "")
-            .Replace("<b>", "").Replace("</b>", "").Trim();
-        continuar.text = accion;
-
-        float y = 23;
-        float altoTitulo = Medir(titulo, AnchoContenido);
-        Ubicar(titulo.rectTransform, Margen, y, AnchoContenido, altoTitulo);
-        y += altoTitulo + 2;
-        Ubicar(separadorTitulo, (Ancho - 372) / 2, y, 372, 1);
-        y += 10;
-        float altoRelato = Medir(relato, AnchoContenido);
-        Ubicar(relato.rectTransform, Margen, y, AnchoContenido, altoRelato);
-        y += altoRelato + 11;
-        Ubicar(franjaBotin, Margen, y, AnchoContenido, AltoBotin);
-        y += AltoBotin + 12;
-        Ubicar(separadorPie, Margen, y, AnchoContenido, 1);
-        y += 10;
-
-        float anchoDescanso = AnchoContenido - AnchoBoton - 20;
-        float altoDescanso = Medir(descanso, anchoDescanso);
-        float altoPie = Mathf.Max(altoDescanso, AltoBoton);
-        Ubicar(descanso.rectTransform, Margen, y + (altoPie - altoDescanso) / 2, anchoDescanso, altoDescanso);
-        Ubicar(boton, Ancho - Margen - AnchoBoton, y + (altoPie - AltoBoton) / 2, AnchoBoton, AltoBoton);
-        alto = y + altoPie + 28;
-        AjustarMarco();
-    }
-
-    void CrearFranjaBotin(Transform padre, TMP_SpriteAsset iconos)
-    {
-        franjaBotin = CrearRect("Botín del nodo", padre);
-        var borde = franjaBotin.gameObject.AddComponent<Image>();
-        borde.color = new Color32(132, 105, 77, 225);
-        borde.raycastTarget = false;
-
-        RectTransform interior = CrearRect("Fondo del botín", franjaBotin);
-        Ubicar(interior, 1, 1, AnchoContenido - 2, AltoBotin - 2);
-        var fondo = interior.gameObject.AddComponent<Image>();
-        fondo.color = new Color32(49, 43, 35, 255);
-        fondo.raycastTarget = false;
-
-        const float margen = 14;
-        const float anchoRecurso = (AnchoContenido - AnchoUnion - 2 * margen) / 2;
-        materiales = CrearTextoRecurso("Materiales", iconos, margen, anchoRecurso);
-        suministros = CrearTextoRecurso("Suministros", iconos, margen + anchoRecurso + AnchoUnion, anchoRecurso);
-
-        var union = Texto(franjaBotin, "Unión", 26, Laton);
-        union.alignment = TextAlignmentOptions.Center;
-        union.text = "+";
-        Ubicar(union.rectTransform, (AnchoContenido - AnchoUnion) / 2, 1, AnchoUnion, AltoBotin - 2);
-    }
-
-    TextMeshProUGUI CrearTextoRecurso(string nombre, TMP_SpriteAsset iconos, float x, float ancho)
-    {
-        var texto = Texto(franjaBotin, nombre, 26, MarfilTitulo);
-        texto.spriteAsset = iconos;
-        texto.alignment = TextAlignmentOptions.Center;
-        texto.enableAutoSizing = true;
-        texto.fontSizeMin = 17;
-        texto.fontSizeMax = 26;
-        Ubicar(texto.rectTransform, x, 5, ancho, AltoBotin - 10);
-        return texto;
-    }
-
-    static string TextoRecurso(TextMeshProUGUI texto, string icono, string clave, Vector2Int rango)
-    {
-        string imagen = texto.spriteAsset == null ? "" : "<size=135%><sprite name=\"" + icono + "\"></size>   ";
-        return $"{imagen}{rango.x}-{rango.y} {TRADU.i.Traducir(clave)}";
-    }
-
-    RectTransform CrearSeparador(Transform padre, string nombre, bool conRombo = false)
-    {
-        RectTransform separador = CrearRect(nombre, padre);
-        var linea = separador.gameObject.AddComponent<Image>();
-        linea.color = new Color32(192, 151, 99, 145);
-        linea.raycastTarget = false;
-
-        if (conRombo)
+        public TextMeshProUGUI nombre, reserva, valor, ayuda;
+        public Image icono, fondo, linea;
+        public Vector2 origen;
+        public int total, delta, mostrado;
+        public string prefijo;
+        public void Preparar(string recurso, Vector2Int rango, int actual)
         {
-            RectTransform rombo = CrearRect("Rombo", separador);
-            Ubicar(rombo, 182, -4, 8, 8);
-            rombo.localRotation = Quaternion.Euler(0, 0, 45);
-            var adorno = rombo.gameObject.AddComponent<Image>();
-            adorno.color = Laton;
-            adorno.raycastTarget = false;
+            nombre.text=recurso;
+            valor.text=rango.x+"–"+rango.y;
+            valor.color=Cobre;
+            total=actual;
+            prefijo=T("EN RESERVA","IN STOCK","EM RESERVA","储备");
+            ActualizarReserva(actual);
+            icono.rectTransform.anchoredPosition=origen;
+            icono.rectTransform.localScale=Vector3.one;
+            fondo.color=linea.color=Color.clear;
+            ayuda.transform.parent.gameObject.SetActive(false);
+            mostrado=-1;
         }
-
-        return separador;
+        void ActualizarReserva(int cantidad)
+        {
+            reserva.text=prefijo+"   <color=#a4d0dd><size=126%>"+cantidad+"</size></color>";
+            ayuda.text=T("Total en la caravana","Caravan total","Total na caravana","车队总计")+"   ·   "+cantidad;
+        }
+        public void Animar(float segundos)
+        {
+            if(segundos<=0 || mostrado==-2)return;
+            float t=Mathf.Clamp01(segundos/.71f);
+            int n=Mathf.RoundToInt(delta*(1-Mathf.Pow(1-t,3)));
+            if(mostrado!=n)
+            {
+                valor.text="+"+n;
+                ActualizarReserva(total-delta+n);
+                mostrado=n;
+            }
+            float salto=AccessibilitySettings.ReduceCameraSway?0:Mathf.Sin(Mathf.PI*t);
+            icono.rectTransform.anchoredPosition=origen+Vector2.up*(6*salto);
+            icono.rectTransform.localScale=Vector3.one*(1+.04f*salto);
+            float f=Mathf.Clamp01((segundos-.71f)/.65f);
+            valor.color=AccessibilitySettings.ReduceFlashes?Hielo:Color.Lerp(Hielo,Color.white,Mathf.Sin(Mathf.PI*f)*.85f);
+            fondo.color=new Color(.62f,.82f,.9f,.065f*f);
+            linea.color=new Color(.65f,.82f,.87f,.68f*f);
+            linea.rectTransform.localScale=new Vector3(1-Mathf.Pow(1-f,3),1,1);
+            if(f>=1)mostrado=-2;
+        }
     }
 
-    static Material CrearMaterialTexto(Material baseFuente)
+    static AudioClip Clip(string nombre)
     {
-        // La fuente de campaña usa un trazo más grueso. Este panel tiene su propio material.
-        var material = new Material(baseFuente) { name = "Cardo - Nodo de recursos" };
-        material.SetFloat("_WeightNormal", 0f);
-        material.SetFloat("_WeightBold", 0.28f);
-        material.SetFloat("_FaceDilate", 0.01f);
-        material.SetFloat("_OutlineWidth", 0.075f);
-        material.SetColor("_OutlineColor", new Color32(20, 14, 10, 245));
-        return material;
+        var datos=Resources.Load<TextAsset>("Sonidos/Recuento"+nombre);
+        if(!datos)return null;
+        byte[] pcm=datos.bytes;
+        var muestras=new float[pcm.Length/2];
+        for(int i=0;i<muestras.Length;i++)muestras[i]=BitConverter.ToInt16(pcm,i*2)/32768f;
+        var clip=AudioClip.Create("Recuento "+nombre,muestras.Length,1,44100,false);
+        clip.SetData(muestras,0);
+        return clip;
     }
 
-    private void OnDestroy()
+    void Sonar(AudioClip clip)
     {
-        if (materialTexto != null)
-            Destroy(materialTexto);
+        if(!Application.isPlaying || !clip || !voz)return;
+        AjustesAudio.AplicarVolumenSfx(voz);
+        voz.PlayOneShot(clip);
     }
 
-    private void LateUpdate()
+    static TextMeshProUGUI Dato(Transform p,float x,float y,float w,float h,float tam,Color color,
+        TextAlignmentOptions al=TextAlignmentOptions.MidlineLeft,bool multilinea=false)
     {
-        if (marco != null && lienzo != null && alto > 0)
-            AjustarMarco();
-    }
-
-    void AjustarMarco()
-    {
-        Transform padre = marco.parent;
-        float escala = Mathf.Min(lienzo.rect.width * 0.46f / Ancho, lienzo.rect.height * 0.34f / alto);
-        Vector3 escalaLienzo = lienzo.lossyScale;
-        Vector3 escalaPadre = padre.lossyScale;
-        marco.anchorMin = marco.anchorMax = marco.pivot = new Vector2(0.5f, 0.5f);
-        marco.sizeDelta = new Vector2(Ancho, alto);
-        marco.localScale = new Vector3(escala * escalaLienzo.x / escalaPadre.x, escala * escalaLienzo.y / escalaPadre.y, 1);
-        marco.position = lienzo.TransformPoint(lienzo.rect.center);
-    }
-
-    TextMeshProUGUI Texto(Transform padre, string nombre, float tamano, Color color, FontStyles estilo = FontStyles.Normal)
-    {
-        var texto = CrearRect(nombre, padre).gameObject.AddComponent<TextMeshProUGUI>();
-        if (fuente != null)
-            texto.font = fuente;
-        if (materialTexto != null)
-            texto.fontSharedMaterial = materialTexto;
-
-        texto.fontSize = tamano;
-        texto.characterSpacing = 0.3f;
-        texto.fontStyle = estilo;
-        texto.color = color;
-        texto.lineSpacing = -12;
-        texto.raycastTarget = false;
+        var texto=Texto(p,"",x,y,w,h,tam,color,al,false,multilinea);
+        TipografiaInterfaz.Asignar(texto,TipografiaInterfaz.Datos);
         return texto;
     }
 
-    static float Medir(TextMeshProUGUI texto, float ancho)
+    Fila CrearFila(string imagen,float y)
     {
-        return Mathf.Ceil(texto.GetPreferredValues(texto.text, ancho, 0).y) + 1;
+        var f=new Fila();
+        f.fondo=Imagen(marco,imagen,51,y,528,95,null,Color.clear,true);
+        var r=f.fondo.transform;
+        f.icono=Imagen(r,"Grabado",15,9,77,77,Arte("Recuento"+imagen),Color.white);
+        f.origen=f.icono.rectTransform.anchoredPosition;
+        f.nombre=Texto(r,"",110,15,254,35,25,Papel);
+        f.reserva=Dato(r,110,51,254,28,14,new Color32(185,175,152,255));
+        f.reserva.characterSpacing=6;
+        f.valor=Texto(r,"",362,23,145,49,34,Cobre,TextAlignmentOptions.MidlineRight);
+        f.linea=Imagen(r,"Filete",6,93,516,2,null,Color.clear);
+        var tip=Imagen(marco,"Reservas",145,y-52,340,48,null,new Color32(152,119,84,255));
+        Imagen(tip.transform,"Fondo",1,1,338,46,null,new Color32(19,25,35,255));
+        f.ayuda=Dato(tip.transform,10,0,320,48,18,Papel,TextAlignmentOptions.Center);
+        tip.gameObject.SetActive(false);
+        var eventos=r.gameObject.AddComponent<EventTrigger>();
+        void Evento(EventTriggerType tipo,bool mostrar)
+        {
+            var e=new EventTrigger.Entry{eventID=tipo};
+            e.callback.AddListener(_=>tip.gameObject.SetActive(mostrar));
+            eventos.triggers.Add(e);
+        }
+        Evento(EventTriggerType.PointerEnter,true);
+        Evento(EventTriggerType.PointerExit,false);
+        return f;
     }
 
-    static RectTransform CrearRect(string nombre, Transform padre)
+    internal static PanelNodoRecursos Crear(EventosAdmin admin)
     {
-        var rect = new GameObject(nombre, typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(padre, false);
-        return rect;
+        var canvas=admin.GetComponentInParent<Canvas>();
+        if(!canvas || !Arte("RecuentoMarco"))return null;
+        var raiz=Caja(admin.transform,"Panel de nodo de recursos",0,0,1920,1080);
+        var p=raiz.gameObject.AddComponent<PanelNodoRecursos>();
+        p.lienzo=(RectTransform)canvas.rootCanvas.transform;
+        p.grupo=raiz.gameObject.AddComponent<CanvasGroup>();
+        raiz.gameObject.AddComponent<Image>().color=new Color32(7,8,11,112);
+        var r=p.marco=Caja(raiz,"El recuento",645,218,630,596);
+        Imagen(r,"Marco y medallón",-80,-80,790,776,Arte("RecuentoMarco"),Color.white);
+        var cabecera=Dato(r,45,49,540,25,16,Cobre,TextAlignmentOptions.Center);
+        cabecera.text=T("REGISTRO DE LA CARAVANA","CARAVAN RECORD","REGISTRO DA CARAVANA","车队记录");
+        cabecera.characterSpacing=12;
+        p.titulo=Texto(r,"",51,74,528,54,43,Papel,TextAlignmentOptions.Center,true);
+        p.titulo.fontStyle=FontStyles.SmallCaps;
+        p.relato=Texto(r,"",51,132,528,74,21,new Color32(231,222,206,255),TextAlignmentOptions.Center,false,true);
+        TipografiaInterfaz.Asignar(p.relato,TipografiaInterfaz.Nombre);
+        p.relato.characterSpacing=1.3f;
+        p.materiales=p.CrearFila("Lenos",217);
+        p.suministros=p.CrearFila("Caja",312);
+        p.descanso=Dato(r,136,421,425,71,19,new Color32(221,217,200,255),TextAlignmentOptions.MidlineLeft,true);
+        var baseBtn=Imagen(r,"Continuar",190,505,250,52,null,Color.clear,true);
+        var btn=baseBtn.transform;
+        Imagen(btn,"Lacre",-12,-12,274,76,Arte("RecuentoBoton"),Color.white);
+        p.foco=Imagen(btn,"Brillo",-12,-12,274,76,Arte("RecuentoFoco"),Color.clear);
+        p.accion=Texto(btn,"",26,0,198,52,23,new Color32(255,235,187,255),TextAlignmentOptions.Center);
+        p.boton=btn.gameObject.AddComponent<BotonEventoCampania>();
+        p.boton.transition=Selectable.Transition.None;
+        p.boton.targetGraphic=baseBtn;
+        p.boton.FocoSello=activo=>{
+            if(activo && !p.encima && p.boton.interactable)p.Sonar(p.pulso);
+            p.encima=activo;
+        };
+        p.boton.onClick.AddListener(admin.ElegirOpcionB);
+        p.voz=raiz.gameObject.AddComponent<AudioSource>();
+        p.voz.playOnAwake=false;
+        p.voz.ignoreListenerPause=true;
+        p.pulso=Clip("Roce");
+        p.cuenta=Clip("Contar");
+        p.salida=Clip("Salir");
+        return p;
     }
 
-    static void Ubicar(RectTransform rect, float x, float y, float ancho, float altura)
+    internal void Mostrar(string nombre,string introduccion,string bono,string textoBoton,Vector2Int rangoM,Vector2Int rangoS)
     {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(ancho, altura);
+        fase=Fase.Inicial;
+        apertura=Time.unscaledTime;
+        titulo.text=nombre;
+        relato.text=introduccion.Trim();
+        descanso.text=bono.Replace("<color=#a0e812>","").Replace("</color>","")
+            .Replace("<b>","").Replace("</b>","").Trim().Replace("20%","<color=#a4d0dd>20%</color>");
+        var cm=CampaignManager.Instance;
+        materiales.Preparar(T("Materiales","Materials","Materiais","材料"),rangoM,cm.GetMaterialesActuales());
+        suministros.Preparar(T("Suministros","Supplies","Suprimentos","补给"),rangoS,cm.GetSuministrosActuales());
+        accion.text=textoBoton;
+        accion.alpha=1;
+        boton.interactable=true;
+        foco.color=Color.clear;
+        LateUpdate();
+    }
+
+    // Solo el primer clic entra al código que calcula el botín.
+    internal bool PuedeRecolectar()
+    {
+        if(fase==Fase.Completo)
+        {
+            fase=Fase.Cerrado;
+            if(Application.isPlaying && salida)
+            {
+                var fin=new GameObject("Salida del recuento").AddComponent<AudioSource>();
+                fin.ignoreListenerPause=true;
+                AjustesAudio.AplicarVolumenSfx(fin);
+                fin.PlayOneShot(salida);
+                Destroy(fin.gameObject,salida.length+.05f);
+            }
+            GetComponentInParent<EventosAdmin>().CerrarRecuento();
+            return false;
+        }
+        if(fase!=Fase.Inicial)return false;
+        fase=Fase.Calculando;
+        boton.interactable=false;
+        return true;
+    }
+
+    internal void Contar(int cantidadM,int cantidadS)
+    {
+        var cm=CampaignManager.Instance;
+        materiales.total=cm.GetMaterialesActuales();
+        suministros.total=cm.GetSuministrosActuales();
+        materiales.delta=cantidadM;
+        suministros.delta=cantidadS;
+        inicio=Time.unscaledTime;
+        fase=Fase.Contando;
+        accion.text=T("Contando…","Counting…","Contando…","清点中…");
+        accion.alpha=.7f;
+        Sonar(cuenta);
+    }
+
+    void LateUpdate()
+    {
+        if(!lienzo)return;
+        var rt=(RectTransform)transform;
+        var sc=lienzo.lossyScale;
+        var padre=rt.parent.lossyScale;
+        if(Mathf.Abs(padre.x)<.0001f || Mathf.Abs(padre.y)<.0001f)return;
+        rt.sizeDelta=lienzo.rect.size;
+        rt.position=lienzo.TransformPoint(lienzo.rect.center);
+        rt.localScale=new Vector3(sc.x/padre.x,sc.y/padre.y,1);
+        float k=EscalaInterfazCanvas.AjustarPanel(rt.rect, 630, 596);
+        float t=EscalaInterfazCanvas.Entrada(apertura);
+        grupo.alpha=t;
+        marco.anchorMin=marco.anchorMax=Vector2.one*.5f;
+        marco.anchoredPosition=new Vector2(0,(24+14*(1-t))*k);
+        marco.localScale=Vector3.one*k;
+        float dt=AccessibilitySettings.ReduceFlashes||AccessibilitySettings.ReduceCameraSway?3:Time.unscaledTime-inicio;
+        if(fase==Fase.Contando || fase==Fase.Completo)
+        {
+            materiales.Animar(dt-.14f);
+            suministros.Animar(dt-.82f);
+            if(fase==Fase.Contando && dt>=1.53f)
+            {
+                fase=Fase.Completo;
+                accion.text=T("Volver al camino","Back to the road","Voltar à estrada","返回旅途");
+                accion.alpha=1;
+                boton.interactable=true;
+            }
+        }
+        float brillo=encima && boton.interactable?1:0;
+        if(!AccessibilitySettings.ReduceFlashes && fase==Fase.Completo && dt<2.08f)brillo=Mathf.Max(brillo,Mathf.Sin((dt-1.53f)*Mathf.PI/.55f));
+        foco.color=new Color(1,1,1,Mathf.MoveTowards(foco.color.a,brillo,Time.unscaledDeltaTime*5));
+        accion.rectTransform.anchoredPosition=new Vector2(125,-26+foco.color.a*2);
+    }
+
+    void OnDestroy()
+    {
+        if(!Application.isPlaying)return;
+        if(pulso)Destroy(pulso);
+        if(cuenta)Destroy(cuenta);
+        if(salida)Destroy(salida);
     }
 }

@@ -831,8 +831,8 @@ MonoBehaviour:
   estado_inmovil: 0
   estado_armaduraModificador: 0
   estado_acido: 0
-  estado_sangrado: 0
-  estado_veneno: 0
+  estado_sangrado: -1
+  estado_veneno: -1
   estado_invulnerable: 0
   estado_regeneravida: 0
   estado_regeneraarmadura: 0

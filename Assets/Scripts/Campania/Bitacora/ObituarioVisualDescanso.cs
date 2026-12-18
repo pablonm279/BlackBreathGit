@@ -46,7 +46,7 @@ public sealed class ObituarioVisualDescanso : MonoBehaviour
         Sprite vela = Resources.Load<Sprite>("Bitacora/VelaFuneraria");
         Sprite llama = Resources.Load<Sprite>("Bitacora/LlamaFuneraria");
         Shader shader = Resources.Load<Shader>("Bitacora/RetratoHomenaje");
-        TMP_FontAsset fuente = campania.logDeCampania?.PlantillaTexto?.font ?? TMP_Settings.defaultFontAsset;
+        TMP_FontAsset fuente = TipografiaInterfaz.Nombre;
 
         Vector2 paso = new Vector2(210, 232);
         int columnas = Mathf.CeilToInt(Mathf.Sqrt(registros.Count));

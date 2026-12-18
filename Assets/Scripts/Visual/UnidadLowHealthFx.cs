@@ -185,10 +185,11 @@ public sealed class UnidadLowHealthFx : MonoBehaviour
   private void SincronizarOverlay()
   {
     Vector2 tamano = ObtenerTamanoUnidad();
-    overlayRoot.anchorMin = new Vector2(0.5f, 0.5f);
-    overlayRoot.anchorMax = new Vector2(0.5f, 0.5f);
-    overlayRoot.pivot = new Vector2(0.5f, 0.5f);
-    overlayRoot.anchoredPosition = imagenUnidad.anchoredPosition;
+    // El Canalizador tiene el anclaje horizontal fuera del centro.
+    overlayRoot.anchorMin = imagenUnidad.anchorMin;
+    overlayRoot.anchorMax = imagenUnidad.anchorMin;
+    overlayRoot.pivot = imagenUnidad.pivot;
+    overlayRoot.localPosition = imagenUnidad.localPosition;
     overlayRoot.localEulerAngles = imagenUnidad.localEulerAngles;
     overlayRoot.localScale = imagenUnidad.localScale;
     overlayRoot.sizeDelta = tamano;

@@ -284,6 +284,7 @@ void ActualizarAuraSagrada()
         Buff buffComponent = ComponentCopier.CopyComponent(buff, unidad.gameObject);
 
          unidad.barreraDeDanio += otorgoEstoBarrerraAaliadosPorAuraSagrada;
+         LiturgiaFx.Aura(unidad);
 
       
     }

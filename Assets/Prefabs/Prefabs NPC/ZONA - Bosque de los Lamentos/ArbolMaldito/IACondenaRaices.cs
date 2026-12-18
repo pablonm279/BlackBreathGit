@@ -23,6 +23,7 @@ public class IACondenaRaices : IAHabilidad
   [SerializeField, Range(0f, 1f)] float volumenSfxCondenaBosque = 1f;
 
   static Material materialAnillo;
+  CondenaBosqueFx impactoCondena;
 
   void Awake()
   {
@@ -62,18 +63,29 @@ public class IACondenaRaices : IAHabilidad
       return;
     }
 
-    ReproducirSfxCondenaBosque();
     scEstaUnidad.CambiarAPActual(-costoAP);
     PrepararInicioAnimacion(objetivos.Cast<object>().ToList(), null);
     scEstaUnidad.ReproducirAnimacionHabilidadNoHostil();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Condena", .45f);
+    CondenaBosqueFx.Cargar(scEstaUnidad);
+    var efectos = new List<CondenaBosqueFx>();
+    for (int i = 0; i < objetivos.Count; i++)
+    {
+      efectos.Add(CondenaBosqueFx.Preparar(scEstaUnidad, objetivos[i], .45f + .12f * i));
+    }
 
     await BattleManager.DelayCombateAsync(450);
 
     hActualCooldown = hCooldownMax;
+    ReproducirSfxCondenaBosque();
 
-    foreach (Unidad objetivo in objetivos)
+    for (int i = 0; i < objetivos.Count; i++)
     {
-      AplicarEfectosHabilidad(objetivo);
+      impactoCondena = efectos[i];
+      AplicarEfectosHabilidad(objetivos[i]);
+      // Si la RM anulo el efecto, el alma se disipa sin dejar la marca de condena.
+      if (impactoCondena != null) impactoCondena.Resolver(false);
+      impactoCondena = null;
       await BattleManager.DelayCombateAsync(120);
     }
   }
@@ -85,19 +97,17 @@ public class IACondenaRaices : IAHabilidad
       return;
     }
 
-    DibujarAnillo(objetivo);
-    EnemigoSoporteVfx.Raices(objetivo, new Color(0.58f, 0.42f, 0.26f), EnemigoSoporteVfx.ColorEspectro);
-
-    float danio = TiradaDeDados.TirarDados(DadosCantidad, DadosCaras);
+    float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosCantidad, DadosCaras);
     danio = danio / 100f * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
     bool noSeSalva = objetivo.TiradaSalvacion(3, DificultadSalvacion);
+    var efecto = impactoCondena != null ? impactoCondena : CondenaBosqueFx.Preparar(scEstaUnidad, objetivo, .05f);
+    if (efecto != null) efecto.Resolver(noSeSalva);
     if (noSeSalva)
     {    objetivo.RecibirDanio(danio, TipoDanioNecrotico, false, scEstaUnidad);
 
       objetivo.estado_Condenado = Mathf.Min(3, objetivo.estado_Condenado + Mathf.Max(objetivo.estado_Condenado, TurnosCondena));
       objetivo.GenerarTextoFlotante(TRADU.i.Traducir("Condenado"), new Color(0.4f, 0.24f, 0.5f));
-      EnemigoSoporteVfx.Condena(objetivo, EnemigoSoporteVfx.ColorNecro, EnemigoSoporteVfx.ColorEspectro);
       BattleManager.Instance?.EscribirLog($"{objetivo.uNombre} {TRADU.i.Traducir("es condenado por")} {TurnosCondena} {TRADU.i.Traducir("turnos.")}");
     }
     else

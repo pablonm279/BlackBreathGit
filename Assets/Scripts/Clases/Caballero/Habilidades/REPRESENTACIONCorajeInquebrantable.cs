@@ -33,7 +33,7 @@ public class REPRESENTACIONCorajeInquebrantable : Habilidad
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valour", "Valentía");
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
           "Unbreakable Valour",
-          "Passive: Knights never waver in battle.",
+          "Passive: The Knight’s Valour never falls below zero.",
           new[]
           {
             LineaDescripcion("Effect", $"{valentia} cannot drop below 0.")
@@ -44,7 +44,7 @@ public class REPRESENTACIONCorajeInquebrantable : Habilidad
       if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
       {
         string valentiaZh = TerminoDescripcion(TerminoDescripcionId.Valentia, "勇气", "Valentía");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("不屈之勇", "被动：骑士在战斗中永不动摇。", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("不屈之勇", "被动：骑士的勇气不会降到零以下。", new[]
         {
           LineaDescripcion("效果", $"{valentiaZh}不会低于 0。")
         }, costoSuperior: string.Empty);
@@ -54,7 +54,7 @@ public class REPRESENTACIONCorajeInquebrantable : Habilidad
       if (TRADU.i != null && TRADU.i.nIdioma == 3)
       {
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentia", "Valentía");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Coragem Inquebrantável", "Passiva: os Cavaleiros nunca vacilam em batalha.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Coragem Inquebrantável", "Passiva: a Valentia do Cavaleiro nunca fica abaixo de zero.", new[]
         {
           LineaDescripcion("Efeito", $"A {valentia} não pode cair abaixo de 0.")
         }, costoSuperior: string.Empty);
@@ -63,7 +63,7 @@ public class REPRESENTACIONCorajeInquebrantable : Habilidad
 
       {
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentía", "Valentía");
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Coraje Inquebrantable", "Pasiva: los Caballeros nunca flaquean en batalla.", new[]
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada("Coraje Inquebrantable", "Pasiva: la Valentía del Caballero nunca baja de cero.", new[]
         {
           LineaDescripcion("Efecto", $"La {valentia} no puede bajar de 0.")
         }, costoSuperior: string.Empty);

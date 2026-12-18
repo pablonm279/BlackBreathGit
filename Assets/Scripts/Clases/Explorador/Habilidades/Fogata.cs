@@ -251,6 +251,12 @@ public class Fogata : Habilidad
       
     }
 
+    // Preview: la fogata se enciende en la casilla elegida.
+    protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+    {
+      return lCasillasafectadas.Contains(objetivo) ? new List<Casilla> { objetivo } : null;
+    }
+
     Casilla Origen;
     public override void Activar()
     {

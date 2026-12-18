@@ -115,7 +115,7 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
           LineaDescripcion("On hit", "Gains +10% damage (2 turns).")
         };
         if (nivelMaestria > 0) lineas.Add(LineaDescripcion("Passive", $"Short Sword Mastery (Tier {nivelMaestria})."));
-        txtDescripcion = ConstruirDescripcionNormalizadaIngles(titulo, "A short sword attack that grants temporary damage.", lineas, mostrarIconoMelee: true);
+        txtDescripcion = ConstruirDescripcionNormalizadaIngles(titulo, "Hitting an enemy with the short sword empowers the wielder without restoring health.", lineas, mostrarIconoMelee: true);
         return;
       }
       if (esChino)
@@ -132,12 +132,12 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
           LineaDescripcion("命中时", "获得 +10% 伤害（持续 2 回合）。")
         };
         if (nivelMaestria > 0) lZh.Add(LineaDescripcion("被动", $"短剑精通（等级 {nivelMaestria}）。"));
-        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "命中后可获得临时伤害加成的短剑攻击。", lZh, mostrarIconoMelee: true);
+        txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(titulo, "用短剑命中敌人可暂时提高持有者的伤害，但不会恢复生命。", lZh, mostrarIconoMelee: true);
         return;
       }
       if (esPortugues)
-      { string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({stats.Fuerza})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string cort=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {cort}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Ao acertar","Recebe +10% de dano (2 turnos).")}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Um ataque com espada curta que concede dano temporário.",l,mostrarIconoMelee:true); return; }
-      { string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({stats.Fuerza})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string cort=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {cort}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Al impactar","Obtiene +10% de daño (2 turnos).")}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Un ataque con espada corta que otorga daño temporal.",l,mostrarIconoMelee:true); return; }
+      { string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({stats.Fuerza})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string cort=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {cort}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Ao acertar","Recebe +10% de dano (2 turnos).")}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Acertar um inimigo com a espada curta fortalece quem a empunha, sem restaurar vida.",l,mostrarIconoMelee:true); return; }
+      { string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({stats.Fuerza})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string cort=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {cort}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Al impactar","Obtiene +10% de daño (2 turnos).")}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(titulo,"Al impactar a un enemigo con la espada corta, el portador se fortalece sin recuperar vida.",l,mostrarIconoMelee:true); return; }
       string cuerpo = "";
       if (esIngles)
       {
@@ -283,25 +283,25 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
         danio -= danio / 2; //Reduce 50% por roce
 
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        AplicarBuffConsumevida(); //Aplica el efecto de consumir vida al objetivo, si corresponde.
+        AplicarBuffConsumevida(); // Refuerza el daño del portador, no lo cura.
       }
       else if (resultadoTirada == 2)
       { //GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
 
         objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
-        AplicarBuffConsumevida(); //Aplica el efecto de consumir vida al objetivo, si corresponde.
+        AplicarBuffConsumevida(); // Refuerza el daño del portador, no lo cura.
 
 
       }
@@ -309,11 +309,11 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
       { //CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza + danioMarca;
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + danioCriticoMaestria);
 
         objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
-        AplicarBuffConsumevida(); //Aplica el efecto de consumir vida al objetivo, si corresponde.
+        AplicarBuffConsumevida(); // Refuerza el daño del portador, no lo cura.
 
       }
 
@@ -325,7 +325,7 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
       //---
 
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2 + damExtra + scEstaUnidad.mod_CarFuerza;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
       objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -342,9 +342,24 @@ public class AtaqueEspadaCortaConsumevida : Habilidad
        buff.boolfDebufftBuff = true;
        buff.DuracionBuffRondas = 2;
        buff.cantDanioPorcentaje += 10;
+       float danioAntes = scEstaUnidad.mod_DanioPorcentaje;
        buff.AplicarBuff(scEstaUnidad);
        // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
        Buff buffComponent = ComponentCopier.CopyComponent(buff, scEstaUnidad.gameObject);
+       if (buffComponent != null && scEstaUnidad.mod_DanioPorcentaje > danioAntes)
+       {
+           // Acento sobre el portador: es un refuerzo, no un drenaje entre unidades.
+           Vector3 centro = VfxKit.Pecho(scEstaUnidad, 0.52f);
+           Color vino = new Color(0.55f, 0.32f, 0.37f);
+           Color humo = new Color(0.38f, 0.31f, 0.34f);
+           VfxKit.AnilloVertical(centro, vino, 0.22f, 0.44f, 0.28f, 0.23f);
+           VfxKit.Rafaga(centro, humo, vino, 5, new VfxKit.Particulas
+           {
+               radio = 0.13f, velMin = 0.08f, velMax = 0.19f,
+               tamMin = 0.026f, tamMax = 0.047f, vidaMin = 0.24f, vidaMax = 0.4f,
+               alphaPico = 0.48f, ascenso = 0.18f
+           });
+       }
 
   }
 

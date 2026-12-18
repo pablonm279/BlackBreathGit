@@ -21,7 +21,7 @@ public class REPRESENTACIONSueldo : Habilidad
       {
          txtDescripcion = ConstruirDescripcionNormalizadaIngles(
             "Salary",
-            "Campaign Passive: The Stalker works by contract, charging the caravan each rest.",
+            "Campaign Passive: The caravan pays the Stalker each time it rests.",
             new[]
             {
                LineaDescripcion("Cost", "20 gold per rest"),
@@ -34,7 +34,7 @@ public class REPRESENTACIONSueldo : Habilidad
       {
          txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
             "薪水",
-            "战役被动：潜猎者按合同工作，每次休整都会向车队收费。",
+            "战役被动：车队每次休整都要向潜猎者支付报酬。",
             new[]
             {
                LineaDescripcion("费用", "每次休整 20 金币"),
@@ -46,9 +46,9 @@ public class REPRESENTACIONSueldo : Habilidad
 
       if (TRADU.i != null && TRADU.i.nIdioma == 3)
       {
-         txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Salário","Passiva de Campanha: o Espreitador trabalha por contrato e cobra da caravana a cada descanso.",new[]{LineaDescripcion("Custo","20 moedas de ouro por descanso"),LineaDescripcion("Exceção","Não cobra se a Esperança estiver acima de 70.")},costoSuperior:string.Empty); return;
+         txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Salário","Passiva de Campanha: a caravana paga ao Espreitador a cada descanso.",new[]{LineaDescripcion("Custo","20 moedas de ouro por descanso"),LineaDescripcion("Exceção","Não cobra se a Esperança estiver acima de 70.")},costoSuperior:string.Empty); return;
       }
-      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Sueldo","Pasiva de Campaña: el Acechador trabaja por contrato y cobra a la caravana en cada descanso.",new[]{LineaDescripcion("Costo","20 monedas de oro por descanso"),LineaDescripcion("Excepción","No cobra si la Esperanza supera 70.")},costoSuperior:string.Empty); return;
+      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada("Sueldo","Pasiva de Campaña: la caravana paga al Acechador en cada descanso.",new[]{LineaDescripcion("Costo","20 monedas de oro por descanso"),LineaDescripcion("Excepción","No cobra si la Esperanza supera 70.")},costoSuperior:string.Empty); return;
 
       string titulo = "Sueldo";
       string bajada = "El Acechador cobra 20 monedas de oro al descansar.";

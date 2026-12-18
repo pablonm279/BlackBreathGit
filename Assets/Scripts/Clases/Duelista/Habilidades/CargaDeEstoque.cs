@@ -18,6 +18,27 @@ public class CargaDeEstoque : Habilidad
 
     private Casilla origen;
     private int casillasAvanzadasUltimoUso;
+
+    // Recorrido visual por la fila (como la Embestida del Faagdan, pero mas sutil y rapido).
+    private const float VelocidadIdaEnCasillas = 15f;
+    private const float DuracionMinIda = 0.34f;
+    private const float DuracionMaxIda = 0.44f;
+    private const float VelocidadVueltaEnCasillas = 14f;
+    private const float DuracionMinVuelta = 0.35f;
+    private const float DuracionMaxVuelta = 0.43f;
+    private const float MargenAntesDelUltimoObjetivoEnCasillas = 0.45f;
+    private const int PausaAntesDeRecorrerMs = 75;
+    private const int PausaAntesDelCorteMs = 90;
+    private const int PausaTrasCorteMs = 160;
+    private const int PausaTrasVueltaMs = 120;
+    private Vector3 posicionInicioCarga;
+    private bool tienePosicionInicioCarga;
+    private Vector3 posicionAntesDelRecorrido;
+    private Vector3 posicionFinalRecorrido;
+    private bool recorridoEnCurso;
+    private CorteFilaEstoqueFx corteFila;
+    private UnidadPoseController poseRecorrido;
+    private UnidadAnimacionIlustrada ilustracionRecorrido;
     private readonly List<Unidad> lObjetivosPosibles = new List<Unidad>();
 
 
@@ -352,7 +373,7 @@ public class CargaDeEstoque : Habilidad
     }
 
 
-    public override async Task Resolver(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
+    protected override async Task ResolverInterno(List<object> Objetivos, Casilla casillaOrigenTrampas)
     {
         BattleManager.Instance?.OcultarPanelDescripcionHabilidad(this, true);
 
@@ -374,6 +395,8 @@ public class CargaDeEstoque : Habilidad
         try
         {
             Casilla origenMovimiento = scEstaUnidad.CasillaPosicion;
+            posicionInicioCarga = scEstaUnidad.transform.position;
+            tienePosicionInicioCarga = true;
             casillasAvanzadasUltimoUso = Mathf.Max(0, destinoDuelista != null ? destinoDuelista.posX - origenMovimiento.posX : 0);
 
             if (aliadoADesplazar != null && destinoAliado != null)
@@ -401,7 +424,7 @@ public class CargaDeEstoque : Habilidad
             esMelee = false;
             try
             {
-                await base.Resolver(objetivosFila, casillaOrigenTrampas);
+                await base.ResolverInterno(objetivosFila, casillaOrigenTrampas);
             }
             finally
             {
@@ -410,6 +433,8 @@ public class CargaDeEstoque : Habilidad
         }
         finally
         {
+            RestaurarRecorrido();
+            tienePosicionInicioCarga = false;
             casillasAvanzadasUltimoUso = 0;
             if (BattleManager.Instance != null && !BattleManager.Instance.bOcupado)
             {
@@ -418,18 +443,198 @@ public class CargaDeEstoque : Habilidad
         }
     }
 
-    protected override Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    protected override async Task EsperarPreImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
-        var pose = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
-        int ms = MeleeTimingUtility.CalcularPreImpactoMs(pose);
-        return ms > 0 ? BattleManager.DelayCombateAsync(ms) : Task.CompletedTask;
+        if (!TryObtenerDestinoRecorrido(objetivos, out Vector3 destino))
+        {
+            var pose = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
+            int ms = MeleeTimingUtility.CalcularPreImpactoMs(pose);
+            if (ms > 0) { await BattleManager.DelayCombateAsync(ms); }
+            return;
+        }
+
+        // El trazo acompaña el estoque y se enciende al terminar la pasada.
+        Transform tr = scEstaUnidad.transform;
+        Vector3 origenRecorrido = tr.position;
+        posicionAntesDelRecorrido = origenRecorrido;
+        posicionFinalRecorrido = origenRecorrido;
+        recorridoEnCurso = true;
+
+        float intensidad = IntensidadCorte();
+        Vector3 alturaCorte = VfxKit.Pecho(scEstaUnidad, 0.45f) - VfxKit.Pies(scEstaUnidad);
+        Vector3 inicioLinea = (tienePosicionInicioCarga ? posicionInicioCarga : origenRecorrido) + alturaCorte;
+
+        scEstaUnidad.IniciarPoseAtaqueSostenida(true);
+        DuelistaVfx.ArranqueCargaDeEstoque(scEstaUnidad, intensidad * 0.65f);
+        await BattleManager.DelayCombateAsync(PausaAntesDeRecorrerMs);
+
+        UnidadPoseController controlador = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
+        UnidadAnimacionIlustrada ilustracion = controlador != null && controlador.targetImage != null
+            ? controlador.targetImage.GetComponent<UnidadAnimacionIlustrada>() : null;
+        Sprite pasada = ilustracion != null ? ilustracion.PosePasadaEstocada : null;
+        if (pasada != null)
+        {
+            poseRecorrido = controlador;
+            ilustracionRecorrido = ilustracion;
+            poseRecorrido.EnterSkillPoseHold(pasada);
+            ilustracionRecorrido.AvanceDuelista("Carga", .16f);
+        }
+
+        Vector3 puntaInicial = ilustracionRecorrido != null
+            ? ilustracionRecorrido.PuntaPasadaEstocada() : origenRecorrido + alturaCorte;
+        corteFila = DuelistaVfx.IniciarCorteFila(ilustracionRecorrido != null ? puntaInicial : inicioLinea, intensidad * 0.65f);
+        corteFila.Seguir(puntaInicial);
+        float cas = VfxKit.Cas;
+        float duracionIda = Mathf.Clamp(Vector3.Distance(origenRecorrido, destino) / Mathf.Max(0.01f, cas * VelocidadIdaEnCasillas), DuracionMinIda, DuracionMaxIda);
+        await AnimarRecorridoAsync(tr, origenRecorrido, destino, duracionIda, true, alturaCorte);
+
+        await BattleManager.DelayCombateAsync(PausaAntesDelCorteMs);
+        if (corteFila != null)
+        {
+            Vector3 puntaFinal = ilustracionRecorrido != null
+                ? ilustracionRecorrido.PuntaPasadaEstocada() : destino + alturaCorte;
+            corteFila.Cortar(puntaFinal);
+            corteFila = null;
+        }
     }
 
-    protected override Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
+    protected override async Task EsperarPostImpactoAsync(List<object> objetivos, Casilla casillaOrigenTrampas)
     {
-        var pose = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
-        int ms = MeleeTimingUtility.CalcularPostImpactoMs(pose);
-        return ms > 0 ? BattleManager.DelayCombateAsync(ms) : Task.CompletedTask;
+        if (!recorridoEnCurso || scEstaUnidad == null || scEstaUnidad.transform == null)
+        {
+            var pose = scEstaUnidad != null ? scEstaUnidad.GetComponent<UnidadPoseController>() : null;
+            int ms = MeleeTimingUtility.CalcularPostImpactoMs(pose);
+            if (ms > 0) { await BattleManager.DelayCombateAsync(ms); }
+            return;
+        }
+
+        await BattleManager.DelayCombateAsync(PausaTrasCorteMs);
+
+        if (scEstaUnidad != null && scEstaUnidad.transform != null)
+        {
+            Transform tr = scEstaUnidad.transform;
+            Vector3 desde = posicionFinalRecorrido;
+            // Mantener la pose de pasada evita el salto de apoyo al invertir el trayecto.
+            float cas = VfxKit.Cas;
+            float duracionVuelta = Mathf.Clamp(Vector3.Distance(desde, posicionAntesDelRecorrido) / Mathf.Max(0.01f, cas * VelocidadVueltaEnCasillas), DuracionMinVuelta, DuracionMaxVuelta);
+            await AnimarRecorridoAsync(tr, desde, posicionAntesDelRecorrido, duracionVuelta, false, Vector3.zero);
+        }
+
+        RestaurarRecorrido();
+        await BattleManager.DelayCombateAsync(PausaTrasVueltaMs);
+    }
+
+    // 0 sin avanzar, 1 con 3 casillas avanzadas: el corte crece con el recorrido (igual que el daño).
+    private float IntensidadCorte()
+    {
+        return Mathf.Clamp01(casillasAvanzadasUltimoUso / 3f);
+    }
+
+    // Termina antes del último blanco, sobre el mismo eje horizontal de salida.
+    private bool TryObtenerDestinoRecorrido(List<object> objetivos, out Vector3 destino)
+    {
+        destino = Vector3.zero;
+        if (scEstaUnidad == null || objetivos == null)
+        {
+            return false;
+        }
+
+        Vector3 origenRecorrido = scEstaUnidad.transform.position;
+        float avanceX = 0f;
+        foreach (object objetivo in objetivos)
+        {
+            if (objetivo is Unidad unidad && unidad != null && unidad.CasillaPosicion != null)
+            {
+                float distanciaX = unidad.CasillaPosicion.transform.position.x - origenRecorrido.x;
+                if (Mathf.Abs(distanciaX) > Mathf.Abs(avanceX)) avanceX = distanciaX;
+            }
+        }
+
+        float distancia = Mathf.Abs(avanceX);
+        if (distancia <= 0.01f) return false;
+
+        float margen = Mathf.Min(VfxKit.Cas * MargenAntesDelUltimoObjetivoEnCasillas, distancia * 0.35f);
+        destino = origenRecorrido + Vector3.right * (Mathf.Sign(avanceX) * (distancia - margen));
+        return true;
+    }
+
+    private async Task AnimarRecorridoAsync(Transform unidadTransform, Vector3 desde, Vector3 hacia, float duracion, bool esIda, Vector3 alturaCorte)
+    {
+        if (unidadTransform == null)
+        {
+            return;
+        }
+
+        float tiempo = 0f;
+        while (tiempo < duracion)
+        {
+            if (unidadTransform == null)
+            {
+                return;
+            }
+
+            if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva)
+            {
+                await Task.Yield();
+                continue;
+            }
+
+            tiempo += Time.deltaTime;
+            float t = Mathf.Clamp01(tiempo / duracion);
+            float curva = Mathf.SmoothStep(0f, 1f, t);
+            Vector3 posicion = Vector3.Lerp(desde, hacia, curva);
+            ilustracionRecorrido?.AvanceDuelista("Carga", esIda ? Mathf.Lerp(.16f, .46f, t) : Mathf.Lerp(.56f, 1f, t));
+            ColocarRecorrido(unidadTransform, posicion);
+
+            if (esIda && corteFila != null)
+            {
+                corteFila.Seguir(ilustracionRecorrido != null
+                    ? ilustracionRecorrido.PuntaPasadaEstocada() : posicion + alturaCorte);
+            }
+
+            await Task.Yield();
+        }
+
+        if (unidadTransform != null)
+        {
+            ColocarRecorrido(unidadTransform, hacia);
+        }
+    }
+
+    private void ColocarRecorrido(Transform unidadTransform, Vector3 posicion)
+    {
+        posicionFinalRecorrido = posicion;
+        if (ilustracionRecorrido != null)
+            ilustracionRecorrido.DesplazarPose(posicion - posicionAntesDelRecorrido);
+        else
+            unidadTransform.position = posicion;
+    }
+
+    // Deja a la Duelista en su casilla y apaga el trazo si algo corto la secuencia.
+    private void RestaurarRecorrido()
+    {
+        if (corteFila != null)
+        {
+            Destroy(corteFila.gameObject);
+            corteFila = null;
+        }
+
+        if (!recorridoEnCurso)
+        {
+            return;
+        }
+
+        recorridoEnCurso = false;
+        if (ilustracionRecorrido != null) ilustracionRecorrido.DesplazarPose(Vector3.zero);
+        if (poseRecorrido != null) poseRecorrido.ExitPoseHold(false);
+        bool movioRaiz = ilustracionRecorrido == null;
+        ilustracionRecorrido = null;
+        poseRecorrido = null;
+        if (scEstaUnidad != null && scEstaUnidad.transform != null)
+        {
+            if (movioRaiz) scEstaUnidad.transform.position = posicionAntesDelRecorrido;
+            scEstaUnidad.FinalizarPoseAtaqueSostenida();
+        }
     }
 
      void VFXAplicar(GameObject objetivo)
@@ -441,6 +646,7 @@ public class CargaDeEstoque : Habilidad
         }
 
         GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
+        AudioDuelista.SoloImagen(vfx);
         vfx.transform.parent = objetivo.transform;
 
         Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
@@ -458,7 +664,11 @@ public class CargaDeEstoque : Habilidad
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int bonusAtaqueTotal = bonusAtaqueBase + bonusAtaquePorCasilla * casillasAvanzadasUltimoUso;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaqueTotal, criticoRango, objetivo, 0);
-        DuelistaVfx.CargaDeEstoque(scEstaUnidad, objetivo, resultadoTirada);
+        AudioDuelista.Impacto("Corte", resultadoTirada);
+        if (ilustracionRecorrido != null && resultadoTirada > 0)
+            DuelistaVfx.ContactoEstocada(VfxKit.Pecho(objetivo, 0.55f), resultadoTirada == 3, 0.75f);
+        else
+            DuelistaVfx.CargaDeEstoque(scEstaUnidad, objetivo, resultadoTirada);
 
         if (resultadoTirada == -1)
         {
@@ -473,7 +683,7 @@ public class CargaDeEstoque : Habilidad
         {
             ClaseDuelista duelista = scEstaUnidad as ClaseDuelista;
             int bonusDanioPorcentajeDanza = duelista != null ? duelista.ObtenerBonusDanioPorcentajeDanzaDelEstoque(objetivo) : 0;
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX)
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX)
               + bonusDanioBase
               + bonusDanioNivel2
               + scEstaUnidad.mod_CarAgilidad
@@ -495,7 +705,7 @@ public class CargaDeEstoque : Habilidad
                 objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
             }
 
-                VFXAplicar(objetivo.gameObject);
+            if (ilustracionRecorrido == null) VFXAplicar(objetivo.gameObject);
         }
 
         objetivo.AplicarDebuffPorAtaquesreiterados(1);

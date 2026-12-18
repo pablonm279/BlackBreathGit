@@ -135,6 +135,7 @@ public abstract class Item : MonoBehaviour
 {
      [SerializeField] private string persistentItemId;
      public Sprite imItem;
+     public Sprite IconoVisible => IconografiaEquipo.Resolver(this);
      public string sNombreItem;
      public int IDEfectoEspecial; //Solamente a las que son necesarias referenciar en AdministradorEscenas, como las armaduras con efectos especiales
      public List<int> IDClasesQuePuedenUsarEsteItem = new List<int>();
@@ -202,6 +203,31 @@ public abstract class Item : MonoBehaviour
          }
 
          return IDClasesQuePuedenUsarEsteItem.Contains(idClase);
+     }
+
+     // Ningun item da mas de +2 a un atributo (Fuerza, Agilidad, Poder): ni prefabs, ni procedurales, ni guardados viejos.
+     public const int MaxBonoAtributo = 2;
+
+     public static void AplicarTopeAtributos(Item item)
+     {
+         if (item is Arma arma)
+         {
+             arma.buffFuerza = Mathf.Min(arma.buffFuerza, MaxBonoAtributo);
+             arma.buffAgi = Mathf.Min(arma.buffAgi, MaxBonoAtributo);
+             arma.buffPoder = Mathf.Min(arma.buffPoder, MaxBonoAtributo);
+         }
+         else if (item is Armadura armadura)
+         {
+             armadura.buffFuerza = Mathf.Min(armadura.buffFuerza, MaxBonoAtributo);
+             armadura.buffAgi = Mathf.Min(armadura.buffAgi, MaxBonoAtributo);
+             armadura.buffPoder = Mathf.Min(armadura.buffPoder, MaxBonoAtributo);
+         }
+         else if (item is Accesorio accesorio)
+         {
+             accesorio.buffFuerza = Mathf.Min(accesorio.buffFuerza, MaxBonoAtributo);
+             accesorio.buffAgi = Mathf.Min(accesorio.buffAgi, MaxBonoAtributo);
+             accesorio.buffPoder = Mathf.Min(accesorio.buffPoder, MaxBonoAtributo);
+         }
      }
 
      public string GetPersistentItemId()

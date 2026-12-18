@@ -1,0 +1,24 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "En manos y penacho reaparece el borde oscuro de grosor variable entre las hebras azules, como en los recortes de la capa de Duelista 1.",
+    "sombras": "En los antebrazos y muslos se reúnen planos oscuros bajo la trama azul, como entre las placas de Alabardero 1.",
+    "textura": "Los filamentos secundarios se funden con el azul de los flancos y despejan los interiores como el paño junto a las cenefas de Duelista 2.",
+    "luces": "El blanco se concentra en el rombo como la luz del broche de Alabardero 2. Las manos y los pies quedan subordinados al núcleo como en Manifestación A."
+  },
+  "auditor": "/root/auditor_arte_aliados",
+  "referencias": "Alabardero1.png, Alabardero2.png, Duelista1.png, Duelista2.png (tools/auditor-arte/referencias) y Auditoria general/Originales/ManifestacionArcana_B-Idle.png y Secuencias/ManifestacionArcana_B.png",
+  "observaciones": "En las tres tomas el rombo se distingue al primer vistazo, incluso con el brazo extendido en Descarga. Conservar el rombo blanco, penacho y luz azul secundaria. Aprobación limitada a las tres vistas estáticas. El inicio y final de Idle y Turno mantienen el núcleo blanco, las masas oscuras y el apoyo. El rombo domina en Descarga y Golpe, los brazos vuelven al reposo y Enlace recupera Turno. La luz se extingue al caer. Máximo salto del ajuste de luminosidad media de 0,374/255 en Caída 22. Verificados nueve SHA-256 de Salida en Secuencias/ManifestacionArcana_B.json. Cinco muestras por cada uno de nueve clips, sin Play ni inspección manual exhaustiva.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p0.png": "6cb0796d4978c9f8539b57b010412067ab45aa3a",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p1.png": "b476daeb0d03837a5428594cfdca9c5cb8107ba1",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p2.png": "305c604b816bf83010d179de97dbb895ad3ef3e0",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p3.png": "066283a9dc865566bece5395f59591019facb7d8",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p4.png": "4e762a954a9f85b5ccd32722da2b900d2fdbbcaa",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p5.png": "a7740b950129115a748ec8029b1a954623fdc02f",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p6.png": "06146c6571397476a629ce309b9343fdfbbb630d",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p7.png": "adf5a370fe83e1b0c1dc35d9258237479a1a8e20",
+    "Assets/Resources/Enemigos48/ManifestacionArcana/B/p8.png": "b59615f6fef1203c2d6121e192b2cad93e6a5e01"
+  }
+}

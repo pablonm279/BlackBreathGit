@@ -56,6 +56,7 @@ public class IAAlimaniaAcido : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
 
     scEstaUnidad.ReproducirAnimacionAtaque();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Acido", .05f);
 
     Task impactoPendiente = Objetivo != null ? CrearProyectil(Objetivo) : Task.CompletedTask;
     await impactoPendiente;
@@ -86,7 +87,7 @@ public class IAAlimaniaAcido : IAHabilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(proyectilPrefab);
+        GameObject proyectil = AudioNPC.Proyectil(this, proyectilPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -139,7 +140,7 @@ public class IAAlimaniaAcido : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
         print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
@@ -152,7 +153,7 @@ public class IAAlimaniaAcido : IAHabilidad
       {//GOLPE
         print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio + 4, tipoDanio, false, scEstaUnidad);
@@ -164,7 +165,7 @@ public class IAAlimaniaAcido : IAHabilidad
       {//CRITICO
         print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         objetivo.RecibirDanio(danio + 8, tipoDanio, true, scEstaUnidad);
@@ -180,7 +181,7 @@ public class IAAlimaniaAcido : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

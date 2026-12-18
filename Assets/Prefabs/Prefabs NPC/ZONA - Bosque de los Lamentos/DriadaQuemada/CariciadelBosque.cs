@@ -59,7 +59,9 @@ public class CariciadelBosque : IAHabilidad
       //scEstaUnidad.ReproducirAnimacionAtaque();
 
       Objetivo = EstablecerObjetivoPrioritario();
-                      PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+                      PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Caricia", 1.3f);
+      VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.65f),EnemigoSoporteVfx.ColorEspectro,.58f,.12f,.54f,.33f,.73f);//Despues de establecer objetivo
 
     
      hActualCooldown = hCooldownMax;
@@ -100,7 +102,7 @@ public class CariciadelBosque : IAHabilidad
     {
       GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_CariciaDelBosque");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
 
     Color verdeSuave = new Color(0.48f, 0.72f, 0.24f, 0.88f);

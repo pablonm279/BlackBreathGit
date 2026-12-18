@@ -66,18 +66,17 @@ public class IAEspadaLargaRufian : IAHabilidad
                 return;
             }
 
-            float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioPlano;
             danio = danio / 100f * (100f + scEstaUnidad.mod_DanioPorcentaje);
             if (resultado == 1) danio *= 0.5f;
             if (resultado == 3) danio += DanioPlano;
 
             unidadObjetivo.RecibirDanio(danio, TipoDanioCortante, resultado == 3, scEstaUnidad);
             unidadObjetivo.AplicarDebuffPorAtaquesreiterados(1);
-            CrearVfx(unidadObjetivo.gameObject, "VFX/VFX_AtaqueEspadaCorta");
         }
         else if (objetivo is Obstaculo obstaculo)
         {
-            float danio = TiradaDeDados.TirarDados(DadosDanio, CarasDanio) + DanioPlano;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDanio, CarasDanio) + DanioPlano;
             obstaculo.RecibirDanio(danio, TipoDanioCortante, false, scEstaUnidad);
         }
     }
@@ -92,13 +91,4 @@ public class IAEspadaLargaRufian : IAHabilidad
         return unidad != null ? (object)unidad : objPosibles.OfType<Obstaculo>().FirstOrDefault();
     }
 
-    private static void CrearVfx(GameObject objetivo, string ruta)
-    {
-        GameObject prefab = Resources.Load<GameObject>(ruta);
-        if (prefab == null || objetivo == null) return;
-
-        GameObject vfx = Object.Instantiate(prefab, objetivo.transform.position, Quaternion.identity, objetivo.transform);
-        Canvas canvas = vfx.GetComponentInChildren<Canvas>();
-        RenderOrderHelper.OrdenarCanvasEncima(canvas, objetivo.transform, 5);
-    }
 }

@@ -8,8 +8,6 @@ using UnityEngine.UI;
 public class TutorialTooltipManager : MonoBehaviour
 {
   private const string DefaultCatalogPath = "Tutoriales/TooltipsTutorial";
-  private const int CooldownDias = 3;
-  private const string TooltipEsforzarId = "combate_esforzar";
 
   public static TutorialTooltipManager Instance { get; private set; }
   public bool EstaMostrandoTooltip { get { return mostrando; } }
@@ -82,6 +80,14 @@ public class TutorialTooltipManager : MonoBehaviour
     OcultarVisuales();
   }
 
+  private void OnDisable()
+  {
+    if (!mostrando) return;
+    colaTooltips.Clear();
+    idsEnCola.Clear();
+    CerrarActual(false);
+  }
+
   private void OnDestroy()
   {
     if (Instance == this)
@@ -92,11 +98,7 @@ public class TutorialTooltipManager : MonoBehaviour
     RestaurarPausaJuego();
   }
 
-  public static bool TryShow(string tooltipId)
-  {
-    TutorialTooltipManager manager = GetOrFindInstance();
-    return manager != null && manager.EnqueueTooltip(tooltipId, false);
-  }
+  public static bool TryShow(string tooltipId) => ContextualTips.Request(tooltipId);
 
   public static bool ForceShow(string tooltipId)
   {
@@ -161,7 +163,7 @@ public class TutorialTooltipManager : MonoBehaviour
     TutorialTooltipProgress.MarcarVisto(tooltipActual.id);
     if (silenciarAlContinuar)
     {
-      TutorialTooltipProgress.Silenciar();
+      TutorialTooltipProgress.SetMostrarAyudas(false);
       colaTooltips.Clear();
       idsEnCola.Clear();
       UpdateSilenciarToggleVisualState();
@@ -173,7 +175,7 @@ public class TutorialTooltipManager : MonoBehaviour
 
   public void BotonSilenciar()
   {
-    TutorialTooltipProgress.Silenciar();
+    TutorialTooltipProgress.SetMostrarAyudas(false);
     colaTooltips.Clear();
     idsEnCola.Clear();
     UpdateSilenciarToggleVisualState();
@@ -203,7 +205,8 @@ public class TutorialTooltipManager : MonoBehaviour
   [ContextMenu("Debug Resetear Tooltips Tutorial")]
   public void DebugResetearTooltipsTutorial()
   {
-    TutorialTooltipProgress.ResetearParaNuevaCampania();
+    TutorialTooltipProgress.ResetearVistos();
+    ContextualTips.Clear();
     UpdateSilenciarToggleVisualState();
     PersistirProgresoSiCorresponde();
   }
@@ -252,10 +255,6 @@ public class TutorialTooltipManager : MonoBehaviour
   {
     tooltipActual = definition;
     mostrando = true;
-    if (!force)
-    {
-      TutorialTooltipProgress.RegistrarDiaMostrado(ObtenerDiaActual());
-    }
     StopTextoAnimation();
     SelectPanel(definition.size);
     SetActive(bloqueador, true);
@@ -263,6 +262,15 @@ public class TutorialTooltipManager : MonoBehaviour
     SetActive(tooltipGrande, panelActivo == tooltipGrande);
     SetActive(pointer != null ? pointer.gameObject : null, definition.showPointer);
     ArrangeLayers();
+    if (panelActivoRect && panelActivo != gameObject && TutorialAscua.Leer(definition.id,out var ficha))
+    {
+      SetActive(pointer ? pointer.gameObject : null,false);
+      AplicarPausaJuego();
+      var vista = TutorialAscua.Instalar(panelActivoRect);
+      vista.Mostrar(ficha,BotonContinuar,BitacoraTextos.T("Silenciar ayudas","Mute tips","Silenciar dicas","关闭提示"),BotonSilenciar,breve:true);
+      vista.Ubicar(true,definition.id.StartsWith("combate_",System.StringComparison.Ordinal) ? .73f : .55f);
+      return;
+    }
     ApplyPanelLayout(definition);
     ApplyPointerLayout(definition);
     UpdateSilenciarToggleVisualState();
@@ -290,17 +298,12 @@ public class TutorialTooltipManager : MonoBehaviour
       return false;
     }
 
-    if (HayTutorialActivo() && definition.id != TooltipEsforzarId)
+    if (HayTutorialActivo())
     {
       return false;
     }
 
     if (TutorialTooltipProgress.Silenciados && !debugIgnorarSilencio)
-    {
-      return false;
-    }
-
-    if (!TutorialTooltipProgress.PuedeMostrarPorCooldown(ObtenerDiaActual(), CooldownDias))
     {
       return false;
     }
@@ -671,6 +674,8 @@ public class TutorialTooltipManager : MonoBehaviour
     if (pausaCombateAplicada && BattleManager.Instance != null)
     {
       BattleManager.Instance.SetPausaTooltipTutorial(false);
+      pausaAplicada = pausaCombateAplicada = false;
+      return;
     }
 
     Time.timeScale = escalaTiempoPrevia;

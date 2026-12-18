@@ -2,6 +2,9 @@ Shader "Campania/Bosque Ardiente/Fondo"
 {
     Properties
     {
+        _Horizonte ("Valle distante", 2D) = "black" {}
+        _Copas ("Siluetas", 2D) = "black" {}
+        _Panorama ("Valle ilustrado",Float) = 0
         _Reloj ("Tiempo", Float) = 0
         _Deriva ("Viento horizontal", Float) = 1
         _Dia ("Luz diurna", Range(0,1)) = 1
@@ -23,13 +26,18 @@ Shader "Campania/Bosque Ardiente/Fondo"
             #include "UnityCG.cginc"
 
             float _Reloj, _Dia, _BaseY, _Deriva, _UsarNube;
-            sampler2D _Nube;
-            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; };
+            sampler2D _Nube, _Horizonte, _Copas;
+            float _Panorama;
+            float4 _ClimaBosque;
+            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float4 pantalla:TEXCOORD1; float pie:TEXCOORD2; };
 
             v2f vert(appdata_base v)
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.pantalla=ComputeScreenPos(o.pos);
+                float4 baseClip=ComputeScreenPos(mul(UNITY_MATRIX_VP,float4(unity_ObjectToWorld._m03,_BaseY,unity_ObjectToWorld._m23,1)));
+                o.pie=baseClip.y/max(.01,baseClip.w);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
             }
@@ -100,8 +108,65 @@ Shader "Campania/Bosque Ardiente/Fondo"
                 return color;
             }
 
+
+            half bosqueLejano(float x,float y,float escala)
+            {
+                float id=floor(x);
+                float r=hash(float2(id,8.2));
+                float v=y/(escala*(.54+.46*r));
+                float u=frac(x);
+                float2 uv=r<.5 ? float2(.033+.43*u,.54+.357*saturate(v)) :
+                    float2(.548+.377*(1-u),.530+.451*saturate(v));
+                return tex2Dlod(_Copas,float4(uv,0,1.5)).a*step(0,v)*step(v,1);
+            }
+
+            half4 Valle(v2f i)
+            {
+                float2 uv=i.pantalla.xy/i.pantalla.w;
+                float cam=_WorldSpaceCameraPos.x-unity_ObjectToWorld._m03;
+                float ancho=_ScreenParams.x/_ScreenParams.y;
+                float x=(uv.x-.5)*ancho;
+                float h=uv.y-i.pie;
+                float ventana=max(.098,1-i.pie);
+                // Con poca pantalla libre se recorta el valle manteniendo las proporciones del cielo.
+                float y=.54+(h-.62*ventana)*min(2.14,.69/ventana+.1);
+                float t=_Reloj;
+                // Las nubes, el bosque intermedio y la primera hilera se desplazan a distinta velocidad.
+                float u=.54+x*min(.42,.84/ancho)+clamp(cam*.0039,-.16,.16);
+                float2 valle=float2(1-abs(1-frac(u*.5)*2),clamp(y,.005,.994));
+                half3 fondo=tex2D(_Horizonte,valle).rgb;
+                float2 p=float2((x+cam*.023)*6.3-t*.045,y*3.7-t*.083);
+                float vapor=ruido(p+ruido(p*1.6+7.3)*1.6)*.65+ruido(p*3.5)*.35;
+                half fuego=smoothstep(.043,.34,fondo.r-fondo.b)*smoothstep(.18,.49,fondo.r);
+                half pulso=.86+.14*sin(t*3.1+u*170)+.18*ruido(float2(u*235,t*2));
+                half4 clima=_ClimaBosque;
+                half3 tinte=lerp(half3(.25,.36,.55),half3(1.03,1.02,1),_Dia);
+                tinte+=clima.x*.9*half3(.45,.075,-.12)+clima.w*half3(-.08,.14,.23);
+                half3 color=fondo*tinte+half3(.57,.13,.013)*fuego*pulso*(1-.41*clima.y);
+                float cresta=.093+.13*ruido(float2((x+cam*.019)*4,21.7));
+                float alturaCerca=.112+h*(.63/ventana+.2);
+                float d=alturaCerca-cresta;
+                float lengua=ruido(float2((x+cam*.019)*173+d*3.1,d*27-t*1.83)+vapor*2.3);
+                float jiron=ruido(p*4.3+vapor*3.1);
+                half arde=smoothstep(.48,.71,ruido(float2((x+cam*.019)*11,5.2)));
+                half lumbre=exp2(-abs(d-.023-.039*lengua)*49)*arde*(.29+.71*jiron)
+                    *(1-smoothstep(.064,.135,d));
+                color+=half3(.39,.067,.007)*lumbre*(.32+lengua*lengua*2.5)*pulso;
+                float tramo=(x+cam*.019)*26;
+                half ramas=max(bosqueLejano(tramo,d,.145),bosqueLejano(tramo*1.28+.45,d+.013,.115));
+                half sombra=max(ramas,1-smoothstep(-.015,.016,d));
+                color=lerp(color,half3(.009,.009,.013)+lumbre*half3(.071,.012,.003),sombra*.93);
+                half humo=smoothstep(.32,.78,vapor*.72+jiron*.28)*(1-smoothstep(.21,.73,y));
+                humo=saturate(humo+arde*smoothstep(.12,.36,d)*(1-smoothstep(.29,.61,d))*.34*vapor);
+                color=lerp(color,half3(.034,.029,.033)+lumbre*half3(.21,.044,.004),humo*.65);
+                color=lerp(color,half3(.081,.107,.128)*lerp(.48,1,_Dia),(.34*clima.y+.69*clima.z)*(.65+vapor*.39));
+                color*=1-(1-_Dia)*.64*smoothstep(.48,.64,y)*smoothstep(.09,.33,fondo.r);
+                return half4(color * .57, 1);
+            }
+
             half4 frag(v2f i) : SV_Target
             {
+                if(_Panorama>.5) return Valle(i);
                 float x = i.world.x;
                 float xLocal = x - unity_ObjectToWorld._m03;
                 float altura = max(0, i.world.y - _BaseY);
@@ -139,7 +204,43 @@ Shader "Campania/Bosque Ardiente/Fondo"
                     color = Masas(color, brillo, x, altura, 13.5, .13, 3.1);
                     color = Masas(color, brillo, x, altura - 1.6, 8.6, .21, 17.7);
                 }
-                return half4(color, 1);
+                // Los perfiles permanecen fijos mientras las nubes atraviesan el valle.
+                float loma = ruido(float2(x*.095, 3.7)) * 2.7 + ruido(float2(x*.31,8)) * .91
+                    + ruido(float2(x*1.14,4)) * .34 + ruido(float2(x*4.6,10)) * .13;
+                float sierra = 3.45 + loma*.84 + ruido(float2(x*.042, 6)) * 2.5;
+                float valle = 1.15 + loma*.42 + ruido(float2(x*.134, 24)) * 1.65
+                    + ruido(float2(xLocal*7.2,13)) * .29;
+                half3 humoOriginal = color;
+                half3 cielo = lerp(half3(.013,.021,.027),half3(.108,.172,.183),_Dia);
+                float claro = saturate(.88 - densidad*.64 + (fondo-.5)*.6);
+                color = lerp(color, cielo * claro + luz*.66, .83);
+                float ocaso = exp2(-abs(altura-sierra)*.58);
+                color += half3(.16,.047,.012)*ocaso*claro;
+                half3 montana = cielo*(.16 + frente*.34) + half3(.011,.009,.009) + luz*.42;
+                color = lerp(color, montana, 1-smoothstep(sierra-.07,sierra+.07,altura));
+                float columna = ruido(float2(xLocal*.58 - .32*altura + giro.x*.9, 15.7));
+                float mancha = smoothstep(.26,.7,columna);
+                float lejanos = smoothstep(.35,.76, ruido(float2(xLocal*.23,7.6))*.68 + columna*.32);
+                float incendio = exp2(-abs(altura-valle)*1.04) * (.31+.69*focos) * respira * (.10+.90*mancha) * lejanos;
+                color += half3(.47,.092,.009) * incendio * (1.24-densidad);
+                color = lerp(color, cielo*.095 + half3(.008,.005,.005) + luz*.32,
+                    1-smoothstep(valle-.05,valle+.05,altura));
+                float brasa = ruido(float2(xLocal*9.3,altura*3.5-_Reloj*.35));
+                float lenguas = exp2(-abs(altura-valle-.09)*11) * smoothstep(.33,.85,brasa);
+                float vapor = ruido(float2(xLocal*.25-deriva*.043, altura*.96-tiempoHumo*.057)+giro);
+                float velo = saturate(.14 + .64*smoothstep(.28,.79,vapor*.53+frente*.47));
+                color = lerp(color, humoOriginal + cielo*.26, velo);
+                color += cielo*.21 * vapor * (1-smoothstep(1,6,altura));
+                float humoAlto = smoothstep(.58,.93,columna + (vapor-.5)*.48)
+                    * smoothstep(.15,1.1,altura-valle) * (1-smoothstep(2,6,altura-valle));
+                color = lerp(color, humoOriginal*.38 + cielo*.065, humoAlto*.72);
+                color += half3(1,.19,.017) * incendio * lenguas * .85;
+                float pie = 1-smoothstep(.2,2.65,altura);
+                float remolinos = ruido(float2(xLocal*.83-deriva*.11,altura*.77-tiempoHumo*.22)+giro);
+                float claridad = smoothstep(.27,.75,remolinos*.39+vapor*.29+frente*.32);
+                color += half3(.18,.036,.008)*pie*claridad*focos;
+                color *= .79 + .28*remolinos;
+                return half4(color * .57, 1);
             }
             ENDCG
         }

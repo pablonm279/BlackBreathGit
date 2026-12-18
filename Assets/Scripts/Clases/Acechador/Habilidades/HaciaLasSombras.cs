@@ -80,7 +80,7 @@ public class HaciaLasSombras : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "Teleports, removes debuffs and returns the Stalker to stealth.",
+        "The Stalker teleports, clears debuffs and returns to stealth.",
         new[]
         {
           LineaDescripcion("Target", "1 empty tile on the Stalker's side"),
@@ -98,7 +98,7 @@ public class HaciaLasSombras : Habilidad
       string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null : NIVEL < 2 ? "下一级：冷却时间 -1。" : NIVEL == 2 ? "下一级：闪避 +1。" : NIVEL == 3 ? "选项A：不结束本回合。选项B：无需消耗勇气。" : null;
       txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
         tituloZh,
-        "传送、清除减益效果，并让潜猎者重新进入潜行状态。",
+        "潜猎者传送后清除自身减益效果，重新进入潜行。",
         new[]
         {
           LineaDescripcion("目标", "潜猎者所在一侧的 1 个空格子"),
@@ -112,11 +112,11 @@ public class HaciaLasSombras : Habilidad
     if (esPortugues)
     {
       string oculto=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto (2)","Estado_oculto"); string evasao=TerminoDescripcion(TerminoDescripcionId.Evasion,$"Evasão ({evasionGanada})","Estado_evasion"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: -1 de recarga.":NIVEL==2?"Próximo nível: +1 Evasão.":NIVEL==3?"Opção A: não encerra o turno. Opção B: sem custo de Valentia.":null;
-      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"Teleporta, remove efeitos negativos e devolve o Espreitador à furtividade.",new[]{LineaDescripcion("Alvo","1 casa vazia no lado do Espreitador"),LineaDescripcion("Efeito",$"Teleporta para a casa alvo, remove efeitos negativos e recebe {oculto} e {evasao}."),LineaDescripcion("Uso",terminaTurno?"Encerra o turno.":"Não encerra o turno.")},prox); return;
+      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"O Espreitador se teleporta, remove as penalidades que sofreu e volta à furtividade.",new[]{LineaDescripcion("Alvo","1 casa vazia no lado do Espreitador"),LineaDescripcion("Efeito",$"Teleporta para a casa alvo, remove efeitos negativos e recebe {oculto} e {evasao}."),LineaDescripcion("Uso",terminaTurno?"Encerra o turno.":"Não encerra o turno.")},prox); return;
     }
     {
       string oculto=TerminoDescripcion(TerminoDescripcionId.Oculto,"Oculto (2)","Estado_oculto"); string evasion=TerminoDescripcion(TerminoDescripcionId.Evasion,$"Evasión ({evasionGanada})","Estado_evasion"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: -1 de enfriamiento.":NIVEL==2?"Próximo nivel: +1 Evasión.":NIVEL==3?"Opción A: no termina el turno. Opción B: sin costo de Valentía.":null;
-      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"Teletransporta, elimina penalizaciones y devuelve al Acechador al sigilo.",new[]{LineaDescripcion("Objetivo","1 casilla vacía del lado del Acechador"),LineaDescripcion("Efecto",$"Se teletransporta a la casilla objetivo, elimina penalizaciones y obtiene {oculto} y {evasion}."),LineaDescripcion("Uso",terminaTurno?"Termina el turno.":"No termina el turno.")},prox); return;
+      txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"El Acechador se teletransporta, se quita las penalizaciones y vuelve al sigilo.",new[]{LineaDescripcion("Objetivo","1 casilla vacía del lado del Acechador"),LineaDescripcion("Efecto",$"Se teletransporta a la casilla objetivo, elimina penalizaciones y obtiene {oculto} y {evasion}."),LineaDescripcion("Uso",terminaTurno?"Termina el turno.":"No termina el turno.")},prox); return;
     }
 
     string cuerpo = "";
@@ -191,6 +191,12 @@ public class HaciaLasSombras : Habilidad
     }
   }
 
+     // Preview: casilla de destino.
+     protected override List<Casilla> ObtenerCasillasPreviewIcono(Casilla objetivo)
+     {
+       return lCasillasafectadas.Contains(objetivo) ? new List<Casilla> { objetivo } : null;
+     }
+
      Casilla Origen;
     public override void Activar()
     {
@@ -225,7 +231,7 @@ public class HaciaLasSombras : Habilidad
     {
       VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_HaciaLasSombras");
 
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
+    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
     vfx.transform.parent = objetivo.transform;
      
    //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima

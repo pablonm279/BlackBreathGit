@@ -23,3 +23,6 @@ MonoBehaviour:
   escalaHorizontal: 1.3653333333333333
   desplazamientoHorizontal: 0.020000000000000018
   respiracion: 0.006
+  atento: {fileID: 21300000, guid: 4eac0c128f774a3e809f1ed5a635ae20, type: 3}
+  dash: {fileID: 21300000, guid: 30b2747bbced4a30b9dc2b38107dc209, type: 3}
+  soporte: {fileID: 21300000, guid: e76c3527a4a248ae8264b987e081b9f4, type: 3}

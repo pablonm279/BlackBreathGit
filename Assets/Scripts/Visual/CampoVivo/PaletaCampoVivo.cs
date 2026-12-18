@@ -15,7 +15,7 @@ public struct PaletaCampoVivo
     else if (zona == EncounterZoneType.PasoVientoHelado)
       p = new PaletaCampoVivo { aire = new Color(.56f,.7f,.79f), motas = new Color(.84f,.93f,1f), polvo = new Color(.69f,.83f,.92f), luz = new Color(.56f,.74f,.88f), viento = .42f, caida = -.3f, densidad = 1.66f, nieve = true };
     else if (zona == EncounterZoneType.Nedukazal)
-      p = new PaletaCampoVivo { aire = new Color(.57f,.44f,.3f), motas = new Color(.9f,.71f,.44f), polvo = new Color(.65f,.49f,.32f), luz = new Color(.93f,.7f,.39f), viento = .2f, caida = -.08f, densidad = .85f };
+      p = new PaletaCampoVivo { aire = new Color(.21f,.28f,.33f), motas = new Color(.5f,.57f,.61f), polvo = new Color(.27f,.34f,.39f), luz = new Color(.52f,.61f,.67f), viento = .14f, caida = -.055f, densidad = .46f };
     else if (bosqueQuemado)
       p = new PaletaCampoVivo { aire = new Color(.38f,.36f,.32f), motas = new Color(1f,.39f,.095f), polvo = new Color(.46f,.4f,.32f), luz = new Color(.7f,.52f,.34f), viento = .15f, caida = .13f, densidad = .85f, brasas = true };
     else

@@ -372,6 +372,7 @@ public class PuntaHiriente : Habilidad
         float defensaObjetivo = objetivo.ObtenerdefensaActual();
         float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
         int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, atributoMixto, bonusAtaque, criticoRango, objetivo, 0);
+        AudioDuelista.Impacto("Herida", resultadoTirada);
         DuelistaVfx.PuntaHiriente(scEstaUnidad, objetivo, resultadoTirada);
 
         if (resultadoTirada == -1)
@@ -387,7 +388,7 @@ public class PuntaHiriente : Habilidad
         {
             ClaseDuelista duelista = scEstaUnidad as ClaseDuelista;
             int bonusDanioPorcentajeDanza = duelista != null ? duelista.ObtenerBonusDanioPorcentajeDanzaDelEstoque(objetivo) : 0;
-            float danio = TiradaDeDados.TirarDados(XdDanio, daniodX) + 2;
+            float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX) + 2;
             danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje + bonusDanioPorcentajeDanza);
 
             if (resultadoTirada == 1)
@@ -404,7 +405,6 @@ public class PuntaHiriente : Habilidad
                 objetivo.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
             }
 
-            VFXAplicar(objetivo.gameObject);
             AplicarProvocado(objetivo);
 
             int dc = 7 + Mathf.RoundToInt(scEstaUnidad.mod_CarAgilidad);
@@ -455,11 +455,7 @@ public class PuntaHiriente : Habilidad
 
         Buff buff = new Buff();
         buff.buffNombre = BuffNombreAdolorido;
-        buff.buffDescr = esIngles
-            ? "Deals -10% damage and -2 Attack."
-            : esPortugues
-                ? "Causa -10% de dano e -2 Ataque."
-                : "Hace -10% de daño y -2 Ataque.";
+        buff.buffDescr = string.Empty; // las filas ya muestran Daño -10% y Ataque -2
         buff.boolfDebufftBuff = false;
         buff.esStackeable = false;
         buff.DuracionBuffRondas = NIVEL == 5 ? 3 : 2;
@@ -642,18 +638,4 @@ public class PuntaHiriente : Habilidad
         return Mathf.CeilToInt((fuerza + agilidad) / 2f);
     }
 
-    private void VFXAplicar(GameObject objetivo)
-    {
-        VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_PuntaHiriente");
-        if (VFXenObjetivo == null)
-        {
-            return;
-        }
-
-        GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity);
-        vfx.transform.parent = objetivo.transform;
-
-        Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-        RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);
-    }
 }

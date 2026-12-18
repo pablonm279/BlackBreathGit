@@ -62,6 +62,7 @@ public class IAArcoGoblin : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
       ReproducirAnimacionSegunTipo();
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Tiro", .90f);
 
       Objetivo = EstablecerObjetivoPrioritario();
     
@@ -89,8 +90,17 @@ public class IAArcoGoblin : IAHabilidad
       }
 
       GameObject flechaPrefab = BattleManager.Instance.contenedorPrefabs.Flecha;
-      GameObject Proyectil = Instantiate(flechaPrefab);
-      Proyectil.GetComponent<ArrowFlight>().startMarker = transform;
+      GameObject Proyectil = AudioNPC.Proyectil(this, flechaPrefab);
+      var vueloGoblin = Proyectil.GetComponent<ArrowFlight>();
+      vueloGoblin.startMarker = transform;
+      if(SecuenciaNPC.De(scEstaUnidad)!=null && scEstaUnidad.uImage){
+          var rt=scEstaUnidad.uImage.rectTransform;
+          var r=rt.rect;
+          float k=SecuenciaNPC.De(scEstaUnidad).Escala(r);
+          var inicio=rt.TransformPoint(new Vector3(r.center.x-94f*k*SecuenciaNPC.CorreccionX(rt),SecuenciaNPC.De(scEstaUnidad).Apoyo(r)+180f*k,0));
+          vueloGoblin.salidaLancero=inicio;
+          VfxKit.AnilloVertical(inicio,new Color(.87f,.74f,.44f),.22f,.04f,.16f,.28f);
+      }
     
      
       if(Objetivo != null)
@@ -138,7 +148,7 @@ public class IAArcoGoblin : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -151,7 +161,7 @@ public class IAArcoGoblin : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -162,7 +172,7 @@ public class IAArcoGoblin : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -175,7 +185,7 @@ public class IAArcoGoblin : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

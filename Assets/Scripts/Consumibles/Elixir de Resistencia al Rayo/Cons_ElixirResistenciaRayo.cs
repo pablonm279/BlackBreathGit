@@ -11,7 +11,7 @@ public class Cons_ElixirResistenciaRayo : Consumible
   void Awake()
   {
     sNombreItem = TRADU.i.Traducir("Elixir de Resistencia al Rayo");
-        itemDescripcion = TRADU.i.Traducir("Aumenta la resistencia al rayo en 5 por el combate.");
+        itemDescripcion = BitacoraTextos.T("Aumenta la resistencia al rayo un 25% por el combate.", "Increases lightning resistance by 25% for the combat.", "Aumenta a resistência ao raio em 25% durante o combate.", "本场战斗中闪电抗性 +25%。");
 
     }
 

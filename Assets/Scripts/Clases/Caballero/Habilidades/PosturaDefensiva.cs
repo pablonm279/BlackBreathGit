@@ -368,6 +368,7 @@ public class PosturaDefensiva : Habilidad
      void VFXAplicar(GameObject objetivo)
     {
       // VFX procedural: barrera de luz + aura mientras la reaccion siga armada.
+      SecuenciaCaballero.Motor(objetivo.GetComponent<Unidad>())?.AccionCaballero(SecuenciaCaballero.Clip.Defensa);
       PosturaDefensivaVFX.Activar(objetivo.GetComponent<Unidad>());
     }
 

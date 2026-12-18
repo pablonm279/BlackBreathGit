@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 public class AtaqueArcoDesertor : IAHabilidad
 {
+    private const int PreparacionVisualMs = 375;
 
     [SerializeField] public int pPrioridad;
 
@@ -58,6 +59,7 @@ public class AtaqueArcoDesertor : IAHabilidad
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
      
       scEstaUnidad.ReproducirAnimacionAtaque();
+    SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Tiro", PreparacionVisualMs / 1000f);
 
       Objetivo = EstablecerObjetivoPrioritario();
       PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
@@ -84,7 +86,7 @@ public class AtaqueArcoDesertor : IAHabilidad
 
     private async Task LanzarProyectilAsync(object objetivo)
     {
-        await BattleManager.DelayCombateAsync(50);
+        await BattleManager.DelayCombateAsync(PreparacionVisualMs);
 
         GameObject proyectilPrefab = BattleManager.Instance.contenedorPrefabs.Flecha;
         if (proyectilPrefab == null)
@@ -92,7 +94,7 @@ public class AtaqueArcoDesertor : IAHabilidad
             return;
         }
 
-        GameObject proyectil = Instantiate(proyectilPrefab);
+        GameObject proyectil = AudioNPC.Proyectil(this, proyectilPrefab);
         ArrowFlight flight = proyectil.GetComponent<ArrowFlight>();
 
         Transform destino = null;
@@ -125,6 +127,7 @@ public class AtaqueArcoDesertor : IAHabilidad
 //     print("Defensa: "+ defensaObjetivo);
 
      int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
+          EnemigoVfx.Golpe(EnemigoVfx.Estilo.Saeta, scEstaUnidad, objetivo, resultadoTirada);
    //  print("Resultado tirada "+resultadoTirada);
      
    
@@ -144,7 +147,7 @@ public class AtaqueArcoDesertor : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -157,7 +160,7 @@ public class AtaqueArcoDesertor : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -168,7 +171,7 @@ public class AtaqueArcoDesertor : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
       
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -181,7 +184,7 @@ public class AtaqueArcoDesertor : IAHabilidad
      {
           Obstaculo objetivo = (Obstaculo)obj;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

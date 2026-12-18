@@ -139,6 +139,8 @@ public class SaveFileData
 [Serializable]
 public class CampaignSaveData
 {
+    public IdentidadCaravana identidadCaravana;
+  public double finFuegoFurioso;
   public int zonaId;
   public int zonaFase;
   public int reliefSeed;
@@ -148,6 +150,9 @@ public class CampaignSaveData
   public double horasTotales;
   public int posicionCaravana;
   public int tipoClima;
+  public bool focosIncendioBosqueIniciados;
+  public int focosIncendioBosqueSemillaMapa;
+  public List<float> focosIncendioBosque = new List<float>(); // x, y, z, radio, semilla por foco
   public int presagiosRegionId;
   public List<int> presagiosActivos = new List<int>();
   public bool primeraBatallaPresagioEnemigosConsumida;
@@ -155,6 +160,7 @@ public class CampaignSaveData
   public string primeraFaccionCombate;
   public int combatesRegistradosZona;
 
+  public EstadoReliquia reliquia;
   public float alientoNegroHoras;
   public bool antorchasEncendidas = true;
   public float progresoFatigaHoras;
@@ -201,6 +207,13 @@ public class CampaignSaveData
   public int mejoraCaravanaCatalejos;
   public int mejoraCaravanaAlmacen;
   public int mejoraCaravanaDefensas;
+  public List<string> libroObras = new List<string>();
+  // El coste se guarda por encargo y en el mismo orden para devolver el importe original.
+  public List<int> obrasCaravanaEncargadas = new List<int>();
+  public List<int> obrasCaravanaPagadas = new List<int>();
+  public List<int> obrasCaravanaEnCurso = new List<int>();
+  public List<int> obrasCaravanaCostoEnCurso = new List<int>();
+  public bool bajasRaciones;
 
   public float sequitoHerrerosMantArmasHoras;
   public float sequitoHerrerosMantArmadurasHoras;
@@ -209,7 +222,8 @@ public class CampaignSaveData
   public int curanderosProduccionModo;
   public float curanderosProduccionHoras;
 
-  public int miliciasMejoras;
+  // Milicia persistente. En saves anteriores al sistema queda con inicializada = false y se migra una vez.
+  public MiliciaSaveData milicia = new MiliciaSaveData();
   public int peligroZonaAnterior;
 
   public int puestoComercialSuministrosDisp;
@@ -222,9 +236,13 @@ public class CampaignSaveData
   public string tutorialNuevoId;
   public string tutorialNuevoPasoId;
   public bool tutorialNuevoPendienteTrasDescripcionZona;
+  public EstadoGuiaBosque guiaBosque;
   public bool tutorialTooltipsSilenciados;
   public List<string> tutorialTooltipsVistos = new List<string>();
   public int estadisticaBatallasLibradas;
+  public int primeraNormalBosqueEstado; // migración de la versión de encuentros propia de Bosque
+  public bool registroPrimeraNormalProceduralPresente;
+  public List<int> regionesPrimeraNormalProcedural;
   public int estadisticaCivilesPerdidos;
   public int estadisticaAsentamientosVisitados;
   public List<int> zonasEstado = new List<int>();
@@ -239,6 +257,8 @@ public class CampaignSaveData
   public List<UltimaAparienciaClaseSaveData> ultimasAparienciasPorClase = new List<UltimaAparienciaClaseSaveData>();
   public bool settlementOpen;
   public int settlementActionsRemaining = 3;
+  public int victoriasRegion, derrotasRegion;
+  public VisitaVilla visita;
 }
 
 [Serializable]
@@ -252,10 +272,18 @@ public class UltimaAparienciaClaseSaveData
 public class BitacoraSaveData
 {
   public int ultimoDiaRegistrado;
+  public BitacoraDecisionBatallaSaveData decisionEventoEnBatalla;
   public List<BitacoraEntradaSaveData> entradasCampania = new List<BitacoraEntradaSaveData>();
   public List<BitacoraDiaSaveData> dias = new List<BitacoraDiaSaveData>();
   public List<BestiarioRegistroSaveData> bestiario = new List<BestiarioRegistroSaveData>();
   public List<ObituarioRegistroSaveData> obituario = new List<ObituarioRegistroSaveData>();
+}
+
+[Serializable]
+public class BitacoraDecisionBatallaSaveData
+{
+  public string texto;
+  public int region, x, y, batalla, emboscada;
 }
 
 [Serializable]
@@ -274,7 +302,12 @@ public class BitacoraDiaSaveData
 [Serializable]
 public class BitacoraEntradaSaveData
 {
-  public string texto;}
+  public string texto;
+  public TipoEntradaViaje tipo;
+  public int dia;
+  // Cero significa que el guardado no tiene una hora verificable. 1 = 00:00.
+  public int minutoCodificado;
+}
 
 [Serializable]
 public class MapSaveData
@@ -380,6 +413,7 @@ public class CharacterSaveData
   public int[] actividades = new int[3];
   public int actividadSeleccionada;
   public bool actividadFijada;
+  public List<string> libroMejoras = new List<string>();
 
   public int nivelPuntoAtributo;
   public int nivelPuntoTS;
@@ -401,7 +435,7 @@ public class CharacterSaveData
   public string campHeridaFaccionId;
   public float campEnfermoHoras;
   public int campMoralEstado;
-  public float campMoralHoras;
+  public float campMoralHoras, horasResaca;
   public bool campAvergonzado;
   public bool campMalditoKaleTav;
   public bool campMuerto;
@@ -413,6 +447,7 @@ public class CharacterSaveData
   public bool traitHerenciaItemOtorgado;
   public float horasViajadas;
   public List<ActividadProgresoSaveData> progresoActividades = new List<ActividadProgresoSaveData>();
+  public bool presuncionValentiaPendiente; // Alabardero: +2 Valentia pendiente para el proximo combate
   public int enemigosEliminados;
   public int danioHecho;
   public int danioRecibido;

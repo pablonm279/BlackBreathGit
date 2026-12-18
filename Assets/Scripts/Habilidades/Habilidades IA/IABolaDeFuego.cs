@@ -177,7 +177,7 @@ public class IABolaDeFuego : IAHabilidad
      
          if (resultadoTirada < 3 ) //Se subscriben alternativas menores (fallo, pifia) ya que es en zona pega si o si, puede ser crítico
          {
-           float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+           float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
            obj.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
@@ -185,7 +185,7 @@ public class IABolaDeFuego : IAHabilidad
          }
          else if (resultadoTirada >= 3)
          {
-           float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+           float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
            obj.RecibirDanio(danio, tipoDanio, true, scEstaUnidad);
          }
@@ -194,7 +194,7 @@ public class IABolaDeFuego : IAHabilidad
      {
           Obstaculo obj = (Obstaculo)objetivo;
           
-          float danio = TiradaDeDados.TirarDados(XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
          
            obj.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

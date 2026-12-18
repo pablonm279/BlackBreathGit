@@ -54,20 +54,36 @@ public class Lamentodelbosque : IAHabilidad
   }
 
 
+  LamentosAspecto2D aspectoLamento;
+
   public async override Task ActivarHabilidad()
   {
 
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
     scEstaUnidad.ReproducirAnimacionAtaque();
-    ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Lamento);
+    aspectoLamento = scEstaUnidad.GetComponent<LamentosAspecto2D>();
+    if (!aspectoLamento || !aspectoLamento.Casteo(TipoVFXArbolLamentos.Lamento))
+    {
+      aspectoLamento = null;
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Lamento", 2f);
+      ArbolLamentosVFX.CrearCasteo(scEstaUnidad, TipoVFXArbolLamentos.Lamento);
+    }
 
      object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
      List<object> unidadesEnZona = ObtenerUnidadesEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo));
      PrepararInicioAnimacion(unidadesEnZona,null);//Despues de establecer objetivo
+     if (aspectoLamento)
+     {
+       var yaMarcados = new HashSet<Unidad>();
+       foreach (var blanco in unidadesEnZona)
+         if (blanco is Unidad unidad && unidad && yaMarcados.Add(unidad))
+           LamentosRitual2D.MarcarLamento(unidad.gameObject, 2f);
+     }
 
 
     await BattleManager.DelayCombateAsync(2000);
+    if (aspectoLamento) aspectoLamento.ResolvioLamento();
 
     AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo)); //aca se determina la zona del Ataque relativo al objetivo
 
@@ -210,6 +226,12 @@ public class Lamentodelbosque : IAHabilidad
 
   void VFXAplicar(GameObject objetivo)
   {
+    if (aspectoLamento && aspectoLamento.PuntoCalavera)
+    {
+      LamentoBosqueVFX.Crear(objetivo, soloAudio: true);
+      LamentosRitual2D.AlcanzadoPorLamento(aspectoLamento.PuntoCalavera.position, objetivo);
+      return;
+    }
     LamentoBosqueVFX.Crear(objetivo);
     ArbolLamentosVFX.CrearImpacto(objetivo, TipoVFXArbolLamentos.Lamento);
   }

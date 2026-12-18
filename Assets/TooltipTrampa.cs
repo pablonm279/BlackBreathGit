@@ -1,20 +1,31 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class TooltipTrampa : MonoBehaviour
 {
+    private Casilla origen;
+    private bool sobreIcono;
+
+    internal void Vincular(Casilla casilla) => origen = casilla;
+
     public void MostrarTooltip(int n)
     {
-        TooltipBatalla.Instance.ShowTooltip(n);
-
-        Invoke("EliminarTooltip", 5f); // Elimina el tooltip después de 5 segundos
+        sobreIcono = true;
+        if (origen != null) origen.MostrarTooltipTerreno();
+        else TooltipBatalla.Instance?.MostrarDescripcion(n, this);
     }
 
-     public void EliminarTooltip()
+    private void Update()
     {
-        TooltipBatalla.Instance.HideTooltip();
+        if (sobreIcono && origen != null) origen.MostrarTooltipTerreno();
     }
+
+    public void EliminarTooltip()
+    {
+        if (!sobreIcono) return;
+        sobreIcono = false;
+        if (origen != null) origen.OcultarTooltipTerreno();
+        else TooltipBatalla.Instance?.OcultarDe(this);
+    }
+
+    private void OnDisable() => EliminarTooltip();
 }
-
-

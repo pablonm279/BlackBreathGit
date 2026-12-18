@@ -60,7 +60,9 @@ public class Enredar : IAHabilidad
      // scEstaUnidad.ReproducirAnimacionAtaque();
 
       Objetivo = EstablecerObjetivoPrioritario();
-           PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+           PrepararInicioAnimacion(null,Objetivo);
+      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Enredar", 1.3f);
+      VfxKit.AnilloSuelo(VfxKit.Pies(scEstaUnidad),EnemigoSoporteVfx.ColorEspectro,.12f,.84f,.41f,.32f,.86f);//Despues de establecer objetivo
 
     
      hActualCooldown = hCooldownMax;
@@ -82,7 +84,7 @@ public class Enredar : IAHabilidad
 
      
         Unidad objetivo = (Unidad)obj;
-        DriadaQuemadaVFX.CrearEnredar(objetivo);
+        VfxKit.AnilloSuelo(VfxKit.Pies(objetivo), new Color(.52f, .68f, .16f), .15f, .84f, .31f, .5f);
      
          if(objetivo.TiradaSalvacion(2, 12) && objetivo.estado_inmovil > -1 && objetivo.estado_inmovil < 1)
           {
@@ -97,20 +99,11 @@ public class Enredar : IAHabilidad
             buff.cantDefensa -= 2;
             buff.AplicarBuff(objetivo);
 
-            //Aplica VFX del estado
-            GameObject goVFX = Instantiate(VFXEstadoPrefab, objetivo.transform);
-            goVFX.transform.localPosition = Vector3.zero;
-            goVFX.transform.localRotation = Quaternion.identity;
-            buff.goVFX =  goVFX;
-            //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-            Canvas canvasObjeto = goVFX.GetComponentInChildren<Canvas>();
-            RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, objetivo.transform, 5);
-            //---
-
             // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
             Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
 
             Estados.Aplicar_Inmovil(objetivo, buff.DuracionBuffRondas + 1, scEstaUnidad);
+            buffComponent.goVFX = EnredaderaBosqueFx.Crear(objetivo, VFXEstadoPrefab);
             Estados.Aplicar_Ardiendo(objetivo, buff.DuracionBuffRondas * 2, scEstaUnidad);
 
           }

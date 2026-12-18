@@ -7,10 +7,39 @@ using static VistaCampaniaUI;
 internal static class FichaPersonajeCampania
 {
     static readonly string[] Romanos = { "—", "I", "II", "III", "IV", "V", "VI" };
-    const float Ancho = 456;
-    const float Margen = 30;
+    const float Ancho = 356;
+    const float Margen = 24;
     const float Interior = Ancho - 2 * Margen;
     const int Columnas = 6;
+    static Material filtroRetrato;
+    static Material filtroBarra;
+    static Material filtroMilicia;
+
+    internal static void AplicarFiltro(Image imagen, bool iconoMilicia = false, bool enBarra = false)
+    {
+        if (imagen == null)
+            return;
+
+        ref Material filtro = ref (iconoMilicia ? ref filtroMilicia : ref (enBarra ? ref filtroBarra : ref filtroRetrato));
+        if (filtro == null)
+        {
+            Shader shader = Resources.Load<Shader>("RetratoCampania");
+            if (shader == null || !shader.isSupported)
+                return;
+
+            filtro = new Material(shader);
+            if (iconoMilicia)
+                filtro.SetFloat("_Brillo", 0.65f);
+            else if (enBarra)
+            {
+                filtro.SetFloat("_Saturacion", 0.75f);
+                filtro.SetFloat("_Contraste", 0.90f);
+            }
+            else
+                filtro.SetFloat("_Saturacion", 0.85f);
+        }
+        imagen.material = filtro;
+    }
 
     internal static void AñadirHover(GameObject superficie, Personaje personaje, RectTransform ancla = null)
     {
@@ -28,12 +57,33 @@ internal static class FichaPersonajeCampania
         if (personaje == null)
             return;
 
-        Habilidad[] habilidades = personaje.GetComponents<Habilidad>()
-            .Where(h => h.NIVEL != 0 && h.agregaDesdeArmaUI == null && !(h is AtaqueBasico) && !(h is RetrasarTurno))
-            .OrderBy(h => h.IDenClase <= 0 ? int.MaxValue : h.IDenClase).ToArray();
-        int filas = Mathf.Max(1, Mathf.CeilToInt(habilidades.Length / (float)Columnas));
-        hover.Mostrar(ancla, new Vector2(Ancho, 278 + filas * 66), 1f, false,
-            rect => Dibujar(rect, personaje, habilidades));
+        var habilidades = Aprendidas(personaje);
+        hover.Mostrar(ancla, new Vector2(Ancho, Alto(habilidades) + 2 * Margen), 1f, false, panel =>
+        {
+            var fondo = Rect(panel, "Marco");
+            Ubicar(fondo, 0, 0, Ancho, panel.rect.height);
+            MarcoDeConsulta(fondo);
+            var datos = Rect(panel, "Resumen");
+            Ubicar(datos, Margen, Margen, Interior, Alto(habilidades));
+            Dibujar(datos, personaje, habilidades, null);
+        }, juntoAlRetrato: true);
+    }
+
+    static Habilidad[] Aprendidas(Personaje personaje) => personaje.GetComponents<Habilidad>()
+        .Where(h => !(h is AtaqueBasico) && !(h is RetrasarTurno) &&
+            (h.agregaDesdeArmaUI != null ? h.agregaDesdeArmaUI == personaje.itemArma : h.NIVEL != 0))
+        .OrderBy(h => h.IDenClase <= 0 ? int.MaxValue : h.IDenClase).ToArray();
+
+    static float Alto(Habilidad[] habilidades) => habilidades.Length == 0 ? 161 :
+        196 + Mathf.CeilToInt(habilidades.Length / (float)Columnas) * 61;
+
+    internal static void EnCombate(RectTransform contenido, Personaje personaje, Unidad unidad)
+    {
+        var habilidades = Aprendidas(personaje);
+        var datos = Rect(contenido, "Resumen");
+        var espacio = datos.gameObject.AddComponent<LayoutElement>();
+        espacio.minHeight = espacio.preferredHeight = Alto(habilidades);
+        Dibujar(datos, personaje, habilidades, unidad);
     }
 
     internal static string ClaseYNivel(Personaje personaje)
@@ -42,65 +92,58 @@ internal static class FichaPersonajeCampania
             $"{btnPersonaje.ObtenerNombreClaseTraducido(personaje)} · {L("Nivel", "Level", "Nível", "等级")} {Mathf.RoundToInt(personaje.fNivelActual)}";
     }
 
-    static void Dibujar(RectTransform panel, Personaje p, Habilidad[] habilidades)
+    static void Dibujar(RectTransform panel, Personaje p, Habilidad[] habilidades, Unidad unidad)
     {
-        float alto = panel.rect.height;
-        var soporte = Rect(panel, "Soporte");
-        Ubicar(soporte, 8, 8, Ancho - 16, alto - 16);
-        Sólido(soporte, new Color32(22, 21, 20, 255));
-        var fondo = Rect(panel, "Marco");
-        Ubicar(fondo, 0, 0, Ancho, alto);
-        MarcoDeConsulta(fondo);
-
         var retrato = Rect(panel, "Retrato");
-        Ubicar(retrato, Margen, 28, 65, 65);
-        var imagen = retrato.gameObject.AddComponent<Image>();
+        Ubicar(retrato, 0, 0, 70, 70);
+        var imagen = Sólido(retrato, Color.white);
         imagen.sprite = p.spRetrato;
+        AplicarFiltro(imagen);
         imagen.preserveAspect = true;
-        imagen.raycastTarget = false;
-        imagen.enabled = p.spRetrato != null;
-        PonerTexto(panel, "Nombre", p.sNombre, 25, Marfil, 112, 31, 314, 36, FontStyles.Bold);
-        PonerTexto(panel, "Clase", ClaseYNivel(p), 19, Bronce, 112, 68, 314, 26);
+        imagen.enabled = imagen.sprite != null;
+        PonerTexto(panel, "Nombre", p.sNombre, 23, Marfil, 78, 0, 230, 28, FontStyles.Bold);
+        PonerTexto(panel, "Clase", ClaseYNivel(p), 16, Bronce, 78, 27, 230, 22);
+        float actual = unidad ? unidad.HP_actual : p.fVidaActual;
+        float max = unidad ? unidad.mod_maxHP : p.fVidaMaxima;
+        var pista = Rect(panel, "Salud");
+        Ubicar(pista, 78, 58, 144, 6);
+        Sólido(pista, new Color32(71, 42, 37, 255));
+        var salud = Rect(pista, "Vida");
+        Ubicar(salud, 0, 0, 144 * Mathf.Clamp01(actual / Mathf.Max(1, max)), 6);
+        Sólido(salud, new Color32(196, 82, 61, 255));
+        PonerTexto(panel, "Vida", $"{Mathf.Max(0, (int)actual)} / {(int)max}", 16, Marfil,
+            224, 49, 84, 23, FontStyles.Bold, TextAlignmentOptions.Right);
 
-        Regla(panel, 105);
-        PonerTexto(panel, "Estadísticas base", L("Estadísticas base", "Base stats", "Atributos base", "基础属性"),
-            18, Bronce, Margen, 113, Interior, 24, FontStyles.Bold);
-
-        (string etiqueta, int valor)[] stats =
+        Regla(panel, 79);
+        (string etiqueta, float valor)[] stats =
         {
-            (L("Vida", "Health", "Vida", "生命"), Mathf.RoundToInt(p.fVidaMaxima)),
-            (L("Fuerza", "Strength", "Força", "力量"), p.iFuerza),
-            (L("Agilidad", "Agility", "Agilidade", "敏捷"), p.iAgi),
-            (L("Poder", "Power", "Poder", "威力"), p.iPoder),
-            (L("Iniciativa", "Initiative", "Iniciativa", "先攻"), p.iIniciativa),
-            (L("Defensa", "Defense", "Defesa", "防御"), p.iDefensa),
-            (L("Armadura", "Armor", "Armadura", "护甲"), p.iArmadura),
-            (L("AP", "AP", "PA", "行动点"), p.iApMax),
-            (L("Valor", "Valour", "Valor", "勇气"), p.iValMax),
-            (L("TS Reflejos", "Reflex Save", "TR Reflexos", "反射豁免"), p.iTSReflejo),
-            (L("TS Fortaleza", "Fortitude Save", "TR Fortitude", "强韧豁免"), p.iTSFortaleza),
-            (L("TS Mental", "Mental Save", "TR Mental", "精神豁免"), p.iTSMental)
+            (L("Fuerza", "Strength", "Força", "力量"), unidad ? unidad.mod_CarFuerza : p.iFuerza),
+            (L("Defensa", "Defense", "Defesa", "防御"), unidad ? unidad.ObtenerdefensaActual() : p.ObtenerDefensaTotalConAgilidad()),
+            (L("Agilidad", "Agility", "Agilidade", "敏捷"), unidad ? unidad.mod_CarAgilidad : p.iAgi),
+            (L("Armadura", "Armor", "Armadura", "护甲"), unidad ? unidad.ObtenerArmaduraActual() : p.iArmadura),
+            (L("Poder", "Power", "Poder", "威力"), unidad ? unidad.mod_CarPoder : p.iPoder),
+            (L("Iniciativa", "Initiative", "Iniciativa", "先攻"), unidad ? unidad.mod_iniciativa : p.IniciativaCampania)
         };
         for (int i = 0; i < stats.Length; i++)
         {
-            float x = Margen + (i % 3) * (Interior / 3);
-            float y = 140 + (i / 3) * 19;
-            PonerTexto(panel, "Atributo", stats[i].etiqueta, 15, Marfil, x, y, 98, 19);
-            PonerTexto(panel, "Valor base", stats[i].valor.ToString(), 15, Marfil, x + 100, y, 20, 19,
-                alineación: TextAlignmentOptions.TopRight);
+            float x = (i % 2) * 164;
+            float y = 86 + (i / 2) * 25;
+            PonerTexto(panel, "Atributo", stats[i].etiqueta, 17, Marfil, x, y, 108, 24);
+            PonerTexto(panel, "Valor", Mathf.RoundToInt(stats[i].valor).ToString(), 17, Bronce,
+                x + 108, y, 36, 24, FontStyles.Bold, TextAlignmentOptions.TopRight);
         }
 
-        Regla(panel, 221);
+        if (habilidades.Length == 0) return;
+        Regla(panel, 165);
         PonerTexto(panel, "Habilidades", L("Habilidades", "Skills", "Habilidades", "技能"),
-            18, Bronce, Margen, 229, Interior, 24, FontStyles.Bold);
-
+            17, Bronce, 0, 170, Interior, 24, FontStyles.Bold);
         for (int i = 0; i < habilidades.Length; i++)
         {
             Habilidad h = habilidades[i];
-            float x = Margen + (i % Columnas) * (Interior / Columnas);
-            float y = 255 + (i / Columnas) * 66;
+            float x = (i % Columnas) * (Interior - 44) / (Columnas - 1);
+            float y = 196 + (i / Columnas) * 61;
             var ranura = Rect(panel, "Habilidad");
-            Ubicar(ranura, x + 7, y, 44, 44);
+            Ubicar(ranura, x, y, 44, 44);
             Sólido(ranura, new Color32(66, 54, 42, 255));
             var sprite = Rect(ranura, "Ícono");
             Ubicar(sprite, 2, 2, 40, 40);
@@ -111,14 +154,14 @@ internal static class FichaPersonajeCampania
             ícono.raycastTarget = false;
             string nivel = h.NIVEL <= 0 ? Romanos[0] :
                 h.NIVEL < Romanos.Length ? Romanos[h.NIVEL] : h.NIVEL.ToString();
-            PonerTexto(panel, "Tier", nivel, 18, Marfil, x, y + 44, 58, 22, alineación: TextAlignmentOptions.Center);
+            PonerTexto(panel, "Tier", nivel, 14, Marfil, x, y + 43, 44, 18, alineación: TextAlignmentOptions.Center);
         }
     }
 
     static void Regla(Transform panel, float y)
     {
         var regla = Rect(panel, "Separador");
-        Ubicar(regla, Margen, y, Interior, 1);
+        Ubicar(regla, 0, y, Interior, 1);
         Sólido(regla, new Color32(133, 111, 77, 170));
     }
 

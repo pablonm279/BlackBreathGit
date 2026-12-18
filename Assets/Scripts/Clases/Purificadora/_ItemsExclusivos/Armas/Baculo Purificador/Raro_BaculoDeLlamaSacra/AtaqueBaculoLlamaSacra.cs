@@ -207,6 +207,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
       float criticoRango = scEstaUnidad.mod_CriticoRangoDado;
       int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarPoder, BonusAtaqueBase, criticoRango, objetivo, 0);
 
+      LiturgiaFx.Golpe(scEstaUnidad, VfxKit.Pecho(objetivo), resultadoTirada, true);
       if (resultadoTirada == -1)
       {
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);
@@ -223,8 +224,8 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
       bool esCritico = resultadoTirada == 3;
       bool esRoce = resultadoTirada == 1;
 
-      float danioFuego = TiradaDeDados.TirarDados(DadosFuegoCantidad, DadosFuegoCaras) + scEstaUnidad.mod_CarPoder;
-      float danioDivino = TiradaDeDados.TirarDados(DadosDivinoCantidad, DadosDivinoCaras) + Mathf.Max(1, Mathf.RoundToInt(scEstaUnidad.mod_CarPoder / 2f));
+      float danioFuego = TiradaDeDados.TirarDanio(scEstaUnidad, DadosFuegoCantidad, DadosFuegoCaras) + scEstaUnidad.mod_CarPoder;
+      float danioDivino = TiradaDeDados.TirarDanio(scEstaUnidad, DadosDivinoCantidad, DadosDivinoCaras) + Mathf.Max(1, Mathf.RoundToInt(scEstaUnidad.mod_CarPoder / 2f));
 
       danioFuego = danioFuego / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
       danioDivino = danioDivino / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -240,7 +241,7 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
 
       if (EsObjetivoProfano(objetivo))
       {
-        float danioBonus = TiradaDeDados.TirarDados(DadosBonusHerejesCantidad, DadosBonusHerejesCaras);
+        float danioBonus = TiradaDeDados.TirarDanio(scEstaUnidad, DadosBonusHerejesCantidad, DadosBonusHerejesCaras);
         if (esRoce)
         {
           danioBonus -= danioBonus / 2f;
@@ -256,8 +257,9 @@ public class AtaqueBaculoLlamaSacra : GolpeBaston
 
     if (obj is Obstaculo obstaculo)
     {
-      float danio = TiradaDeDados.TirarDados(DadosFuegoCantidad, DadosFuegoCaras) + scEstaUnidad.mod_CarPoder;
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, DadosFuegoCantidad, DadosFuegoCaras) + scEstaUnidad.mod_CarPoder;
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
+      LiturgiaFx.Golpe(scEstaUnidad, LiturgiaFx.Centro(obstaculo), 2, true);
       obstaculo.RecibirDanio(danio, TipoDanioFuego, false, scEstaUnidad);
     }
   }

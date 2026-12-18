@@ -20,6 +20,46 @@ public static class AcechadorVfx
     return resultado >= 3 ? 1.3f : (resultado == 1 ? 0.65f : 1f);
   }
 
+  // ------------------------------------------------------------------ Espada corta desde sigilo
+
+  internal static void ImpactoCorteEspadaBasica(Unidad atacante, Unidad objetivo, int resultado)
+  {
+    if (!atacante || !objetivo || resultado <= 0) return;
+    float k = Fuerza(resultado);
+    float cas = VfxKit.Cas;
+    float frente = VfxKit.Frente(atacante);
+    Vector3 contacto = VfxKit.PuntoEntrada(objetivo);
+    Vector3 diagonal = new Vector3(frente*0.38f, -0.26f, 0f)*cas*k;
+    Color aceroMate = new Color(.66f,.64f,.59f);
+    Color esquirla = new Color(.49f,.43f,.34f);
+    VfxKit.Linea(contacto-diagonal*.6f, contacto+diagonal*.4f, aceroMate, .028f*k, .12f, .60f);
+    VfxKit.Destello(contacto, aceroMate, .06f, .30f*k, .095f, .43f);
+    VfxKit.Rafaga(contacto, aceroMate, esquirla, Mathf.RoundToInt(5*k), new VfxKit.Particulas
+    {
+      radio=.09f, velMin=.23f, velMax=.69f, tamMin=.014f, tamMax=.035f,
+      vidaMin=.12f, vidaMax=.24f, alphaPico=.58f, gravedad=.32f
+    });
+  }
+
+  internal static void ImpactoEspadaDesdeSigilo(Unidad objetivo, int resultado)
+  {
+    if (objetivo == null || resultado <= 0) return;
+    float k = Fuerza(resultado);
+    Vector3 punto = VfxKit.PuntoEntrada(objetivo);
+    // El centro de acero se extingue antes que las astillas: peso sin fogonazo largo.
+    VfxKit.Destello(punto, Acero, .075f, .48f * k, .11f, .65f, alargado: .72f);
+    VfxKit.Rafaga(punto, Acero, Violeta, Mathf.RoundToInt(7 * k), new VfxKit.Particulas
+    {
+      radio = .028f, velMin = 1.05f, velMax = 2.35f, tamMin = .035f, tamMax = .061f,
+      vidaMin = .105f, vidaMax = .19f, gravedad = 1.35f, alphaPico = .93f, picoEn = .04f
+    });
+    VfxKit.Rafaga(punto, Violeta, Sombra, Mathf.RoundToInt(4 * k), new VfxKit.Particulas
+    {
+      radio = .06f, velMin = .48f, velMax = 1.06f, tamMin = .041f, tamMax = .072f,
+      vidaMin = .125f, vidaMax = .22f, gravedad = .7f, alphaPico = .52f, picoEn = .06f
+    });
+  }
+
   // ------------------------------------------------------------------ Disparo Envenenado
 
   /// <summary>Brillo toxico y goteo en el virote mientras vuela.</summary>
@@ -126,19 +166,11 @@ public static class AcechadorVfx
 
   // ------------------------------------------------------------------ Distraer
 
-  public static void Distraer(Unidad objetivo)
+  internal static void Distraer(Unidad objetivo, bool aplicado)
   {
-    if (objetivo == null) { return; }
-
-    float cas = VfxKit.Cas;
-    Vector3 cabeza = VfxKit.Pecho(objetivo, 0.95f);
-    VfxKit.AnilloVertical(cabeza, Paja, 0.12f, 0.5f, 0.45f, 0.3f);
-    VfxKit.AnilloVertical(cabeza, Paja, 0.1f, 0.38f, 0.45f, 0.22f, 0.12f);
-    VfxKit.Rafaga(cabeza, Paja, Humo, 4, new VfxKit.Particulas
-    {
-      forma = ParticleSystemShapeType.Circle, radio = 0.16f, velMin = 0.05f, velMax = 0.2f, tamMin = 0.018f, tamMax = 0.035f,
-      vidaMin = 0.6f, vidaMax = 0.9f, alphaPico = 0.6f, ascenso = 0.1f
-    });
+    if (objetivo == null || objetivo.HP_actual <= 0f) return;
+    var raiz=new GameObject(aplicado ? "Distraer_Atencion" : "Distraer_Amague");
+    raiz.AddComponent<AmagueDistraerFx>().Configurar(objetivo,aplicado);
   }
 
   // ------------------------------------------------------------------ Bomba de Humo y Abrojos (por casilla)
@@ -163,5 +195,190 @@ public static class AcechadorVfx
       radio = 0.1f, velMin = 0.2f, velMax = 0.7f, tamMin = 0.015f, tamMax = 0.03f,
       vidaMin = 0.3f, vidaMax = 0.5f, gravedad = 2.2f, alphaPico = 0.8f
     }, retraso);
+  }
+}
+
+// Historial corto, en coordenadas de mundo: la cola se queda donde paso el filo,
+// no viaja pegada al personaje ni une el atacante y el objetivo con un rayo.
+internal sealed class EstelaCortaEmboscada : MonoBehaviour
+{
+  const int Capacidad = 12;
+  const float Vida = .095f;
+  static readonly AnimationCurve Perfil = new AnimationCurve(
+    new Keyframe(0f, .05f), new Keyframe(.72f, 1f), new Keyframe(1f, .4f));
+  static readonly Color[] Tintas = { new Color(.47f, .26f, .62f), new Color(.88f, .91f, 1f) };
+  readonly Vector3[] puntos = new Vector3[Capacidad];
+  readonly float[] marcas = new float[Capacidad];
+  readonly LineRenderer[] lineas = new LineRenderer[2];
+  readonly Gradient gradiente = new Gradient();
+  readonly GradientColorKey[] colores = new GradientColorKey[2];
+  readonly GradientAlphaKey[] alfas = new GradientAlphaKey[3];
+  int inicio, cantidad;
+  float reloj, ancho, separacionMinima;
+
+  internal static EstelaCortaEmboscada Crear()
+  {
+    GameObject raiz = new GameObject("Acechador_VFX_EstelaEmboscada");
+    var fx = raiz.AddComponent<EstelaCortaEmboscada>();
+    float cas = VfxKit.Cas;
+    fx.ancho = cas * .093f;
+    fx.separacionMinima = cas * .006f;
+    // Sprite/Default ya esta incluido en las builds, como en LazoPurificadoraFx.
+    var muestra = raiz.AddComponent<SpriteRenderer>();
+    muestra.enabled = false;
+    for (int i = 0; i < 2; ++i)
+    {
+      var capa = new GameObject(i == 0 ? "Sombra" : "Filo");
+      capa.transform.SetParent(raiz.transform, false);
+      var linea = capa.AddComponent<LineRenderer>();
+      linea.sharedMaterial = muestra.sharedMaterial;
+      linea.positionCount = 0;
+      linea.useWorldSpace = true;
+      linea.widthCurve = Perfil;
+      linea.widthMultiplier = fx.ancho * (i == 0 ? 1f : .36f);
+      linea.numCornerVertices = 2;
+      linea.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+      linea.receiveShadows = false;
+      fx.lineas[i] = linea;
+    }
+    GulekGulVfx.AlFrente(raiz);
+    fx.lineas[1].sortingOrder = fx.lineas[0].sortingOrder + 1;
+    return fx;
+  }
+
+  internal void Agregar(Vector3 punto)
+  {
+    int cola = (inicio + cantidad - 1 + Capacidad) % Capacidad;
+    if (cantidad > 0 && (punto - puntos[cola]).sqrMagnitude < separacionMinima * separacionMinima) return;
+    if (cantidad == Capacidad)
+    {
+      inicio = (inicio + 1) % Capacidad;
+      cantidad--;
+    }
+    int indice = (inicio + cantidad++) % Capacidad;
+    puntos[indice] = punto;
+    marcas[indice] = reloj;
+  }
+
+  void LateUpdate()
+  {
+    if (BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva) return;
+    // Dibujar la muestra de este cuadro antes de envejecerla; a FPS bajos
+    // la punta aun puede conservar una muestra anterior durante un cuadro.
+    while (cantidad > 0 && reloj - marcas[inicio] > Vida)
+    {
+      inicio = (inicio + 1) % Capacidad;
+      cantidad--;
+    }
+    if (cantidad == 0)
+    {
+      Destroy(gameObject);
+      return;
+    }
+    int ultimo = (inicio + cantidad - 1) % Capacidad;
+    float desaparicion = 1f - Mathf.Clamp01((reloj - marcas[ultimo]) / Vida);
+    for (int i = 0; i < lineas.Length; ++i)
+    {
+      var linea = lineas[i];
+      linea.positionCount = cantidad >= 2 ? cantidad : 0;
+      if (cantidad < 2) continue;
+      colores[0] = new GradientColorKey(Tintas[i], 0f);
+      colores[1] = new GradientColorKey(Color.Lerp(Tintas[i], Color.white, i * .35f), 1f);
+      float alpha = desaparicion * (i == 0 ? .48f : .96f);
+      alfas[0] = new GradientAlphaKey(0f, 0f);
+      alfas[1] = new GradientAlphaKey(alpha * .75f, .55f);
+      alfas[2] = new GradientAlphaKey(alpha, 1f);
+      gradiente.SetKeys(colores, alfas);
+      linea.colorGradient = gradiente;
+      for (int j = 0; j < cantidad; ++j) linea.SetPosition(j, puntos[(inicio + j) % Capacidad]);
+    }
+    reloj += Time.deltaTime;
+  }
+}
+
+// El gesto ya está animado en el Acechador. Esta señal vive junto a la oreja
+// del blanco y nunca dibuja una trayectoria desde el lanzador ni un golpe.
+internal sealed class AmagueDistraerFx : MonoBehaviour
+{
+  static readonly Color Tiza=new Color(.72f,.66f,.53f);
+  static readonly Color Pizarra=new Color(.51f,.49f,.45f);
+  readonly SpriteRenderer[] marcas=new SpriteRenderer[4];
+  Unidad blanco;
+  float lado, reloj;
+  bool aplicado;
+
+  internal void Configurar(Unidad objetivo,bool exito)
+  {
+    blanco=objetivo; aplicado=exito;
+    lado=-VfxKit.Frente(blanco);
+    for(int i=0;i<(aplicado?4:2);i++)
+    {
+      var go=new GameObject(i<2?"Trazo alto":"Trazo bajo");
+      go.transform.SetParent(transform,false);
+      marcas[i]=go.AddComponent<SpriteRenderer>();
+      marcas[i].sprite=VfxKit.ObtenerSpriteLinea();
+      marcas[i].color=Color.clear;
+    }
+    GulekGulVfx.AlFrente(gameObject);
+    Pintar();
+  }
+
+  void Update()
+  {
+    if (!blanco || !blanco.isActiveAndEnabled || blanco.HP_actual<=0f)
+    { Destroy(gameObject); return; }
+    if (BattleManager.Instance!=null && BattleManager.Instance.PausaCombateActiva) return;
+    reloj+=Time.deltaTime;
+    if (reloj >= (aplicado?.49f:.26f)) { Destroy(gameObject); return; }
+    Pintar();
+  }
+
+  void Pintar()
+  {
+    if (!blanco) return;
+    float cas=VfxKit.Cas;
+    float esc=VfxKit.Esc(blanco);
+    bool reducido=AccessibilitySettings.ReduceCameraSway;
+    Vector3 oreja=VfxKit.Pecho(blanco,.87f)+new Vector3(.31f*esc*lado*cas,0,0);
+    transform.position=oreja;
+    if (!aplicado)
+    {
+      for (int i=0;i<2;i++)
+      {
+        float t=(reloj-i*.035f)/.215f;
+        float pulso=t<=0f || t>=1f ? 0f : Mathf.SmoothStep(0f,1f,t/.18f)*(1f-Mathf.SmoothStep(.22f,1f,t));
+        float paso=reducido?.52f:Mathf.Clamp01(t);
+        Vector2 inicio=new Vector2(lado*(.22f-.14f*paso+i*.027f),.13f-.071f*i-.082f*paso);
+        Vector2 fin=inicio+new Vector2(lado*.052f,.022f);
+        Trazo(i,inicio,fin,cas,.03f,i==0?Tiza:Pizarra,.77f*pulso);
+      }
+      return;
+    }
+    // Entrada tras el gesto común. Dos pliegues desplazados, no un icono fijo.
+    for(int i=0;i<2;i++)
+    {
+      float t=(reloj-.155f-i*.036f)/.265f;
+      float aplana=t<=0f || t>=1f ? 0f : Mathf.SmoothStep(0f,1f,t/.22f)*(1f-Mathf.SmoothStep(.43f,1f,t));
+      float paso=reducido?.42f:Mathf.Clamp01(t);
+      Vector2 a=new Vector2(lado*(.022f+.035f*paso+.066f*i),.018f-.094f*i+.03f*paso);
+      Vector2 b=a+new Vector2(lado*.075f,.062f);
+      Vector2 c=b+new Vector2(lado*.093f,-.034f);
+      Trazo(i*2,a,b,cas,.025f,Tiza,.84f*aplana);
+      Trazo(i*2+1,b,c,cas,.023f,Pizarra,.82f*aplana);
+    }
+  }
+
+  void Trazo(int i,Vector2 desde,Vector2 hasta,float cas,float grosor,Color tinta,float alpha)
+  {
+    var sr=marcas[i];
+    sr.enabled=alpha>.01f;
+    if(!sr.enabled)return;
+    Vector2 delta=hasta-desde;
+    sr.transform.localPosition=(desde+hasta)*(.5f*cas);
+    sr.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg);
+    var bounds=sr.sprite.bounds.size;
+    sr.transform.localScale=new Vector3(delta.magnitude*cas/bounds.x,grosor*cas/bounds.y,1f);
+    tinta.a=alpha;
+    sr.color=tinta;
   }
 }

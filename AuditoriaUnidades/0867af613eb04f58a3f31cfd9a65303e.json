@@ -1,0 +1,18 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El nudo azul remata en trazos afilados como el borde de la boina de Duelista 1.",
+    "sombras": "El cuello en sombra se une al paño rojo como en Caballero 2.",
+    "textura": "El cosido del parche contrasta con la manga lisa como la malla y el tabardo en Caballero 1.",
+    "luces": "La presilla inferior conserva el brillo aislado de un broche de Duelista 1.",
+    "definicion": "Comparé original de 396 px y retrato 1G de 613 px nativos, a 204, 165 y 65 px. El nudo azul se separa del cuello rojo, la patilla del mentón y la cicatriz del ojo a tamaño grande.",
+    "conjunto": "Rev1E.png a 204 px y fila pequeña a 65 px. 1G con los demás lanceros y el original. Se conserva el perfil de tinta de Duelista 1, el contraste de cuero y tela de Caballero 1 y la sombra de mandíbula de Caballero 2. Hombros continuos y proporción del rostro coherente con el grupo."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "Unity tools/auditor-arte/referencias/{Duelista1,Caballero1,Caballero2}.png. Milicia-idle/{BCDE,FGHIJK}1Idle.png y Swap/DGHJK1Idle.png. Milicia-idle/Bustos/{Original,Listos}/1G.png y Rev1E.png. Caravana interactiva/ConsejoUnity/BustosUnity4K.png y BustosConsejo4K.png (1920 × 1080).",
+  "observaciones": "Busto estático 1G aprobado como ilustración en las vistas simuladas. Altura visible aproximada de 191 px en recuadro de 204 y 61 px en recuadro de 65. Sin cambios en movimiento. Aprobado en el montaje de importación de Unity a 204 y 65 px. El reclutamiento sólo usa la variante A de cada clase. En su captura el contador de unidades tapa parte de la manga exterior, sin interrumpir cara, cuello ni unión de hombros. Sin verificación de la partida completa.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/Miliciano1/G/Retrato.png": "a3cc013344ffda5820bb556c046bf11405d0d872"
+  }
+}

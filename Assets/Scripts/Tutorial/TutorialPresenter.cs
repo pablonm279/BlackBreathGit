@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Sprites;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class TutorialPresenter : MonoBehaviour
@@ -44,6 +46,9 @@ public class TutorialPresenter : MonoBehaviour
   [SerializeField] private RectTransform pointer;
   [SerializeField] private GameObject inputBlocker;
 
+  private RawImage brilloObjetivo;
+  private Material materialBrilloObjetivo;
+
   private TutorialDirector director;
   private RectTransform panelRootRect;
   private RectTransform combatPanelRootRect;
@@ -59,6 +64,7 @@ public class TutorialPresenter : MonoBehaviour
   private int narratorTextTotalCharacters;
   private TutorialStep currentStep;
   private bool hiddenForCampaignTravel;
+  private bool ocultoPorVentanaDeCampania;
   private bool hideUntilRestRandomEvent;
   private bool narratorMuted;
   private bool panelLayoutCached;
@@ -80,13 +86,68 @@ public class TutorialPresenter : MonoBehaviour
   private void Awake()
   {
     AutoBindReferences();
-    narratorMuted = false;
-    PlayerPrefs.SetInt(NarratorMutedKey, 0);
+    SetActive(highlight != null ? highlight.gameObject : null, false);
+    narratorMuted = PlayerPrefs.GetInt(NarratorMutedKey, 0) != 0;
+  }
+
+  private readonly List<RaycastResult> raycastsAyudaTutorial = new();
+  private PointerEventData punteroAyudaTutorial;
+  private int recursoDebajoDelBloqueador;
+  // Códigos propios (no son de TooltipRecursoEntrar): clima y Aliento Negro también muestran su ayuda bajo el bloqueador.
+  private const int AyudaClima = 100;
+  private const int AyudaAliento = 101;
+
+  private static void MostrarAyudaBajoBloqueador(CampaignManager campania, int recurso, bool mostrar)
+  {
+    if (recurso == AyudaClima) campania.ActivartooltipClima(mostrar ? 1 : 0);
+    else if (recurso == AyudaAliento) campania.ActivarTooltipAlientoNegro(mostrar ? 1 : 0);
+    else if (mostrar) campania.TooltipRecursoEntrar(recurso);
+    else campania.TooltipRecursoSalir();
+  }
+
+  private void RevisarAyudaDeRecursos()
+  {
+    int recurso = 0;
+    var campania = CampaignManager.Instance;
+    if (currentStep != null && inputBlocker && inputBlocker.activeInHierarchy &&
+        campania && !campania.VistaExploradoresActiva && !campania.DebeBloquearPaneoCamaraCampania() &&
+        EventSystem.current is EventSystem eventos)
+    {
+      if (punteroAyudaTutorial == null) punteroAyudaTutorial = new PointerEventData(eventos);
+      punteroAyudaTutorial.position = EntradaPuntero.Posicion;
+      raycastsAyudaTutorial.Clear();
+      eventos.RaycastAll(punteroAyudaTutorial, raycastsAyudaTutorial);
+      // Solo prestar el hover cuando el bloqueador sea el primer receptor; nunca reenviar clics.
+      if (raycastsAyudaTutorial.Count > 0 && raycastsAyudaTutorial[0].gameObject == inputBlocker)
+      {
+        for (int i = 1; i < raycastsAyudaTutorial.Count; i++)
+        {
+          if (raycastsAyudaTutorial[i].module is not GraphicRaycaster) continue;
+          for (Transform t = raycastsAyudaTutorial[i].gameObject.transform; t; t = t.parent)
+          {
+            if (t.name == "AlientoNegroWidget") { recurso = AyudaAliento; break; }
+            if (!t.parent || t.parent.name is not ("V2-BarraSuperior" or "V2-PanelViaje")) continue;
+            recurso = t.name switch
+            {
+              "CEsperanza" => 1, "CCiviles" => 2, "CSuministros" => 3, "CMateriales" => 4,
+              "CCarga" => 5, "COro" => 6, "CFatiga" => 7, "CClima" => AyudaClima, _ => 0
+            };
+            break;
+          }
+          break;
+        }
+      }
+    }
+    if (recurso == recursoDebajoDelBloqueador) return;
+    if (recursoDebajoDelBloqueador != 0 && campania) MostrarAyudaBajoBloqueador(campania, recursoDebajoDelBloqueador, false);
+    recursoDebajoDelBloqueador = recurso;
+    if (recurso != 0 && campania) MostrarAyudaBajoBloqueador(campania, recurso, true);
   }
 
   private void Update()
   {
-    if (narratorTextCoroutine != null && Input.GetMouseButtonDown(0))
+    RevisarAyudaDeRecursos();
+    if (narratorTextCoroutine != null && EntradaPuntero.GetMouseButtonDown(0))
     {
       RevealNarratorTextImmediately();
       RevealNextButtonNow();
@@ -95,32 +156,93 @@ public class TutorialPresenter : MonoBehaviour
 
   private void OnEnable()
   {
+    Canvas.preWillRenderCanvases += SincronizarResolucion;
     TutorialEvents.EventEmitted += OnTutorialEvent;
   }
 
   private void OnDisable()
   {
+    if (recursoDebajoDelBloqueador != 0 && CampaignManager.Instance)
+      MostrarAyudaBajoBloqueador(CampaignManager.Instance, recursoDebajoDelBloqueador, false);
+    recursoDebajoDelBloqueador = 0;
+    Canvas.preWillRenderCanvases -= SincronizarResolucion;
     TutorialEvents.EventEmitted -= OnTutorialEvent;
     ClearInputBlockerTarget();
     SetActive(inputBlocker, false);
+    SetActive(highlight != null ? highlight.gameObject : null, false);
+    OcultarBrilloObjetivo();
+  }
+
+  private void OnDestroy()
+  {
+    Destroy(materialBrilloObjetivo);
+    if (brilloObjetivo != null)
+    {
+      Destroy(brilloObjetivo.gameObject);
+    }
+  }
+
+  private Vector2Int ultimoTamano;
+  private void SincronizarResolucion()
+  {
+    if (currentStep == null || !vistaAscua || ultimoTamano == new Vector2Int(Screen.width,Screen.height)) return;
+    LateUpdate();
   }
 
   private void LateUpdate()
   {
+    ultimoTamano = new Vector2Int(Screen.width,Screen.height);
+    CampaignManager campania = CampaignManager.Instance;
+    if (campania != null && (campania.VistaExploradoresActiva ||
+        (campania.scAdministradorEscenas != null && campania.scAdministradorEscenas.OcultarTutorialDuranteEntradaBatalla)))
+    {
+      ocultoPorVentanaDeCampania = true;
+      SetTutorialVisualsVisible(false);
+      return;
+    }
+
+    if (ocultoPorVentanaDeCampania)
+    {
+      ocultoPorVentanaDeCampania = false;
+      SetTutorialVisualsVisible(currentStep != null && !hiddenForCampaignTravel);
+    }
+
     if (currentStep != null && !hiddenForCampaignTravel)
     {
       if (ShouldHideNodeTargetVisualsForCampaignMenu())
       {
         SetActive(highlight != null ? highlight.gameObject : null, false);
         SetActive(pointer != null ? pointer.gameObject : null, false);
+        OcultarBrilloObjetivo();
       }
       else
       {
+        VincularRetratoNivelDelTutorial();
         PositionTargetVisuals(currentStep);
       }
     }
 
     RefreshInputBlockerTargetIfNeeded();
+  }
+
+  private void VincularRetratoNivelDelTutorial()
+  {
+    if (currentStep?.id != "postbatalla2") return;
+    string id = currentStep.targetId;
+    if (TutorialTarget.Find(id) is TutorialTarget objetivo && objetivo &&
+        objetivo.GetComponentInParent<btnPersonaje>() != null) return;
+    var barra = CampaignManager.Instance?.goCanvas?.transform.Find("V2-BarraPersonajes");
+    if (!barra) return;
+    foreach (var boton in barra.GetComponentsInChildren<btnPersonaje>())
+    {
+      // Es el mismo recluta al que el propio boton deja subir de nivel en este paso.
+      if (boton.personajeRepresentado && boton.personajeRepresentado.IDClase == 4 &&
+          boton.RectRetratoTutorial is RectTransform retrato && retrato.gameObject.activeInHierarchy)
+      {
+        TutorialTarget.Vincular(retrato,id);
+        return;
+      }
+    }
   }
 
   public void Configure(TutorialDirector tutorialDirector)
@@ -180,6 +302,26 @@ public class TutorialPresenter : MonoBehaviour
     ConfigureInputBlockerTarget(step);
     AudioClip narratorAudio = GetNarratorAudioForCurrentLanguage(step);
     SelectActivePanel(step);
+    vistaAscua = null;
+    if (ShouldShowPanel(step) && activePanelRootRect && TutorialAscua.Leer(step.id, out var ficha))
+    {
+      StopRevealNextButtonDelay();
+      StopNarratorTextAnimation();
+      SetActive(panelRoot, activePanelRoot == panelRoot);
+      SetActive(combatPanelRoot, activePanelRoot == combatPanelRoot);
+      SetActive(inputBlocker, step.inputBlockMode != TutorialInputBlockMode.None);
+      vistaAscua = TutorialAscua.Instalar(activePanelRootRect);
+      MostrarGuia(ficha,narratorAudio);
+      PlayNarratorAudio(narratorAudio);
+      PositionTargetVisuals(step);
+      ArrangeTutorialLayers();
+      if (hideUntilRestRandomEvent && CurrentStepWaitsForEvent(TutorialEventNames.CampaignRestRandomEventContinued))
+      {
+        hiddenForCampaignTravel = true;
+        SetTutorialVisualsVisible(false);
+      }
+      return;
+    }
     ApplyPanelPresentation(step);
     if (step.presentationMode != TutorialPresentationMode.Full)
     {
@@ -193,11 +335,13 @@ public class TutorialPresenter : MonoBehaviour
 
     if (activeTitleText != null)
     {
+      TipografiaInterfaz.Asignar(activeTitleText, TipografiaInterfaz.Nombre);
       activeTitleText.text = Translate(step.titleKey);
     }
 
     if (activeBodyText != null)
     {
+      TipografiaInterfaz.Asignar(activeBodyText, TipografiaInterfaz.Detalle);
       activeBodyText.text = Translate(step.bodyKey);
     }
 
@@ -225,8 +369,79 @@ public class TutorialPresenter : MonoBehaviour
     }
   }
 
+  private TutorialAscua vistaAscua;
+
+  private void MostrarGuia(TutorialAscua.Ficha ficha, AudioClip clip)
+  {
+    var paso = currentStep;
+    System.Action continuar = paso.showNextButton ? OnNextClicked : null;
+    string opcion = null;
+    System.Action secundaria = null;
+    if (paso.id is "MenuPersonaje2" or "Alforjas2" or "SequitosExit")
+    {
+      continuar = CerrarMenuGuiado;
+    }
+    if (paso.id == "Intro")
+    {
+      opcion = BitacoraTextos.T("Salir del tutorial","Leave tutorial","Sair do tutorial","退出教程");
+      secundaria = () => vistaAscua.Mostrar(new TutorialAscua.Ficha(new[]{
+        "salir", BitacoraTextos.T("¿Volver al menú?","Return to the menu?","Voltar ao menu?","返回主菜单？"),
+        BitacoraTextos.T("Se interrumpirá este viaje.","This journey will end.","Esta viagem terminará.","本次旅程将结束。")}),
+        () => MostrarGuia(ficha,clip), opcion, OnSkipClicked);
+    }
+    if (paso.id == "Alforjas2" && CampaignManager.Instance && TutorialAscua.Leer(paso.id,out var baseCarga))
+    {
+      int carga = CampaignManager.Instance.GetCargaLlevadaActual(out int capacidad);
+      string cifras = BitacoraTextos.T("Carga","Load","Carga","载重") + "   " + carga + " / " + capacidad;
+      ficha = new TutorialAscua.Ficha(new[]{ficha.id,ficha.titulo,baseCarga.cuerpo+"\n"+cifras,ficha.orden});
+    }
+    string relato = (Translate(paso.narratorKey) ?? "").Trim().Trim('“','”','«','»').Trim();
+    relato = System.Text.RegularExpressions.Regex.Replace(relato, @"\s+", " ");
+    if (relato == paso.narratorKey) relato = "";
+    vistaAscua.Mostrar(ficha,continuar,opcion,secundaria,relato,clip ? OnMuteClicked : null,
+      clip ? OnReplayClicked : null,narratorMuted,paso.presentationMode == TutorialPresentationMode.Compact,
+      paso.canGoBack && director && director.ActiveDefinition ?
+        () => ConsultarAnterior(director.ActiveDefinition.GetStepIndex(paso.id),ficha,clip) : null);
+  }
+
+  // Repasar nunca vuelve a ejecutar órdenes, compras ni eventos de un paso anterior.
+  private void ConsultarAnterior(int desde,TutorialAscua.Ficha actual,AudioClip clip)
+  {
+    var ruta = director.ActiveDefinition;
+    int i = ruta.GetPreviousActiveStepIndex(desde-1);
+    while (i >= 0)
+    {
+      var paso = ruta.GetStep(i);
+      if (TutorialAscua.Leer(paso.id,out var ficha))
+      {
+        int indice = i;
+        vistaAscua.Mostrar(new TutorialAscua.Ficha(new[]{ficha.id,ficha.titulo,
+          ficha.cuerpo + (ficha.orden.Length>0 ? " " + ficha.orden : "")}),
+          () => MostrarGuia(actual,clip),
+          i>0 ? BitacoraTextos.T("Anterior","Previous","Anterior","上一步") : null,
+          () => ConsultarAnterior(indice,actual,clip));
+        return;
+      }
+      i = ruta.GetPreviousActiveStepIndex(i-1);
+    }
+    MostrarGuia(actual,clip);
+  }
+
+  private void CerrarMenuGuiado()
+  {
+    var m = CampaignManager.Instance?.scMenuCaravana;
+    if (!m || currentStep == null) return;
+    switch (currentStep.id)
+    {
+      case "MenuPersonaje2": if (m.MenuPersonajesEstaAbierto()) m.AbrirMenuPersonajesDesdeHotkey(); break;
+      case "Alforjas2": if (m.MenuMejorasEstaAbierto()) m.AbrirMenuMejorasDesdeHotkey(); break;
+      case "SequitosExit": if (m.MenuSequitosEstaAbierto()) m.AbrirMenuSequitosDesdeHotkey(); break;
+    }
+  }
+
   public void Hide()
   {
+    vistaAscua = null;
     ClearInputBlockerTarget();
     currentStep = null;
     StopRevealNextButtonDelay();
@@ -237,6 +452,7 @@ public class TutorialPresenter : MonoBehaviour
     SetActive(inputBlocker, false);
     SetActive(highlight != null ? highlight.gameObject : null, false);
     SetActive(pointer != null ? pointer.gameObject : null, false);
+    OcultarBrilloObjetivo();
   }
 
   public void StopCurrentStepNarration()
@@ -418,6 +634,11 @@ public class TutorialPresenter : MonoBehaviour
       inputBlocker.transform.SetAsLastSibling();
     }
 
+    if (brilloObjetivo != null)
+    {
+      brilloObjetivo.rectTransform.SetAsLastSibling();
+    }
+
     if (highlight != null)
     {
       highlight.SetAsLastSibling();
@@ -550,27 +771,87 @@ public class TutorialPresenter : MonoBehaviour
     Vector3 targetPosition = Vector3.zero;
     bool hasTarget = target != null && target.TryGetScreenPosition(out targetPosition);
 
-    SetActive(highlight != null ? highlight.gameObject : null, hasTarget && step != null && step.showHighlight);
-    SetActive(pointer != null ? pointer.gameObject : null, hasTarget && step != null && step.showPointer);
-
-    if (!hasTarget)
+    bool nodo = CurrentStepTargetsCampaignNode();
+    bool ocultarMarca = false;
+    if (nodo && hasTarget && target.worldTransform)
     {
+      var objetivo = target.worldTransform.GetComponentInParent<Nodo>();
+      ocultarMarca = objetivo != null && objetivo.EstaCursorSobreNodo();
+      Camera camara = target.worldCamera != null ? target.worldCamera : Camera.main;
+      if (camara && target.worldTransform.GetComponentInParent<NodoVisualRework>() is NodoVisualRework visual && visual)
+        targetPosition = camara.WorldToScreenPoint(visual.CentroCirculoGuia);
+    }
+
+    if (vistaAscua)
+    {
+      if (vistaAscua.Id != step.id)
+      {
+        SetActive(highlight ? highlight.gameObject : null,false);
+        SetActive(pointer ? pointer.gameObject : null,false);
+        vistaAscua.Ubicar(true);
+        return;
+      }
+      SenalarPaso(step, target, hasTarget, targetPosition, ocultarMarca);
+      return;
+    }
+    if (ocultarMarca)
+    {
+      SetActive(highlight ? highlight.gameObject : null, false);
+      SetActive(pointer ? pointer.gameObject : null, false);
+      OcultarBrilloObjetivo();
       return;
     }
 
-    if (highlight != null && step.showHighlight)
+    bool mostrarRecuadro = hasTarget && step.showHighlight && nodo && highlight != null;
+    if (mostrarRecuadro)
     {
       highlight.position = targetPosition;
-      Vector2 highlightScaleValue = GetHighlightScale(step);
-      Vector2 highlightSize = Vector2.Scale(target.GetHighlightSize(), highlightScaleValue);
-      highlight.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, highlightSize.x);
-      highlight.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, highlightSize.y);
+      Vector2 tamano = Vector2.Scale(target.GetHighlightSize(), GetHighlightScale(step)) * SenalAscua.EscalaMarcaNodo;
+      highlight.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, tamano.x);
+      highlight.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, tamano.y);
+    }
+    SetActive(highlight != null ? highlight.gameObject : null, mostrarRecuadro);
+
+    int idSequito = targetId switch
+    {
+      "tut_sequ_herr" => 1,
+      "tut_sequ_cur" => 2,
+      "tut_sequ_merc" => 3,
+      _ => 0
+    };
+    RectTransform anclaSequito = idSequito != 0
+      ? CampaignManager.Instance?.scMenuSequito?.ObtenerInstanciaSequito(idSequito)?.transform as RectTransform
+      : null;
+    bool showPointer = step != null && step.showPointer
+      && (idSequito != 0 ? anclaSequito != null && anclaSequito.gameObject.activeInHierarchy : hasTarget);
+    SetActive(pointer != null ? pointer.gameObject : null, showPointer);
+
+    if (hasTarget && idSequito == 0
+      && targetId is not ("tut_empezacombate1" or "tut_personajesatr" or "tut_actividades")
+      && (step.showPointer || step.showHighlight))
+    {
+      ActualizarBrilloObjetivo(target, targetPosition, step);
+    }
+    else
+    {
+      OcultarBrilloObjetivo();
     }
 
-    if (pointer != null && step.showPointer)
+    if (pointer != null && showPointer)
     {
-      pointer.position = targetPosition + (Vector3)step.pointerOffset;
-      pointer.localScale = Vector3.one * Mathf.Max(0.01f, step.pointerScale);
+      Vector2 desplazamiento = step.pointerOffset;
+      if (targetId is ("tut_personajes1" or "tut_carga_1" or "tut_recursos")
+        && pointer.GetComponentInParent<Canvas>() is Canvas lienzo)
+      {
+        desplazamiento *= lienzo.rootCanvas.scaleFactor;
+      }
+      if (anclaSequito != null)
+      {
+        Rect fila = anclaSequito.rect;
+        targetPosition = anclaSequito.TransformPoint(fila.xMin - 32f, fila.center.y, 0f);
+      }
+      pointer.position = targetPosition + (Vector3)desplazamiento;
+      pointer.localScale = Vector3.one * Mathf.Max(0.01f, step.pointerScale) * (nodo ? SenalAscua.EscalaMarcaNodo : 1f);
       pointer.localRotation = Quaternion.Euler(0f, 0f, GetPointerRotation(step.pointerDirection));
       if (director != null && director.ActiveDefinition != null
         && director.ActiveDefinition.tutorialId == TutorialDirector.DefaultTutorialId)
@@ -580,6 +861,304 @@ public class TutorialPresenter : MonoBehaviour
         pointer.position += pointer.right * displacement;
       }
     }
+  }
+
+  private void SenalarPaso(TutorialStep paso, TutorialTarget destino, bool existe, Vector3 punto, bool ocultarMarca)
+  {
+    Rect? zona = null;
+    bool nodo = CurrentStepTargetsCampaignNode();
+    int indice = paso.targetId switch { "tut_sequ_cur" => 2, "tut_sequ_merc" => 3, _ => 0 };
+    var fila = indice > 0 ? CampaignManager.Instance?.scMenuSequito?.ObtenerInstanciaSequito(indice)?.transform as RectTransform : null;
+    if (fila && fila.gameObject.activeInHierarchy)
+      zona = ProyectarZonaBrillo(fila,fila.rect,CamaraDelLienzo(fila.GetComponentInParent<Canvas>()?.rootCanvas));
+    else if (paso.id == "postbatalla2" && destino && destino.GetComponentInParent<btnPersonaje>()?.RectRetratoTutorial is RectTransform retrato)
+      zona = ProyectarZonaBrillo(retrato,retrato.rect,CamaraDelLienzo(retrato.GetComponentInParent<Canvas>()?.rootCanvas));
+    else if (existe && (paso.showPointer || paso.showHighlight) && pointer &&
+      pointer.GetComponentInParent<Canvas>() is Canvas lienzo &&
+      ObtenerZonaBrillo(destino,punto,paso,lienzo.rootCanvas,out Rect area,out _))
+      zona = area;
+
+    float k = SenalAscua.Escala;
+    bool inicio = paso.id is "Intro" or "Intro2" or "intro4" or "mov1" or "prebatalla1";
+    if (paso.id is "Intro2" or "intro4" && destino && destino.rectTransform && zona.HasValue)
+    {
+      var grupo = destino.rectTransform.parent;
+      var numero = grupo.Find(paso.id=="Intro2" ? "txtCiviles" : "txtEsperanza") as RectTransform;
+      if (numero)
+      {
+        var cam = CamaraDelLienzo(numero.GetComponentInParent<Canvas>()?.rootCanvas);
+        var valor = ProyectarZonaBrillo(numero,numero.rect,cam);
+        zona = Rect.MinMaxRect(Mathf.Min(zona.Value.xMin,valor.xMin),Mathf.Min(zona.Value.yMin,valor.yMin),
+          Mathf.Max(zona.Value.xMax,valor.xMax),Mathf.Max(zona.Value.yMax,valor.yMax));
+        if (paso.id=="Intro2")
+        {
+          var milicia=grupo.Find("txtMilicias") as RectTransform;
+          float fin=milicia ? ProyectarZonaBrillo(milicia,milicia.rect,cam).xMax : zona.Value.xMax+28*k;
+          zona=Rect.MinMaxRect(zona.Value.xMin,zona.Value.yMin,Mathf.Max(fin,zona.Value.xMax+28*k),Screen.height);
+        }
+      }
+    }
+    if(paso.id=="Peso1" && CampaignManager.Instance && CampaignManager.Instance.IndicadorPesoTutorial)
+    {
+      var cantidad=CampaignManager.Instance.IndicadorPesoTutorial;
+      var cam=CamaraDelLienzo(cantidad.GetComponentInParent<Canvas>()?.rootCanvas);
+      Rect a=ProyectarZonaBrillo(cantidad,cantidad.rect,cam);
+      if(cantidad.parent.Find("txtCarga") is RectTransform etiqueta)
+      {
+        Rect b=ProyectarZonaBrillo(etiqueta,etiqueta.rect,cam);
+        a=Rect.MinMaxRect(Mathf.Min(a.xMin,b.xMin),Mathf.Min(a.yMin,b.yMin),Mathf.Max(a.xMax,b.xMax),Mathf.Max(a.yMax,b.yMax));
+      }
+      zona=a;
+    }
+    if (paso.id=="Recursos1" && zona.HasValue && destino && destino.rectTransform)
+    {
+      var barra = destino.rectTransform.parent?.parent;
+      var materiales = barra ? barra.Find("CMateriales/txtMateriales") as RectTransform : null;
+      if (materiales)
+      {
+        var camara = CamaraDelLienzo(materiales.GetComponentInParent<Canvas>()?.rootCanvas);
+        Rect cantidad = ProyectarZonaBrillo(materiales,materiales.rect,camara);
+        zona = Rect.MinMaxRect(zona.Value.xMin, Mathf.Min(zona.Value.yMin,cantidad.yMin)-30*k,
+          cantidad.xMax+30*k, Screen.height+20*k);
+      }
+    }
+    if (nodo && existe && pointer && punto.z >= 0 && (punto.x<90*k || punto.x>Screen.width-90*k || punto.y<90*k || punto.y>Screen.height-90*k))
+    {
+      Vector2 borde = new Vector2(Mathf.Clamp(punto.x,42*k,Screen.width-42*k),
+        Mathf.Clamp(punto.y,190*k,Screen.height-150*k));
+      Vector2 direccion = (Vector2)punto - new Vector2(Screen.width,Screen.height)*.5f;
+      vistaAscua.Ubicar(inicio || punto.x<Screen.width*.5f);
+      SetActive(highlight ? highlight.gameObject : null,false);
+      SetActive(pointer.gameObject,!ocultarMarca);
+      OcultarBrilloObjetivo();
+      if (!ocultarMarca) SenalAscua.Flecha(pointer,borde,Mathf.Atan2(direccion.y,direccion.x)*Mathf.Rad2Deg,true);
+      return;
+    }
+    if (nodo && zona.HasValue)
+    {
+      float lado = 104*k*SenalAscua.EscalaMarcaNodo;
+      zona = new Rect((Vector2)punto-Vector2.one*lado*.5f,Vector2.one*lado);
+    }
+    bool derecha = paso.id is not ("MenuPersonaje" or "Alforjas1" or "Alforjas2" or "Descanso1")
+      && !paso.id.StartsWith("Sequitos",System.StringComparison.Ordinal)
+      && paso.panelAnchor != TutorialPanelAnchor.CenterLeft && paso.panelAnchor != TutorialPanelAnchor.TopLeft;
+    if (zona.HasValue && !nodo && (zona.Value.center.y > Screen.height*.84f || zona.Value.center.y < Screen.height*.16f))
+      derecha = zona.Value.center.x < Screen.width*.5f;
+    bool panelNivel = paso.id == "MenuPersonaje";
+    vistaAscua.Ubicar(!panelNivel && (inicio || derecha),paso.presentationMode == TutorialPresentationMode.Compact ? .73f : .52f,
+      panelNivel ? null : zona, panelNivel ? .4f : 0f);
+    bool mostrar = zona.HasValue && !ocultarMarca;
+    SetActive(highlight ? highlight.gameObject : null,mostrar);
+    SetActive(pointer ? pointer.gameObject : null,mostrar);
+    OcultarBrilloObjetivo();
+    if (!mostrar) return;
+    Rect r = zona.Value;
+    float limite = 13*k;
+    r=Rect.MinMaxRect(Mathf.Max(limite,r.xMin),Mathf.Max(limite,r.yMin),Mathf.Min(Screen.width-limite,r.xMax),Mathf.Min(Screen.height-limite,r.yMax));
+    if (highlight) SenalAscua.Marco(highlight,r,nodo);
+    if (!pointer) return;
+    if (paso.id=="MenuPersonaje" && destino && destino.name is "Opciones de atributo" or "Opciones de habilidad")
+    {
+      SenalAscua.Flecha(pointer,new Vector2(r.xMax+14*k,r.center.y),180);
+      return;
+    }
+    bool arriba = r.center.y < Screen.height*.5f;
+    if (nodo)
+    {
+      float signo = r.center.x < Screen.width*.64f ? 1 : -1;
+      SenalAscua.Flecha(pointer,r.center+new Vector2(signo*58,23)*k*SenalAscua.EscalaMarcaNodo,signo > 0 ? 202 : -22,true);
+    }
+    else if (paso.id=="prebatalla2")
+      SenalAscua.Flecha(pointer,new Vector2(r.xMax+15*k,r.center.y),180);
+    else if (indice > 0)
+    {
+      if (indice==2 || r.xMax+150*k > Screen.width)
+        SenalAscua.Flecha(pointer,new Vector2(r.xMin-14*k,r.center.y),0);
+      else SenalAscua.Flecha(pointer,new Vector2(r.xMax+14*k,r.center.y),180);
+    }
+    else if (paso.id=="MenuPersonaje") SenalAscua.Flecha(pointer,new Vector2(r.xMin-14*k,r.center.y),0);
+    else if (r.height > 220*k)
+    {
+      bool izq = r.center.x > Screen.width*.5f;
+      SenalAscua.Flecha(pointer,new Vector2(izq ? r.xMin-14*k : r.xMax+14*k,r.center.y),izq ? 0 : 180);
+    }
+    else SenalAscua.Flecha(pointer,new Vector2(r.center.x,arriba ? r.yMax+13*k : r.yMin-13*k),arriba ? 270 : 90);
+  }
+
+  private void ActualizarBrilloObjetivo(TutorialTarget target, Vector3 posicion, TutorialStep step)
+  {
+    var contenedor = (pointer != null ? pointer.parent : highlight?.parent) as RectTransform;
+    var lienzo = contenedor != null ? contenedor.GetComponentInParent<Canvas>()?.rootCanvas : null;
+    bool soloContorno = step.targetId == "tut_tareacivil1";
+    if (lienzo == null || !ObtenerZonaBrillo(target, posicion, step, lienzo, out Rect zona, out Sprite sprite)
+      || (soloContorno && sprite == null))
+    {
+      OcultarBrilloObjetivo();
+      return;
+    }
+
+    Camera camara = CamaraDelLienzo(lienzo);
+    float difusion = 18f;
+    if (soloContorno)
+    {
+      difusion = 2f;
+    }
+    else if (sprite != null)
+    {
+      difusion = Mathf.Clamp(Mathf.Min(zona.width, zona.height) / lienzo.scaleFactor * .26f, 9f, 15f);
+    }
+    Vector2 margen = Vector2.one * (difusion * lienzo.scaleFactor);
+    if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(contenedor, zona.min - margen, camara, out Vector2 min)
+      || !RectTransformUtility.ScreenPointToLocalPointInRectangle(contenedor, zona.max + margen, camara, out Vector2 max))
+    {
+      OcultarBrilloObjetivo();
+      return;
+    }
+
+    if (brilloObjetivo == null)
+    {
+      Shader shader = Resources.Load<Shader>("Tutoriales/HaloObjetivo");
+      if (shader == null)
+      {
+        return;
+      }
+
+      materialBrilloObjetivo = new Material(shader);
+      var objeto = new GameObject("Brillo tutorial - objetivo", typeof(RectTransform), typeof(RawImage));
+      objeto.transform.SetParent(contenedor, false);
+      brilloObjetivo = objeto.GetComponent<RawImage>();
+      brilloObjetivo.material = materialBrilloObjetivo;
+      brilloObjetivo.raycastTarget = false;
+      ArrangeTutorialLayers();
+    }
+
+    Vector2 tamano = zona.size / lienzo.scaleFactor;
+    materialBrilloObjetivo.SetVector("_Zona", new Vector4(tamano.x, tamano.y, difusion, 0f));
+    materialBrilloObjetivo.SetFloat("_UsarSilueta", soloContorno ? 2f : sprite != null ? 1f : 0f);
+    if (sprite != null)
+    {
+      materialBrilloObjetivo.SetTexture("_Silueta", sprite.texture);
+      materialBrilloObjetivo.SetVector("_UvsSilueta", DataUtility.GetOuterUV(sprite));
+    }
+
+    brilloObjetivo.rectTransform.sizeDelta = max - min;
+    brilloObjetivo.rectTransform.localPosition = (min + max) * 0.5f;
+    float pulso = Mathf.Sin(Time.unscaledTime * 2.5f);
+    float alpha = step.targetId switch
+    {
+      "tut_tareacivil1" => .86f,
+      "tut_personajes1" or "tut_carga_1" or "tut_civiles" or "tut_esperanza" or "tut_aliento"
+        or "tut_recursos" or "tut_mejorascaravana" or "tut_mejorabtnalforjas" or "tuto_botondescanso1"
+        or "tut_sequitos" => .28f + .04f * pulso,
+      _ => .77f + .10f * pulso
+    };
+    brilloObjetivo.color = new Color(1f, .79f, .33f, alpha);
+    SetActive(brilloObjetivo.gameObject, true);
+  }
+
+  private bool ObtenerZonaBrillo(TutorialTarget target, Vector3 posicion, TutorialStep step, Canvas lienzo,
+    out Rect zona, out Sprite sprite)
+  {
+    sprite = null;
+    RectTransform rect = target.rectTransform;
+    if (rect == null)
+    {
+      Vector2 size = target.GetHighlightSize() * lienzo.scaleFactor;
+      zona = new Rect((Vector2)posicion - size * 0.5f, size);
+      return zona.width > 0f && zona.height > 0f && zona.Overlaps(lienzo.pixelRect);
+    }
+
+    zona = default;
+    if (!rect.gameObject.activeInHierarchy)
+    {
+      return false;
+    }
+
+    Image imagen = ObtenerImagenObjetivo(rect, step.targetId);
+    if (imagen != null && imagen.isActiveAndEnabled && imagen.type == Image.Type.Simple && !rect.GetComponent<UnityEngine.UI.Button>())
+    {
+      Sprite fuente = imagen.overrideSprite;
+      if (fuente != null && (!fuente.packed || fuente.packingRotation == SpritePackingRotation.None))
+      {
+        sprite = fuente;
+        rect = imagen.rectTransform;
+      }
+    }
+
+    Camera camara = CamaraDelLienzo(rect.GetComponentInParent<Canvas>()?.rootCanvas);
+    if (sprite != null)
+    {
+      Rect dibujo = ObtenerRectanguloDeSprite(imagen, sprite);
+      zona = ProyectarZonaBrillo(rect, dibujo, camara);
+    }
+    else if (step.showHighlight && rect.name.StartsWith("marcaTuto", System.StringComparison.Ordinal))
+    {
+      // Las marcas sin una silueta visible solo indican el área de atención.
+      Vector2 centro = RectTransformUtility.WorldToScreenPoint(camara, rect.position);
+      Vector2 size = Vector2.Scale(target.GetHighlightSize(), GetHighlightScale(step)) * lienzo.scaleFactor;
+      zona = new Rect(centro - size * 0.5f, size);
+    }
+    else
+    {
+      zona = ProyectarZonaBrillo(rect, rect.rect, camara);
+    }
+
+    return zona.width > 0f && zona.height > 0f && zona.Overlaps(lienzo.pixelRect);
+  }
+
+  private static Image ObtenerImagenObjetivo(RectTransform rect, string id)
+  {
+    // Los marcadores junto a un icono o botón apuntan a su imagen visible.
+    switch (id)
+    {
+      case "tut_civiles": return rect.parent.Find("Civiles")?.GetComponent<Image>();
+      case "tut_esperanza": return rect.parent.Find("Esperanza")?.GetComponent<Image>();
+      case "tut_aliento": return rect.parent.GetComponent<Image>();
+      case "tut_recursos": return rect.parent.Find("Suministros")?.GetComponent<Image>();
+      case "tut_tareacivil1": return rect.parent.Find("Descansar")?.GetComponent<Image>();
+      default: return rect.GetComponent<Image>();
+    }
+  }
+
+  private static Rect ObtenerRectanguloDeSprite(Image imagen, Sprite sprite)
+  {
+    Rect dibujo = imagen.GetPixelAdjustedRect();
+    Vector2 size = sprite.rect.size;
+    if (imagen.preserveAspect)
+    {
+      float escala = Mathf.Min(dibujo.width / size.x, dibujo.height / size.y);
+      Vector2 ajustado = size * escala;
+      dibujo.position += Vector2.Scale(dibujo.size - ajustado, imagen.rectTransform.pivot);
+      dibujo.size = ajustado;
+    }
+
+    Vector4 padding = DataUtility.GetPadding(sprite);
+    return Rect.MinMaxRect(
+      dibujo.xMin + padding.x / size.x * dibujo.width,
+      dibujo.yMin + padding.y / size.y * dibujo.height,
+      dibujo.xMax - padding.z / size.x * dibujo.width,
+      dibujo.yMax - padding.w / size.y * dibujo.height);
+  }
+
+  private static Rect ProyectarZonaBrillo(RectTransform rect, Rect dibujo, Camera camara)
+  {
+    Vector2 a = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.min));
+    Vector2 b = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.xMin, dibujo.yMax, 0f));
+    Vector2 c = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.max));
+    Vector2 d = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.xMax, dibujo.yMin, 0f));
+    Vector2 min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
+    Vector2 max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
+    return new Rect(min, max - min);
+  }
+
+  private static Camera CamaraDelLienzo(Canvas lienzo)
+  {
+    return lienzo != null && lienzo.renderMode != RenderMode.ScreenSpaceOverlay ? lienzo.worldCamera : null;
+  }
+
+  private void OcultarBrilloObjetivo()
+  {
+    SetActive(brilloObjetivo != null ? brilloObjetivo.gameObject : null, false);
   }
 
   private static float GetPointerRotation(TutorialPointerDirection direction)
@@ -643,6 +1222,7 @@ public class TutorialPresenter : MonoBehaviour
   private void OnMuteClicked()
   {
     narratorMuted = !narratorMuted;
+    if (vistaAscua) vistaAscua.Silencio(narratorMuted);
     PlayerPrefs.SetInt(NarratorMutedKey, narratorMuted ? 1 : 0);
     PlayerPrefs.Save();
 
@@ -735,6 +1315,7 @@ public class TutorialPresenter : MonoBehaviour
   private bool ShouldKeepTutorialHiddenUntilCampaignEvent()
   {
     return CurrentStepWaitsForEvent(TutorialEventNames.CampaignResourceNodeContinued)
+      || CurrentStepWaitsForEvent(TutorialEventNames.CampaignTutorialAshesContinued)
       || CurrentStepWaitsForEvent(TutorialEventNames.CampaignMissingPeopleEventContinued)
       || CurrentStepWaitsForEvent(TutorialEventNames.CampaignRestNodeContinued)
       || CurrentStepWaitsForEvent(TutorialEventNames.CampaignRestRandomEventContinued);
@@ -758,9 +1339,13 @@ public class TutorialPresenter : MonoBehaviour
   {
     SetActive(panelRoot, visible && activePanelRoot == panelRoot && ShouldShowPanel(currentStep));
     SetActive(combatPanelRoot, visible && activePanelRoot == combatPanelRoot && ShouldShowPanel(currentStep));
-    SetActive(highlight != null ? highlight.gameObject : null, visible && currentStep != null && currentStep.showHighlight);
     SetActive(pointer != null ? pointer.gameObject : null, visible && currentStep != null && currentStep.showPointer);
     SetActive(inputBlocker, visible && currentStep != null && currentStep.inputBlockMode != TutorialInputBlockMode.None);
+    if (!visible)
+    {
+      SetActive(highlight != null ? highlight.gameObject : null, false);
+      OcultarBrilloObjetivo();
+    }
   }
 
   private void ConfigureInputBlockerTarget(TutorialStep step)
@@ -790,11 +1375,6 @@ public class TutorialPresenter : MonoBehaviour
 
     bool needsTarget = !string.IsNullOrEmpty(inputBlockerTargetId);
     if (!needsTarget)
-    {
-      return;
-    }
-
-    if (inputBlockerPassthroughTarget != null && inputBlockerPassthroughTarget.gameObject.activeInHierarchy)
     {
       return;
     }
@@ -1166,6 +1746,7 @@ public class TutorialPresenter : MonoBehaviour
       return;
     }
 
+    TipografiaInterfaz.Asignar(activeNarratorText, TipografiaInterfaz.Relato);
     activeNarratorText.text = text;
 
     if (!animateNarratorText || string.IsNullOrEmpty(text))
@@ -1302,6 +1883,7 @@ public class TutorialPresenter : MonoBehaviour
     switch (idioma)
     {
       case TRADU.IdiomaIngles:
+        return step.narratorAudioInglesMoody ? step.narratorAudioInglesMoody : step.narratorAudioIngles;
       // La primera versión china utiliza la narración inglesa existente.
       case TRADU.IdiomaChinoSimplificado:
         return step.narratorAudioIngles;

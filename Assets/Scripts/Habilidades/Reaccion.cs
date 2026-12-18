@@ -23,6 +23,16 @@ public abstract class Reaccion : MonoBehaviour
     public Unidad variableUnidad; //Para reacciones que necesiten guardar otra unidad en la reaccion como "castigar malvados"
     public int variableFlexible3;
 
+    protected string RotularReaccion()
+    {
+        string texto = TRADU.i != null ? TRADU.i.Traducir(nombre) : nombre;
+        if (scEstaUnidad != null && !string.IsNullOrWhiteSpace(texto))
+        {
+            _ = scEstaUnidad.GenerarTextoFlotante(texto, new Color(.87f, .79f, 1f));
+        }
+        return texto;
+    }
+
     public abstract void AplicarEfectos(Unidad uTriggerer, bool melee, float variableFlexible1 = 0, float variableFlexible2 = 0);
     
 

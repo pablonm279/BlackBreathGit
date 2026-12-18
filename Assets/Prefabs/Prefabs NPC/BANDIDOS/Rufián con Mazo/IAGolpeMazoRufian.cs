@@ -8,6 +8,7 @@ using System.Data.Common;
 
 public class IAGolpeMazoRufian : IAHabilidad
 {
+    internal const float FactorDanioBase = .90f;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
@@ -54,28 +55,12 @@ public class IAGolpeMazoRufian : IAHabilidad
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
       hActualCooldown = hCooldownMax;
-      
-      scEstaUnidad.ReproducirAnimacionAtaque();
-            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-            PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
 
-      await BattleManager.DelayCombateAsync(450);
-      AplicarEfectosHabilidad(Objetivo);
+            object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
+    await GolpearAlLlegarAsync(Objetivo, "Mazo");
      
    }
    
-     void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_GolpeGenerico");
-
-    GameObject vfx = Instantiate(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
     
     public override void EjecutarEfectosHabilidad(object obj)
   {
@@ -107,13 +92,12 @@ public class IAGolpeMazoRufian : IAHabilidad
       else if (resultadoTirada == 1)
       {//ROCE
        //   print("Roce");
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
         danio -= danio / 2; //Reduce 50% por roce
 
-        objetivo.RecibirDanio(danio + 1, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        objetivo.RecibirDanio((danio + 1) * FactorDanioBase, tipoDanio, false, scEstaUnidad);
 
 
       }
@@ -121,12 +105,11 @@ public class IAGolpeMazoRufian : IAHabilidad
       {//GOLPE
        //   print("Golpe");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
-        objetivo.RecibirDanio(danio + 5, tipoDanio, false, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        objetivo.RecibirDanio((danio + 5) * FactorDanioBase, tipoDanio, false, scEstaUnidad);
 
 
 
@@ -136,14 +119,13 @@ public class IAGolpeMazoRufian : IAHabilidad
       {//CRITICO
        //  print("Critico");
 
-        float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+        float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
         danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
 
 
 
 
-        objetivo.RecibirDanio(danio + 10, tipoDanio, true, scEstaUnidad);
-        VFXAplicar(objetivo.gameObject);
+        objetivo.RecibirDanio((danio + 10) * FactorDanioBase, tipoDanio, true, scEstaUnidad);
 
 
       }
@@ -154,9 +136,9 @@ public class IAGolpeMazoRufian : IAHabilidad
     {
       Obstaculo objetivo = (Obstaculo)obj;
 
-      float danio = TiradaDeDados.TirarDados(XdDanio, daniodX);
+      float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
-      objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
+      objetivo.RecibirDanio(danio * FactorDanioBase, tipoDanio, false, scEstaUnidad);
     }
   }
 

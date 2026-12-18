@@ -292,6 +292,7 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         tormenta = Mathf.Lerp(tormenta,NivelTormenta(climaActual),t);
         float cieloTormenta = Mathf.InverseLerp(.25f,1f,tormenta); // el blanqueo del cielo es solo de la tormenta plena
         coberturaLuz = cobertura;
+        Shader.SetGlobalVector("_PasoPrecipitacion",new Vector4(mezcla.x,mezcla.y,mezcla.z,cieloTormenta));
         Shader.SetGlobalVector("_PasoClimaVisual",new Vector4(cobertura,mezcla.z+cieloTormenta*.7f,mezcla.y,mezcla.w));
         float hora = CampaignManager.Instance != null ? CampaignManager.Instance.ObtenerHoraActual() : 12;
 #if UNITY_EDITOR
@@ -341,8 +342,8 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
         rafaga = Mathf.Lerp(rafaga,Mathf.Lerp(.55f,1.9f,oleada),tormenta);
         // Con tormenta parcial (Despejado/Nieve) la nevada tiende a la de la tormenta en esa proporcion.
         Tasa(copos,75*rafaga*Mathf.Lerp(mezcla.y,3.4f,tormenta)); Tasa(grano,53*rafaga*Mathf.Lerp(mezcla.y,4.2f,tormenta));
-        Tasa(lluvia,230*mezcla.x); Tasa(bruma,3.2f*mezcla.z*(1+cieloTormenta*1.2f));
-        Tasa(cortinas,tormenta*(1.8f+11f*Mathf.Pow(oleada,1.5f)));
+        Tasa(lluvia,230*mezcla.x); Tasa(bruma,mezcla.z*Mathf.Lerp(4.1f,6.3f,cieloTormenta));
+        Tasa(cortinas,tormenta*(1.4f+10f*Mathf.Pow(oleada,2.2f)));
         var nCopos = copos.noise; nCopos.strength = .22f+tormenta*.55f;
         var nGrano = grano.noise; nGrano.strength = .12f+tormenta*.30f;
         grano.GetComponent<ParticleSystemRenderer>().velocityScale = Mathf.Lerp(.09f,.115f,oleada)*tormenta; // estelas de ventisca
@@ -423,6 +424,7 @@ public sealed class ClimasPasoVientoHelado : MonoBehaviour
     void OnDisable()
     {
         if (raiz != null) raiz.SetActive(false);
+        Shader.SetGlobalVector("_PasoPrecipitacion",Vector4.zero);
         coberturaLuz = 0; Shader.SetGlobalVector("_PasoClimaVisual",Vector4.zero);
         if (sol != null && CampaignManager.Instance != null && CampaignManager.Instance.scAtributosZona == zona)
             sol.SetCampaignHour(CampaignManager.Instance.ObtenerHoraActual());

@@ -50,7 +50,7 @@ public static class BattleVisualJuice
     enabledOverride = null;
   }
 
-  public static void ReproducirImpacto(Unidad causante, Unidad objetivo, bool critico, bool muerte, float danio)
+  public static void ReproducirImpacto(Unidad causante, Unidad objetivo, bool critico, bool muerte, float danio, int tipoDanio = 0)
   {
     CampoVivoBatalla.ReproducirImpacto(causante, objetivo, critico, muerte, danio);
     if (!Enabled || objetivo == null || danio <= 0f)
@@ -58,6 +58,7 @@ public static class BattleVisualJuice
       return;
     }
 
+    TintaImpacto.Golpe(causante, objetivo, tipoDanio, critico, muerte);
     BattleVisualJuiceRuntime runtime = BattleVisualJuiceRuntime.Instance;
     if (runtime == null)
     {
@@ -66,7 +67,7 @@ public static class BattleVisualJuice
 
     float intensidad = muerte ? 1f : (critico ? 0.78f : Mathf.Clamp01(0.34f + danio / 90f));
     float duracionShake = muerte ? 0.22f : (critico ? 0.16f : 0.1f);
-    runtime.RequestCameraShake(intensidad, duracionShake);
+    runtime.RequestCameraShake(intensidad, duracionShake, TintaImpacto.Direccion(causante, objetivo));
 
     float duracionHitStop = muerte ? 0.075f : (critico ? 0.055f : 0.025f);
     runtime.RequestHitStop(duracionHitStop, muerte ? 0.035f : 0.075f);
@@ -86,6 +87,7 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
   private float shakeRestante;
   private float shakeDuracion;
   private float shakeIntensidad;
+  private float sentido = 1f;
   private Coroutine coroutineHitStop;
   private bool hitStopActivo;
   private float escalaTiempoAnterior = 1f;
@@ -136,9 +138,10 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
   {
     QuitarOffsetShake();
 
-    if (!BattleVisualJuice.Enabled || BattleManager.Instance == null || shakeRestante <= 0f)
+    if (!BattleVisualJuice.Enabled || AccessibilitySettings.ReduceShake || BattleManager.Instance == null ||
+        BattleManager.Instance.PausaCombateActiva || shakeRestante <= 0f)
     {
-      shakeRestante = Mathf.Max(0f, shakeRestante - Time.unscaledDeltaTime);
+      shakeRestante = 0f;
       return;
     }
 
@@ -151,23 +154,28 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
     shakeRestante = Mathf.Max(0f, shakeRestante - Time.unscaledDeltaTime);
     float duracion = Mathf.Max(0.01f, shakeDuracion);
     float caida = Mathf.Clamp01(shakeRestante / duracion);
-    Vector2 ruido = Random.insideUnitCircle * (amplitudShakePixeles * 0.001f * shakeIntensidad * caida);
-    offsetShakeAplicado = new Vector3(ruido.x, ruido.y, 0f);
+    // Impulso en el sentido del golpe y dos oscilaciones amortiguadas, sin RNG de partida.
+    float fase = (1f - caida) * Mathf.PI;
+    Vector2 impulso = new Vector2(sentido * Mathf.Cos(3.5f * fase), -.46f * Mathf.Sin(4f * fase));
+    offsetShakeAplicado = (Vector3)impulso * (amplitudShakePixeles * .001f * shakeIntensidad * caida * caida);
     cameraShake = cam;
     posicionBaseShakeAplicado = cameraShake.transform.localPosition;
     cameraShake.transform.localPosition += offsetShakeAplicado;
   }
 
-  public void RequestCameraShake(float intensidad, float duracion)
+  public void RequestCameraShake(float intensidad, float duracion, float direccion = 1f)
   {
     if (!BattleVisualJuice.Enabled || AccessibilitySettings.ReduceShake || BattleManager.Instance == null)
     {
       return;
     }
 
-    shakeIntensidad = Mathf.Max(shakeIntensidad, Mathf.Clamp01(intensidad));
-    shakeDuracion = Mathf.Max(shakeDuracion, Mathf.Max(0.01f, duracion));
-    shakeRestante = Mathf.Max(shakeRestante, Mathf.Max(0.01f, duracion));
+    float restante = shakeRestante / Mathf.Max(.01f, shakeDuracion);
+    float actual = shakeIntensidad * restante * restante;
+    if (intensidad >= actual) sentido = Mathf.Sign(direccion);
+    shakeIntensidad = Mathf.Max(actual, Mathf.Clamp01(intensidad));
+    shakeDuracion = Mathf.Max(shakeRestante, Mathf.Max(.01f, duracion));
+    shakeRestante = shakeDuracion;
   }
 
   public void RequestHitStop(float duracionReal, float escalaTiempo)

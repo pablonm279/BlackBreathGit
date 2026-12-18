@@ -72,7 +72,7 @@ public static class SiguesTuVFX
 public class SiguesTuMarcaFx : MonoBehaviour
 {
   private const float AlphaAnillo = 0.22f;
-  private const float DuracionCierre = 0.35f;
+  private const float DuracionCierre = 0.29f;
 
   private Unidad unidad;
   private float cas;
@@ -165,7 +165,7 @@ public class SiguesTuMarcaFx : MonoBehaviour
     // El anillo se cierra desde afuera sobre los pies del enemigo.
     float diametro = cas * 0.8f * escalaUnidad * Mathf.Lerp(1.7f, 1f, entrada);
     suelo.transform.localScale = new Vector3(diametro, diametro * 0.46f, 1f);
-    anillo.color = new Color(SiguesTuVFX.Coral.r, SiguesTuVFX.Coral.g, SiguesTuVFX.Coral.b, AlphaAnillo * pulso * entrada * alpha);
+    anillo.color = new Color(SiguesTuVFX.Coral.r, SiguesTuVFX.Coral.g, SiguesTuVFX.Coral.b, (AlphaAnillo * pulso + .18f * Mathf.Sin(entrada * Mathf.PI)) * entrada * alpha);
 
     Colocar();
 

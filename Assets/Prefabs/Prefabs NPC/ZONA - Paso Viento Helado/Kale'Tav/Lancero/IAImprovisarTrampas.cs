@@ -50,7 +50,14 @@ public class IAImprovisarTrampas : IAHabilidad
       try
       {
         hActualCooldown = hCooldownMax;
+        AudioNPC.Accion(this);
+        var secuencia = SecuenciaNPC.De(scEstaUnidad);
+        int marca = secuencia?.PrepararContacto("Trampas", 2.3f) ?? 0;
+        VfxKit.AnilloSuelo(scEstaUnidad.transform.position,new Color(.63f,.49f,.36f),.52f,.11f,.75f,.4f);
         await BattleManager.DelayCombateAsync(2300);
+        bool continuar = PuedeResolverAccionIA();
+        secuencia?.ResolverContacto(marca, continuar);
+        if (!continuar) return;
         // Esto es cuando el objetivo es uno solo.
         AplicarEfectosHabilidad(scEstaUnidad);
         await BattleManager.DelayCombateAsync(1500); // la pose de dejar trampas dura 1.5s mas
