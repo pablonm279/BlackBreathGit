@@ -33,3 +33,7 @@ Assets/_Recovery.meta
 # Archivos del sistema
 .DS_Store
 Thumbs.db
+
+# Capturas de trabajo y cache de Python
+/output/
+__pycache__/
