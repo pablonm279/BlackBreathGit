@@ -542,8 +542,10 @@ internal sealed class PanelEventosCampania : MonoBehaviour
         if(dado)
         {
             Imagen(p,"Prueba",0,y+4,44,44,Arte("SelloDado"),Color.white);
-            Letra(p,T("Prueba de ","Check · ","Teste de ","检定 · ")+principal.Tipo,59,y-3,293,36,25,MarfilPapel);
-            Letra(p,"1d20 + "+principal.Tipo+" · "+T("Se necesita ","Target ","Mínimo ","目标 ")+principal.Meta+"+",59,y+31,296,25,16,Suave,true);
+            string tipoEncabezado = id==IdsEventoCampania.DosMiradas && par
+                ? a.Tipo+" / "+b.Tipo : principal.Tipo;
+            Letra(p,T("Prueba de ","Check · ","Teste de ","检定 · ")+tipoEncabezado,59,y-3,293,36,25,MarfilPapel);
+            Letra(p,"1d20 + "+tipoEncabezado+" · "+T("Se necesita ","Target ","Mínimo ","目标 ")+principal.Meta+"+",59,y+31,296,25,16,Suave,true);
             var dc=Imagen(p,"Umbral",362,y+7,70,37,null,new Color32(14,11,13,170));
             Letra(dc.transform,DC+" "+principal.Meta,2,0,66,37,18,Dorado,true,true);
             dc.raycastTarget=true;
@@ -553,7 +555,7 @@ internal sealed class PanelEventosCampania : MonoBehaviour
                 "La dificultad es el mínimo que tenés que alcanzar. Se suma el valor de {0} al resultado de un dado de 20 caras.",
                 "Difficulty is the minimum target. Add {0} to the roll of a twenty-sided die.",
                 "A dificuldade é o mínimo necessário. Some {0} ao resultado de um dado de 20 lados.",
-                "难度是需要达到的最小值。将{0}加到二十面骰的结果上。").Replace("{0}",principal.Tipo),15,12,366,18,MarfilPapel);
+                "难度是需要达到的最小值。将{0}加到二十面骰的结果上。").Replace("{0}",tipoEncabezado),15,12,366,18,MarfilPapel);
             float h=cuerpo.rectTransform.rect.height+24;
             Lugar(ayuda.rectTransform,98,85,398,h+2);
             Lugar(baseAyuda.rectTransform,1,1,396,h);

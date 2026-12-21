@@ -8,6 +8,7 @@ internal sealed class BotonEventoCampania : Button
 {
     // Mantiene el tipo de botón que identifica el sistema de mando.
     internal System.Action<bool> FocoSello;
+    internal bool UsaCruceta = true;
     Outline brillo;
     TextMeshProUGUI etiqueta;
     Color colorEtiqueta;

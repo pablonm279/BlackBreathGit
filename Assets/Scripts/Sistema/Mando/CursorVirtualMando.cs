@@ -145,15 +145,21 @@ public sealed class CursorVirtualMando : MonoBehaviour
     }
 
     BattleManager batalla = BattleManager.Instance;
-    bool apuntando = batalla != null && batalla.isActiveAndEnabled && batalla.HabilidadActiva != null;
+    bool apuntando = batalla != null && batalla.isActiveAndEnabled && batalla.PuedeCancelarObjetivoConMando;
     bool sobreUsable = EntradaMando.CursorSobreInteractuable;
     bool mostrarX = sobreUsable && EntradaMando.CursorSobreClicDerecho;
 
     // En fila, abajo a la derecha de la punta del cursor, a un tamano proporcional al cursor.
     float ladoCursor = Mathf.Max(rect.sizeDelta.x, rect.sizeDelta.y);
-    float lado = Mathf.Max(16f, Mathf.Round(ladoCursor * 0.6f));
+    float lado = Mathf.Max(PlataformaRuntime.EsSteamDeck ? 23f : 18f, Mathf.Round(ladoCursor * 0.6f));
+    int cantidad = (sobreUsable ? 1 : 0) + (mostrarX ? 1 : 0) + (apuntando ? 1 : 0);
+    float ancho = cantidad * (lado + 2f) - 2f;
     float x = posicion.x + ladoCursor * 0.55f;
     float y = posicion.y - ladoCursor * 0.6f;
+    if (x + ancho > Screen.width - 2f) { x = posicion.x - ancho - 4f; }
+    if (y - lado < 2f) { y = posicion.y + lado + 4f; }
+    x = Mathf.Clamp(x, 2f, Screen.width - ancho - 2f);
+    y = Mathf.Clamp(y, lado + 2f, Screen.height - 2f);
     for (int i = 0; i < pistas.Length; i++)
     {
       Image pista = pistas[i];

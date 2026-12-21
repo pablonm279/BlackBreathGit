@@ -54,6 +54,6 @@ public sealed class EntradaPunteroBaseInput : BaseInput
 
   public override bool GetButtonDown(string buttonName)
   {
-    return !EntradaMando.SuprimirNavegacionUI && base.GetButtonDown(buttonName);
+    return !TecladoPantallaSteamDeck.OcupaEntrada && !EntradaMando.SuprimirNavegacionUI && base.GetButtonDown(buttonName);
   }
 }

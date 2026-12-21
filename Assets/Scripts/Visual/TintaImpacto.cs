@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class TintaImpacto : MaskableGraphic
 {
     enum Motivo { Corte, Punta, Golpe, Acero, Brasa, Hielo, Rayo, Acido, Arcano, Sombra,
-                  Luz, Sangre, Tierra, Disipar, Veneno, Ceniza, Regenerar, Reparar }
+                  Luz, Sangre, Tierra, Disipar, Veneno, Ceniza, Regenerar, Reparar, Negacion }
     struct Pulso
     {
         public Motivo motivo;
@@ -19,19 +19,25 @@ public sealed class TintaImpacto : MaskableGraphic
     }
     readonly Pulso[] pulsos=new Pulso[6];
     int siguiente;
+    UnidadPoseController guardiaSostenida;
 
-    static TintaImpacto Obtener(Unidad u)
+    static TintaImpacto Obtener(Unidad u,bool negacion=false)
     {
         if(!BattleVisualJuice.Enabled || !u || !u.gameObject.activeInHierarchy || u.EstaOcultoVisualmenteParaJugador()) return null;
         Image im=u.uImage;
         if(u.TryGetComponent(out UnidadPoseController pc) && pc.targetImage) im=pc.targetImage;
         if(!im || !im.isActiveAndEnabled || !im.canvas) return null;
-        var fx=im.GetComponentInChildren<TintaImpacto>(true);
+        // La máscara del personaje recorta los impactos a su silueta. El sello
+        // necesita su propia malla para poder quebrarse también fuera de ella.
+        string nombre=negacion ? "Negación mágica" : "Tinta de impacto";
+        Transform capa=im.transform.Find(nombre);
+        var fx=capa ? capa.GetComponent<TintaImpacto>() : null;
         if(!fx)
         {
-            var go=new GameObject("Tinta de impacto",typeof(RectTransform),typeof(CanvasRenderer));
+            var go=new GameObject(nombre,typeof(RectTransform),typeof(CanvasRenderer));
             go.transform.SetParent(im.transform,false);
             fx=go.AddComponent<TintaImpacto>();
+            fx.maskable=!negacion;
             fx.raycastTarget=false;
         }
         fx.enabled=true;
@@ -72,8 +78,15 @@ public sealed class TintaImpacto : MaskableGraphic
 
     internal static void Bloqueo(Unidad u,bool magia)
     {
-        var fx=Obtener(u);
-        if(fx) fx.Emitir(u,magia ? Motivo.Disipar : Motivo.Acero,-VfxKit.Frente(u),false,estado:true);
+        var fx=Obtener(u,magia);
+        if(!fx) return;
+        // Conservar la guardia que ya tenía al contacto sin iniciar una pose nueva.
+        if(magia && !fx.guardiaSostenida && u.TryGetComponent(out UnidadPoseController pose) && pose.EsObjetivoHostil)
+        {
+            fx.guardiaSostenida=pose;
+            pose.EnterPoseObjetivoHostil();
+        }
+        fx.Emitir(u,magia ? Motivo.Negacion : Motivo.Acero,-VfxKit.Frente(u),false,estado:!magia);
     }
 
     internal static void Recuperacion(Unidad u, bool armadura)
@@ -113,7 +126,8 @@ public sealed class TintaImpacto : MaskableGraphic
         ref Pulso p=ref pulsos[slot];
         p.motivo=motivo;
         p.tiempo=-demora;
-        p.vida=motivo==Motivo.Ceniza || motivo==Motivo.Sombra ? .67f :
+        p.vida=motivo==Motivo.Negacion ? .64f :
+            motivo==Motivo.Ceniza || motivo==Motivo.Sombra ? .67f :
             estado || motivo==Motivo.Disipar ? .5f : fuerte ? .39f : .29f;
         p.fuerte=fuerte;
         p.cantidad=(fuerte ? 8 : 4)+(int)GraphicsQuality.GetParticles()*(fuerte ? 4 : 2);
@@ -124,6 +138,11 @@ public sealed class TintaImpacto : MaskableGraphic
         float medida=Vector3.Distance(VfxKit.Pecho(u,1),VfxKit.Pecho(u,0));
         float escala=Mathf.Clamp(medida,VfxKit.Cas*.72f,VfxKit.Cas*1.9f);
         if(motivo==Motivo.Acero) centro.x-=lado*escala*.11f;
+        if(motivo==Motivo.Negacion)
+        {
+            centro.x-=lado*escala*.16f;
+            escala*=.85f;
+        }
         if(estado && motivo==Motivo.Sangre)
         {
             centro.x+=escala*TintaEstados.DesplazamientoSangrado;
@@ -168,6 +187,7 @@ public sealed class TintaImpacto : MaskableGraphic
             case Motivo.Veneno:return (new Color32(39,50,24,255),new Color32(139,160,75,255));
             case Motivo.Sombra:return (new Color32(20,10,28,255),new Color32(175,89,205,255));
             case Motivo.Disipar:return (new Color32(36,51,58,255),new Color32(143,168,174,255));
+            case Motivo.Negacion:return (new Color32(25,31,67,204),new Color32(179,255,244,204));
             case Motivo.Arcano:return (new Color32(81,48,143,255),new Color32(133,234,244,255));
             case Motivo.Luz:return (new Color32(223,140,44,255),new Color32(255,250,202,255));
             case Motivo.Tierra:return (new Color32(68,46,32,255),new Color32(194,157,108,255));
@@ -178,6 +198,8 @@ public sealed class TintaImpacto : MaskableGraphic
 
     protected override void OnDisable()
     {
+        if(guardiaSostenida) guardiaSostenida.ExitPoseObjetivoHostil();
+        guardiaSostenida=null;
         System.Array.Clear(pulsos,0,pulsos.Length);
         base.OnDisable();
     }
@@ -241,6 +263,58 @@ public sealed class TintaImpacto : MaskableGraphic
         }
     }
 
+    // La magia se corta delante del pecho. El sello se abre en dos y las esquirlas
+    // salen a contrapelo del ataque (el eje X local apunta hacia el defensor).
+    static void Negacion(VertexHelper vh,in Pulso p,float t)
+    {
+        float abrir=Mathf.Clamp01(t/.16f);
+        float rotura=Mathf.Clamp01((t-.32f)/.68f);
+        float salida=rotura*(2-rotura);
+        float radio=.15f+.078f*abrir*(2-abrir)-.026f*rotura;
+        float alpha=1-rotura*rotura;
+        Color turquesa=Color.Lerp(p.tinta,p.luz,.57f);
+        Vector2 eje=new Vector2(.64f,.77f);
+        Vector2 normal=new Vector2(-eje.y,eje.x);
+        float angulo=Mathf.Atan2(eje.y,eje.x);
+        for(int lado=-1;lado<=1;lado+=2)
+        {
+            Pulso mitad=p;
+            Vector2 delta=normal*(lado*.105f*salida)+Vector2.left*(.076f*salida);
+            mitad.origen+=p.x*delta.x+p.y*delta.y;
+            float inicio=angulo+(lado<0 ? Mathf.PI : 0)+.06f+.47f*rotura;
+            float largo=(3.02f-.94f*rotura)*(.58f+.42f*abrir);
+            Arco(vh,mitad,radio,inicio,largo,.059f,alpha);
+            Arco(vh,mitad,radio+.026f,inicio+.27f,largo*.71f,.014f,alpha*.8f);
+            // Dos puntas de la runa, separadas por el tajo.
+            Vector2 vertice=normal*(lado*radio*.81f);
+            for(int punta=-1;punta<=1;punta+=2)
+            {
+                Vector2 baseRuna=eje*(punta*radio*.53f);
+                Trazo(vh,mitad,baseRuna,vertice,.029f,p.tinta,turquesa,alpha);
+                Trazo(vh,mitad,baseRuna,vertice,.012f,turquesa,p.luz,alpha);
+            }
+            Trazo(vh,mitad,vertice,normal*(lado*radio*1.36f),.016f,p.luz,p.luz,alpha);
+        }
+        float corte=Mathf.Clamp01((t-.1f)/.14f);
+        if(corte>0 && t<.58f)
+        {
+            float brillo=Mathf.Clamp01((.58f-t)/.27f);
+            Vector2 a=eje*(-.32f+.36f*(1-brillo)), b=eje*(-.32f+.69f*corte);
+            Trazo(vh,p,a,b,.046f,p.tinta,turquesa,brillo);
+            Trazo(vh,p,a,b,.017f,p.luz,p.luz,brillo);
+        }
+        for(int i=0;i<p.cantidad;i++)
+        {
+            float r=Mathf.Repeat(i*.618034f+.21f,1);
+            float u=Mathf.Clamp01((t-.19f-r*.14f)/(.52f+r*.15f));
+            if(u<=0 || u>=1) continue;
+            float ang=(i%2==0 ? -1 : 1)*(.18f+1.05f*r);
+            Vector2 dir=new Vector2(-Mathf.Cos(ang),Mathf.Sin(ang));
+            Vector2 pos=dir*(radio+(.19f+.2f*r)*u*(2-u))+Vector2.down*(.11f*u*u);
+            Trazo(vh,p,pos-dir*(.13f*(1-u)),pos,.018f*(1-u),turquesa,p.luz,1-u*u);
+        }
+    }
+
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
@@ -251,6 +325,11 @@ public sealed class TintaImpacto : MaskableGraphic
             float t=p.tiempo/p.vida;
             float ancho=p.escala*(1-t);
             Motivo m=p.motivo;
+            if(m==Motivo.Negacion)
+            {
+                Negacion(vh,p,t);
+                continue;
+            }
             if(m==Motivo.Regenerar || m==Motivo.Reparar)
             {
                 // Dos costuras que cierran hacia el pecho, o tres láminas que encajan.

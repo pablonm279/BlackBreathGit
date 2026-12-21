@@ -48,6 +48,8 @@ public class CaminoConexion
 
   public bool EsAtajoSubterraneo => tipo == TipoCaminoCampania.AtajoSubterraneo;
   public bool EsAtajoSuperficie => tipo == TipoCaminoCampania.AtajoSuperficie;
+  public bool EsAtajoSuperficieLateral => EsAtajoSuperficie && origen != null && destino != null
+    && origen.posXNodo == destino.posXNodo;
 }
 
 public class Nodo : MonoBehaviour
@@ -80,7 +82,7 @@ public class Nodo : MonoBehaviour
   const float CaminoAnchoBaseMultiplicador = 0.8f;
   const float CaminoAnchoDificilMultiplicador = 0.62f;
   const float CaminoAAldeaAnchoMultiplicador = 1.65f;
-  const float CaminoAtajoSuperficieAnchoMultiplicador = 0.85f;
+  const float CaminoAtajoSuperficieAnchoMultiplicador = 0.62f;
   const float CaminoSubterraneoAnchoMultiplicador = 0.8f;
   const float CaminoAlturaMinimaSobreRelieve = 0.055f;
   const float CaminoYOffsetMallaMinimo = 0.025f;
@@ -128,7 +130,7 @@ public class Nodo : MonoBehaviour
   const float OffsetConvoyIntroSobreRelieve = 0.03f;
   const string TooltipZonaExpuestaId = "campania_personaje_zonaExpuesta";
   const string TooltipAsentamientoId = "campania_asentamiento";
-  const string TooltipAtajoSubterraneoId = "campania_atajo_sup";
+  internal const string TooltipAtajoSubterraneoId = "campania_atajo_sup";
   static readonly int ShaderColorId = Shader.PropertyToID("_Color");
   static readonly int ShaderBaseColorId = Shader.PropertyToID("_BaseColor");
   static readonly int ShaderEmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -170,6 +172,13 @@ public class Nodo : MonoBehaviour
   bool revelandoPorExpedicionTutorial = false;
   bool reveladoPorExpedicionTutorial = false;
   public bool nodoIncendiado = false;
+  internal int ServicioAsentamientoQuemado { get; private set; }
+  internal void MarcarServicioAsentamientoQuemado(int servicio)
+  {
+    if (EsSettlement() && !UsaConfiguracionTutorial() && ServicioAsentamientoQuemado == 0
+        && (servicio == 1 || servicio == 2 || servicio == 4))
+      ServicioAsentamientoQuemado = servicio;
+  }
   public bool nodoRitual = false;
   public bool marcaRitualKaleTav;
   public int tipoNodoOriginalRitual = 0;
@@ -268,6 +277,7 @@ public class Nodo : MonoBehaviour
   void LimpiarEstadosPersistentesNoValidos()
   {
     bool tutorialActivo = UsaConfiguracionTutorial();
+    if (tutorialActivo || !EsSettlement()) ServicioAsentamientoQuemado = 0;
 
     if (!PuedeTenerIncendioPersistente())
     {
@@ -289,6 +299,7 @@ public class Nodo : MonoBehaviour
     reveladoPorExpedicionTutorial = false;
     atajoSubterraneoPendiente = false;
     nodoIncendiado = false;
+    ServicioAsentamientoQuemado = 0;
     if (numVisualActual == 12 || numVisualActual == 13)
     {
       numVisualActual = tipoNodo;
@@ -454,22 +465,20 @@ public class Nodo : MonoBehaviour
 
     int chanceExploracion = CampaignManager.Instance.ObtenerChanceExploracionViaje(duranteViaje: true);
     int alcanceExploracion = Mathf.Max(1, CampaignManager.Instance.ObtenerDistanciaVisionEfectiva());
-    TiradaExploracion(chanceExploracion, true, hayExploracionExplorador, string.IsNullOrEmpty(hayExploracionExplorador), alcanceExploracion);
+    TiradaExploracion(chanceExploracion, true, hayExploracionExplorador, string.IsNullOrEmpty(hayExploracionExplorador), alcanceExploracion, pasiva: true);
 
     int esperanzaSuma = 0;
 
-    if (CampaignManager.Instance.SeLlevaDemasiadaCarga())
+    int excesoCargaAlLlegar = CampaignManager.Instance.ObtenerExcesoCargaActual();
+    int perdidaEsperanzaCarga = CampaignManager.PenalizacionEsperanzaPorSobrecarga(excesoCargaAlLlegar);
+    if (perdidaEsperanzaCarga > 0)
     {
-      esperanzaSuma -= 10;
-      int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
-      string mensajeExcesoCarga = idioma switch
-      {
-        TRADU.IdiomaIngles => "-The Caravan traveled overloaded. -10 Hope. Travel speed was reduced by 30%.",
-        TRADU.IdiomaPortugues => "-A Caravana viajou sobrecarregada. -10 Esperança. A velocidade de viagem foi reduzida em 30%.",
-        TRADU.IdiomaChinoSimplificado => "-车队超载前行。-10 希望。移动速度降低了30%。",
-        _ => "-La Caravana viajó con exceso de Carga. -10 Esperanza. La velocidad de viaje se redujo un 30%."
-      };
-      CampaignManager.Instance.EscribirLog(mensajeExcesoCarga);
+      esperanzaSuma -= perdidaEsperanzaCarga;
+      CampaignManager.Instance.EscribirLog(BitacoraTextos.T(
+        $"-La caravana llegó con {excesoCargaAlLlegar} puntos de sobrecarga. -{perdidaEsperanzaCarga} Esperanza.",
+        $"-The caravan arrived {excesoCargaAlLlegar} points overloaded. -{perdidaEsperanzaCarga} Hope.",
+        $"-A caravana chegou com {excesoCargaAlLlegar} pontos de excesso de carga. -{perdidaEsperanzaCarga} Esperança.",
+        $"-商队抵达时超重 {excesoCargaAlLlegar} 点。希望 -{perdidaEsperanzaCarga}。"));
     }
 
     int chancesAtajo = 15;
@@ -573,9 +582,9 @@ public class Nodo : MonoBehaviour
       {
         scMapaManager.RefrescarVisibilidadExploracion();
       }
-      ContextualTips.Request(TooltipAtajoSubterraneoId, elegido.transform, () => elegido
-        && elegido.ObtenerCodigoMarcadorCampania() == CodigoMarcadorSalidaSubterranea
-        && !elegido.DebeOcultarGraficosPorSalidaCaravana());
+      ContextualTips.Request(TooltipAtajoSubterraneoId, transform, () => this && scMapaManager
+        && scMapaManager.nodoActual == this && !DebeOcultarGraficosPorSalidaCaravana()
+        && elegido && elegido.ObtenerCodigoMarcadorCampania() == CodigoMarcadorSalidaSubterranea);
       return elegido;
     }
 
@@ -618,8 +627,7 @@ public class Nodo : MonoBehaviour
       ? CampaignManager.Instance.scAtributosZona.ID
       : -1;
 
-    int nextX = posXNodo + 1;
-    List<Nodo> posiblesAtajos = new List<Nodo>();
+    List<Nodo> posiblesAtajos = new List<Nodo>(4);
     int primero = UnityEngine.Random.value < 0.5f ? -1 : 1;
 
     for (int i = 0; i < 2; i++)
@@ -628,12 +636,8 @@ public class Nodo : MonoBehaviour
       int y = posYNodo + dy;
       if (y < 1 || y > 5) continue;
 
-      Nodo destino = scContenedorNodos2.ObtenerNodoSegunXY(nextX, y);
-      if (destino == null || !destino.gameObject.activeSelf) continue;
-      if (!EstaPermitidoEnZona(destino, zonaId)) continue;
-      if (DestinosPosibles.Contains(destino)) continue;
-
-      posiblesAtajos.Add(destino);
+      AgregarCandidatoAtajoSuperficie(posXNodo + 1, y, zonaId, posiblesAtajos);
+      if (posXNodo > 0) AgregarCandidatoAtajoSuperficie(posXNodo, y, zonaId, posiblesAtajos);
     }
 
     if (posiblesAtajos.Count == 0)
@@ -642,7 +646,7 @@ public class Nodo : MonoBehaviour
     }
 
     Nodo elegido = posiblesAtajos[UnityEngine.Random.Range(0, posiblesAtajos.Count)];
-    ConectarConNodo(elegido, false, true, false, true);
+    ConectarConNodo(elegido, false, elegido.posXNodo > posXNodo, false, true);
     if (!DestinosPosibles.Contains(elegido))
     {
       return false;
@@ -659,6 +663,43 @@ public class Nodo : MonoBehaviour
     elegido.ActivarVfxDescubrimiento();
     CampaignManager.Instance?.MarcarNodoCampaniaTemporal(elegido, TipoHighlightNodoCampania.AtajoSuperficie);
     return true;
+  }
+
+  void AgregarCandidatoAtajoSuperficie(int x, int y, int zonaId, List<Nodo> candidatos)
+  {
+    Nodo destino = scContenedorNodos2.ObtenerNodoSegunXY(x, y);
+    if (destino == null || !destino.gameObject.activeInHierarchy || destino.nodoDespejado
+        || destino.DebeOcultarGraficosPorSalidaCaravana() || !EstaPermitidoEnZona(destino, zonaId)
+        || DestinosPosibles.Contains(destino)) return;
+
+    if (x == posXNodo)
+    {
+      // El cruce lateral cambia a un ramal existente; nunca crea un callejon ni una vuelta.
+      bool tieneSalidaAdelante = destino.DestinosPosibles.Exists(salida => salida != null
+        && salida.gameObject.activeInHierarchy && salida.posXNodo > x
+        && EstaPermitidoEnZona(salida, zonaId));
+      if (!tieneSalidaAdelante || CierraCicloAtajoSuperficie(destino)) return;
+    }
+
+    candidatos.Add(destino);
+  }
+
+  bool CierraCicloAtajoSuperficie(Nodo destino)
+  {
+    var pendientes = new Stack<Nodo>();
+    var vistos = new HashSet<Nodo>();
+    pendientes.Push(destino);
+    while (pendientes.Count > 0)
+    {
+      Nodo nodo = pendientes.Pop();
+      if (nodo == this) return true;
+      if (!vistos.Add(nodo)) continue;
+      foreach (Nodo siguiente in nodo.DestinosPosibles)
+      {
+        if (siguiente != null) pendientes.Push(siguiente);
+      }
+    }
+    return false;
   }
 
   #region LOGICA CAMINOS
@@ -709,7 +750,7 @@ public class Nodo : MonoBehaviour
       if (CampaignManager.Instance != null)
       {
         int chanceExploracionInicial = CampaignManager.Instance.ObtenerChanceExploracionViaje();
-        TiradaExploracion(chanceExploracionInicial, true, "", true, 1);
+        TiradaExploracion(chanceExploracionInicial, true, "", true, 1, pasiva: true);
       }
     }
     else if (posXNodo == 1)
@@ -999,6 +1040,14 @@ public class Nodo : MonoBehaviour
         : (0.72f + 0.48f * Mathf.Abs(jitter2));
     Vector3 p1 = p0 + dir * (dist * t1) + perp * (sideSign * outward * intensidadCurva1);
     Vector3 p2 = p3 - dir * (dist * (1f - t2)) + perp * (sideSignFinal * outward * intensidadCurva2);
+    if (esAtajoSuperficie)
+    {
+      // Una sola S suave y reproducible al cargar, tambien al cruzar entre ramales.
+      float lado = ((nodoA.posXNodo + nodoA.posYNodo + nodoB.posYNodo) & 1) == 0 ? 1f : -1f;
+      Vector3 desvio = perp * (lado * Mathf.Min(dist * .27f, 1.45f));
+      p1 = p0 + dir * (dist * .26f) + desvio;
+      p2 = p3 - dir * (dist * .26f) - desvio;
+    }
 
     // Curva Bézier: SIEMPRE PLANA en Y (evita hundirse bajo el suelo)
     int resolutionMinima = esCaminoDificil ? 30 : 22;
@@ -1041,7 +1090,7 @@ public class Nodo : MonoBehaviour
     float anchoCamino = ObtenerAnchoVisualCamino(esCaminoDificil);
     if (esRutaRegularHaciaAldea)
     {
-      anchoCamino *= UsaAnchoAldeaPaso() ? 1.20f : CaminoAAldeaAnchoMultiplicador;
+      anchoCamino *= ObtenerMultiplicadorAnchoCaminoAAldea();
     }
     if (esAtajoSuperficie)
     {
@@ -1351,7 +1400,9 @@ public class Nodo : MonoBehaviour
   void SincronizarLineaDecorativaNodoFinal()
   {
     Transform lineaOutro = transform.Find(NombreLineaOutroCampania);
-    if (!EsNodoFinalZona())
+    // El Bosque genera su camino sobre la malla de la región.
+    var zonaSalida = CampaignManager.Instance != null ? CampaignManager.Instance.scAtributosZona : null;
+    if (!EsNodoFinalZona() || (zonaSalida != null && zonaSalida.ID == 1 && zonaSalida.SalidaBosque.z > 0))
     {
       if (lineaOutro != null)
       {
@@ -1518,6 +1569,7 @@ public class Nodo : MonoBehaviour
   // Resetea este nodo para reutilizarlo en una nueva zona
   public void ResetearParaNuevaZona()
   {
+    ServicioAsentamientoQuemado = 0;
     caravanaSaliendoDelNodo = false;
     RestablecerTransformsSalidaCaravana();
     AplicarEstadoVisualInaccesible(false);
@@ -1588,6 +1640,8 @@ public class Nodo : MonoBehaviour
     revelado = data.revelado;
     yatiroConexiones = data.yatiroConexiones;
     nodoIncendiado = data.nodoIncendiado;
+    ServicioAsentamientoQuemado = 0;
+    MarcarServicioAsentamientoQuemado(data.servicioAsentamientoQuemado);
     nodoRitual = data.nodoRitual;
     marcaRitualKaleTav = data.marcaRitualKaleTav;
     atajoSubterraneoPendiente = data.atajoSubterraneoPendiente;
@@ -2839,6 +2893,8 @@ public class Nodo : MonoBehaviour
     mapDecorator.OcultarDecoracionRemovibleSobreCamino(lr, forzar);
   }
 
+  public bool EsBatallaNormalOElite() => tipoNodo == 1 || tipoNodo == 8;
+
   public void RegistrarFaccionScoutRevelada(string factionId, string factionName)
   {
     faccionScoutReveladaId = factionId ?? "";
@@ -3639,7 +3695,7 @@ if (esLaLider)
     float ancho = nodoOrigen.ObtenerAnchoVisualCamino(esCaminoDificil && !esCaminoAAldea);
     if (esCaminoAAldea)
     {
-      ancho *= UsaAnchoAldeaPaso() ? 1.20f : CaminoAAldeaAnchoMultiplicador;
+      ancho *= ObtenerMultiplicadorAnchoCaminoAAldea();
     }
     if (esAtajoSuperficie)
     {
@@ -3866,6 +3922,12 @@ if (esLaLider)
     return CampaignManager.Instance != null
       && CampaignManager.Instance.scAtributosZona != null
       && CampaignManager.Instance.scAtributosZona.ID == 2;
+  }
+
+  static float ObtenerMultiplicadorAnchoCaminoAAldea()
+  {
+    const float EscalaVisualPiedra = .85f;
+    return (UsaAnchoAldeaPaso() ? 1.20f : CaminoAAldeaAnchoMultiplicador) * EscalaVisualPiedra;
   }
 
   static bool UsaAnchoAldeaPaso()
@@ -4248,7 +4310,7 @@ if (esLaLider)
     if (conexion.regional != null)
     {
       conexion.anchoVisualBase = ObtenerAnchoVisualCamino(false)
-        * (UsaAnchoAldeaPaso() ? 1.20f : CaminoAAldeaAnchoMultiplicador);
+        * (ObtenerMultiplicadorAnchoCaminoAAldea());
       conexion.linea.GetComponent<CaminoMesh>().SetWidth(conexion.anchoVisualBase);
       conexion.regional.TrasGenerarLineaBase();
     }
@@ -4995,7 +5057,9 @@ if (esLaLider)
     }
   }
 
-  public void TiradaExploracion(int chances, bool continua, string actividadExploradorON = "", bool sinLog = false, int distanciaRestante = -1, bool marcarFallosComoMisterioso = true)
+  const int MargenParaIdentificarFaccion = 25;
+
+  public void TiradaExploracion(int chances, bool continua, string actividadExploradorON = "", bool sinLog = false, int distanciaRestante = -1, bool marcarFallosComoMisterioso = true, bool pasiva = false)
   {
     if (UsaConfiguracionTutorial())
     {
@@ -5040,7 +5104,13 @@ if (esLaLider)
         continue;
       }
 
+      bool nuevoDescubrimiento = !nodo.EstaReveladoParaExploradores();
       nodo.Revelar(false, false);
+      if (pasiva && nuevoDescubrimiento && nodo.EsBatallaNormalOElite()
+          && cappedChance - tirada >= MargenParaIdentificarFaccion)
+      {
+        CampaignManager.Instance?.RevelarFaccionScout(nodo);
+      }
       int logChance = Mathf.Min(cappedChance, 90);
 
       if ((continua || !string.IsNullOrEmpty(actividadExploradorON)) && logChance > 36)
@@ -5049,9 +5119,11 @@ if (esLaLider)
         {
           string textoTirada = TRADU.i.Traducir("Tirada: ");
           if (!string.IsNullOrEmpty(actividadExploradorON))
-            CampaignManager.Instance.EscribirLog("<color=#7ED6F7>-" + actividadExploradorON + TRADU.i.Traducir(" ha Explorado con Éxito el camino adelante.</color>") + $"({textoTirada}{tirada} < {cappedChance})");
+            CampaignManager.Instance.EscribirLog("<color=#7ED6F7>-" + actividadExploradorON + TRADU.i.Traducir(" ha Explorado con Éxito el camino adelante.</color>") + $"({textoTirada}{tirada} < {cappedChance})",
+              textoFlotante: "<color=#7ED6F7>-" + actividadExploradorON + TRADU.i.Traducir(" ha Explorado con Éxito el camino adelante.</color>"));
           else
-            CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("<color=#7ED6F7>-Durante el Descanso, se ha Explorado con Éxito el camino adelante.</color>") + $"({textoTirada}{tirada} < {cappedChance})");
+            CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("<color=#7ED6F7>-Durante el Descanso, se ha Explorado con Éxito el camino adelante.</color>") + $"({textoTirada}{tirada} < {cappedChance})",
+              textoFlotante: TRADU.i.Traducir("<color=#7ED6F7>-Durante el Descanso, se ha Explorado con Éxito el camino adelante.</color>"));
 
           yaAvisoLog = true;
         }
@@ -5060,7 +5132,7 @@ if (esLaLider)
         {
           int nextChance = Mathf.Clamp(logChance - 15, 0, 90);
           int siguienteDistancia = distanciaRestante > 0 ? distanciaRestante - 1 : -1;
-          if (nextChance > 0) nodo.TiradaExploracion(nextChance, true, "", true, siguienteDistancia, marcarFallosComoMisterioso);
+          if (nextChance > 0) nodo.TiradaExploracion(nextChance, true, "", true, siguienteDistancia, marcarFallosComoMisterioso, pasiva);
         }
       }
     }
@@ -6913,6 +6985,9 @@ float dtViaje = dt;
 if (ejecutarLlegadaCaravana && CampaignManager.Instance != null)
 {
     dtViaje = dt * GameSpeedSettings.CaravanMultiplier;
+    // El atajo sigue cobrando menos horas, sin acelerar el convoy en pantalla.
+    if (conexionLlegada != null && conexionLlegada.EsAtajoSubterraneo)
+        dtViaje *= CampaignManager.MultiplicadorDuracionAtajoSubterraneo;
 }
 // El desvío visual conserva la duración lógica de la conexión.
 float step = Mathf.Max(0f, velocidadDinamica) * dtViaje * factorRuta;

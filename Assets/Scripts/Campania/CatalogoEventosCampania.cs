@@ -323,7 +323,7 @@ public static class CatalogoEventosCampania
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.PulsoDeMando, "Pulso de Mando", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.HombrosFirmes, "Hombros Firmes", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ManoCierta, "Mano Cierta", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
-        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DosMiradas, "Dos Miradas", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal) /* afecta el Aliento Negro: no en Nedukazal (2026-12-13) */,
+        DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.DosMiradas, "El vado crecido", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal) /* Vado y puente al aire libre; no en Nedukazal. */,
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.ArengaEnLaLluvia, "Arenga en la Lluvia", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.CaminoAFavor, "Camino a Favor", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno, IdsZonaCampania.Nedukazal),
         DefinicionEventoAleatorioCampania.CrearGenerico(IdsEventoCampania.JuramentoDeLaEscolta, "Juramento de la Escolta", TipoOrigenEventoCampania.Nodo, TipoResultadoEventoCampania.Bueno),

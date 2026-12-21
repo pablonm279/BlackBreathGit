@@ -432,6 +432,7 @@ namespace EstudioBatalla
       }
 
       GUILayout.EndHorizontal();
+      SliderAliento(cm);
       bool peleas = !cm.DebugIgnorarCombatesActivo;
       bool peleasNuevo = GUILayout.Toggle(peleas, " Permitir peleas", estToggle);
       if (peleasNuevo != peleas)
@@ -453,6 +454,31 @@ namespace EstudioBatalla
       if (GUILayout.Button("Terminar", estBoton)) d.TerminarCampania("Terminada a mano.");
       if (GUILayout.Button("Salir", estBoton)) EstudioDirector.Salir();
       GUILayout.EndHorizontal();
+    }
+
+    /// <summary>Mueve el Aliento Negro a mano: el slider es la cercanía a la caravana (horas del Aliento menos el avance de la caravana).</summary>
+    void SliderAliento(CampaignManager cm)
+    {
+      if (cm.scAtributosZona != null && cm.scAtributosZona.ID == 3)
+      {
+        GUILayout.Label("Aliento Negro: no aplica en Nedukazal.", estChico);
+        return;
+      }
+
+      float base0 = cm.GetPosicionCaravana() * CampaignManager.HorasPorPasoMapa;
+      float cercania = cm.GetValorAlientoNegro() - base0;
+      GUILayout.Label("Aliento Negro · tier " + cm.GetTierAlientoNegro().ToString("0") + " · distancia " + Mathf.RoundToInt(cm.GetDistanciaAlientoACaravana())
+        + " (tiers: 20 / 35 / 50)", estNormal);
+      GUILayout.BeginHorizontal();
+      float nueva = Mathf.Round(GUILayout.HorizontalSlider(Mathf.Clamp(cercania, 0f, 70f), 0f, 70f, GUILayout.Width(300)));
+      GUILayout.Label(cercania.ToString("0"), estNormal, GUILayout.Width(40));
+      GUILayout.EndHorizontal();
+      if (!Mathf.Approximately(nueva, Mathf.Clamp(cercania, 0f, 70f)))
+      {
+        EstudioReflexion.Escribir(cm, "EstadoAlientoNegro", Mathf.Max(0f, base0 + nueva));
+        EstudioReflexion.Llamar(cm, "ActualizarUIAlientoNegroDesdeEstadoActual");
+        EstudioReflexion.Llamar(cm, "RefrescarTextoDistanciaAliento", true);
+      }
     }
 
     void CampaniaViaje(CampaignManager cm, EstudioCampania c)

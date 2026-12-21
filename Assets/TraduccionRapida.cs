@@ -43,22 +43,19 @@ public class TraduccionRapida : MonoBehaviour
             return;
         }
 
-        switch (idioma)
+        textoAsociado.text = TextoEnIdioma(idioma);
+    }
+
+    internal string TextoEnIdioma(int idioma)
+    {
+        return idioma switch
         {
-            case TRADU.IdiomaEspanol:
-                textoAsociado.text = textoEspanol;
-                break;
-            case TRADU.IdiomaPortugues:
-                textoAsociado.text = textoPortugues;
-                break;
-            case TRADU.IdiomaChinoSimplificado:
-                textoAsociado.text = ChineseLocalization.GetDisplayText(textoEspanol,
-                    !string.IsNullOrEmpty(textoIngles) ? textoIngles : textoEspanol);
-                break;
-            default:
-                textoAsociado.text = textoIngles;
-                break;
-        }
+            TRADU.IdiomaEspanol => textoEspanol,
+            TRADU.IdiomaPortugues => textoPortugues,
+            TRADU.IdiomaChinoSimplificado => ChineseLocalization.GetDisplayText(textoEspanol,
+                !string.IsNullOrEmpty(textoIngles) ? textoIngles : textoEspanol),
+            _ => textoIngles
+        };
     }
 
     private static int ObtenerIdiomaActual()

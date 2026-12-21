@@ -47,6 +47,7 @@ public class TutorialCombate : MonoBehaviour
     private Coroutine coroutineForzarPaso;
     private bool distraerUsado;
     private FaseEspadaCorta faseEspadaCorta;
+    private bool remateEspadaCorta;
     private bool bloqueadoresEscenaApagados;
     private MarcadoresTutorialCombate marcadores;
     private BrilloGrillasTutorial brilloGrillas;
@@ -438,8 +439,18 @@ public class TutorialCombate : MonoBehaviour
         {
             distraerUsado = true;
         }
-        else if (GuiandoEspadaCorta && sender is AtaqueEspadaCorta)
+        else if (GuiandoEspadaCorta && sender is AtaqueEspadaCorta espada)
         {
+            // El evento llega después de descontar los PA. El segundo corte usa el esfuerzo real.
+            if (!remateEspadaCorta && espada.tieneAPSuficientes(out int esfuerzo) && esfuerzo == 1
+                && BattleManager.Instance.ladoA.unidadesLado.Exists(u => u != null && u.HP_actual > 0f
+                    && u.uNombre == "Rufián con Ballesta" && u.gameObject.activeInHierarchy))
+            {
+                remateEspadaCorta = true;
+                faseEspadaCorta = FaseEspadaCorta.ElegirHabilidad;
+                MostrarPanelIdioma(pasosCombate[pasoActual]);
+                return;
+            }
             faseEspadaCorta = FaseEspadaCorta.AtaqueResuelto;
             SiguientePasoCombate();
         }
@@ -591,6 +602,7 @@ public class TutorialCombate : MonoBehaviour
 
         if (tutoActual.name == PasoFrenteAliado)
         {
+            remateEspadaCorta = false;
             faseEspadaCorta = FaseEspadaCorta.ElegirHabilidad;
         }
         else if (tutoActual.name == PasoSeleccionDistraer)
@@ -645,6 +657,7 @@ public class TutorialCombate : MonoBehaviour
     // ---------------------------------------------------------------- Reglas por paso
 
     internal bool GuiandoEspadaCorta => EsPasoActual(PasoFrenteAliado);
+    internal bool GuiandoRemate => GuiandoEspadaCorta && remateEspadaCorta;
     private bool GuiandoSeleccionEspadaCorta => GuiandoEspadaCorta && faseEspadaCorta == FaseEspadaCorta.ElegirHabilidad;
 
     internal bool EsperandoCierreEspadaCorta =>
@@ -1093,7 +1106,8 @@ public class TutorialCombate : MonoBehaviour
             return BuscarObjetivoBallesta(batalla);
         }
 
-        return DistraerSeleccionado() ? BuscarObjetivoSeleccionado(batalla) : null;
+        return DistraerSeleccionado() || (GuiandoEspadaCorta && faseEspadaCorta == FaseEspadaCorta.ElegirBallestero && !batalla.bOcupado)
+            ? BuscarObjetivoSeleccionado(batalla) : null;
     }
 
     private static Unidad BuscarObjetivoSeleccionado(BattleManager batalla)
@@ -1633,15 +1647,16 @@ public class TutorialCombate : MonoBehaviour
         if (paso.name == PasoFrenteAliado)
             clave = faseEspadaCorta switch
             {
-                FaseEspadaCorta.ElegirBallestero => "EspadaObjetivo",
                 FaseEspadaCorta.BallesteroFueraDeAlcance => "EspadaLejos",
+                _ when remateEspadaCorta => "EspadaEsfuerzo",
+                FaseEspadaCorta.ElegirBallestero => "EspadaObjetivo",
                 _ => "Paso9"
             };
         if (TutorialAscua.Leer(clave, out var ficha))
         {
             var vista = TutorialAscua.Instalar((RectTransform)paso.transform);
             bool manual = clave is "Paso0" or "Paso1" or "Paso2" or "Paso5" or "EspadaLejos" or "Paso10" or "Paso11" or "Paso12";
-            vista.Mostrar(ficha,manual ? SiguientePasoCombate : null,breve:true);
+            vista.Mostrar(ficha,manual ? SiguientePasoCombate : null,breve:true,navegar:manual);
             vista.Ubicar(true,.73f);
             return;
         }

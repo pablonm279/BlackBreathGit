@@ -10,6 +10,8 @@ public sealed partial class MenuAscua
     RectTransform modalEstandarte;
     Button editarEstandarte;
     TMP_InputField entradaNombreCaravana;
+    AtajoBotonMando volverEstandarte,aplicarEstandarte;
+    bool editabaNombre;
     TMP_Text nombreCaravana, nombreColor, nombreForma, tituloColor;
     GameObject bloqueFormas;
     ScrollRect selectorFormas;
@@ -104,8 +106,7 @@ public sealed partial class MenuAscua
 
     static void SeleccionarEstandarte(Selectable control)
     {
-        if(EventSystem.current && control && control.gameObject.activeInHierarchy)
-            EventSystem.current.SetSelectedGameObject(control.gameObject);
+        if(control)EnfocarMenu(control.transform);
     }
 
     Button BotonEstandarte(Transform padre, string id, float x, float y, float w, float h, string sonido,
@@ -155,6 +156,8 @@ public sealed partial class MenuAscua
         entradaNombreCaravana.placeholder=sug;
         entradaNombreCaravana.lineType=TMP_InputField.LineType.SingleLine;
         entradaNombreCaravana.richText=false;
+        entradaNombreCaravana.shouldActivateOnSelect=false;
+        TecladoPantallaSteamDeck.AlTerminar(entradaNombreCaravana,VolverDeNombre);
         entradaNombreCaravana.characterLimit=128;
         entradaNombreCaravana.colors=new ColorBlock { normalColor=Color.white, highlightedColor=Color.white,
             selectedColor=Tinta(0xD8B473), pressedColor=Color.white, disabledColor=Color.gray, colorMultiplier=1f, fadeDuration=.12f };
@@ -274,6 +277,8 @@ public sealed partial class MenuAscua
             borradorCaravana=RecetaOriginal(IdentidadCaravana.SanearNombre(entradaNombreCaravana.text));
             ActualizarEditorEstandarte();
         });
+        volverEstandarte=AtajoBotonMando.Volver(cancelar);
+        aplicarEstandarte=AtajoBotonMando.Principal(aceptar);
         cancelar.onClick.AddListener(()=>CerrarEstandarte(false));
         aceptar.onClick.AddListener(()=>CerrarEstandarte(true));
 
@@ -378,12 +383,27 @@ public sealed partial class MenuAscua
         selectorFormas.verticalNormalizedPosition=1;
         ultimoFocoFormas=null;
         // El teclado/mando puede enfocar el nombre sin abrir edición automáticamente.
-        SeleccionarEstandarte(entradaNombreCaravana);
+        SeleccionarEstandarte(botonesCapas[capaEstandarte]);
+    }
+
+    internal bool TerminarNombre()
+    {
+        if(!EditandoEstandarte || (!entradaNombreCaravana.isFocused && !editabaNombre))return false;
+        entradaNombreCaravana.DeactivateInputField();
+        VolverDeNombre();
+        return true;
+    }
+
+    void VolverDeNombre()
+    {
+        editabaNombre=false;
+        SeleccionarEstandarte(botonesCapas[capaEstandarte]);
     }
 
     internal bool CerrarEstandarte(bool aplicar)
     {
         if(!EditandoEstandarte)return false;
+        editabaNombre=false;
         if(aplicar)
         {
             borradorCaravana.nombre = IdentidadCaravana.SanearNombre(entradaNombreCaravana.text).Trim();
@@ -457,11 +477,27 @@ public sealed partial class MenuAscua
     void TickEstandarte()
     {
         if(!EditandoEstandarte) return;
+        bool escribiendo=editabaNombre=entradaNombreCaravana.isFocused;
+        volverEstandarte.enabled=aplicarEstandarte.enabled=!escribiendo;
         if(EventSystem.current)
         {
             var actual=EventSystem.current.currentSelectedGameObject;
             if(!actual || !actual.transform.IsChildOf(modalEstandarte))
+            {
                 SeleccionarEstandarte(botonesCapas[capaEstandarte]);
+                actual=EventSystem.current.currentSelectedGameObject;
+            }
+            if(!escribiendo && !EntradaMando.ClicProgramado && actual && actual.TryGetComponent<Selectable>(out var origen))
+            {
+                var nav=origen.navigation;
+                var destino=EntradaMando.CrucetaDown(0)?nav.selectOnUp:EntradaMando.CrucetaDown(1)?nav.selectOnRight:
+                    EntradaMando.CrucetaDown(2)?nav.selectOnDown:EntradaMando.CrucetaDown(3)?nav.selectOnLeft:null;
+                if(destino && destino.IsInteractable())
+                {
+                    SeguirFocoFormas(destino.gameObject);
+                    SeleccionarEstandarte(destino);
+                }
+            }
             if(Input.GetKeyDown(KeyCode.Tab))
             {
                 var nodos=new List<Selectable>();

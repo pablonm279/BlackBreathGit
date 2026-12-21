@@ -477,10 +477,10 @@ public static class ClimaZonaCatalog
             case ClimaLluvia:
                 return LocalizarTooltip(
                     idioma,
-                    "Lluvia: -5 Esperanza. -15% Recolección de Suministros, -20% probabilidad de Emboscada.",
-                    "Rain: -5 Hope. -15% Supply Gathering, -20% Ambush chance.",
-                    "Chuva: -5 Esperança. -15% Coleta de Suprimentos, -20% chance de Emboscada.",
-                    "雨天：-5 希望。补给采集 -15%，伏击概率 -20%。");
+                    "Lluvia: -5 Esperanza. -15% Recolección de Suministros, -10% probabilidad de Emboscada.",
+                    "Rain: -5 Hope. -15% Supply Gathering, -10% Ambush chance.",
+                    "Chuva: -5 Esperança. -15% Coleta de Suprimentos, -10% chance de Emboscada.",
+                    "雨天：-5 希望。补给采集 -15%，伏击概率 -10%。");
             case ClimaNieve:
                 return LocalizarTooltip(
                     idioma,

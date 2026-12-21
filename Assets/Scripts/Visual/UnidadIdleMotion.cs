@@ -359,7 +359,13 @@ public sealed class UnidadStatusVfxController : MonoBehaviour
 
     // El tinte va detrás de las trazas y copia solo la ilustración. Nunca escribe el color base.
     float hielo = grafico.hielo, condena = grafico.condena;
-    if (hielo > 0 || condena > 0)
+    if (unidad.bGrande && unidad.TryGetComponent(out LamentosAspecto2D arbol) && arbol.Visible)
+    {
+      // La pátina del jefe se aplica a su corteza, nunca al atlas oculto.
+      arbol.Patina(hielo, condena);
+      if (tinte) tinte.enabled = false;
+    }
+    else if (hielo > 0 || condena > 0)
     {
       if (!tinte)
       {
@@ -528,7 +534,7 @@ internal sealed class TintaEstados : MaskableGraphic
   internal float reloj, hielo, condena, fuego, opacidad;
   internal Vector2 entrada, escala;
   internal float TiempoLlama => reloj * (reducido ? .52f : 1f);
-  private float veneno, acido, sangre, barrera, aturdido, inmovil;
+  private float veneno, acido, sangre, barrera, aturdido, inmovil, silencio;
   private float carga, absorcion, barreraAnterior, urgencia;
   private Vector2 pies;
   private bool reducido, sinSuelo;
@@ -538,11 +544,11 @@ internal sealed class TintaEstados : MaskableGraphic
   internal static bool HayEstado(Unidad u) =>
     u.estado_ardiendo > 0 || u.estado_congelado > 0 || u.estado_sangrado > 0 || u.estado_veneno > 0
     || u.estado_acido > 0 || u.estado_aturdido > 0 || u.estado_Condenado > 0 || u.estado_inmovil > 0
-    || u.barreraDeDanio > .01f;
+    || u.estado_silenciado > 0 || u.barreraDeDanio > .01f;
 
   internal void Limpiar()
   {
-    hielo = condena = fuego = veneno = acido = sangre = barrera = aturdido = inmovil = 0;
+    hielo = condena = fuego = veneno = acido = sangre = barrera = aturdido = inmovil = silencio = 0;
     absorcion = barreraAnterior = 0;
     enabled = false;
   }
@@ -562,6 +568,7 @@ internal sealed class TintaEstados : MaskableGraphic
     acido = Paso(acido, u.estado_acido);
     sangre = Paso(sangre, u.estado_sangrado);
     aturdido = Paso(aturdido, u.estado_aturdido);
+    silencio = Paso(silencio, u.estado_silenciado);
     inmovil = Paso(inmovil, u.estado_inmovil);
     condena = Paso(condena, u.estado_Condenado);
     if (condena > 0 && u.estado_Condenado > 0)
@@ -574,7 +581,7 @@ internal sealed class TintaEstados : MaskableGraphic
     absorcion = !reducido && barreraAnterior > u.barreraDeDanio ? 1f : Mathf.Max(0, absorcion - 4f * dt);
     barreraAnterior = hayBarrera ? u.barreraDeDanio : 0;
     float densidad = fuego + hielo + veneno + sangre + acido + inmovil + condena;
-    enabled = densidad + barrera + aturdido > 0;
+    enabled = densidad + barrera + aturdido + silencio > 0;
     if (!enabled) return;
     opacidad = alpha * Mathf.Lerp(1f,.76f,Mathf.InverseLerp(1f,4f,densidad));
     sinSuelo = u.unidadVoladora || u.estado_Volando;
@@ -694,6 +701,15 @@ internal sealed class TintaEstados : MaskableGraphic
     }
     if (condena > 0) Sello(vh);
     if (aturdido > 0) AureolaAturdido(vh);
+    if (silencio > 0)
+    {
+      // Dos trazos de tinta apagados, unidos por un corte cobrizo: sin fogonazos.
+      var centro = pies + new Vector2(0, escala.y * .77f);
+      var oscuro = new Color(.22f, .14f, .29f, .78f * silencio * opacidad);
+      var cobre = new Color(.70f, .43f, .33f, .82f * silencio * opacidad);
+      Trazo(vh, centro - new Vector2(escala.x * .09f, 0), centro + new Vector2(escala.x * .09f, 0), escala.y * .021f, oscuro, oscuro);
+      Trazo(vh, centro + new Vector2(-escala.x * .04f, -escala.y * .025f), centro + new Vector2(escala.x * .04f, escala.y * .025f), escala.y * .012f, oscuro, cobre);
+    }
     if (barrera > 0) Defensa(vh);
   }
 

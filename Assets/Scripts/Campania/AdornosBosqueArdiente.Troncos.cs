@@ -60,6 +60,7 @@ public sealed partial class AdornosBosqueArdiente
                 if (u < .07f || u > .93f) continue;
                 var p = terreno.min + new Vector3(u * terreno.size.x, terreno.extents.y, v * terreno.size.z);
                 var centro = p + desfase;
+                if (ValleSalidaBosque.Despejar(zona.SalidaBosque, centro)) continue;
                 if (grieta.w > 0 && Mathf.Abs(centro.x-grieta.x) < grieta.z + radio
                     && Mathf.Abs(centro.z-grieta.y) < 2.6f + radio) continue;
                 if (!Despejado(centro, radio, interior, separacion)) continue;
@@ -77,7 +78,7 @@ public sealed partial class AdornosBosqueArdiente
                 render.shadowCastingMode = ShadowCastingMode.Off;
                 mallas.Add(malla);
                 // La misma reserva sirve para despejar cualquier sendero que se abra después.
-                adornos.Add(new Adorno { objeto = go, centro = pie + desfase, radio = radio });
+                adornos.Add(new Adorno { objeto = go, centro = pie + desfase, radio = radio, huella = modelo.Huella(pie) });
                 plantados.Add(centro);
                 break;
             }
@@ -156,6 +157,14 @@ public sealed partial class AdornosBosqueArdiente
                 radio = Mathf.Max(radio, dx*dx + Mathf.Max(dz*dz, atras*atras));
             }
             radio = Mathf.Sqrt(radio) + .38f;
+        }
+
+        public Bounds Huella(Vector3 pie)
+        {
+            var huella = new Bounds(pie, new Vector3(1.4f, 0, 1.1f) * escala);
+            foreach (var apoyo in apoyos)
+                huella.Encapsulate(pie + apoyo.eje);
+            return huella;
         }
 
         public bool ApoyarRaices(MapDecorator suelo, Vector3 pie)

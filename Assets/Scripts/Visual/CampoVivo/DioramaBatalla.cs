@@ -39,12 +39,11 @@ public sealed class DioramaBatalla
       };
       if (subterraneo || zona == EncounterZoneType.Subterraneo)
       {
-        // Cueva: sin cielo. La luz entra por la boca del tunel; el color de los rayos sale del propio fondo.
-        p.rayos = true; p.rayosSuaves = true; p.alfaRayos = .22f; p.densidadRayos = 10f;
-        p.alfaNiebla = .22f; p.alfaDeriva = .09f; p.alfaBorde = .4f; p.saturacion = .5f;
+        // Pared cerrada sin entrada de luz directa.
+        p.alfaNiebla = .14f; p.alfaDeriva = .09f; p.alfaBorde = .4f; p.saturacion = .5f;
         p.colorBorde = polvo * .8f;
         p.colorBrillo = new Color(.6f, .9f, 1f); p.umbralBrillo = .995f; p.sensibilidadRafaga = .5f;
-        p.alfaOscuridad = .4f; p.pulsoRayos = .18f;
+        p.alfaOscuridad = .4f;
       }
       else if (zona == EncounterZoneType.PasoVientoHelado)
       {

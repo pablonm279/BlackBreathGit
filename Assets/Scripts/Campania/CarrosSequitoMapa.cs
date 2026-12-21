@@ -15,6 +15,8 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
     GeometriaCarrosAprobados geometriaAprobada;
     Mesh ejeCompartido;
     Material materialCompartido;
+    ContactoConvoy contacto;
+    temblequecaravana[] modelos;
     Transform[] tren;
     V[] origenes;
     Renderer[] guarniciones;
@@ -44,8 +46,14 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
             principal.DistinguirCabezaDeCaravana();
         origenes = new V[tren.Length];
         guarniciones = new Renderer[tren.Length];
+        modelos = new temblequecaravana[tren.Length];
+        contacto ??= new ContactoConvoy(gameObject);
         for (int i = 0; i < tren.Length; i++)
-            if (tren[i]) origenes[i] = tren[i].localPosition;
+            if (tren[i])
+            {
+                origenes[i] = tren[i].localPosition;
+                modelos[i] = tren[i].GetComponent<temblequecaravana>();
+            }
     }
 
     void LateUpdate()
@@ -108,9 +116,9 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
                 if (siguiente >= cantidad || huecos[siguiente] != i + 1) continue;
                 float visibilidad = Visibilidad(indice);
                 V escala = civil.lossyScale;
-                V frente = Horizontal(civil.forward, V.forward);
-                V anclaje = civil.TransformPoint(new(0, indice == 0 ? 1.64f * 1.03f : 1.64f, -11.32f));
-                Transform tractor = civil;
+                Transform tractor = modelos[indice] && modelos[indice].Bastidor ? modelos[indice].Bastidor : civil;
+                V frente = Horizontal(tractor.forward, V.forward);
+                V anclaje = tractor.TransformPoint(new(0, 1.64f, -11.32f));
 
                 while (siguiente < cantidad && huecos[siguiente] == i + 1)
                 {
@@ -130,6 +138,7 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
                         if (!materialCompartido)
                         {
                             materialCompartido = new Material(Resources.Load<Shader>("Caravana/Adornos"));
+                            materialCompartido.SetFloat("_Convoy", 1);
                             materialCompartido.SetFloat("_Desgaste", .76f);
                         }
                         remolques[slot] = new Carro(OrdenIds[slot], civil.gameObject.layer,
@@ -161,6 +170,21 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
             }
         }
         else escolta?.Ocultar();
+
+        if (contacto != null)
+        {
+            contacto.Iniciar(terreno);
+            for (int i = 0; i < civiles; i++)
+            {
+                int k = indices[i];
+                if (modelos[k] && modelos[k].isActiveAndEnabled)
+                    contacto.Civil(modelos[k], k, Visibilidad(k), cm && cm.MoviendoCaravana);
+            }
+            foreach (var carro in remolques)
+                if (carro != null && carro.raiz && carro.raiz.gameObject.activeInHierarchy)
+                    contacto.Remolque(carro.raiz, carro.Opacidad);
+            contacto.Dibujar();
+        }
 
         int id = menu && menu.isActiveAndEnabled ? menu.SeleccionParaCamara : 0;
         Carro actual = null;
@@ -298,6 +322,7 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
 
     void OnDisable()
     {
+        contacto?.Ocultar();
         foreach (var remolque in remolques) remolque?.Ocultar();
         escolta?.Ocultar();
         if (linea) linea.enabled = false;
@@ -311,6 +336,7 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
 
     void OnDestroy()
     {
+        contacto?.Liberar();
         foreach (var remolque in remolques) remolque?.Liberar();
         if (ejeCompartido) Destroy(ejeCompartido);
         if (materialCompartido) Destroy(materialCompartido);
@@ -327,6 +353,7 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
         readonly Renderer[] partes;
         readonly MaterialPropertyBlock propiedades = new();
         float ultimaVisibilidad = -1f;
+        internal float Opacidad => ultimaVisibilidad;
         internal readonly float alturaContorno;
         Transform anterior;
         float giro;
@@ -389,6 +416,12 @@ public sealed class CarrosSequitoMapa : MonoBehaviour
             }
             ultimoAnclaje = anclaje;
             ultimoFrente = frente;
+            if (!salto)
+            {
+                V ejePrevio = raiz.TransformPoint(new(0, 0, -Modelo.SeparacionEjes));
+                V rumbo = Horizontal(anclaje - ejePrevio, frente);
+                frente = V.RotateTowards(Horizontal(tractor.forward, frente), rumbo, 36f * Mathf.Deg2Rad, 0f);
+            }
             V posicion = anclaje - frente * largo;
             posicion.y -= alto;
             if (terreno && terreno.TrySampleSurface(posicion, out var suelo, out _, .02f))

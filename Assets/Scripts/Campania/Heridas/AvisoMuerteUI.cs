@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 // Pantalla de muerte, unica para toda muerte de un personaje: en combate (se encola al registrar la caida y se
 // muestra al cerrar la pantalla de resultados) o por sus heridas despues (Moribundo sin camilla o complicacion
@@ -20,6 +21,8 @@ public static class AvisoMuerteUI
     private static GameObject raiz;
     private static Texture2D sombraRetrato;
     private static bool enPausaPorObituario;
+    private static ObituarioRegistroSaveData origenLibro;
+    private static Transform origenAvisos;
 
     public static bool Abierto => raiz != null;
 
@@ -48,7 +51,8 @@ public static class AvisoMuerteUI
             return;
         }
 
-        Construir(retrato, registro);
+        origenLibro = registro;
+        Construir(retrato, registro, editar:true);
     }
 
     public static void MostrarPendientes()
@@ -61,6 +65,8 @@ public static class AvisoMuerteUI
 
     public static void Limpiar()
     {
+        origenLibro = null;
+        origenAvisos = null;
         pendientes.Clear();
         enPausaPorObituario = false;
         Desmontar();
@@ -70,6 +76,11 @@ public static class AvisoMuerteUI
     {
         Desmontar();
         MostrarSiguiente();
+        if (Abierto) return;
+        if (origenLibro != null) BitacoraPestanas.Instance?.EnfocarEpitafio(origenLibro);
+        else AtajoBotonMando.Enfocar(origenAvisos);
+        origenLibro = null;
+        origenAvisos = null;
     }
 
     internal static void ReanudarTrasObituario(bool mostrarAhora)
@@ -101,11 +112,12 @@ public static class AvisoMuerteUI
         Construir(retrato, registro);
     }
 
-    private static void Construir(Sprite spriteRetrato, ObituarioRegistroSaveData registro)
+    private static void Construir(Sprite spriteRetrato, ObituarioRegistroSaveData registro, bool editar = false)
     {
         TMP_FontAsset fuenteTitulo = Resources.Load<TMP_FontAsset>("Fuentes/Cinzel/CinzelDecorative-Regular SDF");
         TMP_FontAsset fuente = TipografiaInterfaz.Relato;
 
+        if (!origenAvisos && origenLibro == null) origenAvisos = EventSystem.current?.currentSelectedGameObject?.transform;
         raiz = new GameObject("AvisoMuerte", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         Canvas canvas = raiz.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -194,6 +206,8 @@ public static class AvisoMuerteUI
         input.characterLimit = UltimasPalabras.MaxCaracteres;
         input.lineType = TMP_InputField.LineType.MultiLineSubmit;
         input.richText = false;
+        input.shouldActivateOnSelect = false;
+        input.restoreOriginalTextOnEscape = false;
         input.textViewport.offsetMin = new Vector2(19f, 11f);
         input.textViewport.offsetMax = new Vector2(-19f, -11f);
         Estilar(input.textComponent as TextMeshProUGUI, fuente, 26f, ColorTexto);
@@ -204,12 +218,6 @@ public static class AvisoMuerteUI
             Estilar(placeholder, fuente, 26f, ColorTenue);
             placeholder.text = T("Escribí unas palabras en su memoria…", "Write a few words in their memory…",
                 "Escreva algumas palavras em sua memória…", "写几句话纪念他……");
-            if (PlataformaRuntime.EsSteamDeck)
-            {
-                // Sin teclado fisico: en el Modo Juego el teclado en pantalla se abre con STEAM + X.
-                placeholder.text += "\n" + T("(STEAM + X abre el teclado)", "(STEAM + X opens the keyboard)",
-                    "(STEAM + X abre o teclado)", "（STEAM + X 打开键盘）");
-            }
             placeholder.fontStyle = FontStyles.Italic;
             placeholder.alignment = TextAlignmentOptions.TopLeft;
         }
@@ -221,14 +229,19 @@ public static class AvisoMuerteUI
             Cerrar();
         }
 
-        input.onSubmit.AddListener(_ => Grabar());
-        Boton(rp, fuente, T("Grabar epitafio", "Engrave epitaph", "Gravar epitáfio", "刻下墓志铭"),
+        var navegacion = raiz.AddComponent<NavegacionEpitafio>();
+        input.onSubmit.AddListener(_ => { if (!PlataformaRuntime.EsSteamDeck && !input.wasCanceled) Grabar(); });
+        var grabar = Boton(rp, fuente, T("Grabar epitafio", "Engrave epitaph", "Gravar epitáfio", "刻下墓志铭"),
             -342f, 348f, TipoBoton.Grabar, Grabar);
-        Boton(rp, fuente, T("Ver en el obituario", "View in the obituary", "Ver no obituário", "在讣告中查看"),
+        var libro = Boton(rp, fuente, T("Ver en el obituario", "View in the obituary", "Ver no obituário", "在讣告中查看"),
             47f, 380f, TipoBoton.Obituario, () => VerObituario(registro, input.text));
-        Boton(rp, fuente, T("Cerrar", "Close", "Fechar", "关闭"),
-            389f, 256f, TipoBoton.Cerrar, Cerrar);
-        input.ActivateInputField();
+        var cerrar = Boton(rp, fuente, T("Cerrar", "Close", "Fechar", "关闭"),
+            389f, 256f, TipoBoton.Cerrar, navegacion.Volver);
+        navegacion.Preparar(input, grabar, libro, cerrar, T("Terminar edición","Finish editing","Concluir edição","结束编辑"));
+        if (EntradaMando.MostrarGlifos || PlataformaRuntime.EsSteamDeck)
+            AtajoBotonMando.Enfocar(editar ? input.transform : cerrar.transform);
+        else
+            input.ActivateInputField();
     }
 
     private static string Causa(ObituarioRegistroSaveData registro)
@@ -267,7 +280,10 @@ public static class AvisoMuerteUI
 
         GuardarEpitafio(registro, borrador);
         enPausaPorObituario = true;
+        origenLibro = null;
+        origenAvisos = null;
         Desmontar();
+        BitacoraPestanas.Instance.EnfocarEpitafio(registro);
     }
 
     private static Texture2D ObtenerSombraRetrato()
@@ -343,7 +359,7 @@ public static class AvisoMuerteUI
 
     private enum TipoBoton { Grabar, Obituario, Cerrar }
 
-    private static void Boton(RectTransform padre, TMP_FontAsset fuente, string texto, float x, float ancho,
+    private static Button Boton(RectTransform padre, TMP_FontAsset fuente, string texto, float x, float ancho,
         TipoBoton tipo, UnityEngine.Events.UnityAction accion)
     {
         Image marco = Crear<Image>(texto, padre, new Vector2(x, -366f), new Vector2(ancho, 74f));
@@ -351,6 +367,7 @@ public static class AvisoMuerteUI
         marco.color = tipo == TipoBoton.Cerrar ? new Color32(167, 163, 154, 255) : Color.white;
         Button boton = marco.gameObject.AddComponent<Button>();
         boton.targetGraphic = marco;
+        RespuestaSonoraUI.Vincular(boton, tipo == TipoBoton.Cerrar ? "Cierre" : "Pulso");
         boton.onClick.AddListener(accion);
 
         bool dorado = tipo == TipoBoton.Grabar;
@@ -385,5 +402,77 @@ public static class AvisoMuerteUI
             new Vector2(libro ? 36f : 0f, 0f), new Vector2(ancho - (libro ? 112f : 28f), 58f));
         etiqueta.fontStyle = FontStyles.Bold;
         etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
+        return boton;
+    }
+}
+
+[DefaultExecutionOrder(-9800)]
+internal sealed class NavegacionEpitafio : MonoBehaviour
+{
+    TMP_InputField campo;
+    Button cerrar;
+    Selectable[] controles;
+    AtajoBotonMando grabar;
+    TMP_Text etiqueta;
+    string textoCerrar, textoEdicion;
+    bool editando;
+
+    internal void Preparar(TMP_InputField input, Button aceptar, Button libro, Button vuelta, string terminar)
+    {
+        campo = input;
+        cerrar = vuelta;
+        controles = new Selectable[]{campo, aceptar, libro, cerrar};
+        etiqueta = cerrar.GetComponentInChildren<TMP_Text>();
+        textoCerrar = etiqueta.text;
+        textoEdicion = terminar;
+        grabar = AtajoBotonMando.Principal(aceptar);
+        AtajoBotonMando.Volver(cerrar);
+        TecladoPantallaSteamDeck.AlTerminar(campo, TerminarEdicion);
+    }
+
+    internal void Volver()
+    {
+        if (!editando && !campo.isFocused)
+        {
+            AvisoMuerteUI.Cerrar();
+            return;
+        }
+        TerminarEdicion();
+    }
+
+    void TerminarEdicion()
+    {
+        if (campo.isFocused) campo.DeactivateInputField();
+        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(grabar.gameObject);
+        AtajoBotonMando.Enfocar(grabar.transform);
+        MostrarEdicion(false);
+    }
+
+    void MostrarEdicion(bool activa)
+    {
+        editando = activa;
+        grabar.Disponible = !activa;
+        etiqueta.text = activa ? textoEdicion : textoCerrar;
+    }
+
+    void Update()
+    {
+        if (campo.isFocused && !editando) MostrarEdicion(true);
+        // TMP pierde la selección al empezar el clic. Mantener su significado hasta el PointerUp de Cerrar.
+        if (!campo.isFocused && editando && !EntradaMando.EscapeDown())
+        {
+            bool terminando = (EntradaPuntero.GetMouseButton(0) || EntradaPuntero.GetMouseButtonUp(0)) &&
+                RectTransformUtility.RectangleContainsScreenPoint((RectTransform)cerrar.transform, EntradaPuntero.Posicion);
+            if (!terminando) MostrarEdicion(false);
+        }
+        if (EntradaMando.EscapeDown())
+        {
+            EntradaMando.ConsumirEscape();
+            SonidoInterfaz.Pedir("Cierre");
+            Volver();
+            return;
+        }
+        if (EntradaMando.HayMando) AtajosOpcionesMando.ReservarCruceta();
+        if (!editando) AtajoBotonMando.RecorrerPanel(controles);
     }
 }

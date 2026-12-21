@@ -430,9 +430,38 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
       case 29: Retrato.sprite = ResolverSprite(imCondena, "Imagenes/Estado_condena"); AsignarTextoTooltip(GenerarTextoTooltipCondena(stacks, turnosCondenaAcumulados)); break;
       case 30: Retrato.sprite = ResolverSprite(imEscudado, "Imagenes/Estado_escudado"); AsignarTextoTooltip(TRADU.i.Traducir("Escudado: 10% chances por stack de evitar un ataque físico. Al evitar uno, pierde un stack.")); break;
       case 31: Retrato.sprite = ResolverSprite(imMovimientoAbaratado, "Imagenes/Estado_movimientoabaratado"); AsignarTextoTooltip(TRADU.i.Traducir("Impulso: el próximo movimiento a casilla o intercambio cuesta 1 PA menos y consume 1 stack.")); break;
+      case Estados.IconoSilenciado: Retrato.sprite = IconoSilencio(); AsignarTextoTooltip(Estados.MotivoSilenciado()); break;
       case 32: Retrato.sprite = ResolverSprite(imProvocado, "Imagenes/Estado_Provocado"); AsignarTextoTooltip(TRADU.i.Traducir("Provocado: solo puede usar acciones hostiles contra quien aplicó este estado.")); break;
 
     }
+  }
+
+  private static Sprite iconoSilencio;
+
+  private static Sprite IconoSilencio()
+  {
+    if (iconoSilencio != null) return iconoSilencio;
+    const int lado = 32;
+    var textura = new Texture2D(lado, lado, TextureFormat.RGBA32, false) { name = "Estado_silenciado", filterMode = FilterMode.Bilinear };
+    var pixeles = new Color32[lado * lado];
+    for (int y = 0; y < lado; y++)
+    for (int x = 0; x < lado; x++)
+    {
+      float dx = x - 15.5f, dy = y - 15.5f;
+      bool placa = Mathf.Abs(dx) + Mathf.Abs(dy) < 16.5f;
+      if (!placa) continue;
+      bool marco = Mathf.Abs(dx) + Mathf.Abs(dy) > 14f;
+      bool boca = Mathf.Abs(dx) < 8 && Mathf.Abs(dy) < 2.1f;
+      bool sello = Mathf.Abs(dy - dx) < 1.7f && Mathf.Abs(dx) < 8;
+      pixeles[y * lado + x] = sello ? new Color32(219, 149, 102, 255) :
+        boca ? new Color32(205, 196, 178, 255) :
+        marco ? new Color32(114, 90, 126, 255) : new Color32(43, 32, 53, 246);
+    }
+    textura.SetPixels32(pixeles);
+    textura.Apply(false, true);
+    iconoSilencio = Sprite.Create(textura, new Rect(0, 0, lado, lado), new Vector2(.5f, .5f));
+    iconoSilencio.name = "Estado_silenciado";
+    return iconoSilencio;
   }
 
   private Sprite ResolverSprite(Sprite spriteSerializado, string rutaResources)

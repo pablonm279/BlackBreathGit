@@ -195,6 +195,19 @@ public class UIBotonesHabilidades : MonoBehaviour
         }
     }
 
+    internal void EnfocarHabilidad(Habilidad habilidad)
+    {
+        if (listaBotonesHabilidad == null || !habilidad) return;
+        foreach (var boton in listaBotonesHabilidad)
+        {
+            if (boton && boton.HabilidadRepresentada == habilidad)
+            {
+                AtajoBotonMando.Enfocar(boton.transform);
+                return;
+            }
+        }
+    }
+
     public bool ActivarHabilidadPorHotkeyIndex(int index)
     {
         if (listaBotonesHabilidad == null || index < 0)

@@ -15,6 +15,7 @@ internal sealed class ModeloExploradorMapa : IDisposable
     readonly Transform[] muslo=new Transform[2], pierna=new Transform[2], brazo=new Transform[2], antebrazo=new Transform[2];
     readonly Material material;
     readonly Transform vara, fuego;
+    readonly Material materialLlama;
     readonly Light luz;
     readonly Transform[] motas=new Transform[5];
     readonly float talla;
@@ -73,6 +74,13 @@ internal sealed class ModeloExploradorMapa : IDisposable
                 r.z*=.62f;
                 p.Tubo(Y(1.34f)+r*.34f,Y(.95f+.08f*Mathf.Sin(k*4))+r*.67f,.176f,.024f,k%3==0?0xa89377:0x816e5c,5);
             }
+            if(id==3){
+                // Bota de viaje colgada del cinturón, al otro lado de la bolsa.
+                V fondo=new(.54f,-.30f,-.14f), panza=new(.58f,-.10f,-.14f);
+                p.Tubo(fondo,panza,.10f,.22f,0x956941);
+                p.Tubo(panza,new(.53f,.19f,-.10f),.22f,.076f,0x956941);
+                p.Palo(new(.53f,.19f,-.10f),new(.43f,.28f,-.05f),.047f,cuero);
+            }
         });
         torso.localScale=V.one*.88f;
         cabeza=Parte(torso,"Cabeza",Y(1.38f),p=>{
@@ -115,11 +123,21 @@ internal sealed class ModeloExploradorMapa : IDisposable
             }
         });
         if(id==2||id==4) Parte(torso,"Equipaje",new(0,.67f,-.72f),p=>{
-            if(id==4){ p.Caja(new(.32f,-.31f,0),new(.64f,.6f,.4f),cuero);return; }
+            if(id==4){
+                p.Caja(new(.32f,-.31f,0),new(.64f,.6f,.4f),cuero);
+                // Un estuche de mapas asoma en diagonal por encima de la alforja.
+                V baseEstuche=new(-.58f,-.36f,-.11f), boca=new(.46f,.79f,-.16f);
+                p.Tubo(baseEstuche,boca,.16f,.17f,0x916844);
+                p.Tubo(V.Lerp(baseEstuche,boca,.84f),boca,.185f,.185f,hierro);
+                return;
+            }
             p.Caja(V.zero,new(1.11f,1.3f,.7f),0x774e32);
             p.Caja(new(0,.39f,-.36f),new(1.14f,.46f,.085f),cuero);
             p.Caja(new(0,.1f,-.42f),new(.19f,.19f,.06f),hierro);
             p.Palo(new(-.78f,.9f,0),new(.78f,.9f,0),.31f,0xb3a484);
+            // Extremos de la manta enrollada, visibles de perfil.
+            foreach(float lado in new[]{-1f,1f})
+                p.Tubo(new(lado*.78f,.9f,0),new(lado*.82f,.9f,0),.19f,.16f,0x786747);
             foreach(float x in new[]{-.38f,.38f}){
                 p.Palo(new(x,-.68f,-.37f),new(x,.9f,-.37f),.073f,bota);
                 p.Palo(new(x-.06f,.9f,0),new(x+.06f,.9f,0),.33f,cuero);
@@ -165,24 +183,38 @@ internal sealed class ModeloExploradorMapa : IDisposable
             vara=Parte(antebrazo[1],id==0?"Bastón":"Antorcha",Y(-.67f),p=>{
                 p.Palo(Y(id==0?-2.45f:-.36f),Y(.98f),.075f,0x926747);
                 p.Tubo(Y(.78f),Y(1.24f),.12f,id==0?.11f:.22f,id==0?lana:bota);
-                if(id==0)p.Palo(Y(1.2f),new(.04f,1.53f,.12f),.1f,cuero);
+                if(id==0){
+                    p.Palo(Y(1.2f),new(.04f,1.53f,.12f),.1f,cuero);
+                    // Cinta de camino anudada bajo la empuñadura del guía.
+                    p.Quad(new(-.09f,.95f,0),new(.09f,.98f,0),new(.24f,.62f,-.13f),new(.11f,.48f,-.17f),0xa65a3e);
+                }else{
+                    p.Tubo(Y(.86f),Y(.97f),.16f,.18f,hierro);
+                    p.Tubo(Y(1.05f),Y(1.26f),.19f,.22f,0x866045);
+                }
             });
             if(id==1){
-                var emisor=Resources.Load<GameObject>("ObjetosMapa/Llama1GO")?.transform.Find("Llama_BosqueArdiente/Fuego");
-                if(emisor){
-                    fuego=Object.Instantiate(emisor,vara,false);
-                    fuego.localPosition=Y(1.21f);
-                    fuego.localRotation=Quaternion.identity;
-                    fuego.Find("Humo")?.gameObject.SetActive(false);
-                    foreach(var l in fuego.GetComponentsInChildren<Light>(true))l.enabled=false;
-                    var emisorMano=fuego.GetComponent<ParticleSystem>();
-                    emisorMano.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                    var main=emisorMano.main;
-                    // El emisor del bosque se diseñó para un punto fijo. El fuego viaja con la mano.
-                    main.simulationSpace=ParticleSystemSimulationSpace.Local;
+                var shader=Resources.Load<Shader>("BosqueArdienteFuegoMapa");
+                if(shader && shader.isSupported){
+                    materialLlama=new Material(shader);
+                    var atlas=Resources.Load<Texture2D>("BosqueArdienteFlipbookLlama");
+                    if(atlas){
+                        materialLlama.SetTexture("_Flipbook",atlas);
+                        materialLlama.SetFloat("_UsarFlipbook",1);
+                    }
+                    // Una sola llama en la mecha. El pivote queda sobre la zona encendida del atlas.
+                    fuego=Grupo(vara,"Llama",Y(1.25f));
+                    var m=new Mesh {name="Llama de mano"};
+                    m.vertices=new V[]{new(-.52f,-.21f,0),new(.52f,-.21f,0),new(.52f,1.27f,0),new(-.52f,1.27f,0)};
+                    m.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
+                    m.colors=new[]{Color.black,Color.black,Color.black,Color.black};
+                    m.triangles=new[]{0,2,1,0,3,2};
+                    mallas.Add(m);
+                    fuego.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
+                    var dibujo=fuego.gameObject.AddComponent<MeshRenderer>();
+                    dibujo.sharedMaterial=materialLlama;
+                    dibujo.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    dibujo.receiveShadows=false;
                     fuego.gameObject.SetActive(false);
-                    main.scalingMode=ParticleSystemScalingMode.Hierarchy;
-                    main.useUnscaledTime=true;
                 }
                 luz=Grupo(vara,"Resplandor",Y(1.55f)).gameObject.AddComponent<Light>();
                 luz.color=new Color(1,.52f,.21f);
@@ -195,7 +227,7 @@ internal sealed class ModeloExploradorMapa : IDisposable
     }
 
     public void Posar(V sitio,Quaternion giro,float t,float dt,float marcha,float buscar,float mirar,
-        float opacidad,bool noche,bool huida,bool premio)
+        float opacidad,bool noche,bool huida,bool premio,Quaternion vista)
     {
         float desplazamiento=primeraPose?0:V.ProjectOnPlane(sitio-raiz.position,V.up).magnitude;
         primeraPose=false;
@@ -251,8 +283,14 @@ internal sealed class ModeloExploradorMapa : IDisposable
             float brillo=intensidad*opacidad;
             if(fuego){
                 if(fuego.gameObject.activeSelf!=(brillo>.01f)) fuego.gameObject.SetActive(brillo>.01f);
-                fuego.rotation=Quaternion.Euler(-90,0,0);
-                fuego.localScale=V.one*(2.45f*brillo);
+                if(fuego.gameObject.activeSelf){
+                    float lateral=V.Dot(giro*V.forward,vista*V.right);
+                    float oscilacion=Mathf.Sin(7.1f*t)+.45f*Mathf.Sin(11.3f*t+.8f);
+                    fuego.rotation=vista*Quaternion.AngleAxis(lateral*(9*marcha+6*correr)+3*oscilacion,V.forward);
+                    fuego.localScale=new V(1,1+.055f*oscilacion,1)*Mathf.Sqrt(brillo);
+                    materialLlama.SetFloat("_Reloj",t);
+                    materialLlama.SetFloat("_BrilloLlama",brillo);
+                }
             }
             luz.intensity=brillo*(2.25f+.25f*Mathf.Sin(17*t)+.16f*Mathf.Sin(t*27));
             luz.enabled=brillo>.01f;
@@ -268,6 +306,7 @@ internal sealed class ModeloExploradorMapa : IDisposable
     public void Dispose()
     {
         foreach(var m in mallas) Object.Destroy(m);
+        if(materialLlama) Object.Destroy(materialLlama);
         if(material) Object.Destroy(material);
     }
 }

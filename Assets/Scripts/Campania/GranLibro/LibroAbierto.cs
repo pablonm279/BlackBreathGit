@@ -18,6 +18,7 @@ internal abstract class LibroAbierto : MonoBehaviour
     Coroutine paso;
     bool taller;
     protected bool breve;
+    protected AtajoBotonMando atajoCerrar;
     float expandir=-1, entrada;
     int primerCuadro;
     
@@ -48,7 +49,10 @@ internal abstract class LibroAbierto : MonoBehaviour
         var pluma=taller?Arte("Carromato"):Resources.Load<Sprite>("Ascua/Margen/Medallon_pluma");
         if(pluma)Imagen(cabecera,"Pluma",0,4,64,64,pluma,Oro);
         Texto(cabecera,titulo,75,0,337,72,26,Marfil,TextAlignmentOptions.MidlineLeft,true);
-        Boton(cabecera,T("Cerrar","Close","Fechar","关闭")+"   ×",1598,10,141,52,cerrar).name="Cerrar libro";
+        var volver=Boton(cabecera,T("Cerrar","Close","Fechar","关闭")+"   ×",1598,10,141,52,cerrar);
+        volver.name="Cerrar libro";
+        volver.GetComponent<LibroToque>().cierraVentana=true;
+        atajoCerrar=AtajoBotonMando.Volver(volver);
         paginas=Caja(tabla,"Encuadernación",0,0,1920,1080);
         if(taller){
             izq=Caja(paginas,"Equipamiento",109,188,451,766);

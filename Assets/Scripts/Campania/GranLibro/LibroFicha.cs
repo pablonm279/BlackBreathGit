@@ -117,7 +117,11 @@ internal sealed partial class LibroFicha : LibroAbierto
     }
     internal bool Volver(){
         if(!activo || actual==Hoja.Ficha)return false;
-        Ir(Hoja.Ficha);return true;
+        var anterior=actual;
+        Ir(Hoja.Ficha);
+        var origen=nav.Find("Capítulo "+anterior);
+        AtajoBotonMando.Enfocar(origen ? origen : nav.Find("Capítulo "+Hoja.Ficha));
+        return true;
     }
     void OnDisable(){activo=false;}
     internal void Cerrar(){Restaurar();gameObject.SetActive(false);}
@@ -299,13 +303,19 @@ internal sealed partial class LibroFicha : LibroAbierto
         Imagen(r,"Progreso",4,72,335*horas,4,null,Oro);
     }
 
+    static void VincularVuelta(RectTransform control){
+        control.GetComponent<LibroToque>().cierraVentana=true;
+        AtajoBotonMando.Volver(control);
+    }
     void Contenido(){
         var previo=actual==ultimaHoja?der.GetComponentInChildren<ScrollRect>():null;
         float desplazamiento=previo&&previo.content?previo.content.anchoredPosition.y:0;
         ultimaHoja=actual;
         Vaciar(der);
         Folio(der,actual==Hoja.Inventario?T("Alforjas de la caravana","Caravan saddlebags","Alforjes da caravana","商队鞍袋"):actual==Hoja.Ficha?T("Preparación","Preparation","Preparação","准备"):Nombres[(int)actual],(int)actual+1);
-        if(actual!=Hoja.Ficha&&actual!=Hoja.Inventario)Boton(der,"‹ "+Nombres[0],556,32,150,43,()=>Ir(Hoja.Ficha));
+        atajoCerrar.enabled=actual==Hoja.Ficha;
+        if(actual!=Hoja.Ficha&&actual!=Hoja.Inventario)
+            VincularVuelta(Boton(der,"‹ "+Nombres[0],556,32,150,43,()=>Volver()));
         switch(actual){
             case Hoja.Ficha:Resumen();break;
             case Hoja.Inventario:break;
@@ -477,16 +487,20 @@ internal sealed partial class LibroFicha : LibroAbierto
         toque.permiteFijar=actual==Hoja.Ficha||actual==Hoja.Habilidades;
         toque.contenido=()=>Descripcion(h,nivel);
     }
-    string Descripcion(Habilidad h,int nivel=-1){
+    string Descripcion(Habilidad h,int nivel=-1,bool completa=false,bool notaDeMejora=false){
         if(!h)return "";
         int actual=h.NIVEL;
+        bool notaAnterior=h.MostrarNotaNivelEnPrevisualizacion;
         try{
+            h.MostrarNotaNivelEnPrevisualizacion=notaAnterior||notaDeMejora;
             if(nivel>0)h.NIVEL=nivel;
             h.ActualizarDescripcion();
+            if(completa)return h.AdaptarDescripcionLegacy(Habilidad.LimpiarCostoValentiaDescripcion(h.txtDescripcion));
             var sprites=CampaignManager.Instance.logDeCampania?.SpriteAssetCombate;
             return BotonHabilidad.ConstruirDescripcionFormateada(h,sprites,true);
         }finally{
-            if(h.NIVEL!=actual){h.NIVEL=actual;h.ActualizarDescripcion();}
+            h.MostrarNotaNivelEnPrevisualizacion=notaAnterior;
+            if(h.NIVEL!=actual||notaDeMejora){h.NIVEL=actual;h.ActualizarDescripcion();}
         }
     }
     static void Lineas(Transform padre,string cuerpo,float x,float y,float w,float h){
@@ -571,6 +585,10 @@ internal sealed partial class LibroFicha : LibroAbierto
         return baseNivel;
     }
     // Solo se exceptúan puntos que no tienen un destino legal; el saldo no se modifica.
+    // Mostrar el rango ya preparado; solo una fila sin mejoras pendientes anticipa su siguiente rango.
+    static int RangoVistaNivel(int baseNivel,int preparado,bool elegible)=>
+        elegible&&preparado==baseNivel&&preparado<3?preparado+1:preparado;
+
     static int PendientesNivel(int saldo,int capacidad,int asignados)=>Mathf.Max(0,Mathf.Min(saldo,capacidad)-asignados);
     bool LibroNivelVigente()=>activo&&pj&&menu&&pj==menu.pSel&&actual==Hoja.Mejoras&&revision==menu.revisionLibro
         && CampaignManager.Instance&&CampaignManager.Instance.scMenuPersonajes==menu;
@@ -597,7 +615,8 @@ internal sealed partial class LibroFicha : LibroAbierto
                 case TipoPasoNivel.Aprender:
                     if(++n>pj.NivelNuevaHabilidadBase||!paso.boton||!paso.hab||paso.boton.HabilidadRepresentada!=paso.hab
                         ||!ofertas.Contains(paso.boton)||!aprendidas.Add(paso.hab.GetType()))return false;
-                    rangos.Add(paso.hab,1);capacidad+=3;break;
+                    // Aprender no agrega destinos de mejora al lote actual.
+                    break;
                 case TipoPasoNivel.Mejorar:
                     if(++h>pj.NivelPuntoHabilidad||!paso.boton||!paso.hab||paso.boton.HabilidadRepresentada!=paso.hab
                         ||!rangos.TryGetValue(paso.hab,out int rango)||rango!=paso.antes||rango<1||rango>3
@@ -641,9 +660,8 @@ internal sealed partial class LibroFicha : LibroAbierto
             else pasosNivel[indice]=new PasoNivel(TipoPasoNivel.Mejorar,n,opcion,3);
             return true;
         }
-        bool aprendida=pasosNivel.Any(p=>p.tipo==TipoPasoNivel.Aprender&&p.hab==h);
-        if(CantidadNivel(TipoPasoNivel.Mejorar)>=pj.NivelPuntoHabilidad
-            || RangoPreparado(h,aprendida?1:h.NIVEL)!=3)return false;
+        if(h.gameObject!=pj.gameObject||CantidadNivel(TipoPasoNivel.Mejorar)>=pj.NivelPuntoHabilidad
+            || RangoPreparado(h,h.NIVEL)!=3)return false;
         pasosNivel.Add(new PasoNivel(TipoPasoNivel.Mejorar,n,opcion,3));
         return true;
     }
@@ -674,7 +692,7 @@ internal sealed partial class LibroFicha : LibroAbierto
         }
         return salida;
     }
-    static string CompararRangoNivel(string baseTxt,string nuevoTxt) {
+    static string CompararRangoNivel(string baseTxt,string nuevoTxt,bool sinMensaje=false) {
         var antes=FilasComparativas(baseTxt);
         var despues=FilasComparativas(nuevoTxt);
         var cambios=new List<string>();
@@ -702,18 +720,86 @@ internal sealed partial class LibroFicha : LibroAbierto
             if(cambio=="")cambio=valor;
             cambios.Add(rotulo+": "+cambio);
         }
+        if(sinMensaje)return string.Join("\n",cambios);
         return cambios.Count>0?string.Join("\n",cambios)
             :T("Consultá los detalles de esta rama.","Inspect this branch for details.","Consulte os detalhes desta opção.","查看此分支的详细说明。");
+    }
+    // El bloque dorado describe el nivel posterior al NIVEL renderizado.
+    // En la hoja de subida lo reemplazamos, sin modificar el tooltip normal ni los datos de la habilidad.
+    static readonly System.Text.RegularExpressions.Regex NotaNivelPosterior=new(
+        @"(?:<space=0\.7em>)?<color=#dfea02>(?<nota>.*?)</color>",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
+    static readonly System.Text.RegularExpressions.Regex PrefijoNotaNivel=new(
+        @"^\s*-?\s*(?:(?:Pr[o\u00f3]ximo n[i\u00ed]vel|Next Level|\u4e0b\u4e00\u7ea7)\s*[:\uff1a]\s*)?",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static string QuitarNotaNivelPosterior(string texto)=>NotaNivelPosterior.Replace(texto??"","");
+    // La nota del rango III describe la mejora real aunque sus valores se inicialicen en Awake.
+    static readonly System.Text.RegularExpressions.Regex EtiquetaRamaNivel=new(
+        @"(?:Option|Opci[o\u00f3]n|Op(?:c|\u00e7)[a\u00e3]o|\u9009\u9879|\u5206\u652f|\bIV)\s*(?<rama>[AB\uff21\uff22])\s*[:\uff1a]?",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static readonly System.Text.RegularExpressions.Regex ConjuncionRamaNivel=new(
+        @"\s+(?:or|u|o|ou)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static string NotaDeRamaNivel(string nota,int rama)
+    {
+        string limpio=LegibleNivel(nota).Replace("\\n","\n");
+        var etiquetas=EtiquetaRamaNivel.Matches(limpio);
+        for(int i=0;i<etiquetas.Count;i++){
+            var etiqueta=etiquetas[i];
+            char letra=char.ToUpperInvariant(etiqueta.Groups["rama"].Value[0]);
+            if(letra!='A'&&letra!='B')letra=(char)(letra-0xfee0);
+            if(letra!=(rama==4?'A':'B'))continue;
+            int inicio=etiqueta.Index+etiqueta.Length;
+            int fin=i+1<etiquetas.Count?etiquetas[i+1].Index:limpio.Length;
+            string efecto=ConjuncionRamaNivel.Replace(limpio.Substring(inicio,fin-inicio).TrimEnd(),"")
+                .Trim(' ','\t','\r','\n','.', ';','/', '\u3002','\uff1b','\u3001');
+            if(efecto.StartsWith("(")&&efecto.EndsWith(")"))efecto=efecto.Substring(1,efecto.Length-2).Trim();
+            if(!string.IsNullOrWhiteSpace(efecto))return efecto;
+        }
+        return "";
+    }
+    string ResumenRamaNivel(Habilidad h,int rama)
+    {
+        string original=Descripcion(h,3,completa:true,notaDeMejora:true);
+        foreach(System.Text.RegularExpressions.Match bloque in NotaNivelPosterior.Matches(original)){
+            string nota=NotaDeRamaNivel(bloque.Groups["nota"].Value,rama);
+            if(!string.IsNullOrWhiteSpace(nota))return nota;
+        }
+        return CompararRangoNivel(QuitarNotaNivelPosterior(original),
+            QuitarNotaNivelPosterior(Descripcion(h,rama,completa:true)),sinMensaje:true);
+    }
+    string DescripcionSubida(Habilidad h,int desde,int hasta,bool elegirRama=false)
+    {
+        string visible=QuitarNotaNivelPosterior(Descripcion(h,hasta));
+        if(elegirRama)
+            return visible+"\n<color=#F8D999>"+T("Elegí una rama para ver sus cambios.","Choose a branch to see its changes.","Escolha uma opção para ver as mudanças.","选择一条分支以查看变化。")+"</color>";
+        if(desde<=0||hasta<=desde)return visible;
+        bool esRama=desde==3&&(hasta==4||hasta==5);
+        string anterior=esRama?"":Descripcion(h,desde,completa:true,notaDeMejora:true);
+        string cambio=esRama?ResumenRamaNivel(h,hasta):CompararRangoNivel(QuitarNotaNivelPosterior(anterior),
+            QuitarNotaNivelPosterior(Descripcion(h,hasta,completa:true)),sinMensaje:true);
+        // Si una habilidad antigua no expone el delta en sus filas, usar su nota
+        // escrita para este salto, nunca la del rango de destino.
+        if(string.IsNullOrWhiteSpace(cambio)&&hasta==desde+1&&desde<3)
+            cambio=string.Join("\n",NotaNivelPosterior.Matches(anterior)
+                .Cast<System.Text.RegularExpressions.Match>()
+                .Select(m=>PrefijoNotaNivel.Replace(LegibleNivel(m.Groups["nota"].Value),""))
+                .Where(n=>!string.IsNullOrWhiteSpace(n)));
+        string titulo=T("Mejora","Upgrade","Melhoria","升级")+" "+Rango(desde)+" \u2192 "+Rango(hasta);
+        if(esRama&&!string.IsNullOrWhiteSpace(cambio))
+            // Mostrar la base comprobada con el delta de la rama, no stats de Awake del rango actual bajo un titulo de rango futuro.
+            return QuitarNotaNivelPosterior(Descripcion(h,desde))+"\n<indent=21%><pos=3%><color=#F8D999>"+titulo+
+                "</color><pos=21%><color=#ffffff>"+cambio.Replace("\n","; ")+"</color></indent>";
+        return visible+"\n<color=#F8D999>"+titulo+"</color>\n"+
+            (string.IsNullOrWhiteSpace(cambio)?T("La descripción no detalla un cambio para este rango.","The description does not list a change for this rank.","A descrição não detalha uma mudança para este nível.","说明未列出该等级的变化。"):cambio);
     }
     void DibujarRamasNivel(BotonHabilidad opcion,int y)
     {
         var h=opcion.HabilidadRepresentada;
         string titulo=T("Elegí una especialización","Choose a specialization","Escolha uma especialização","选择专精");
         Texto(der,titulo+" · "+NombreMejora(h),65,y-35,720,31,25,Oro);
-        string original=Descripcion(h,3);
         for(int n=4;n<=5;n++){
             int rama=n;bool elegida=RamaPreparada(h)==n;
-            string descripcion=Descripcion(h,n);
+            string descripcion=DescripcionSubida(h,3,n);
             var tarjeta=Boton(der,"",65+(n-4)*359,y,349,115,()=>{
                 if(!ElegirRamaNivel(opcion,rama))return;
                 FocoEspecializacion=rama;
@@ -730,11 +816,15 @@ internal sealed partial class LibroFicha : LibroAbierto
             if(elegida)Texto(radio.transform,"✓",1,0,20,21,16,Marfil,TextAlignmentOptions.Center);
             Texto(tarjeta,Rango(n),43,8,70,29,23,elegida?Oro:Marfil);
             if(elegida)Texto(tarjeta,T("Elegida","Selected","Escolhida","已选"),186,10,148,24,17,Oro,TextAlignmentOptions.Right);
-            var cambio=Texto(tarjeta,CompararRangoNivel(original,descripcion),13,43,323,62,20,Marfil,
+            string resumen=ResumenRamaNivel(h,n);
+            var cambio=Texto(tarjeta,string.IsNullOrWhiteSpace(resumen)?
+                T("Cambio de esta rama sin documentar.","This branch has no documented change.",
+                    "Mudanca desta opcao nao documentada.","\u6b64\u5206\u652f\u5c1a\u65e0\u53d8\u66f4\u8bf4\u660e") : resumen,
+                13,43,323,62,20,Marfil,
                 TextAlignmentOptions.TopLeft,false,true);
             cambio.maxVisibleLines=3;
             var ayuda=tarjeta.GetComponent<LibroToque>();
-            ayuda.habilidad=h;ayuda.contenido=()=>Descripcion(h,rama);
+            ayuda.habilidad=h;ayuda.contenido=()=>DescripcionSubida(h,3,rama);
             if(FocoEspecializacion==n&&EventSystem.current&&!EventSystem.current.alreadySelecting)
                 EventSystem.current.SetSelectedGameObject(tarjeta.gameObject);
         }
@@ -778,7 +868,7 @@ internal sealed partial class LibroFicha : LibroAbierto
         bool faltaAtributo=guiarNivel&&pj.NivelPuntoAtributo>CantidadNivel(TipoPasoNivel.Atributo);
         int libresHab=pj.NivelPuntoHabilidad-CantidadNivel(TipoPasoNivel.Mejorar);
         int libresNuevas=pj.NivelNuevaHabilidadBase-CantidadNivel(TipoPasoNivel.Aprender);
-        var candidatos=conocidas.Concat(pasosNivel.Where(p=>p.tipo==TipoPasoNivel.Aprender).Select(p=>p.boton)).ToArray();
+        var candidatos=conocidas;
         bool mostrarRamas=seleccionRama&&candidatos.Contains(seleccionRama)
             &&(libresHab>0||RamaPreparada(seleccionRama.HabilidadRepresentada)>0);
         int AltoGrupo(int cantidad)=>46+Mathf.Max(42,((cantidad+1)/2)*93);
@@ -796,7 +886,7 @@ internal sealed partial class LibroFicha : LibroAbierto
                 for(int i=0;i<opciones.Length;i++){
                     var opcion=opciones[i];var h=opcion.HabilidadRepresentada;
                     bool aprendida=pasosNivel.Any(p=>p.tipo==TipoPasoNivel.Aprender&&p.hab==h);
-                    int baseNivel=aprendida?1:h.NIVEL;
+                    int baseNivel=aprender?1:h.NIVEL;
                     int rangoActual=RangoPreparado(h,baseNivel);
                     bool elegible=libres>0&&(aprender?!aprendida:rangoActual<4);
                     int ramaElegida=aprender?0:RamaPreparada(h);
@@ -809,9 +899,12 @@ internal sealed partial class LibroFicha : LibroAbierto
                         else if(rangoActual==3||ramaElegida>0){seleccionRama=opcion;FocoEspecializacion=ramaElegida>0?ramaElegida:4;}
                         else pasosNivel.Add(new PasoNivel(TipoPasoNivel.Mejorar,rangoActual+1,opcion,rangoActual));
                         Contenido();
-                    },Descripcion(h,!aprender&&rangoActual<3?rangoActual+1:-1),marcada);
+                    },null,marcada);
                     f.GetComponent<Button>().interactable=puedeEditar;
-                    AyudaHabilidad(f,h,!aprender&&rangoActual<3?rangoActual+1:-1);
+                    int nivelVista=aprender?1:RangoVistaNivel(baseNivel,rangoActual,elegible);
+                    AyudaHabilidad(f,h,nivelVista);
+                    f.GetComponent<LibroToque>().contenido=()=>DescripcionSubida(h,aprender?0:baseNivel,
+                        nivelVista,!aprender&&elegible&&rangoActual==3&&nivelVista==3);
                     Imagen(f,"Técnica",7,9,69,69,h.ObtenerIconoUI(),Color.white);
                     Texto(f,NombreMejora(h),86,5,263,45,22,marcada?Oro:Marfil);
                     string numero=aprender?"+ 1":Rango(rangoActual)+(elegible?"  →  "+(rangoActual==3?"IV A / B":Rango(rangoActual+1)):"");
@@ -855,7 +948,7 @@ internal sealed partial class LibroFicha : LibroAbierto
     void Confirmar(){
         if(!LibroNivelVigente()||Puntos<=0||!PreparacionNivel(ConocidasNivel(),OfertasNivel(),out int faltan,out _)||faltan!=0)return;
         var cambios=new List<string>();
-        var aprendidas=new Dictionary<Habilidad,Habilidad>();
+        bool incorporoHabilidad=false;
         menu.loteLibro=true;
         try{
             foreach(var paso in pasosNivel){
@@ -863,15 +956,15 @@ internal sealed partial class LibroFicha : LibroAbierto
                     case TipoPasoNivel.Atributo:menu.SubirAtributo(paso.despues);cambios.Add(Etiqueta(paso.despues-1)+" +1");break;
                     case TipoPasoNivel.Salvacion:menu.SubirTiradaSalvacion(paso.despues);cambios.Add(Etiqueta(7+paso.despues)+" +1");break;
                     case TipoPasoNivel.Aprender:
-                        aprendidas.Add(paso.hab,paso.boton.AgregarComoHabilidadNueva(false));
+                        incorporoHabilidad|=paso.boton.AgregarComoHabilidadNueva(false)!=null;
                         cambios.Add(NombreMejora(paso.hab));break;
                     case TipoPasoNivel.Mejorar:
-                        var habilidad=aprendidas.TryGetValue(paso.hab,out var nueva)?nueva:paso.hab;
+                        var habilidad=paso.hab;
                         paso.boton.SubirHabDeNivel(paso.antes==3?paso.despues:0,habilidad);
                         cambios.Add(NombreMejora(habilidad)+" "+Rango(habilidad.NIVEL));break;
                 }
             }
-            if(aprendidas.Count>0)menu.LimpiarComponentesHab();
+            if(incorporoHabilidad)menu.LimpiarComponentesHab();
         }finally{menu.loteLibro=false;}
         if(cambios.Count>0){
             DiarioPersonal.Anotar(pj,pj.sNombre+T(" afianzó lo aprendido. "," put new lessons into practice. "," consolidou o aprendizado. ","巩固了所学。 ")+string.Join(" · ",cambios));
@@ -949,6 +1042,6 @@ internal sealed partial class LibroFicha : LibroAbierto
             }else Texto(r,"+",15,22,84,94,35,Suave,TextAlignmentOptions.Center);
         }
         if(items[espacio])Boton(izq,T("Quitar","Unequip","Retirar","卸下")+"  ·  "+tipos[espacio<2?espacio:espacio<4?2:3],60,740,291,52,quitar[espacio]);
-        Boton(izq,Nombres[0]+"  ›",499,740,280,52,()=>Ir(Hoja.Ficha));
+        VincularVuelta(Boton(izq,"‹ "+Nombres[0],499,740,280,52,()=>Volver()));
     }
 }

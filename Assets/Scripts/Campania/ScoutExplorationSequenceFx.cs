@@ -194,7 +194,7 @@ public sealed class ScoutExplorationSequenceFx : MonoBehaviour
             float alpha=vuelta?(i<resultado.civilesDevueltos?Suave(.01f,.16f,p)*(1-Suave((huida?.68f:.78f)+retraso,.93f+retraso,p)):0):
                 Suave(.04f+retraso,.17f+retraso,p)*(1-Suave(.875f,.999f,p));
             grupo[i].Posar(sitio,Quaternion.LookRotation(tangente)*Quaternion.Euler(0,giro,0),tiempo,dt,mover,
-                buscar,mirar,alpha,noche,huida,vuelta && resultado.exito && resultado.critico);
+                buscar,mirar,alpha,noche,huida,vuelta && resultado.exito && resultado.critico,tr.rotation);
         }
     }
 

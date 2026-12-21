@@ -91,6 +91,11 @@ public class UnidadCanvas : MonoBehaviour
     private float ultimoMaxHPPerdidoPorSangrado = -1f;
     private float ultimoRatioColorVida = -1f;
     private bool ultimoEstadoTurnoPasado;
+    private bool ultimoEstadoEnemigo;
+    private Image barraVidaPrestadaFill;
+    private RawImage barraVidaPrestadaRayado;
+    private static Texture2D texturaVidaPrestada;
+    private static readonly Color ColorVidaEnemigo = new Color32(194, 52, 58, 255);
     private bool estadoTurnoPasadoInicializado;
     private int ultimaFilaEscala = int.MinValue;
     private const float DuracionMinimaVisibilidadTemporal = 4f;
@@ -377,10 +382,14 @@ public class UnidadCanvas : MonoBehaviour
             && posicionUnidad >= 0
             && battleManager.indexTurno > posicionUnidad + 1;
 
+        bool enemigo = unidad.EsEnemigoParaJugador();
+        ActualizarTramoVidaPrestada(ratioVida, enemigo || maxHPVisual <= 0f ? 0f : unidad.ObtenerVidaPrestadaPorCuracion() / maxHPVisual, turnoPasado);
+
         Image barraFillImage = ObtenerImagenFillBarraVida();
         if (barraFillImage == null
             || (!cambioRatio
                 && estadoTurnoPasadoInicializado
+                && enemigo == ultimoEstadoEnemigo
                 && turnoPasado == ultimoEstadoTurnoPasado
                 && Mathf.Approximately(ultimoRatioColorVida, ratioVida)))
         {
@@ -394,7 +403,7 @@ public class UnidadCanvas : MonoBehaviour
         }
 
         float tVidaBaja = barraVidaRatioInicioRojo > 0f ? Mathf.Clamp01(ratioVida / barraVidaRatioInicioRojo) : 1f;
-        Color colorFill = Color.Lerp(barraVidaColorVidaBaja, barraVidaFillColorBase, tVidaBaja);
+        Color colorFill = Color.Lerp(barraVidaColorVidaBaja, enemigo ? ColorVidaEnemigo : barraVidaFillColorBase, tVidaBaja);
         if (turnoPasado)
         {
             colorFill.r *= barraVidaOscurecerTurnoPasado;
@@ -406,7 +415,98 @@ public class UnidadCanvas : MonoBehaviour
         barraFillImage.color = colorFill;
         ultimoRatioColorVida = ratioVida;
         ultimoEstadoTurnoPasado = turnoPasado;
+        ultimoEstadoEnemigo = enemigo;
         estadoTurnoPasadoInicializado = true;
+    }
+
+    private void ActualizarTramoVidaPrestada(float ratioVida, float ratioPrestado, bool turnoPasado)
+    {
+        if (ratioPrestado <= 0.0001f)
+        {
+            if (barraVidaPrestadaFill != null && barraVidaPrestadaFill.gameObject.activeSelf)
+                barraVidaPrestadaFill.gameObject.SetActive(false);
+            return;
+        }
+
+        if (barraVidaFillRect == null) PrepararBarraDanio();
+        if (barraVidaFillRect == null) return;
+
+        if (barraVidaPrestadaFill == null)
+        {
+            barraVidaPrestadaFill = CrearGraficoVidaPrestada("VidaPrestada", barraVidaFillRect.parent);
+            barraVidaPrestadaFill.rectTransform.SetSiblingIndex(barraVidaFillRect.GetSiblingIndex() + 1);
+            if (barraVidaFillRect.GetComponent<Image>() is Image relleno)
+            {
+                barraVidaPrestadaFill.sprite = relleno.sprite;
+                barraVidaPrestadaFill.type = relleno.type == Image.Type.Sliced ? Image.Type.Sliced : Image.Type.Simple;
+            }
+
+            var objetoRayado = new GameObject("Rayado diagonal", typeof(RectTransform), typeof(RawImage));
+            objetoRayado.layer = barraVidaPrestadaFill.gameObject.layer;
+            objetoRayado.transform.SetParent(barraVidaPrestadaFill.transform, false);
+            barraVidaPrestadaRayado = objetoRayado.GetComponent<RawImage>();
+            barraVidaPrestadaRayado.texture = ObtenerTexturaVidaPrestada();
+            barraVidaPrestadaRayado.raycastTarget = false;
+            graficosBarraVida.Add(barraVidaPrestadaRayado);
+            estadosBaseGraficosBarraVida.Add(true);
+            barraVidaPrestadaRayado.enabled = barraVidaVisible != false;
+            var rectRayado = barraVidaPrestadaRayado.rectTransform;
+            rectRayado.anchorMin = new Vector2(0f, 0.18f);
+            rectRayado.anchorMax = new Vector2(1f, 0.82f);
+            rectRayado.offsetMin = rectRayado.offsetMax = Vector2.zero;
+        }
+
+        RectTransform tramo = barraVidaPrestadaFill.rectTransform;
+        float comienzo = Mathf.Clamp01(ratioVida - ratioPrestado);
+        tramo.anchorMin = new Vector2(comienzo, barraVidaFillRect.anchorMin.y);
+        tramo.anchorMax = new Vector2(ratioVida, barraVidaFillRect.anchorMax.y);
+        tramo.offsetMin = barraVidaFillRect.offsetMin;
+        tramo.offsetMax = barraVidaFillRect.offsetMax;
+        tramo.localScale = barraVidaFillRect.localScale;
+        barraVidaPrestadaFill.color = turnoPasado ? (Color)new Color32(48, 75, 57, 255) : new Color32(74, 108, 80, 255);
+        float ancho = ((RectTransform)tramo.parent).rect.width;
+        barraVidaPrestadaRayado.uvRect = new Rect(comienzo * ancho / 8f, 0f, Mathf.Max(0f, ratioVida - comienzo) * ancho / 8f, 1f);
+        barraVidaPrestadaRayado.color = turnoPasado ? (Color)new Color32(13, 22, 17, 92) : new Color32(18, 29, 22, 115);
+        if (!barraVidaPrestadaFill.gameObject.activeSelf) barraVidaPrestadaFill.gameObject.SetActive(true);
+    }
+
+    private static Texture2D ObtenerTexturaVidaPrestada()
+    {
+        if (texturaVidaPrestada != null) return texturaVidaPrestada;
+        const int medida = 32;
+        var textura = new Texture2D(medida, medida, TextureFormat.RGBA32, false)
+        {
+            name = "Rayado VidaPrestada",
+            filterMode = FilterMode.Bilinear,
+            wrapModeU = TextureWrapMode.Repeat,
+            wrapModeV = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        var pixeles = new Color32[medida * medida];
+        for (int y = 0; y < medida; y++)
+        for (int x = 0; x < medida; x++)
+        {
+            int fase = (x - y + medida) % medida;
+            byte alfa = fase < 4 ? (byte)255 : fase == 4 ? (byte)112 : (byte)0;
+            pixeles[y * medida + x] = new Color32(255, 255, 255, alfa);
+        }
+        textura.SetPixels32(pixeles);
+        textura.Apply(false, true);
+        texturaVidaPrestada = textura;
+        return textura;
+    }
+
+    private Image CrearGraficoVidaPrestada(string nombre, Transform padre)
+    {
+        var go = new GameObject(nombre, typeof(RectTransform), typeof(Image));
+        go.layer = padre.gameObject.layer;
+        go.transform.SetParent(padre, false);
+        Image grafico = go.GetComponent<Image>();
+        grafico.raycastTarget = false;
+        graficosBarraVida.Add(grafico);
+        estadosBaseGraficosBarraVida.Add(true);
+        grafico.enabled = barraVidaVisible != false;
+        return grafico;
     }
 
     private void ActualizarEscalaBarraSiCambia(Unidad unidad)
@@ -1461,6 +1561,7 @@ public class UnidadCanvas : MonoBehaviour
             // Estados mostrados como iconos en barra de vida
             h = MezclarHash(h, unidad.estado_ardiendo);
             h = MezclarHash(h, unidad.estado_aturdido);
+            h = MezclarHash(h, unidad.estado_silenciado);
             h = MezclarHash(h, unidad.estado_acido);
             h = MezclarHash(h, unidad.estado_congelado);
             h = MezclarHash(h, unidad.estado_ResistenciasReducidas);
@@ -2175,6 +2276,11 @@ public class UnidadCanvas : MonoBehaviour
       {
          GameObject GTarjeta = Instantiate(casillaEstadoPrefab, contenedorCasillasEstados.transform);
          GTarjeta.GetComponent<UIEstadoCuadro>().RepresentarEstado(1, scUnidadMostrada.estado_ardiendo, true);
+      }
+      if (scUnidadMostrada.estado_silenciado > 0)
+      {
+         GameObject tarjetaSilencio = Instantiate(casillaEstadoPrefab, contenedorCasillasEstados.transform);
+         tarjetaSilencio.GetComponent<UIEstadoCuadro>().RepresentarEstado(Estados.IconoSilenciado, scUnidadMostrada.estado_silenciado, true);
       }
       if (scUnidadMostrada.estado_aturdido > 0)
       {

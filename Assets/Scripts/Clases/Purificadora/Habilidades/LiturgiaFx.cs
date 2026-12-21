@@ -116,6 +116,7 @@ public sealed class LiturgiaFx : MonoBehaviour
     {
         var fx = Crear(Forma.Fuego,proyectil.position,0,Coral);
         fx.ancla = proyectil;
+        if (proyectil.TryGetComponent(out ArrowFlight vuelo)) vuelo.visualMagico = fx.gameObject;
         fx.fervor = Calor(u);
         fx.direccion = X*VfxKit.Frente(u);
         var sec = SecuenciaPurificadora.Motor(u)?.purificadora;

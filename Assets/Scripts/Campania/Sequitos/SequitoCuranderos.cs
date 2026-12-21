@@ -48,7 +48,7 @@ public class SequitoCuranderos : MonoBehaviour
     Button unguentos;
     Sprite camillaLibre;
     Sprite camillaOcupada;
-    static int Costo(CampaignManager cm) => (int)(30 + cm.sequitoCuranderosMejoraCuracion * 150);
+    internal static int Costo(CampaignManager cm) => (int)(30 + cm.sequitoCuranderosMejoraCuracion * 150);
 
     void OnEnable() => Actualizar();
 
@@ -309,12 +309,20 @@ public class SequitoCuranderos : MonoBehaviour
                 "Per tier: +5% healing (stretchers too), +1 stretcher, -6 h stabilization, faster production.",
                 "Por nível: +5% de cura (também na maca), +1 maca, -6 h de estabilização, produção mais rápida.",
                 "每级：治疗 +5%（担架同样生效），担架 +1，稳定时间 -6 小时，制作更快。");
-        mejora.Actualizar(tier, SistemaHeridasCampania.TierMaximoCuranderos, Costo(cm), cm.GetMaterialesActuales(), descripcion);
+        mejora.Actualizar(tier, SistemaHeridasCampania.TierMaximoCuranderos, Costo(cm), cm.GetMaterialesActuales(), descripcion,
+            cm.MejoraSequitoEncargada(CampaignManager.MejoraCuranderos));
     }
 
     public void MejorarCuracion()
     {
         CampaignManager cm = CampaignManager.Instance;
+        if (!cm) return;
+        if (!LibroUI.TutorialClasico)
+        {
+            cm.AlternarMejoraSequito(CampaignManager.MejoraCuranderos);
+            Actualizar();
+            return;
+        }
         int valormejora = Costo(cm);
         if (cm.GetMaterialesActuales() >= valormejora &&
             SistemaHeridasCampania.TierCuranderos(cm) < SistemaHeridasCampania.TierMaximoCuranderos)

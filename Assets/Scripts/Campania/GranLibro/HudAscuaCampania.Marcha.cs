@@ -5,22 +5,6 @@ using TMPro;
 using static LibroUI;
 using static BitacoraTextos;
 
-// El halo es hijo del botón y se detiene al ocultarse la acción de combate.
-internal sealed class PulsoCombatePendiente : MonoBehaviour
-{
-    Image halo;
-    float inicio;
-    void Awake()=>halo=GetComponent<Image>();
-    void OnEnable(){inicio=Time.unscaledTime;Actualizar();}
-    void Update()=>Actualizar();
-    void Actualizar(){
-        float pulso=AccessibilitySettings.ReduceFlashes ? .55f :
-            .5f+.5f*Mathf.Cos((Time.unscaledTime-inicio)*Mathf.PI*2f/1.65f);
-        halo.canvasRenderer.SetAlpha(Mathf.Lerp(.28f,.85f,pulso));
-        halo.rectTransform.localScale=Vector3.one*Mathf.Lerp(.85f,1.08f,pulso);
-    }
-}
-
 internal sealed class SombraCueroCompania : MaskableGraphic
 {
     protected override void OnPopulateMesh(VertexHelper m)
@@ -126,7 +110,7 @@ public sealed partial class HudAscuaCampania
         else cm.tooltipGOSuministros.SetActive(false);
     }
     void CrearInterruptorRaciones(RectTransform cont){
-        // Hermano del icono que descarta 5 suministros. Nunca se propaga el clic al icono.
+        // Hermano del icono que descarta 10 suministros. Nunca se propaga el clic al icono.
         racionesActivas=null;
         inicioRaciones=-1;
         interruptorRaciones=Imagen(cont,"BajasRaciones",0,0,anchoRaciones,altoRaciones,null,Color.white,true);
@@ -251,6 +235,7 @@ public sealed partial class HudAscuaCampania
     int ultimoClima=-1;
     bool nocheMarcha;
     Image pulsoRuta, rellenoAliento;
+    internal static string IconoTiempo(int clima) => clima > 0 && clima < tiempoViaje.Length ? tiempoViaje[clima] : "Desconocida";
     static readonly string[] tiempoViaje={"","Sol","Calor","Lluvia","Nieve","Niebla","Fantasma","Aurora","Oscuridad","Masacre","Tormenta","Derrumbe","Almas"};
     readonly TMP_Text[] numeros=new TMP_Text[5];
     static readonly Color32 arena=new Color32(194,167,126,255),pergamino=new Color32(240,223,192,255);
@@ -263,6 +248,7 @@ public sealed partial class HudAscuaCampania
         t.textWrappingMode=TextWrappingModes.NoWrap;t.margin=Vector4.zero;
     }
     TMP_Text gradoFatiga,rotuloFatiga;
+    bool espacioParaAtajos;
     readonly TMP_Text[] atajos=new TMP_Text[2];
     string nombreFatiga;
     int ultimaEtapa=-2,ultimoPeso=-1,ultimoMax=-1;
@@ -270,43 +256,8 @@ public sealed partial class HudAscuaCampania
     const string Descanso=Viaje+"RellenoCirculoFondoDescanso";
     const string Batalla=Viaje+"RellenoCirculoFondoBatalla";
 
-    void PrepararBatalla(){
-        var accion=Buscar(Batalla);
-        // La tarjeta nueva ya es dueña del arte y realce de este botón.
-        if(!accion || accion.GetComponent<ViajeAscuaFoco>() || !accion.TryGetComponent<Button>(out var boton)
-            || !accion.TryGetComponent<Image>(out var fondo))return;
-
-        // El botón de escena conserva el clic, los sonidos y el objetivo del tutorial.
-        var espadas=Buscar(Batalla+"/Espada");
-        var insignia=Resources.Load<Texture2D>("Imagenes/ResolverCombate");
-        if(!insignia && !espadas)return;
-        fondo.color=Color.clear;
-        fondo.raycastTarget=true;
-        if(espadas)espadas.gameObject.SetActive(!insignia);
-        if(Arte("Resplandor") is Sprite luz){
-            var halo=Imagen(accion,"Halo de combate",-31,-4,140,140,luz,new Color(1f,.65f,.28f));
-            halo.gameObject.AddComponent<PulsoCombatePendiente>();
-        }
-        if(insignia){
-            var sello=Caja(accion,"Batalla",-2,25,82,82).gameObject.AddComponent<RawImage>();
-            sello.texture=insignia;
-            sello.raycastTarget=false;
-            boton.targetGraphic=sello;
-        }else{
-            if(espadas.TryGetComponent<Animator>(out var animador))animador.enabled=false;
-            espadas.localScale=Vector3.one;
-            Lugar(espadas,0,27,78,78);
-            boton.targetGraphic=espadas.GetComponent<Image>();
-        }
-        Imagen(accion,"División",85,19,1,94,null,new Color32(208,155,83,128));
-        var colores=ColorBlock.defaultColorBlock;
-        colores.normalColor=new Color32(231,220,207,255);
-        colores.highlightedColor=colores.selectedColor=new Color(1.32f,1.18f,1.04f);
-        colores.pressedColor=new Color32(184,143,116,255);
-        colores.fadeDuration=.13f;
-        boton.colors=colores;
-    }
     RectTransform anchoAliento;
+    internal Transform AccesoBitacora => Buscar(Menu+"BotonDiario");
     RectTransform Buscar(string ruta)=>transform.Find(ruta) as RectTransform;
 
     // Colocar en coordenadas del lienzo, conservando los padres de los botones serializados.
@@ -435,22 +386,10 @@ public sealed partial class HudAscuaCampania
         }
         var carga=Buscar(Viaje+"CCarga");var fatiga=Buscar(Viaje+"CFatiga");
         if(carga && fatiga){
-            var viaje=Buscar(Viaje.TrimEnd('/'));
             OcultarArte(Viaje+"UIImagenFrente/Ascua · Viaje");
             OcultarArte(Viaje+"UIImagenAtras");
             OcultarArte(Viaje+"UIImagenFrente");
             OcultarArte(Viaje+"CCarga/Sombra");OcultarArte(Viaje+"CFatiga/Sombra");
-            var boton=Buscar(Descanso);
-            if(boton){
-                if(boton.TryGetComponent<Image>(out var baseBoton))baseBoton.color=Color.clear;
-                OcultarArte(Descanso+"/Descanso");
-                var anillo=Buscar(Viaje+"RelojRota");
-                if(anillo && anillo.TryGetComponent<Image>(out var antiguo))antiguo.canvasRenderer.SetAlpha(0);
-                var cara=Imagen(boton,"Acampar",0,8,94,94,LibroUI.Arte("BotonFogata"),Color.white);
-                cara.transform.SetAsFirstSibling();
-                Imagen(boton,"División",-42,9,1,92,null,new Color(.8f,.6f,.3f,.32f));
-            }
-            PrepararBatalla();
             exceso=MarcaMarcha(Buscar(Viaje+"CCarga/Bueyes"));
             agotados=MarcaMarcha(Buscar(Viaje+"CFatiga/Fatiga"));
             OcultarMarcaAnterior(Buscar(Viaje+"CCarga/Alerta"));
@@ -577,7 +516,7 @@ public sealed partial class HudAscuaCampania
         float ancho=raizMarcha.rect.width;
         float centro=ancho*.5f;
         float hueco=Mathf.Clamp01((n-4)/3f);
-        float espacio=Mathf.Max(280,ancho-558);
+        float espacio=Mathf.Max(280,ancho-612);
         float paso=Mathf.Min(166.5f-35*hueco,espacio*.14f);
         float menuX=espacio*Mathf.Lerp(.591f,.70f,hueco);
         float fin=97;
@@ -615,7 +554,7 @@ public sealed partial class HudAscuaCampania
             float lado=Mathf.Clamp((ornamento-fin)*2.35f,30,128);
             Situar(rosas[0].rectTransform,ornamento,85,lado,lado);
             float libre=espacio-menuX-2*paso-62;
-            foreach(var tecla in atajos)if(tecla)tecla.enabled=paso>=126;
+            espacioParaAtajos=paso>=126;
             rosas[1].enabled=libre>=51;
             lado=Mathf.Clamp(libre,34,128);
             Situar(rosas[1].rectTransform,espacio-libre*.5f,82,lado,lado);
@@ -623,7 +562,7 @@ public sealed partial class HudAscuaCampania
         if(carrilPeso){
             void Via(string ruta,float distancia,float y,float w,float h,TextAlignmentOptions al=TextAlignmentOptions.Center){
                 var r=Buscar(Viaje+ruta);
-                Situar(r,ancho-distancia,y,w,h);
+                Situar(r,ancho-54-distancia,y,w,h);
                 if(r&&r.TryGetComponent<TMP_Text>(out var t)){
                     t.alignment=al;
                     bool dato=r.name=="dia"||r.name=="txtBueyes"||r.name=="txtCargaLlevada"||r.name=="txtCargaMax";
@@ -634,6 +573,9 @@ public sealed partial class HudAscuaCampania
                     }
                 }
             }
+            // Las marcas heredadas siguen a la fila completa, incluidos los medidores.
+            Via("CCarga/marcaTuto",425,109,266,50);
+            Via("CFatiga/marcaTuto",425,52,266,50);
             Via("CCarga/Bueyes",537,116,32,32);
             Via("CCarga/txtBueyes",537,92,46,18);
             Via("CCarga/txtCarga",457,115,104,26,TextAlignmentOptions.MidlineLeft);
@@ -644,24 +586,14 @@ public sealed partial class HudAscuaCampania
             if(pesoMaximo)pesoMaximo.enabled=false;
             Via("CFatiga/Fatiga",537,54,33,33);
             Via("CFatiga/txtFatiga",434,62,150,25,TextAlignmentOptions.MidlineLeft);
-            Situar(gradoFatiga.rectTransform,ancho-329,62,54,26);
+            Situar(gradoFatiga.rectTransform,ancho-383,62,54,26);
             Fuente(gradoFatiga,17,new Color32(183,202,154,255),true);
             gradoFatiga.alignment=TextAlignmentOptions.MidlineRight;
-            Situar(Buscar(Descanso),ancho-132,82,220,110);
-            Via("RellenoCirculoFondoDescanso/txt",73,69,126,40,TextAlignmentOptions.MidlineLeft);
-            Via("RelojRota/dia",73,102,126,25,TextAlignmentOptions.MidlineLeft);
-            Situar(Buscar(Batalla),ancho-136,82,256,132);
-            var rotulo=Buscar(Batalla+"/txt");
-            if(rotulo && rotulo.TryGetComponent<TMP_Text>(out var accion)){
-                // Dos líneas debajo del día, sin modificar la cadena traducida.
-                Situar(rotulo,ancho-73,58,126,56);
-                Fuente(accion,24,new Color32(255,232,191,255));
-                accion.textWrappingMode=TextWrappingModes.Normal;
-                accion.alignment=TextAlignmentOptions.Left;
-                accion.raycastTarget=false;
-            }
-            Situar(carrilPeso,ancho-405.5f,92.5f,207,7);
-            for(int i=0;i<6;i++)Situar(cansancio[i].rectTransform,ancho-494+35*i,40,39,10);
+            foreach(var ruta in new[]{Descanso,Batalla,Viaje+"RellenoCirculoFondoRELOJ",Viaje+"Esfera de marcha"})
+                Situar(Buscar(ruta),ancho-ViajeAscuaCampania.Margen,ViajeAscuaCampania.CentroY,
+                    ViajeAscuaCampania.Diametro,ViajeAscuaCampania.Diametro);
+            Situar(carrilPeso,ancho-459.5f,92.5f,207,7);
+            for(int i=0;i<6;i++)Situar(cansancio[i].rectTransform,ancho-548+35*i,40,39,10);
         }
         // Coordenadas de la maqueta sobre un lienzo virtual de 1920 unidades.
         float k=Mathf.Min(1,ancho/1920);
@@ -745,6 +677,8 @@ public sealed partial class HudAscuaCampania
         }
         if(!escasez)escasez=MarcaMarcha(Buscar(Top+"CSuministros/Suministros"));
         MostrarMarcaMarcha(escasez,alertaSuministrosAnterior && alertaSuministrosAnterior.activeSelf);
+        bool verTeclas=espacioParaAtajos && !EntradaMando.MostrarGlifos;
+        foreach(var tecla in atajos)if(tecla && tecla.enabled!=verTeclas)tecla.enabled=verTeclas;
         if(atajos[0]&&atajos[1]&&(Time.frameCount%30==0 || numero<0)){
             atajos[0].text=Hotkeys.ShortName(HotkeyAction.CampFollowers);
             atajos[1].text=Hotkeys.ShortName(HotkeyAction.CampUpgrades);
@@ -765,7 +699,7 @@ public sealed partial class HudAscuaCampania
         }
         if(climaActual && ultimoClima!=cm.intTipoClima){
             ultimoClima=cm.intTipoClima;
-            string id=ultimoClima>0&&ultimoClima<tiempoViaje.Length?tiempoViaje[ultimoClima]:"Desconocida";
+            string id=IconoTiempo(ultimoClima);
             climaActual.overrideSprite=Resources.Load<Sprite>("Ascua/"+id);
             climaActual.preserveAspect=true;climaActual.color=new Color32(235,193,129,255);
         }

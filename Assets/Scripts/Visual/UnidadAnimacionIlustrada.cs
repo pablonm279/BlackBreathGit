@@ -46,8 +46,10 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     private Vector3 origenPuestaEnEscena, destinoPuestaEnEscena;
     private float escalaPuestaEnEscena, tiempoPuestaEnEscena;
     private bool regresoPuestaEnEscena;
+    private float ventanaDesaparicionAsesinar, frentePuestaEnEscena;
 
-    internal void IniciarPuestaEnEscenaAsesinar(object token, Vector3 origen, Vector3 destino, float escala, BattleManager batalla)
+    internal void IniciarPuestaEnEscenaAsesinar(object token, Vector3 origen, Vector3 destino, float escala,
+        float frenteDestino, float preImpacto, BattleManager batalla)
     {
         puestaEnEscenaAsesinar = token;
         batallaPuestaEnEscena = batalla;
@@ -56,6 +58,8 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
         escalaPuestaEnEscena = Mathf.Clamp(escala, 0.75f, 1.25f);
         tiempoPuestaEnEscena = 0f;
         regresoPuestaEnEscena = false;
+        frentePuestaEnEscena = frenteDestino;
+        ventanaDesaparicionAsesinar = Mathf.Min(0.18f, preImpacto * 0.85f);
         if (graphic != null) graphic.SetVerticesDirty();
     }
 
@@ -95,18 +99,30 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
     {
         if (puestaEnEscenaAsesinar == null || acechador == null) return;
         float t = tiempoPuestaEnEscena;
-        bool alBlanco = regresoPuestaEnEscena ? t < 0.16f : t >= 0.041f;
+        float etapa = t / Mathf.Max(0.01f, ventanaDesaparicionAsesinar);
+        bool alBlanco = regresoPuestaEnEscena ? t < 0.16f : etapa >= 0.50f;
         float alpha = regresoPuestaEnEscena
             ? (alBlanco ? 1f - Mathf.InverseLerp(0.10f, 0.16f, t) : Mathf.InverseLerp(0.16f, 0.22f, t))
-            : (alBlanco ? Mathf.InverseLerp(0.041f, 0.09f, t) : 1f - Mathf.InverseLerp(0f, 0.041f, t));
+            : (alBlanco ? Mathf.InverseLerp(0.64f, 1f, etapa) : 1f - Mathf.InverseLerp(0f, 0.29f, etapa));
         Vector3 offset = alBlanco ? transform.InverseTransformVector(destinoPuestaEnEscena-origenPuestaEnEscena) : Vector3.zero;
         Vector3 pivote = transform.InverseTransformPoint(origenPuestaEnEscena);
         float escala = alBlanco ? escalaPuestaEnEscena : 1f;
+        // Los dos rigs apunalan hacia -X local. La vista puede reflejar el arte antes
+        // de dibujarlo; usamos su eje mundial, no el frente logico de la casilla del actor.
+        bool invertir = alBlanco && transform.TransformVector(Vector3.left).x * frentePuestaEnEscena < 0f;
         var vertice = new UIVertex();
         for (int i=0;i<vh.currentVertCount;i++)
         {
             vh.PopulateUIVertex(ref vertice, i);
-            vertice.position = pivote + (vertice.position-pivote)*escala + offset;
+            Vector3 relativo = vertice.position - pivote;
+            if (invertir)
+            {
+                // Reflejar solo la malla visible. No mover el rect, collider, pose ni la casilla.
+                Vector3 mundo = transform.TransformVector(relativo);
+                mundo.x = -mundo.x;
+                relativo = transform.InverseTransformVector(mundo);
+            }
+            vertice.position = pivote + relativo*escala + offset;
             var color = vertice.color;
             color.a = (byte)Mathf.RoundToInt(color.a*alpha);
             vertice.color = color;

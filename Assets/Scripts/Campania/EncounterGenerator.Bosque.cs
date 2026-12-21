@@ -37,6 +37,8 @@ public static partial class EncounterGenerator
       public PerfilComposicion perfil;
       public List<ComposicionPorTier> composiciones;
       public int mejorCoste;
+      public int limiteCoste;
+      public int minimoCoste;
    }
 
    static readonly HashSet<string> avisosTopeElite = new HashSet<string>();
@@ -44,7 +46,7 @@ public static partial class EncounterGenerator
    static bool TryGenerarComposicionVariada(
       AtributosZona atributos, EncounterZoneType primeraZona, BattleEncounterType tipo, int fase,
       List<EnemyFactionConfig> primerasFacciones, Predicate<EnemyFactionConfig> filtro,
-      int modificador, bool primeraNormal, out EncounterDefinition encuentro)
+      int modificador, bool primeraNormal, BattleEncounterType? fuentePool, out EncounterDefinition encuentro)
    {
       encuentro = null;
       int faseActiva = Mathf.Max(1, fase);
@@ -53,35 +55,104 @@ public static partial class EncounterGenerator
       int azar = RollBudgetBonus(tipo, faseActiva);
       int puntos = puntosBase * faseActiva + azar + Sistema.HandicapDificultad.AjustePuntosEnemigos + modificador;
       bool elite = tipo == BattleEncounterType.Elite;
+      // El escalón adicional habilita un líder, no aumenta el presupuesto.
+      int topeComposicion = elite ? Mathf.Min(5, topeFase + 1) : topeFase;
 
-      var primeras = CrearPerfilesComposicion(primerasFacciones, topeFase, tipo, faseActiva, puntos, modificador, primeraNormal);
+      // Las bandas estándar no invalidan la reducción de la primera normal ni
+      // las circunstancias que cambian deliberadamente el presupuesto.
+      bool normal = tipo == BattleEncounterType.Normal;
+      bool usarBanda = normal || (faseActiva == 1 && modificador == 0
+         && Sistema.HandicapDificultad.AjustePuntosEnemigos == 0
+         && (elite || tipo == BattleEncounterType.AtaqueCaravana));
+      int minimoBanda = elite ? 7 : 10;
+      int maximoBanda = elite ? 9 : 13;
+      if (normal)
+      {
+         // La banda base sube dos puntos por fase. Los ajustes intencionales
+         // desplazan ambos extremos; nunca desactivan el piso. El handicap global
+         // (HandicapDificultad.puntosExtraEnemigos) no mueve la banda normal: con
+         // valores grandes la dejaba en [1, 1] y generaba un solo enemigo T1.
+         int ajuste = modificador;
+         int centro = 6 + 2 * (faseActiva - 1);
+         int rebaja = primeraNormal ? Mathf.Clamp(Mathf.RoundToInt(puntosBase * faseActiva * RebajaPrimeraNormalRegion), 1, 3) : 0;
+         minimoBanda = Mathf.Max(1, centro - 1 + ajuste - rebaja);
+         maximoBanda = Mathf.Max(minimoBanda, centro + 1 + ajuste - rebaja);
+         // CrearPerfilesComposicion aplica la rebaja a su presupuesto, no dos veces.
+         puntos = Mathf.Max(1, centro + ajuste + azar);
+      }
+
+      var primeras = CrearPerfilesComposicion(primerasFacciones, topeComposicion, topeFase, tipo, faseActiva, puntos, modificador, primeraNormal);
       EncounterZoneType zonaActiva = atributos.GetZoneTypeById(atributos.ID);
       EncounterZoneType zonaAlterna = primeraZona == EncounterZoneType.Generico
          ? zonaActiva : EncounterZoneType.Generico;
-      // En élite los dos orígenes compiten por cumplir el tope, con la misma restricción de facción.
-      // En defensa de campamento el pool Normal se puede usar como fuente, con presupuesto de defensa.
+      // Un origen alternativo conserva exactamente el filtro solicitado. En las
+      // normales sólo se consulta para no caer fuera de banda si otro pool sirve.
       List<PerfilComposicion> otras = null;
-      if (elite && zonaAlterna != primeraZona)
+      if ((elite || usarBanda) && zonaAlterna != primeraZona)
       {
-         var candidatas = ObtenerFaccionesCandidatas(atributos.GetEncounterConfig(zonaAlterna)?.GetPool(tipo), filtro);
-         otras = CrearPerfilesComposicion(candidatas, topeFase, tipo, faseActiva, puntos, modificador, false);
+         var candidatas = ObtenerFaccionesCandidatas(atributos.GetEncounterConfig(zonaAlterna)?.GetPool(fuentePool ?? tipo), filtro);
+         otras = CrearPerfilesComposicion(candidatas, topeComposicion, topeFase, tipo, faseActiva, puntos, modificador, normal && primeraNormal);
       }
-      int menorTope = elite ? 1 : topeFase;
-      for (int tope = topeFase; tope >= menorTope; tope--)
+
+      // Primero intentar dentro del presupuesto sorteado (recortado a la banda).
+      // Si la paridad o la escasez del pool no encajan, abrir sólo hasta el techo
+      // de la misma banda. Nunca reemplazar una composición válida por un fallo.
+      (List<PlanComposicion> planes, EncounterZoneType zona, int tope) Buscar(
+         int superior, int inferior, bool banda, bool techoCompleto)
       {
-         var planes = CrearPlanesComposicion(primeras, tope, elite);
-         EncounterZoneType zonaElegida = primeraZona;
-         if (planes.Count == 0 && otras != null)
+         for (int nivel = superior; nivel >= inferior; nivel--)
          {
-            planes = CrearPlanesComposicion(otras, tope, true);
-            zonaElegida = zonaAlterna;
+            var planes = CrearPlanesComposicion(primeras, nivel, elite,
+               banda ? minimoBanda : 0, banda ? maximoBanda : 0, techoCompleto);
+            if (planes.Count > 0)
+               return (planes, primeraZona, nivel);
+            if (otras != null && (elite || banda))
+            {
+               planes = CrearPlanesComposicion(otras, nivel, elite,
+                  banda ? minimoBanda : 0, banda ? maximoBanda : 0, techoCompleto);
+               if (planes.Count > 0)
+                  return (planes, zonaAlterna, nivel);
+            }
          }
+         return (null, primeraZona, 0);
+      }
 
-         if (planes.Count == 0)
-         {
-            continue;
-         }
+      var sinPlan = (planes: (List<PlanComposicion>)null, zona: primeraZona, tope: 0);
+      (List<PlanComposicion> planes, EncounterZoneType zona, int tope) BuscarEnBanda(int alto, int bajo)
+      {
+         var pre = Buscar(alto, bajo, true, false);
+         return pre.planes != null ? pre : Buscar(alto, bajo, true, true);
+      }
 
+      int minimoHabitual = elite ? 1 : topeFase;
+      bool permiteExtra = topeComposicion > topeFase;
+      var habitual = usarBanda ? BuscarEnBanda(topeFase, minimoHabitual) : sinPlan;
+      var extra = usarBanda && permiteExtra ? BuscarEnBanda(topeComposicion, topeComposicion) : sinPlan;
+      bool extraEnBanda = extra.planes != null;
+      // Devolver sin plan permite que la campaña pruebe otro origen/facción
+      // elegible. No publicar una normal fuera de la banda por falta de pool.
+      if (normal && habitual.planes == null)
+      {
+         return false;
+      }
+      if (habitual.planes == null)
+      {
+         // Un extra por sí solo en la banda no lo convierte en obligatorio.
+         // Antes se intenta el plan habitual más fuerte, con los filtros intactos.
+         habitual = Buscar(topeFase, minimoHabitual, false, false);
+         if (!extraEnBanda && permiteExtra)
+            extra = Buscar(topeComposicion, topeComposicion, false, false);
+         else if (habitual.planes != null)
+            extra = sinPlan;
+      }
+
+      var elegido = extra.planes != null &&
+         (habitual.planes == null || UnityEngine.Random.Range(0, 10) < 3) ? extra : habitual;
+      if (elegido.planes != null)
+      {
+         var planes = elegido.planes;
+         int tope = elegido.tope;
+         EncounterZoneType zonaElegida = elegido.zona;
          // Conserva el sorteo entre perfiles del Inspector, no mezcla subgrupos ni pondera por
          // cantidad de composiciones. Recorremos todas las facciones válidas para el mismo tope.
          // Reutiliza también la probabilidad climática de Espectros de Escarcha
@@ -113,7 +184,7 @@ public static partial class EncounterGenerator
             units = unidades,
             perfilComposicionVariada = faccion,
             topeTierComposicion = tope,
-            limitePresupuestoComposicion = plan.perfil.presupuesto,
+            limitePresupuestoComposicion = plan.limiteCoste,
             primeraNormalRegionId = primeraNormal ? atributos.ID : 0
          };
          // Misma selección inicial (tiers altos al frente del reparto) y misma colocación por
@@ -134,7 +205,7 @@ public static partial class EncounterGenerator
       return false;
    }
 
-   static List<PerfilComposicion> CrearPerfilesComposicion(List<EnemyFactionConfig> facciones, int tope,
+   static List<PerfilComposicion> CrearPerfilesComposicion(List<EnemyFactionConfig> facciones, int tope, int topePresupuesto,
       BattleEncounterType tipo, int fase, int puntos, int modificador, bool primeraNormal)
    {
       var perfiles = new List<PerfilComposicion>();
@@ -172,7 +243,8 @@ public static partial class EncounterGenerator
                // de unidades; nunca cuentan como nombres distintos ni como otra composición.
                opciones.Add(new UnidadCandidata { prefab = prefab, clave = clave });
             }
-            if (opciones.Count > 0)
+            // Medir el piso y los cupos de unidades con el pool que existía al tope normal.
+            if (opciones.Count > 0 && tier <= topePresupuesto)
             {
                minimoTier = minimoTier == 0 ? tier : minimoTier;
                maximoTier = tier;
@@ -216,7 +288,8 @@ public static partial class EncounterGenerator
       return perfiles;
    }
 
-   static List<PlanComposicion> CrearPlanesComposicion(List<PerfilComposicion> perfiles, int tope, bool elite)
+   static List<PlanComposicion> CrearPlanesComposicion(List<PerfilComposicion> perfiles, int tope, bool elite,
+      int minimoBanda, int maximoBanda, bool techoCompleto)
    {
       var resultado = new List<PlanComposicion>();
       foreach (var perfil in perfiles)
@@ -226,7 +299,13 @@ public static partial class EncounterGenerator
          {
             continue;
          }
-         var plan = new PlanComposicion { perfil = perfil, composiciones = new List<ComposicionPorTier>() };
+         int limite = maximoBanda == 0 ? perfil.presupuesto
+            : techoCompleto ? maximoBanda : Mathf.Clamp(perfil.presupuesto, minimoBanda, maximoBanda);
+         var plan = new PlanComposicion
+         {
+            perfil = perfil, composiciones = new List<ComposicionPorTier>(),
+            minimoCoste = minimoBanda, limiteCoste = limite
+         };
          var cantidades = new int[6];
          var usos = new int[perfil.limites.Count];
          EnumerarComposicionesBosque(plan, cantidades, usos, tope, tope, 0, 0, elite);
@@ -245,7 +324,7 @@ public static partial class EncounterGenerator
       if (tier == 0)
       {
          // No convertir una élite en un solitario cuando su propio perfil admite escolta.
-         if (cantidad == 0 || (elite && cantidad < 2) || coste < plan.mejorCoste - 1
+         if (cantidad == 0 || (elite && cantidad < 2) || coste < plan.minimoCoste || coste < plan.mejorCoste - 1
             || !AsignarComposicionPorTier(plan.perfil, cantidades, usos, null))
          {
             return;
@@ -257,7 +336,7 @@ public static partial class EncounterGenerator
 
       var perfil = plan.perfil;
       int max = perfil.tiers[tier].Count == 0 ? 0
-         : Mathf.Min(perfil.maxUnidades - cantidad, (perfil.presupuesto - coste) / tier);
+         : Mathf.Min(perfil.maxUnidades - cantidad, (plan.limiteCoste - coste) / tier);
       int min = elite && tier == tope ? 1 : 0;
       // Sólo T1 no permite escolta de un tier inferior. Se admite escolta T1 bajo ese
       // filtro duro, sin relajar ningún otro límite ni elegir un solitario.
@@ -416,7 +495,7 @@ public static partial class EncounterGenerator
       var candidatos = new List<GameObject>[tope + 1];
       for (int tier = 1; tier <= tope; tier++)
       {
-         candidatos[tier] = ObtenerPrefabsNoUnicos(encuentro.perfilComposicionVariada, tier);
+         candidatos[tier] = ObtenerPrefabsNoUnicos(encuentro.perfilComposicionVariada, tier, encuentro.zoneType);
       }
       int cantidad = UnityEngine.Random.Range(1, 3);
       for (int i = 0; i < cantidad; i++)

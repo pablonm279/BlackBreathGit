@@ -134,7 +134,8 @@ public class CursorVisualManager : MonoBehaviour
       return EstadoCursorVisual.Presionado;
     }
 
-    if (BattleManager.Instance != null && BattleManager.Instance.CursorSobreObjetivoEnemigo)
+    if (BattleManager.Instance != null
+      && (BattleManager.Instance.CursorSobreObjetivoEnemigo || BattleManager.Instance.CursorSobreObstaculoEnemigo))
     {
       return EstadoCursorVisual.ObjetivoEnemigo;
     }

@@ -48,6 +48,7 @@ public class ArrowFlight : MonoBehaviour
     Unidad unidadOrigen;
     Unidad unidadDestino;
     Obstaculo obstaculoDestino;
+    internal GameObject visualMagico;
 
     static readonly List<ArrowFlight> vuelosActivos = new List<ArrowFlight>();
 
@@ -304,6 +305,22 @@ public class ArrowFlight : MonoBehaviour
 
         continuandoTrasFallo = true;
         tiempoInicioContinuacion = Time.time;
+    }
+
+    // La RM omite el resultado de ataque. Apagar solo el efecto que llegó a
+    // este blanco, sin prolongarlo hasta el timeout ni alterar el audio.
+    internal static void DisiparMagia(Unidad origen, Unidad destino)
+    {
+        if (!origen || !destino) return;
+        foreach (var vuelo in vuelosActivos)
+        {
+            if (!vuelo || !vuelo.visualMagico || !vuelo.llegoAlDestino || vuelo.resultadoRecibido
+                || vuelo.unidadOrigen != origen || vuelo.unidadDestino != destino) continue;
+
+            Destroy(vuelo.visualMagico);
+            vuelo.visualMagico = null;
+            return;
+        }
     }
 
     public static void NotificarResultadoAtaque(Unidad origen, Unidad destino, int resultado)

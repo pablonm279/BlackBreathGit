@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using V = UnityEngine.Vector3;
@@ -23,9 +22,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
     readonly List<(CanvasGroup grupo, bool ignorabaPadre, Canvas canvas, int orden)> dialogos = new();
     CanvasGroup interfaz, rotulo;
     GameObject overlay;
-    Texture2D viñeta;
-    TextMeshProUGUI hora;
-    int minutoAnterior;
+    AsentamientoManager.RelojPasoTiempo reloj;
     public bool Reproduciendo { get; private set; }
 
     public static CampamentoDescanso Abrir(CampaignManager cm)
@@ -94,7 +91,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
         if (!Reproduciendo) abierto = false;
     }
 
-    public void Iniciar()
+    public void Iniciar(float horas)
     {
         if (Reproduciendo) return;
         Reproduciendo = abierto = true;
@@ -113,8 +110,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
                 canvas.sortingOrder += OrdenDescanso;
             }
         }
-        CrearRotulo();
-        ActualizarHora();
+        CrearRotulo(horas);
     }
 
     public void Terminar(bool inmediato = false)
@@ -139,7 +135,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
             Destroy(overlay);
             overlay = null;
         }
-        if (viñeta) Destroy(viñeta);
+        reloj = null;
         if (inmediato) Restaurar();
     }
 
@@ -152,7 +148,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
         {
             if (interfaz) interfaz.alpha = 1-enfoque;
             if (rotulo) rotulo.alpha = enfoque;
-            ActualizarHora();
+            reloj?.Actualizar();
         }
         if (modelos == null) return;
         mezcla = Mathf.MoveTowards(mezcla,abierto ? 1 : 0,dt*1.45f);
@@ -217,7 +213,7 @@ public sealed class CampamentoDescanso : MonoBehaviour
 
     void OnDisable() => Terminar(true);
 
-    void CrearRotulo()
+    void CrearRotulo(float horas)
     {
         overlay = new GameObject("Descanso en curso", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
@@ -230,46 +226,12 @@ public sealed class CampamentoDescanso : MonoBehaviour
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         rotulo = overlay.GetComponent<CanvasGroup>();
         rotulo.alpha = 0;
-        var fondo = VistaCampaniaUI.Rect(overlay.transform,"Viñeta");
-        fondo.anchorMin = Vector2.zero;
-        fondo.anchorMax = Vector2.one;
-        fondo.offsetMin = fondo.offsetMax = Vector2.zero;
-        viñeta = new Texture2D(128,128,TextureFormat.RGBA32,false);
-        viñeta.wrapMode = TextureWrapMode.Clamp;
-        for (int y=0;y<128;y++)
-            for (int x=0;x<128;x++)
-            {
-                float u=x/63.5f-1, v=y/63.5f-1;
-                // Oscurecer los cuatro bordes sin cubrir el fuego ni las carpas del centro.
-                float radio = u*u + v*v - .65f*u*u*v*v;
-                float borde = Mathf.SmoothStep(0,.54f,Mathf.InverseLerp(.42f,1.35f,radio));
-                float pie = Mathf.SmoothStep(0,.81f,Mathf.InverseLerp(.38f,1,-v));
-                viñeta.SetPixel(x,y,new Color(0,0,0,Mathf.Max(borde,pie)));
-            }
-        viñeta.Apply(false,true);
-        fondo.gameObject.AddComponent<RawImage>().texture = viñeta;
-        TextMeshProUGUI Linea(string nombre, int tamaño, int y, Color tono)
-        {
-            var label = VistaCampaniaUI.Texto(overlay.transform,nombre,tamaño,tono,TextAlignmentOptions.Center);
-            var rect = label.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f,0);
-            rect.sizeDelta = new Vector2(860,65);
-            rect.anchoredPosition = new Vector2(0,y);
-            return label;
-        }
-        Linea("Estado",42,118,new Color32(244,224,189,255)).text = campaña.rezandoEnSantuario
-            ? BitacoraTextos.T("Rezando", "Praying", "Rezando", "祈祷中")
-            : TRADU.i.Traducir("Descansando");
-        hora = Linea("Hora",29,64,new Color32(215,176,118,255));
-        minutoAnterior = -1;
-    }
-
-    void ActualizarHora()
-    {
-        if (!hora) return;
-        int minuto = Mathf.FloorToInt(campaña.ObtenerHoraActual()*60)%1440;
-        if (minuto == minutoAnterior) return;
-        minutoAnterior = minuto;
-        hora.text = $"{minuto/60:00}:{minuto%60:00}";
+        reloj = AsentamientoManager.RelojPasoTiempo.EnPantalla(campaña, (RectTransform)overlay.transform);
+        bool rezo = campaña.rezandoEnSantuario;
+        reloj.Iniciar(campaña, horas,
+            rezo ? BitacoraTextos.T("Santuario", "Shrine", "Santuário", "神殿")
+                 : BitacoraTextos.T("Campamento", "Camp", "Acampamento", "营地"),
+            rezo ? BitacoraTextos.T("Rezando", "Praying", "Rezando", "祈祷中")
+                 : TRADU.i.Traducir("Descansando"));
     }
 }

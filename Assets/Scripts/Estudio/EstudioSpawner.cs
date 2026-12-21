@@ -9,6 +9,9 @@ namespace EstudioBatalla
   public static class EstudioSpawner
   {
     static int indiceFondo = -1;
+    public const int IndiceLamentosBosque = 3; // Indice guardado; los fondos comunes conservan 0..2.
+    public const string NombreLamentos = "Árbol de los Lamentos";
+    const string RutaFondoLamentos = "Glain/Lamentos";
 
     static BattleManager BM => BattleManager.Instance;
     static AdministradorEscenas Adm => CampaignManager.Instance != null ? CampaignManager.Instance.scAdministradorEscenas : null;
@@ -466,12 +469,31 @@ namespace EstudioBatalla
         case EncounterZoneType.PasoVientoHelado: return adm.fondosPasoVientoHelado;
         case EncounterZoneType.Nedukazal: return adm.fondosNedukazal;
         case EncounterZoneType.Subterraneo: return adm.fondosSubterraneos;
-        default: return adm.fondosBosqueLamentos;
+        default:
+          Material lamentos = Resources.Load<Material>(RutaFondoLamentos);
+          if (lamentos == null) return adm.fondosBosqueLamentos;
+          // Copia exclusiva del catalogo del Estudio: no altera los pools ni sus indices anteriores.
+          var bosque = new List<FondoBatalla>(adm.fondosBosqueLamentos ?? new List<FondoBatalla>());
+          if (!bosque.Exists(f => f != null && f.fondo == lamentos))
+            bosque.Add(new FondoBatalla { fondo = lamentos });
+          return bosque;
       }
     }
 
     public static int CantidadFondos => FondosZonaActual()?.Count ?? 0;
     public static int IndiceFondo => indiceFondo;
+    public static bool FondoLamentosActivo
+    {
+      get
+      {
+        var adm = Adm;
+        if (adm == null || adm.mrFondoBatalla == null) return false;
+        var material = adm.mrFondoBatalla.sharedMaterial;
+        return material != null && material.name == "Lamentos";
+      }
+    }
+
+    public static void RestablecerSeleccionFondo() => indiceFondo = -1;
 
     public static bool AplicarFondo(int indice)
     {
@@ -499,12 +521,18 @@ namespace EstudioBatalla
         mrFrente.enabled = f.fondoFrente != null;
       }
 
+      // El nuevo paisaje necesita renovar dosel, orillas y encuadre, conservando el azar de la pelea.
+      var estadoAzar = UnityEngine.Random.state;
+      try { EstudioReflexion.Llamar(adm, "ConfigurarAmbienteVidaBatalla"); }
+      finally { UnityEngine.Random.state = estadoAzar; }
+      var aplicado = adm.mrFondoBatalla.sharedMaterial;
+      Debug.Log($"[Estudio] Fondo indice {indiceFondo}: {aplicado?.name}, textura {aplicado?.mainTexture?.name}");
       return true;
     }
 
     public static void CambiarFondo(int delta)
     {
-      AplicarFondo((indiceFondo < 0 ? 0 : indiceFondo) + delta);
+      AplicarFondo(indiceFondo < 0 ? (delta < 0 ? -1 : 0) : indiceFondo + delta);
     }
   }
 }

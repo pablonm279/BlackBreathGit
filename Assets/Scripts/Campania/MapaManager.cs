@@ -878,7 +878,8 @@ public class MapaManager : MonoBehaviour
            var santuario = CampaignManager.Instance;
            if (santuario && nodo && nodo != nodoActual && !nodo.nodoDespejado && !santuario.DebeUsarConfiguracionTutorial())
                nodo.DescubrirConReliquia(santuario.reliquia.presagio, santuario.LuzSagrada &&
-                   PosicionDentroDeVision(nodo.transform.position,centroVision,radioVision));
+                   PosicionDentroDeVision(nodo.transform.position,centroVision, Mathf.Min(radioVision,
+                       ObtenerPasoMapa() * santuario.RadioSagrado * multiplicadorVisionSubterranea)));
            AsegurarMisteriosoAdyacenteFueraDeVision(nodo, centroVision, radioVision);
            nodo.PrepararCaminosParaMascaraVision();
            nodo.AplicarEstadoVisibilidadCampania(ObtenerEstadoVisibilidadNodo(nodo, centroVision, radioVision));
@@ -986,7 +987,8 @@ public class MapaManager : MonoBehaviour
            var santuario = CampaignManager.Instance;
            if (santuario && nodo && nodo != nodoActual && !nodo.nodoDespejado && !santuario.DebeUsarConfiguracionTutorial())
                nodo.DescubrirConReliquia(santuario.reliquia.presagio, santuario.LuzSagrada &&
-                   PosicionDentroDeVision(nodo.transform.position,centroVision,radioVision));
+                   PosicionDentroDeVision(nodo.transform.position,centroVision, Mathf.Min(radioVision,
+                       ObtenerPasoMapa() * santuario.RadioSagrado * multiplicadorVisionSubterranea)));
            AsegurarMisteriosoAdyacenteFueraDeVision(nodo, centroVision, radioVision);
            EstadoVisibilidadNodoCampania estado =
                ObtenerEstadoVisibilidadNodo(nodo, centroVision, radioVision);
@@ -1382,7 +1384,8 @@ public class MapaManager : MonoBehaviour
            bool quedoAtras = nodoActual != null && nodo.posXNodo < nodoActual.posXNodo;
            bool alternativaColumnaActual = nodoActual != null
                && nodo != nodoActual
-               && nodo.posXNodo == nodoActual.posXNodo;
+               && nodo.posXNodo == nodoActual.posXNodo
+               && nodoActual.ObtenerConexionHacia(nodo)?.EsAtajoSuperficieLateral != true;
            bool alternativaInalcanzableColumnaSiguiente = nodoActual != null
                && nodo.posXNodo == nodoActual.posXNodo + 1
                && !nodoActual.DestinosPosibles.Contains(nodo);
@@ -1400,7 +1403,8 @@ public class MapaManager : MonoBehaviour
 
        foreach (Nodo destino in nodoActual.DestinosPosibles)
        {
-           if (destino == null || destino.posXNodo - nodoActual.posXNodo == 1) continue;
+           if (destino == null || destino.posXNodo - nodoActual.posXNodo == 1
+               || nodoActual.ObtenerConexionHacia(destino)?.EsAtajoSuperficieLateral == true) continue;
            if (!escalasBaseNodos.TryGetValue(destino, out Vector3 escalaBase)) continue;
 
            destino.transform.localScale = escalaBase * multiplicadorEscala * EscalaDestinoNoAdyacente;

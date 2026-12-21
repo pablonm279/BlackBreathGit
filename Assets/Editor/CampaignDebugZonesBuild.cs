@@ -36,10 +36,11 @@ public class CampaignDebugZonesBuild : IPreprocessBuildWithReport
                 throw new BuildFailedException("No se encontró CampaignManager en la escena de campaña para copiar los ticks de debug.");
             }
 
+            bool permitirDebug = (report.summary.options & BuildOptions.Development) != 0;
             string json = JsonUtility.ToJson(new CampaignDebugZones
             {
-                pasoVientoHelado = campaign.DebugPermiteZona(2),
-                nedukazal = campaign.DebugPermiteZona(3)
+                pasoVientoHelado = permitirDebug && campaign.DebugPermiteZona(2),
+                nedukazal = permitirDebug && campaign.DebugPermiteZona(3)
             });
 
             if (!File.Exists(SettingsPath) || File.ReadAllText(SettingsPath).Trim() != json)

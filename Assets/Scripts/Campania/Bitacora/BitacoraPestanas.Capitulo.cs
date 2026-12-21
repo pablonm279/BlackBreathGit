@@ -490,11 +490,13 @@ public partial class BitacoraPestanas
         epitafio.horizontalAlignment = HorizontalAlignmentOptions.Center;
         epitafio.raycastTarget = true;
         var botonEpitafio = epitafio.gameObject.AddComponent<Button>();
+        accesoEpitafio = botonEpitafio;
         botonEpitafio.targetGraphic = epitafio;
         var coloresEpitafio = botonEpitafio.colors;
         coloresEpitafio.highlightedColor = new Color(1f, 0.82f, 0.7f, 1f);
         botonEpitafio.colors = coloresEpitafio;
         Sprite retratoCaido = campania.ObtenerRetratoObituario(registro);
+        RespuestaSonoraUI.Vincular(botonEpitafio,"Pulso");
         botonEpitafio.onClick.AddListener(() => AvisoMuerteUI.EditarEpitafio(registro, retratoCaido));
         Separador(detalle, 6);
         var datos = DatosConIlustracion(campania.ObtenerRetratoObituario(registro), 190, 220);

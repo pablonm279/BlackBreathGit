@@ -19,7 +19,8 @@ public partial class EventosAdmin : MonoBehaviour
    const int DificultadPulsoDeMando = 11;
    const int DificultadHombrosFirmes = 13;
    const int DificultadManoCierta = 13;
-   const int DificultadDosMiradas = 9;
+   const int DificultadVadoCrecido = 9;
+    const int SuministrosVadoCrecido = 15;
    const int DificultadArengaEnLaLluvia = 11;
    const int DificultadRepasoDeManiobras = 12;
    const int DificultadRastroSospechoso = 10;
@@ -211,11 +212,11 @@ public partial class EventosAdmin : MonoBehaviour
         reclutamientoEventoResuelto = false;
         despuesDelEvento = null;
         CampaignManager.Instance?.RegistrarLlegadaEventoNodoSiPendiente(ID); // Bitacora: linea propia del evento de nodo
-        PrepararVista(ID, null, null);
+        PrepararVista(ID, null);
     }
 
     // Volver a dibujar la prueba no registra otra llegada ni vuelve a sortear al compañero.
-    internal bool PuedeDelegar => eventoActual is 11 or 12 or 13 or 14 or 15 or 23 or 82 or 85 or 91 or 97 or 100 or 116 or 123 or 205 or 211 or 212 or 213 or 214 or 215 or 216 or 219 or 223 or 296 or 324 or 327;
+    internal bool PuedeDelegar => eventoActual is 11 or 12 or 13 or 14 or 15 or 23 or 82 or 85 or 91 or 97 or 100 or 116 or 123 or 205 or 211 or 212 or 213 or 214 or 216 or 219 or 223 or 296 or 324 or 327;
 
     // Una opción puede quedar como única salida por falta de oro o de voluntarios.
     internal bool EsDecision => (botonA.activeSelf && botonB.activeSelf) || eventoActual == 5;
@@ -252,10 +253,10 @@ public partial class EventosAdmin : MonoBehaviour
     internal void CambiarParticipante(int indice, Personaje elegido)
     {
         if (!PuedeDelegar || panelEventos.MostrandoResultado || !Candidatos(indice).Contains(elegido)) return;
-        PrepararVista(eventoActual, indice == 0 ? elegido : participanteEvento1, indice == 1 ? elegido : participanteEvento2);
+        PrepararVista(eventoActual, elegido);
     }
 
-    void PrepararVista(int ID, Personaje elegido, Personaje segundo)
+    void PrepararVista(int ID, Personaje elegido)
     {
         pruebasSello.Clear();
         (string Relato, string Botin, string Descanso, bool Nedukazal) recursos = default;
@@ -574,10 +575,7 @@ public partial class EventosAdmin : MonoBehaviour
             txtTitulo.text = TRADU.i.Traducir("Vado Traicionero");
 
             participanteEvento1 = elegido ?? SortearSano();
-            // Sólo para eventos que ya contemplan la alternativa sin segundo héroe.
-            participanteEvento2 = segundo ?? SortearSano(participanteEvento1);
             retratoParticipante1.SetActive(participanteEvento1 != null);
-            retratoParticipante2.SetActive(participanteEvento2 != null);
             txtDescripcion.text = L("Desde lejos la corriente parece mansa, pero apenas entran los primeros carros se nota que el fondo resbala y el agua tira fuerte.\n\n", "From a distance the current looks calm, but as soon as the first wagons roll in, the bottom proves slippery and the water pulls hard.\n\n", "De longe a correnteza parece mansa, mas assim que as primeiras carroças entram fica claro que o fundo escorrega e a água puxa forte.\n\n", "远看水流平缓，可头几辆车一下水，就发现河底湿滑，水流冲得很猛。\n\n");
             txtDescripcion.text += L("Los bueyes se resisten y uno de los carros ya se inclina peligrosamente. Del otro lado, la orilla parece cerca, pero cada paso en el agua helada se vuelve más difícil.\n\n", "The oxen balk, and one of the wagons is already tilting dangerously. The far bank looks close, but every step in the icy water grows harder.\n\n", "Os bois resistem e uma das carroças já se inclina perigosamente. Do outro lado, a margem parece perto, mas cada passo na água gelada fica mais difícil.\n\n", "役牛不肯往前，有一辆车已经危险地倾斜了。对岸看着不远，可在冰冷的河水里，每走一步都更加艰难。\n\n");
             txtDescripcion.text += L("Alguien tiene que meterse al agua y guiar a los bueyes.\n\n", "Someone has to wade in and lead the oxen across.\n\n", "Alguém precisa entrar na água e guiar os bois.\n\n", "得有人下水牵着役牛过河。\n\n");
@@ -591,16 +589,10 @@ public partial class EventosAdmin : MonoBehaviour
             "负伤，-1 役牛。");
             }
 
-            if (participanteEvento2 != null)
+            if (Candidatos(0).Count > 1)
             {
-                retratoParticipante2.GetComponent<Image>().sprite = participanteEvento2.spRetrato;
-                AgregarDescripcionTiradaD20(participanteEvento2, TipoTiradaEvento.Reflejos, ObtenerTSReflejosTotal(participanteEvento2), DificultadVadoTraicionero,
-                    "+40 Experiencia.", "+40 Experience.", "+40 de Experiência.",
-                    "Herida y -1 Buey.", "Injury and -1 Ox.", "Ferimento e -1 Boi.",
-            "+40 经验。",
-            "负伤，-1 役牛。");
-                textBotonA.text = participanteEvento1 != null ? participanteEvento1.sNombre : L("Héroe 1", "Hero 1", "Herói 1", "英雄 1");
-                textBotonB.text = participanteEvento2.sNombre;
+                textBotonA.text = participanteEvento1.sNombre;
+                botonB.SetActive(false);
             }
             else
             {
@@ -615,10 +607,7 @@ public partial class EventosAdmin : MonoBehaviour
             txtTitulo.text = TRADU.i.Traducir("Carro Encajado");
 
             participanteEvento1 = elegido ?? SortearSano();
-            // Sólo para eventos que ya contemplan la alternativa sin segundo héroe.
-            participanteEvento2 = segundo ?? SortearSano(participanteEvento1);
             retratoParticipante1.SetActive(participanteEvento1 != null);
-            retratoParticipante2.SetActive(participanteEvento2 != null);
             txtDescripcion.text = L("Un carro quedó trabado entre piedras y barro seco. Si no lo sacan pronto, toda la columna se frena detrás.\n\n", "A wagon is wedged between rocks and dried mud. If it is not freed soon, the whole column stalls behind it.\n\n", "Uma carroça ficou presa entre pedras e barro seco. Se não a tirarem logo, a coluna inteira para atrás dela.\n\n", "一辆车卡在石头和干泥之间。不赶紧弄出来，整支队伍都得堵在后面。\n\n");
             txtDescripcion.text += L("Ni las palancas ni las cuerdas han movido la rueda. Detrás del carro ya se amontonan los demás.\n\n", "Neither ropes nor levers have budged the wheel. Wagons are already backing up behind it.\n\n", "Nem as cordas nem as alavancas conseguiram mover a roda. As outras carroças já se acumulam atrás dela.\n\n", "用绳子拉、拿杠杆撬，车轮还是纹丝不动。后面的车已经堵成一片。\n\n");
             txtDescripcion.text += L("Hace falta fuerza para moverlo sin lastimarse.\n\n", "It takes strength to move it without getting hurt.\n\n", "É preciso força para movê-la sem se machucar.\n\n", "得有足够的力气，才能推动它而不受伤。\n\n");
@@ -632,16 +621,10 @@ public partial class EventosAdmin : MonoBehaviour
             "负伤，+1 疲劳。");
             }
 
-            if (participanteEvento2 != null)
+            if (Candidatos(0).Count > 1)
             {
-                retratoParticipante2.GetComponent<Image>().sprite = participanteEvento2.spRetrato;
-                AgregarDescripcionTiradaD20(participanteEvento2, TipoTiradaEvento.Fortaleza, ObtenerTSFortalezaTotal(participanteEvento2), DificultadCarroEncajado,
-                    "+35 Experiencia y +3 Esperanza.", "+35 Experience and +3 Hope.", "+35 de Experiência e +3 de Esperança.",
-                    "Herida y +1 Fatiga.", "Injury and +1 Fatigue.", "Ferimento e +1 de Fadiga.",
-            "+35 经验，+3 希望。",
-            "负伤，+1 疲劳。");
-                textBotonA.text = participanteEvento1 != null ? participanteEvento1.sNombre : L("Héroe 1", "Hero 1", "Herói 1", "英雄 1");
-                textBotonB.text = participanteEvento2.sNombre;
+                textBotonA.text = participanteEvento1.sNombre;
+                botonB.SetActive(false);
             }
             else
             {
@@ -1224,10 +1207,7 @@ public partial class EventosAdmin : MonoBehaviour
             txtTitulo.text = TRADU.i.Traducir("Pulso de Mando");
 
             participanteEvento1 = elegido ?? SortearSano();
-            // Sólo para eventos que ya contemplan la alternativa sin segundo héroe.
-            participanteEvento2 = segundo ?? SortearSano(participanteEvento1);
             retratoParticipante1.SetActive(participanteEvento1 != null);
-            retratoParticipante2.SetActive(participanteEvento2 != null);
             txtDescripcion.text = L("Carros, Civiles y animales se amontonan en un paso angosto y la columna se frena. Alguien tiene que poner orden.\n\n", "Wagons, Civilians and animals pile up in a narrow pass and the column grinds to a halt. Someone has to take charge.\n\n", "Carroças, Civis e animais se amontoam numa passagem estreita e a coluna para. Alguém precisa pôr ordem.\n\n", "车辆、平民和牲口在狭窄的路口挤成一团，队伍停了下来。得有人出来维持秩序。\n\n");
             txtDescripcion.text += L("Los carreteros se gritan de un extremo al otro de la fila. Un buey se suelta del yugo y una familia intenta pasar por el borde del barranco.\n\n", "Drivers shout at each other down the line. An ox slips its yoke and a family tries to squeeze past along the edge of the ravine.\n\n", "Os carroceiros gritam de uma ponta a outra da fila. Um boi se solta da canga e uma família tenta passar pela beira do barranco.\n\n", "车夫们隔着长队互相喊话。一头牛挣脱了轭，还有一家人想沿着崖边挤过去。\n\n");
             if (participanteEvento1 != null)
@@ -1240,16 +1220,10 @@ public partial class EventosAdmin : MonoBehaviour
             "-6 希望。");
             }
 
-            if (participanteEvento2 != null)
+            if (Candidatos(0).Count > 1)
             {
-                retratoParticipante2.GetComponent<Image>().sprite = participanteEvento2.spRetrato;
-                AgregarDescripcionTiradaD20(participanteEvento2, TipoTiradaEvento.Mental, ObtenerTSMentalTotal(participanteEvento2), DificultadPulsoDeMando,
-                    "+30 Experiencia y +6 Esperanza.", "+30 Experience and +6 Hope.", "+30 de Experiência e +6 de Esperança.",
-                    "-6 Esperanza.", "-6 Hope.", "-6 de Esperança.",
-            "+30 经验，+6 希望。",
-            "-6 希望。");
-                textBotonA.text = participanteEvento1 != null ? participanteEvento1.sNombre : L("Héroe 1", "Hero 1", "Herói 1", "英雄 1");
-                textBotonB.text = participanteEvento2.sNombre;
+                textBotonA.text = participanteEvento1.sNombre;
+                botonB.SetActive(false);
             }
             else
             {
@@ -1316,46 +1290,7 @@ public partial class EventosAdmin : MonoBehaviour
             textBotonA.text = TRADU.i.Traducir("Recuperarla");
             textBotonB.text = TRADU.i.Traducir("Dejarla ir");
         }
-        if (ID == 215) // Dos Miradas
-        {
-            imRetrato.sprite = Evento210;
-            txtTitulo.text = TRADU.i.Traducir("Dos Miradas");
-
-            participanteEvento1 = elegido ?? SortearSano();
-            // Sólo para eventos que ya contemplan la alternativa sin segundo héroe.
-            participanteEvento2 = segundo ?? SortearSano(participanteEvento1);
-            retratoParticipante1.SetActive(participanteEvento1 != null);
-            retratoParticipante2.SetActive(participanteEvento2 != null);
-            txtDescripcion.text = L("El camino se divide en varios senderos parecidos y las señales se contradicen. Dos miembros de la Caravana proponen rumbos distintos. ¿A quién escuchas?\n\n", "The road splits into several similar trails and the signs contradict each other. Two members of the Caravan propose different routes. Whom do you listen to?\n\n", "O caminho se divide em várias trilhas parecidas e as placas se contradizem. Dois membros da Caravana propõem rumos diferentes. Quem você escuta?\n\n", "道路分成几条相似的小路，路标彼此矛盾。车队里有两人各自提出了不同的方向。你听谁的？\n\n");
-            txtDescripcion.text += L("Uno señala las huellas frescas de otros viajeros. El otro te muestra unas marcas antiguas talladas en la piedra.\n\n", "One points to fresh tracks left by other travellers. The other shows you old signs carved into the rock.\n\n", "Um aponta para as pegadas recentes de outros viajantes. O outro mostra marcas antigas talhadas na pedra.\n\n", "一人指着其他旅人刚留下的脚印，另一人让你看石头上刻着的旧路标。\n\n");
-            if (participanteEvento1 != null)
-            {
-                retratoParticipante1.GetComponent<Image>().sprite = participanteEvento1.spRetrato;
-                AgregarDescripcionTiradaD20(participanteEvento1, TipoTiradaEvento.Mental, ObtenerTSMentalTotal(participanteEvento1), DificultadDosMiradas,
-                    "+25 Experiencia y -5 h de Aliento Negro.", "+25 Experience and -5 h of Black Breath.", "+25 de Experiência e -5 h de Respiro Negro.",
-                    "+1 Fatiga.", "+1 Fatigue.", "+1 de Fadiga.",
-            "+25 经验，黑息 -5 小时。",
-            "+1 疲劳。");
-            }
-
-            if (participanteEvento2 != null)
-            {
-                retratoParticipante2.GetComponent<Image>().sprite = participanteEvento2.spRetrato;
-                AgregarDescripcionTiradaD20(participanteEvento2, TipoTiradaEvento.Mental, ObtenerTSMentalTotal(participanteEvento2), DificultadDosMiradas,
-                    "+25 Experiencia y -5 h de Aliento Negro.", "+25 Experience and -5 h of Black Breath.", "+25 de Experiência e -5 h de Respiro Negro.",
-                    "+1 Fatiga.", "+1 Fatigue.", "+1 de Fadiga.",
-            "+25 经验，黑息 -5 小时。",
-            "+1 疲劳。");
-                textBotonA.text = participanteEvento1 != null ? participanteEvento1.sNombre : L("Héroe 1", "Hero 1", "Herói 1", "英雄 1");
-                textBotonB.text = participanteEvento2.sNombre;
-            }
-            else
-            {
-                txtDescripcion.text += L("<color=#a0e812>+4 Esperanza.</color>\n\n", "<color=#a0e812>+4 Hope.</color>\n\n", "<color=#a0e812>+4 de Esperança.</color>\n\n", "<color=#a0e812>+4 希望。</color>\n\n");
-                textBotonA.text = TRADU.i.Traducir("Decidir");
-                textBotonB.text = TRADU.i.Traducir("Mantener la ruta");
-            }
-        }
+        if (ID == IdsEventoCampania.DosMiradas) PrepararVadoCrecido();
         if (ID == 281) // Brote entre las Brasas
         {
             imRetrato.sprite = Evento201;
@@ -2691,6 +2626,106 @@ public partial class EventosAdmin : MonoBehaviour
     readonly System.Collections.Generic.List<PanelEventosCampania.Prueba> pruebasSello = new();
 
     // La mecánica ya se ejecutó. Sólo se aplaza el cierre mientras se lee el desenlace.
+    private void PrepararVadoCrecido()
+    {
+        imRetrato.sprite = Evento210;
+        txtTitulo.text = L("El vado crecido", "The Swollen Ford", "O vau cheio", "涨水的浅滩");
+
+        // Nadie se intercambia: cada opción pertenece a quien la exploró, no a quien tenga mejor TS.
+        participanteEvento1 = SortearSano();
+        participanteEvento2 = SortearSano(participanteEvento1);
+        retratoParticipante1.SetActive(participanteEvento1 != null);
+        retratoParticipante2.SetActive(participanteEvento2 != null);
+
+        txtDescripcion.text = L("La lluvia de anoche hizo crecer el arroyo. Dos héroes vuelven de explorar el paso. Cada uno propone una ruta distinta.",
+            "Last night's rain swelled the creek. Two heroes return from scouting the crossing, each with a different route.",
+            "A chuva da noite passada fez o riacho subir. Dois heróis voltam da exploração, cada um com uma rota diferente.",
+            "昨夜的雨让溪水上涨。两名英雄探路归来，各自提出一条路线。");
+        if (participanteEvento1 != null)
+        {
+            string nombre = $"<b>{participanteEvento1.sNombre}</b>";
+            retratoParticipante1.GetComponent<Image>().sprite = participanteEvento1.spRetrato;
+            txtDescripcion.text += "\n\n" + L($"{nombre} cruzó el vado a pie. El fondo es firme y el agua llega a la cintura. Puede ir primero con una cuerda para guiar los carros.",
+                $"{nombre} crossed the ford on foot. The bed is firm and the water is waist-deep. They can go first with a rope to guide the wagons.",
+                $"{nombre} atravessou o vau a pé. O fundo é firme e a água chega à cintura. Pode ir à frente com uma corda para guiar as carroças.",
+                $"{nombre} 徒步过了浅滩。溪底坚实，水深及腰。可以先拉起绳索，引导马车过河。");
+        }
+        if (participanteEvento2 != null)
+        {
+            string nombre = $"<b>{participanteEvento2.sNombre}</b>";
+            retratoParticipante2.GetComponent<Image>().sprite = participanteEvento2.spRetrato;
+            txtDescripcion.text += "\n\n" + L($"{nombre} encontró un puente río arriba, a una hora de desvío. Hay una curva cerrada antes del puente: tendrá que guiar el último carro.",
+                $"{nombre} found a bridge upstream, an hour out of the way. There's a tight bend before the bridge; they'll have to guide the last wagon around it.",
+                $"{nombre} encontrou uma ponte rio acima, a uma hora de desvio. Há uma curva fechada antes da ponte: será preciso guiar a última carroça.",
+                $"{nombre} 在上游找到一座桥，绕行要多花一小时。桥前有个急弯，得有人指挥最后一辆马车转过去。");
+        }
+        if (participanteEvento1 == null && participanteEvento2 == null)
+        {
+            txtDescripcion.text = L("El arroyo está crecido y no hay héroes disponibles para guiar el cruce. La caravana sigue por la ruta prevista.",
+                "The creek has risen, and no heroes are available to guide the crossing. The caravan sticks to its planned route.",
+                "O riacho subiu e não há heróis disponíveis para guiar a travessia. A caravana segue pela rota prevista.",
+                "溪水上涨，但没有英雄能指挥渡河。商队沿原定路线前进。");
+        }
+        txtDescripcion.text += "\n\n";
+        botonA.SetActive(participanteEvento1 != null);
+        botonB.SetActive(participanteEvento2 != null || participanteEvento1 == null);
+        textBotonA.text = L("Cruzar el vado", "Cross at the ford", "Cruzar pelo vau", "涉水过河");
+        textBotonB.text = participanteEvento2 != null
+            ? L("Ir por el puente", "Take the bridge", "Ir pela ponte", "绕行过桥")
+            : L("Continuar", "Continue", "Continuar", "继续");
+        if (participanteEvento1 != null)
+        {
+            AgregarDescripcionTiradaD20(participanteEvento1, TipoTiradaEvento.Fortaleza, ObtenerTSFortalezaTotal(participanteEvento1), DificultadVadoCrecido,
+                "Cruzan sin demora adicional.", "Cross without further delay.", "Atravessam sem atraso adicional.",
+                $"La corriente arrastra hasta {SuministrosVadoCrecido} suministros.", $"The current sweeps away up to {SuministrosVadoCrecido} supplies.",
+                $"A correnteza leva até {SuministrosVadoCrecido} suprimentos.", "不额外耽搁时间。", $"水流冲走最多 {SuministrosVadoCrecido} 补给。");
+        }
+        if (participanteEvento2 != null)
+        {
+            AgregarDescripcionTiradaD20(participanteEvento2, TipoTiradaEvento.Reflejos, ObtenerTSReflejosTotal(participanteEvento2), DificultadVadoCrecido,
+                "El desvío lleva 1 hora en total.", "The detour takes 1 hour in total.", "O desvio leva 1 hora no total.",
+                "Hay que descargar el último carro para girar: 2 horas en total.", "Unload the last wagon to get it around the bend: 2 hours in total.",
+                "É preciso descarregar a última carroça para fazer a curva: 2 horas no total.", "绕行共花 1 小时。", "必须卸下最后一辆马车的货物才能转弯：共花 2 小时。");
+        }
+    }
+
+    private void ResolverVadoCrecido(bool puente)
+    {
+        Personaje participante = puente ? participanteEvento2 : participanteEvento1;
+        CampaignManager campania = CampaignManager.Instance;
+        if (!Disponible(participante) || campania == null)
+        {
+            CerrarTrasTirada();
+            return;
+        }
+        int tirada = UnityEngine.Random.Range(1, 21);
+        var tipo = puente ? TipoTiradaEvento.Reflejos : TipoTiradaEvento.Fortaleza;
+        int bono = puente ? ObtenerTSReflejosTotal(participante) : ObtenerTSFortalezaTotal(participante);
+        bool exito = tirada + bono >= DificultadVadoCrecido;
+        if (puente)
+        {
+            campania.AvanzarTiempoCampania(exito ? 1f : 2f, TipoAvanceTiempoCampania.Viaje);
+            RegistrarTiradaD20(participante, tipo, tirada, bono, DificultadVadoCrecido, exito,
+                "guió el último carro antes del puente", "guided the last wagon up to the bridge", "guiou a última carroça antes da ponte",
+                exito ? "la maniobra salió bien; el desvío llevó 1 hora." : "tuvieron que descargar el carro para girar; el desvío llevó 2 horas en total.",
+                exito ? "the wagon made the turn; the detour took 1 hour." : "they had to unload the wagon for the turn; the detour took 2 hours in total.",
+                exito ? "a carroça fez a curva; o desvio levou 1 hora." : "tiveram de descarregar a carroça para fazer a curva; o desvio levou 2 horas no total.",
+                "在桥前指挥最后一辆马车", exito ? "马车顺利转弯，绕行花了 1 小时。" : "卸下货物才转过弯，绕行共花了 2 小时。");
+        }
+        else
+        {
+            int perdidos = exito ? 0 : Mathf.Min(SuministrosVadoCrecido, Mathf.Max(0, campania.GetSuministrosActuales()));
+            if (perdidos > 0) campania.CambiarSuministrosActuales(-perdidos);
+            RegistrarTiradaD20(participante, tipo, tirada, bono, DificultadVadoCrecido, exito,
+                "guió los carros con la cuerda", "guided the wagons with the rope", "guiou as carroças com a corda",
+                exito ? "la caravana cruzó sin demora adicional." : perdidos > 0 ? $"la corriente arrastró {perdidos} suministros." : "la caravana perdió pie, pero no tenía suministros que perder.",
+                exito ? "the caravan crossed without further delay." : perdidos > 0 ? $"the current swept away {perdidos} supplies." : "the caravan struggled in the current, but had no supplies to lose.",
+                exito ? "a caravana atravessou sem atraso adicional." : perdidos > 0 ? $"a correnteza levou {perdidos} suprimentos." : "a caravana teve dificuldades na correnteza, mas não tinha suprimentos a perder.",
+                "用绳索引导马车渡河", exito ? "商队渡河，没有额外耽搁。" : perdidos > 0 ? $"水流冲走了 {perdidos} 补给。" : "商队涉水不顺，但没有补给可损失。");
+        }
+        CerrarTrasTirada();
+    }
+
     private void CerrarTrasTirada()
     {
         if (eleccionEjecutando != null) eleccionEjecutando.aplicada = true;
@@ -2760,9 +2795,31 @@ public partial class EventosAdmin : MonoBehaviour
 
     private static (Vector2Int Materiales, Vector2Int Suministros) RangosNodoRecursos(bool nedukazal)
     {
+        var cm = CampaignManager.Instance;
+        if (cm && cm.DebeUsarConfiguracionTutorial() && !LibroUI.TutorialClasico
+            && cm.scMapaManager && cm.scTutorialManager && cm.scTutorialManager.Nodotut3
+            && cm.scMapaManager.nodoActual == cm.scTutorialManager.Nodotut3)
+        {
+            int costo = cm.scMenuCaravana ? cm.scMenuCaravana.CostoObra(MenuCaravana.ObraAlforjas) : 34;
+            var botin = BotinCargaTutorial(cm.GetCapacidadDeCargaActual(), cm.GetMaterialesActuales(),
+                cm.GetSuministrosActuales(), costo);
+            return (new Vector2Int(botin.Materiales, botin.Materiales),
+                    new Vector2Int(botin.Suministros, botin.Suministros));
+        }
+
         return nedukazal
             ? (new Vector2Int(25, 40), new Vector2Int(30, 45)) // Nedukazal: suministros a la mitad (antes 60-85, 2026-12-13)
             : (new Vector2Int(18, 30), new Vector2Int(70, 110));
+    }
+
+    // Misma recompensa en la vista y al recogerla. Solo el nodo guiado de recursos.
+    internal static (int Materiales, int Suministros) BotinCargaTutorial(int capacidad, int materiales, int suministros, int costo)
+    {
+        const int excesoGuiado = 6;
+        int margen = Mathf.Max(0, capacidad + excesoGuiado - (materiales * 3 + suministros));
+        int paraAlforjas = Mathf.Max(0, costo - materiales);
+        int premioMateriales = Mathf.Max(paraAlforjas, Mathf.Min(18, margen / 3));
+        return (premioMateriales, Mathf.Max(0, margen - premioMateriales * 3));
     }
 
     private void OcultarPresentacionAnterior()
@@ -3290,7 +3347,8 @@ public partial class EventosAdmin : MonoBehaviour
         panelEventos?.Revelar(tirada, modificador, dificultad, exito, consecuencia,
             ObtenerNombreTipoTirada(tipo, idioma), participante, false);
         EscribirTiradaDeEvento(textoLog, nombre + " · " + nombreTirada + ": " + tirada + " " + operador
-            + " = " + resultado + " / " + siglaDificultad + " " + dificultad + " · " + etiquetaResultado);
+            + " = " + resultado + " / " + siglaDificultad + " " + dificultad + " · " + etiquetaResultado,
+            "—" + nombre + " " + accion + SeparadorFrase(idioma) + IniciarConMayuscula(consecuencia));
     }
 
     void RegistrarTiradaPorcentual(
@@ -3326,7 +3384,16 @@ public partial class EventosAdmin : MonoBehaviour
             + descripcionUmbral + ". " + resultado;
         bool exito = (tirada <= umbral) == bajoEsExito;
         EscribirTiradaDeEvento(textoLog, nombreTirada + ": " + tirada + "/100 · " + umbral + "% · "
-            + (exito ? L("Éxito", "Success", "Sucesso", "成功") : L("Fallo", "Failure", "Falha", "失败")));
+            + (exito ? L("Éxito", "Success", "Sucesso", "成功") : L("Fallo", "Failure", "Falha", "失败")),
+            "—" + accion + SeparadorFrase(idioma) + IniciarConMayuscula(resultado));
+    }
+
+    static string SeparadorFrase(int idioma) => idioma == TRADU.IdiomaChinoSimplificado ? "。" : ". ";
+
+    static string IniciarConMayuscula(string texto)
+    {
+        if (string.IsNullOrEmpty(texto) || !char.IsLower(texto[0])) return texto;
+        return char.ToUpper(texto[0]) + texto.Substring(1);
     }
 
     static int LimitarProbabilidad(int probabilidad)
@@ -4260,42 +4327,7 @@ public partial class EventosAdmin : MonoBehaviour
             }
             CerrarTrasTirada();
         }
-        if (eventoActual == 215)
-        {
-            Personaje participante = participanteEvento1;
-            int tirada = UnityEngine.Random.Range(1, 21);
-            int tsMental = ObtenerTSMentalTotal(participante);
-            int resultado = tirada + tsMental;
-
-            if (resultado >= DificultadDosMiradas && participante != null)
-            {
-                participante.RecibirExperiencia(25);
-                CampaignManager.Instance.CambiarValorAlientoNegroHoras(-5f);
-                RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadDosMiradas, true,
-                    "defendió su lectura de la ruta",
-                    "defended their reading of the route",
-                    "defendeu sua leitura da rota",
-                    "eligió bien; +25 Experiencia y -5 h de Aliento Negro.",
-                    "chose correctly; +25 Experience and -5 h of Black Breath.",
-                    "escolheu corretamente; +25 de Experiência e -5 h de Respiro Negro.",
-            "坚持自己对路线的判断",
-            "选择正确；+25 经验，黑息 -5 小时。");
-            }
-            else
-            {
-                CampaignManager.Instance.CambiarFatigaActual(1);
-                RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadDosMiradas, false,
-                    "defendió su lectura de la ruta",
-                    "defended their reading of the route",
-                    "defendeu sua leitura da rota",
-                    "la duda retrasó la marcha y la Caravana ganó +1 Fatiga.",
-                    "the hesitation delayed the march and the Caravan gained +1 Fatigue.",
-                    "a hesitação atrasou a marcha e a Caravana ganhou +1 de Fadiga.",
-            "坚持自己对路线的判断",
-            "犹豫拖慢了行程，车队 +1 疲劳。");
-            }
-            CerrarTrasTirada();
-        }
+        if (eventoActual == IdsEventoCampania.DosMiradas) ResolverVadoCrecido(false);
 
         // Eventos de descanso malos
         if (eventoActual == 102)
@@ -4818,89 +4850,12 @@ public partial class EventosAdmin : MonoBehaviour
         }
         if (eventoActual == 14)
         {
-            if (participanteEvento2 != null)
-            {
-                Personaje participante = participanteEvento2;
-                int tirada = UnityEngine.Random.Range(1, 21);
-                int tsReflejos = ObtenerTSReflejosTotal(participante);
-                int resultado = tirada + tsReflejos;
-
-                if (resultado >= DificultadVadoTraicionero)
-                {
-                    participante.RecibirExperiencia(40);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Reflejos, tirada, tsReflejos, DificultadVadoTraicionero, true,
-                        "ordenó el cruce del vado traicionero",
-                        "organized the crossing of the treacherous ford",
-                        "organizou a travessia do vau traiçoeiro",
-                        "condujo a la Caravana sin pérdidas y ganó 40 Experiencia.",
-                        "led the Caravan across without losses and gained 40 Experience.",
-                        "conduziu a Caravana sem perdas e ganhou 40 de Experiência.",
-            "下令穿越那处凶险的浅滩",
-            "带领车队毫发无损地通过，获得40经验。");
-                }
-                else
-                {
-                    AplicarHeridaDeEvento(participante);
-                    CampaignManager.Instance.CambiarBueyesActuales(-1);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Reflejos, tirada, tsReflejos, DificultadVadoTraicionero, false,
-                        "ordenó el cruce del vado traicionero",
-                        "organized the crossing of the treacherous ford",
-                        "organizou a travessia do vau traiçoeiro",
-                        "la corriente rompió la formación; sufrió una Herida y la Caravana perdió 1 Buey.",
-                        "the current broke the formation; they suffered an Injury and the Caravan lost 1 Ox.",
-                        "a corrente rompeu a formação; sofreu um Ferimento e a Caravana perdeu 1 Boi.",
-            "下令穿越那处凶险的浅滩",
-            "水流冲散了队形；身受负伤，车队损失1头役牛。");
-                }
-            }
-            else
-            {
-                CampaignManager.Instance.CambiarValorAlientoNegroHoras(5f);
-            }
+            CampaignManager.Instance.CambiarValorAlientoNegroHoras(5f);
             CerrarTrasTirada();
         }
         if (eventoActual == 15)
         {
-            if (participanteEvento2 != null)
-            {
-                Personaje participante = participanteEvento2;
-                int tirada = UnityEngine.Random.Range(1, 21);
-                int tsFortaleza = ObtenerTSFortalezaTotal(participante);
-                int resultado = tirada + tsFortaleza;
-
-                if (resultado >= DificultadCarroEncajado)
-                {
-                    participante.RecibirExperiencia(35);
-                    CampaignManager.Instance.CambiarEsperanzaActual(3);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Fortaleza, tirada, tsFortaleza, DificultadCarroEncajado, true,
-                        "intentó liberar el carro encajado",
-                        "tried to free the stuck wagon",
-                        "tentou soltar a carroça atolada",
-                        "liberó el carro; +35 Experiencia y +3 Esperanza.",
-                        "freed the wagon; +35 Experience and +3 Hope.",
-                        "soltou a carroça; +35 de Experiência e +3 de Esperança.",
-            "试图解救陷住的马车",
-            "成功解救了马车；+35 经验，+3 希望。");
-                }
-                else
-                {
-                    AplicarHeridaDeEvento(participante);
-                    CampaignManager.Instance.CambiarFatigaActual(1);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Fortaleza, tirada, tsFortaleza, DificultadCarroEncajado, false,
-                        "intentó liberar el carro encajado",
-                        "tried to free the stuck wagon",
-                        "tentou soltar a carroça atolada",
-                        "el esfuerzo lo hirió y la Caravana ganó +1 Fatiga.",
-                        "the effort injured them and the Caravan gained +1 Fatigue.",
-                        "o esforço o feriu e a Caravana ganhou +1 de Fadiga.",
-            "试图解救陷住的马车",
-            "用力过猛而受伤，车队 +1 疲劳。");
-                }
-            }
-            else
-            {
-                CampaignManager.Instance.CambiarFatigaActual(1);
-            }
+            CampaignManager.Instance.CambiarFatigaActual(1);
             CerrarTrasTirada();
         }
         if (eventoActual == 82)
@@ -5049,45 +5004,7 @@ public partial class EventosAdmin : MonoBehaviour
         }
         if (eventoActual == 212)
         {
-            if (participanteEvento2 != null)
-            {
-                Personaje participante = participanteEvento2;
-                int tirada = UnityEngine.Random.Range(1, 21);
-                int tsMental = ObtenerTSMentalTotal(participante);
-                int resultado = tirada + tsMental;
-
-                if (resultado >= DificultadPulsoDeMando)
-                {
-                    participante.RecibirExperiencia(30);
-                    CampaignManager.Instance.CambiarEsperanzaActual(6);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadPulsoDeMando, true,
-                        "intentó recomponer la fila",
-                        "tried to restore order to the line",
-                        "tentou reorganizar a fila",
-                        "impuso orden; +30 Experiencia y +6 Esperanza.",
-                        "restored order; +30 Experience and +6 Hope.",
-                        "restabeleceu a ordem; +30 de Experiência e +6 de Esperança.",
-            "试图重整队列",
-            "恢复了秩序；+30 经验，+6 希望。");
-                }
-                else
-                {
-                    CampaignManager.Instance.CambiarEsperanzaActual(-6);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadPulsoDeMando, false,
-                        "intentó recomponer la fila",
-                        "tried to restore order to the line",
-                        "tentou reorganizar a fila",
-                        "la confusión se extendió y la Caravana perdió 6 Esperanza.",
-                        "the confusion spread and the Caravan lost 6 Hope.",
-                        "a confusão se espalhou e a Caravana perdeu 6 de Esperança.",
-            "试图重整队列",
-            "混乱蔓延开来，车队损失6希望。");
-                }
-            }
-            else
-            {
-                CampaignManager.Instance.CambiarEsperanzaActual(3);
-            }
+            CampaignManager.Instance.CambiarEsperanzaActual(3);
             CerrarTrasTirada();
         }
         if (eventoActual == 213)
@@ -5101,49 +5018,7 @@ public partial class EventosAdmin : MonoBehaviour
             CampaignManager.Instance.CambiarEsperanzaActual(-10);
             CerrarTrasTirada();
         }
-        if (eventoActual == 215)
-        {
-            if (participanteEvento2 != null)
-            {
-                Personaje participante = participanteEvento2;
-                int tirada = UnityEngine.Random.Range(1, 21);
-                int tsMental = ObtenerTSMentalTotal(participante);
-                int resultado = tirada + tsMental;
-
-                if (resultado >= DificultadDosMiradas)
-                {
-                    participante.RecibirExperiencia(25);
-                    CampaignManager.Instance.CambiarValorAlientoNegroHoras(-5f);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadDosMiradas, true,
-                        "defendió su lectura de la ruta",
-                        "defended their reading of the route",
-                        "defendeu sua leitura da rota",
-                        "eligió bien; +25 Experiencia y -5 h de Aliento Negro.",
-                        "chose correctly; +25 Experience and -5 h of Black Breath.",
-                        "escolheu corretamente; +25 de Experiência e -5 h de Respiro Negro.",
-            "坚持自己对路线的判断",
-            "选择正确；+25 经验，黑息 -5 小时。");
-                }
-                else
-                {
-                    CampaignManager.Instance.CambiarFatigaActual(1);
-                    RegistrarTiradaD20(participante, TipoTiradaEvento.Mental, tirada, tsMental, DificultadDosMiradas, false,
-                        "defendió su lectura de la ruta",
-                        "defended their reading of the route",
-                        "defendeu sua leitura da rota",
-                        "la duda retrasó la marcha y la Caravana ganó +1 Fatiga.",
-                        "the hesitation delayed the march and the Caravan gained +1 Fatigue.",
-                        "a hesitação atrasou a marcha e a Caravana ganhou +1 de Fadiga.",
-            "坚持自己对路线的判断",
-            "犹豫拖慢了行程，车队 +1 疲劳。");
-                }
-            }
-            else
-            {
-                CampaignManager.Instance.CambiarEsperanzaActual(4);
-            }
-            CerrarTrasTirada();
-        }
+        if (eventoActual == IdsEventoCampania.DosMiradas) ResolverVadoCrecido(true);
         if (eventoActual == 281)
         {
             TutorialEvents.Emit(new TutorialEventPayload(TutorialEventNames.CampaignRestRandomEventContinued, gameObject)

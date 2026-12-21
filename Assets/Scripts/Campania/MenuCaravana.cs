@@ -1121,8 +1121,7 @@ public partial class MenuCaravana : MonoBehaviour
         InicializarColoresCostoSiHaceFalta();
 
         //Antorchas
-        costoMejorarAntorchas = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaAntorchas, 40, 60));
+        costoMejorarAntorchas = CostoObra(ObraAntorchas);
         txtTierMejoraAntorchas.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaAntorchas);
         txtCostoMejoraAntorchas.text = "" + costoMejorarAntorchas + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraAntorchas, costoMejorarAntorchas, colorCostoAntorchasNormal);
@@ -1130,8 +1129,7 @@ public partial class MenuCaravana : MonoBehaviour
         btMejoraAntorchas.SetActive(CampaignManager.Instance.mejoraCaravanaAntorchas < MaxTierMejoraCaravana);
 
         //Alforjas
-        costoMejorarAlforjas = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaAlforjas, 34, 52));
+        costoMejorarAlforjas = CostoObra(ObraAlforjas);
         txtTierMejoraAlforjas.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaAlforjas);
         txtCostoMejoraAlforjas.text = "" + costoMejorarAlforjas + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraAlforjas, costoMejorarAlforjas, colorCostoAlforjasNormal);
@@ -1139,7 +1137,7 @@ public partial class MenuCaravana : MonoBehaviour
         btMejoraAlforjas.SetActive(CampaignManager.Instance.mejoraCaravanaAlforjas < MaxTierMejoraCaravana);
 
         //Tiendas
-        costoMejorarTiendas = PrecioTiendas(CampaignManager.Instance);
+        costoMejorarTiendas = CostoObra(ObraTiendas);
         txtTierMejoraTiendas.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaTiendas);
         txtCostoMejoraTiendas.text = "" + costoMejorarTiendas + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraTiendas, costoMejorarTiendas, colorCostoTiendasNormal);
@@ -1147,8 +1145,7 @@ public partial class MenuCaravana : MonoBehaviour
         btMejoraTiendas.SetActive(CampaignManager.Instance.mejoraCaravanaTiendas < MaxTierMejoraCaravana);
 
         //Catalejos
-        costoMejorarCatalejos = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaCatalejos, 45, 68));
+        costoMejorarCatalejos = CostoObra(ObraCatalejos);
         txtTierMejoraCatalejos.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaCatalejos);
         txtCostoMejoraCatalejos.text = "" + costoMejorarCatalejos + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraCatalejos, costoMejorarCatalejos, colorCostoCatalejosNormal);
@@ -1156,8 +1153,7 @@ public partial class MenuCaravana : MonoBehaviour
         btMejoraCatalejos.SetActive(CampaignManager.Instance.mejoraCaravanaCatalejos < MaxTierMejoraCaravana);
 
         //Almacen
-        costoMejorarAlmacen = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaAlmacen, 46, 68));
+        costoMejorarAlmacen = CostoObra(ObraAlmacen);
         txtTierMejoraAlmacen.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaAlmacen);
         txtCostoMejoraAlmacen.text = "" + costoMejorarAlmacen + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraAlmacen, costoMejorarAlmacen, colorCostoAlmacenNormal);
@@ -1165,8 +1161,7 @@ public partial class MenuCaravana : MonoBehaviour
         btMejoraAlmacen.SetActive(CampaignManager.Instance.mejoraCaravanaAlmacen < MaxTierMejoraCaravana);
         
         //Defensas
-        costoMejorarDefensas = CampaignManager.Instance.AplicarCostoMejoraCaravanaTraits(
-            CalcularCostoEscaladoDesdeSistemaViejo(CampaignManager.Instance.mejoraCaravanaDefensas, 36, 58));
+        costoMejorarDefensas = CostoObra(ObraDefensas);
         txtTierMejoraDefensas.text = ObtenerTierRomano(CampaignManager.Instance.mejoraCaravanaDefensas);
         txtCostoMejoraDefensas.text = "" + costoMejorarDefensas + TRADU.i.Traducir(" Materiales");
         ActualizarColorCosto(txtCostoMejoraDefensas, costoMejorarDefensas, colorCostoDefensasNormal);
@@ -1225,6 +1220,21 @@ public partial class MenuCaravana : MonoBehaviour
         RuntimeAnalytics.TrackResourceSink("materials", precio, "caravan_upgrade", "tiendas");
         RuntimeAnalytics.TrackDesign("campaign", "caravan_upgrade", "tiendas");
         return true;
+    }
+
+    // Campamento en el camino y asentamientos (pedido de Pablo 2026-12-20): ahí la mejora de tiendas es
+    // inmediata, para poder reclutar en el momento. Si había una orden de tiendas sin empezar, se cancela
+    // (devuelve lo pagado, si hubo) y la mejora se aplica ya. Solo cancela si después la mejora entra.
+    internal static bool MejorarTiendasAlInstante(CampaignManager cm, int precio)
+    {
+        if (!cm || cm.ObraEnCurso(ObraTiendas) || cm.mejoraCaravanaTiendas >= MaxTierMejoraCaravana || precio != PrecioTiendas(cm))
+            return false;
+        int disponible = cm.GetMaterialesActuales() + (cm.ObraEncargada(ObraTiendas) ? cm.CostoPagadoObra(ObraTiendas) : 0);
+        if (precio > disponible) return false;
+        if (cm.ObraEncargada(ObraTiendas)) cm.AlternarObraEncargada(ObraTiendas);
+        bool ok = IntentarMejorarTiendas(cm, precio);
+        if (cm.scMenuCaravana) cm.scMenuCaravana.ActualizarMejoras();
+        return ok;
     }
 
     public void MejorarTiendas()

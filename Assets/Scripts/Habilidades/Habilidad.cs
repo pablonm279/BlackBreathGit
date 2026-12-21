@@ -1369,13 +1369,15 @@ public abstract class Habilidad : MonoBehaviour
     return $"<link=\"skill-term:{id}\">{texto}{icono}</link>";
   }
 
+  internal bool MostrarNotaNivelEnPrevisualizacion { get; set; }
+
   protected bool DebeMostrarProximaMejoraDescripcion()
   {
-    return EsEscenaCampaña()
+    return MostrarNotaNivelEnPrevisualizacion || (EsEscenaCampaña()
       && CampaignManager.Instance != null
       && CampaignManager.Instance.scMenuPersonajes != null
       && CampaignManager.Instance.scMenuPersonajes.pSel != null
-      && CampaignManager.Instance.scMenuPersonajes.pSel.NivelPuntoHabilidad > 0;
+      && CampaignManager.Instance.scMenuPersonajes.pSel.NivelPuntoHabilidad > 0);
   }
 
   protected string CostoSuperiorDescripcion()
@@ -1626,9 +1628,31 @@ public abstract class Habilidad : MonoBehaviour
   private int dadoGeneradoPorResolucion;
   private int? dadoSuerteCompartido;
 
+  public virtual bool EsIntrinsecaDuranteSilencio(Unidad usuario)
+  {
+    if (this is AtaqueBasico || this is Escapar || this is ImprovisarFlechas
+      || this is CorteDaga || this is TiroBallestaDeMano || this is AcumularEnergia)
+      return true;
+
+    var campania = CampaignManager.Instance;
+    var ataqueArma = campania != null && campania.scAdministradorEscenas != null
+      ? campania.scAdministradorEscenas.ObtenerPersonajeAliadoSeleccionadoPorUnidad(usuario)?.itemArma?.habilidadAtaque : null;
+    return ataqueArma != null && ataqueArma.GetType() == GetType();
+  }
+
+  internal bool BloqueadaPorSilencio(Unidad usuario) =>
+    usuario != null && usuario.estado_silenciado > 0 && !EsIntrinsecaDuranteSilencio(usuario);
+
   // Entrada común: también cubre las habilidades que tienen una resolución propia.
   public Task Resolver(List<object> Objetivos, Casilla casillaOrigenTrampas = null)
   {
+    // Una trampa ya colocada no es un lanzamiento nuevo de su dueño.
+    if (casillaOrigenTrampas == null && BloqueadaPorSilencio(scEstaUnidad != null ? scEstaUnidad : GetComponent<Unidad>()))
+    {
+      scEstaUnidad?.GenerarTextoFlotante(Estados.MotivoSilenciado(), Color.gray, FloatingTextContext.Generic);
+      return Task.CompletedTask;
+    }
+
     if (BattleManager.Instance != null && BattleManager.Instance.HayContraataquesPendientes)
     {
       return Task.CompletedTask;

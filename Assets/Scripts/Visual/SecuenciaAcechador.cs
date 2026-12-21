@@ -15,7 +15,7 @@ internal sealed class SecuenciaAcechador
         public Vector2[] uv;
         public ushort[] indices;
         public int manga,antebrazo;
-        public int hombro,codo;
+        public int hombro,codo,puno;
     }
     struct Cuadro
     {
@@ -38,6 +38,7 @@ internal sealed class SecuenciaAcechador
     float reloj, contacto;
     int cuadroImpacto;
     float faseAccion;
+    float impulsoRetorno;
     bool espera, emboscadaTrasDash;
     Habilidad fuenteVfxEmboscada;
     Habilidad fuenteEspadaBasica;
@@ -168,17 +169,11 @@ internal sealed class SecuenciaAcechador
         // Solo la bajada del filo y el contacto, sin dibujar la carga ni el retroceso.
         if(fuenteVfxEmboscada==null || clip!=Clip.Emboscada || visible!=Clip.Emboscada ||
             faseAccion<14.5f || faseAccion>22f || actual.malla==null) return false;
-        int n=actual.puntos.Length;
         float mezcla=Mathf.SmoothStep(0,1,entrada/.092f);
         PrepararGiros(mezcla);
-        // Coordenadas baricentricas de la punta en el triangulo del filo de cada atlas:
-        // apariencia 1: pixel (24,410), apariencia 2: (28,407). Mismas deformaciones que la malla.
-        Vector2 local;
-        if(n==1166)
-            local=.153128f*VerticeFilo(1150,mezcla)+.695413f*VerticeFilo(1160,mezcla)+.151459f*VerticeFilo(1159,mezcla);
-        else if(n==1138)
-            local=.148027f*VerticeFilo(1123,mezcla)+.134536f*VerticeFilo(1133,mezcla)+.717437f*VerticeFilo(1132,mezcla);
-        else return false;
+        int puntaFilo=actual.malla.puno;
+        if(puntaFilo==0) return false;
+        Vector2 local=(VerticeFilo(puntaFilo,mezcla)+VerticeFilo(puntaFilo+1,mezcla))*.5f;
         Vector2 centro=rect.min+Vector2.Scale(rect.size,new Vector2(.55f,0f));
         Vector2 tam=new Vector2(rect.width*perfil.escalaHorizontal*.75f*ajusteAncho,rect.height*1.1693f)*.90f;
         punta=(Vector3)(centro+Vector2.Scale(tam,local))+offset;
@@ -234,8 +229,13 @@ internal sealed class SecuenciaAcechador
                 faseAccion=f;
                 if(clip==Clip.Emboscada && f<8 && emboscadaTrasDash)
                     return Mostrar(Clip.Sombras,35-.75f*f);
-                if(clip==Clip.Emboscada && f>=37 && f<lista.Length && actor.ObtenerEstaEscondido()>0)
-                    return Mostrar(Clip.Sombras,Mathf.Lerp(18,48,Rampa(37,63,f)));
+                if(clip==Clip.Emboscada)
+                {
+                    bool oculto=actor.ObtenerEstaEscondido()>0;
+                    if(f>=37 && f<lista.Length && oculto)
+                        return Mostrar(Clip.Sombras,Mathf.Lerp(23,48,Rampa(37,63,f)));
+                    impulsoRetorno=emboscadaTrasDash && !oculto ? Rampa(30,38,f)-Rampa(38,48,f) : 0;
+                }
                 // Después del retroceso, flexionar con la secuencia articulada de agacharse.
                 // Mantener la pose baja antes de pasar el apoyo a la mano.
                 if(clip==Clip.Caida)
@@ -307,6 +307,13 @@ internal sealed class SecuenciaAcechador
         var lista=clips[destino];
         int i=Mathf.Min((int)tiempo,lista.Length-1);
         int j=i+1<lista.Length ? i+1 : ciclo ? 0 : i;
+        // Al cambiar el agarre cambia la topología. Elegir el cel más cercano
+        // evita repetir el anterior por redondeo al cruzar un cuadro entero.
+        if(destino==Clip.Emboscada && lista[i].malla!=lista[j].malla && tiempo-i>=.5f)
+        {
+            i=j;
+            tiempo=i;
+        }
         // Sólo mezclar articulaciones que comparten malla y coordenadas de textura.
         if(visible!=destino || actual.malla!=lista[i].malla)
         {
@@ -326,6 +333,46 @@ internal sealed class SecuenciaAcechador
         return atlas;
     }
     static float Rampa(float a,float b,float v) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,v));
+    // El puño cerrado y la espada de la estocada ya están dibujados en el atlas.
+    // Separarlos por la bocamanga permite apoyar el pomo en el pulgar y sacar
+    // la hoja por el meñique sin retorcer la muñeca ni invertir los dedos.
+    static Malla AgarreInverso(Malla m,int inicio,bool segunda)
+    {
+        var uv=(Vector2[])m.uv.Clone();
+        var indices=new List<ushort>(m.indices.Length);
+        for(int i=0;i<m.indices.Length;i+=3)
+        {
+            if(m.indices[i]>=inicio || m.indices[i+1]>=inicio || m.indices[i+2]>=inicio) continue;
+            indices.Add(m.indices[i]); indices.Add(m.indices[i+1]); indices.Add(m.indices[i+2]);
+        }
+        // Tiras verticales delimitadas por el filo, la guarda, los dedos y el pomo.
+        int j=inicio;
+        void Tira(int x,int arriba,int abajo)
+        {
+            if(j>inicio)
+            {
+                indices.Add((ushort)(j-2)); indices.Add((ushort)(j-1)); indices.Add((ushort)j);
+                indices.Add((ushort)j); indices.Add((ushort)(j-1)); indices.Add((ushort)(j+1));
+            }
+            uv[j++]=new Vector2(x,2048-arriba)/2048;
+            uv[j++]=new Vector2(x,2048-abajo)/2048;
+        }
+        if(segunda)
+        {
+            Tira(399,1646,1670); Tira(551,1628,1685); Tira(566,1628,1685);
+            Tira(580,1635,1676); Tira(596,1635,1676); Tira(604,1645,1669);
+            Tira(610,1651,1661);
+        }
+        else
+        {
+            Tira(398,1640,1664); Tira(542,1622,1682); Tira(558,1622,1682);
+            Tira(581,1633,1669); Tira(592,1638,1667); Tira(605,1644,1662);
+            Tira(611,1648,1659);
+        }
+        return new Malla { uv=uv,indices=indices.ToArray(),manga=m.manga,antebrazo=m.antebrazo,
+            hombro=m.hombro,codo=m.codo,puno=inicio };
+    }
+
     // La salida del escondite usa los mismos cels que la entrada, en reversa.
     // A partir del último cel articulado se separan manga, antebrazo y guante.
     // Se conservan el atlas, la tela, los apoyos y el reloj de impacto del arma.
@@ -338,50 +385,83 @@ internal sealed class SecuenciaAcechador
         var m=inicio.malla;
         if(m.manga==0 || m!=baseEspada[0].malla) return baseEspada;
         bool segunda=perfil.name=="AcechadorApariencia2";
+        var reposo=baseEspada[0].puntos;
+        int fila=m.antebrazo+(segunda?7:6)*9;
+        Vector2 Muneca(Vector2[] v) => Vector2.Lerp(v[fila],v[fila+8],segunda?.852f:.807f);
+        Vector2 muneca=Muneca(reposo);
+        var inversa=AgarreInverso(m,fila+9,segunda);
+        var centroPuno=segunda?new Vector2(584,1656):new Vector2(578,1652);
         for(int f=0;f<resultado.Length;f++)
         {
-            if(f<8) { resultado[f]=salidaSigilo[42-f*2]; continue; }
+            if(f<8) { resultado[f]=salidaSigilo[f<5?42-f*2:37-f]; continue; }
             var cuadro=baseEspada[f];
-            if(f>=48 || cuadro.malla!=m) { resultado[f]=cuadro; continue; }
+            if(f>=46 || cuadro.malla!=m) { resultado[f]=cuadro; continue; }
             var p=(Vector2[])cuadro.puntos.Clone();
-            resultado[f]=new Cuadro{puntos=p,malla=m};
-            float alza=Rampa(8,14,f), baja=Rampa(16,20,f);
-            float retira=Rampa(23,32,f), suelta=Rampa(32,48,f);
-            float carga=alza-baja, peso=baja-retira;
-            float sale=Rampa(8,16,f);
-            float asienta=Rampa(20,22,f)*(1-Rampa(22,26,f));
+            bool inverso=f<32;
+            resultado[f]=new Cuadro{puntos=p,malla=inverso?inversa:m};
+
+            // Al levantar la manga queda visible un recorte del borde del jubón.
+            if(segunda)
+            {
+                p[422]=p[423];
+                p[460]=p[461];
+                p[479]=p[480];
+                p[498]=p[499];
+            }
+            // El pie delantero recibe el peso antes que el filo. El pecho sigue
+            // avanzando un instante después del contacto, con las botas plantadas.
+            float sale=Rampa(8,15,f);
+            float alza=Rampa(8,14,f);
+            float carga=alza-Rampa(14,20,f);
+            float peso=Rampa(13,21,f)-Rampa(25,39,f);
+            float fondo=Rampa(18,22,f)-Rampa(24,32,f);
             for(int j=0;j<p.Length;j++)
             {
-                p[j]=Vector2.Lerp(inicio.puntos[j],p[j],sale);
-                float arriba=Rampa(.07f,.65f,p[j].y);
-                p[j]+=new Vector2(-.155f*carga-.125f*peso,.048f*carga-.068f*peso-.017f*asienta)*arriba;
-                p[j].y-=.052f*carga*Rampa(.78f,.97f,p[j].y);
+                var v=Vector2.Lerp(inicio.puntos[j],p[j],sale);
+                float cuerpo=Rampa(.1f,.63f,v.y);
+                v.x-=(.072f*carga+.102f*peso+.02f*fondo)*cuerpo;
+                v.y+=(.046f*carga-.025f*peso-.018f*fondo)*cuerpo;
+                v.x-=.295f*peso*Mathf.Max(0,v.y-.49f);
+                v.y+=.23f*peso*(v.x+.13f)*Rampa(.38f,.73f,v.y);
+                p[j]=v;
             }
-            // Cada tramo gira rígido: sin acortar el filo al girar el guante.
+            // El codo conduce la subida y la muñeca cierra el arco en el golpe.
+            // Interpolar ángulos, no posiciones del guante ni de la punta.
+            float baja=Rampa(15,20,f), clava=Rampa(16,20.5f,f);
+            float saca=Rampa(23,32,f), vuelve=Rampa(36,46,f);
+            var origen=f<14?inicio.puntos:cuadro.puntos;
+            float gesto=alza-vuelve;
+            float humero=119*(alza-baja)+60*(baja-saca)+24*(saca-vuelve);
+            float brazo=(segunda?134:123)*(Rampa(8,15,f)-clava)+(segunda?90:85)*(clava-saca)+52*(saca-vuelve);
+            Quaternion Girar(Vector2 eje,Vector2 desde,float giro) =>
+                Quaternion.Euler(0,0,Vector2.SignedAngle(eje,desde)*(1-gesto)-giro);
+            var a=Girar(reposo[m.codo]-reposo[m.hombro],origen[m.codo]-origen[m.hombro],humero);
+            var b=Girar(muneca-reposo[m.codo],Muneca(origen)-origen[m.codo],brazo);
             Vector2 hombro=p[m.hombro];
-            var reposo=baseEspada[0].puntos;
-            float humero=124*carga+87*peso+82*retira;
-            float brazo=152*carga+32*peso-5*asienta+73*retira;
-            float mano=-9*carga-8*peso+9*retira;
-            float gesto=Rampa(8,14,f)-suelta;
-            int fila=m.antebrazo+(segunda?7:6)*9;
-            Vector2 muneca=Vector2.Lerp(reposo[fila],reposo[fila+8],segunda?.852f:.807f);
-            var a=Quaternion.Euler(0,0,-humero);
-            var b=Quaternion.Euler(0,0,-brazo);
-            var g=Quaternion.Euler(0,0,-mano);
-            Vector2 e=hombro+(Vector2)(a*(reposo[m.codo]-reposo[m.hombro]));
-            Vector2 alzar=Vector2.up*(segunda?.084f:.067f)*carga;
-            Vector2 w=alzar+e+(Vector2)(b*(muneca-reposo[m.codo]));
+            Vector2 codo=hombro+(Vector2)(a*(reposo[m.codo]-reposo[m.hombro]));
+            Vector2 w=codo+(Vector2)(b*(muneca-reposo[m.codo]));
             for(int j=0;j<m.manga;j++)
-                p[j]=Vector2.Lerp(p[j],hombro+.45f*alzar+(Vector2)(a*(reposo[j]-reposo[m.hombro])),gesto);
-            for(int j=m.antebrazo;j<p.Length;j++)
+                p[j]=hombro+(Vector2)(a*(reposo[j]-reposo[m.hombro]));
+            int fin=inverso?inversa.puno:p.Length;
+            for(int j=m.antebrazo;j<fin;j++)
+                p[j]=codo+(Vector2)(b*(reposo[j]-reposo[m.codo]));
+            if(!inverso) continue;
+            // Girar el puño cerrado con la hoja. Al desarmar el agarre, la
+            // guarda vuelve a la dirección del antebrazo de la pose de salida.
+            float angulo=13+27*Rampa(9,14,f)+8*clava-34*saca;
+            var giro=Quaternion.Euler(0,0,angulo);
+            float toma=Rampa(8,12,f)-Rampa(27,32,f);
+            Vector2 centro=w+(w-codo).normalized*(.011f+.006f*toma);
+            for(int j=fin;j<fin+14;j++)
             {
-                Vector2 v=j<fila ? e+alzar*Mathf.Lerp(.45f,1,Rampa(2,6,(j-m.antebrazo)/9))+(Vector2)(b*(reposo[j]-reposo[m.codo])) :
-                    w+(Vector2)(g*(reposo[j]-muneca));
-                if(j>=fila && j<fila+9) v.y+=carga*(.011f-.014f*Mathf.Abs(j-fila-6.5f));
-                p[j]=Vector2.Lerp(p[j],v,gesto);
+                var uv=inversa.uv[j]*2048;
+                var local=new Vector2(uv.x-centroPuno.x,centroPuno.y-(2048-uv.y));
+                // El metal se conserva rígido y la guarda mantiene el espesor del arma en reposo.
+                local.y*=j<fin+6?.8f:1;
+                p[j]=centro+(Vector2)(giro*(local*.0022f));
             }
         }
+
         return resultado;
     }
 
@@ -411,6 +491,13 @@ internal sealed class SecuenciaAcechador
         }
         if(clip==Clip.Emboscada && emboscadaTrasDash && f<8)
             p.x-=.122f*(1-Rampa(0,8,f))*Rampa(.05f,.6f,p.y);
+        // Preparar la salida de la zancada antes de que el movimiento tome la pose.
+        if(visible==Clip.Emboscada && clip==Clip.Emboscada && impulsoRetorno>0)
+        {
+            var d=p-new Vector2(0,.44f);
+            float alto=indice<actual.malla.manga || indice>=actual.malla.antebrazo ? 1 : Rampa(.08f,.48f,p.y);
+            p+=new Vector2(-.08f-.36f*d.y-.067f*d.x, -.058f+.36f*d.x-.067f*d.y)*(impulsoRetorno*alto);
+        }
         if((clip==Clip.Espada || clip==Clip.Emboscada && f>=8) && estilo!=Estilo.Base && actual.malla.manga!=0)
         {
             float toma=Rampa(0,11,f)*(1-Rampa(11,20,f));

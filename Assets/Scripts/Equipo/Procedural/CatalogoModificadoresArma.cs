@@ -381,7 +381,7 @@ public static partial class CatalogoModificadoresArma
 
         Add(ModArmaId.AtaqueEsforzado, 1, pct10b, null, null,
             "Esforzado|Esforzada|del Esfuerzo", "Exerting|Exerting|of Effort", "Esforçado|Esforçada|do Esforço",
-            "+{0}% daño al usar Esfuerzo para atacar", "+{0}% damage when using Effort to attack", "+{0}% de dano ao usar Esforço para atacar",
+            "+{0}% daño al usar Esfuerzo para atacar", "+{0}% damage when exerting an attack", "+{0}% de dano ao usar Esforço para atacar",
             (fx, a, b, c) => fx.esforzadoPct += a);
 
         Add(ModArmaId.GolpeCertero, 1, pct10, null, null,

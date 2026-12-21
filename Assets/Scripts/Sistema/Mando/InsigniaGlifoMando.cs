@@ -10,11 +10,13 @@ public sealed class InsigniaGlifoMando : MonoBehaviour
   private const float TamanoMinimo = 18f;
   private const float TamanoMaximo = 34f;
 
+  private static readonly System.Collections.Generic.List<InsigniaGlifoMando> existentes = new();
   private GlifoMando glifo = GlifoMando.Ninguno;
   private Vector2 esquina = new Vector2(1f, 1f);
   private GlifoMando glifoAplicado = GlifoMando.Ninguno;
   private FamiliaGlifosMando familiaAplicada;
   private Image imagen;
+  private Canvas lienzo;
   private float ladoAplicado = -1f;
 
   public GlifoMando Glifo
@@ -33,13 +35,7 @@ public sealed class InsigniaGlifoMando : MonoBehaviour
   {
     if (objetivo == null || glifo == GlifoMando.Ninguno || !(objetivo.transform is RectTransform)) { return null; }
 
-    InsigniaGlifoMando insignia = null;
-    InsigniaGlifoMando[] existentes = objetivo.GetComponents<InsigniaGlifoMando>();
-    for (int i = 0; i < existentes.Length; i++)
-    {
-      if (existentes[i].esquina == esquina) { insignia = existentes[i]; break; }
-    }
-
+    InsigniaGlifoMando insignia = Buscar(objetivo, esquina);
     if (insignia == null)
     {
       insignia = objetivo.AddComponent<InsigniaGlifoMando>();
@@ -48,6 +44,16 @@ public sealed class InsigniaGlifoMando : MonoBehaviour
 
     insignia.glifo = glifo;
     return insignia;
+  }
+
+  internal static InsigniaGlifoMando Buscar(GameObject objetivo, Vector2 esquina)
+  {
+    objetivo.GetComponents(existentes);
+    for (int i = 0; i < existentes.Count; i++)
+    {
+      if (existentes[i].esquina == esquina) { return existentes[i]; }
+    }
+    return null;
   }
 
   private void LateUpdate()
@@ -86,6 +92,7 @@ public sealed class InsigniaGlifoMando : MonoBehaviour
     rect.anchorMin = rect.anchorMax = esquina;
     rect.pivot = new Vector2(0.5f, 0.5f);
     objeto.GetComponent<LayoutElement>().ignoreLayout = true;
+    lienzo = GetComponentInParent<Canvas>();
     imagen = objeto.GetComponent<Image>();
     imagen.raycastTarget = false;
     imagen.preserveAspect = true;
@@ -96,6 +103,13 @@ public sealed class InsigniaGlifoMando : MonoBehaviour
   {
     Rect rectBoton = ((RectTransform)transform).rect;
     float lado = Mathf.Clamp(Mathf.Min(rectBoton.width, rectBoton.height) * FactorTamano, TamanoMinimo, TamanoMaximo);
+    if (lienzo && lienzo.rootCanvas.renderMode != RenderMode.WorldSpace)
+    {
+      Canvas raiz = lienzo.rootCanvas;
+      float escala = Mathf.Abs(transform.lossyScale.y / raiz.transform.lossyScale.y) * raiz.scaleFactor;
+      float minimoPx = PlataformaRuntime.EsSteamDeck ? 25f : 20f;
+      if (escala > 0.001f) { lado = Mathf.Max(lado, minimoPx / escala); }
+    }
     if (Mathf.Approximately(lado, ladoAplicado)) { return; }
     ladoAplicado = lado;
 

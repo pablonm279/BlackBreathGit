@@ -10,6 +10,19 @@ public class UIBarraOrdenTurno : MonoBehaviour
     private readonly List<UITarjetaBarraOrdenTurno> tarjetasComponentes = new List<UITarjetaBarraOrdenTurno>();
     private Coroutine actualizacionTrasSalidaRoutine;
 
+    internal void EnfocarUnidad(Unidad unidad)
+    {
+        if (!unidad) return;
+        foreach (var tarjeta in tarjetasComponentes)
+        {
+            if (tarjeta && tarjeta.scUnidad == unidad && tarjeta.gameObject.activeInHierarchy)
+            {
+                AtajoBotonMando.Enfocar(tarjeta.transform);
+                return;
+            }
+        }
+    }
+
     public void ActualizarBarraOrdenTurno()
     {
         BattleManager battleManager = BattleManager.Instance;

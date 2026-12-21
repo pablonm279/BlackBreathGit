@@ -72,8 +72,9 @@ public class CorteIncapacitante : Habilidad
     int criticoBaseMin = Mathf.Clamp(19 - (statsUI.CriticoRango + criticoRangoHab), 2, 20);
 
     int danioFijo = 3 + damExtra;
-    int dcBase = NIVEL > 2 ? 8 : 7;
-    int duracion = NIVEL == 5 ? 3 : 2;
+    int dcBase = ObtenerCDBase(NIVEL);
+    int duracion = ObtenerDuracionInmovil(NIVEL);
+    int cargasSangrado = ObtenerCargasSangrado(NIVEL);
     int nivelMaestria = claseAcechador != null ? claseAcechador.PASIVA_MaestriaConEspadacorta : 0;
     string rangoDanio = FormatearRangoDados(2, 6, danioFijo);
     int criticoPorcentaje = Mathf.Clamp(21 - criticoBaseMin, 0, 20) * 5;
@@ -121,14 +122,14 @@ public class CorteIncapacitante : Habilidad
       string defensa = TerminoDescripcion(TerminoDescripcionId.Defensa, "Defense", "IconoDefensa");
       string fortaleza = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "Fortitude", "ic_fortaleza");
       string danioCortante = TerminoDescripcion(TerminoDescripcionId.DanioCortante, "Slashing damage", "dano_cortante");
-      string sangrado = TerminoDescripcion(TerminoDescripcionId.Sangrado, "Bleed", "Estado_sangrano");
+      string sangrado = TerminoDescripcion(TerminoDescripcionId.Sangrado, "Bleeding", "sangrado");
       string critico = TerminoDescripcion(TerminoDescripcionId.Critico, "Crit", "critico");
       string proximaMejora = null;
       if (DebeMostrarProximaMejoraDescripcion())
       {
         if (NIVEL < 2) proximaMejora = "+1 Attack Roll.";
-        else if (NIVEL == 2) proximaMejora = "+1 save DC.";
-        else if (NIVEL == 3) proximaMejora = "Option A: +3 Bleed. Option B: +1 turn duration.";
+        else if (NIVEL == 2) proximaMejora = "+1 save DC and +1 Bleeding stack.";
+        else if (NIVEL == 3) proximaMejora = "Option A: +1 Bleeding stack. Option B: +1 turn of Immobilized.";
       }
       var lineas = new List<LineaDescripcionNormalizada>
       {
@@ -136,7 +137,7 @@ public class CorteIncapacitante : Habilidad
         LineaDescripcion("Effect", $"On hit, deals {rangoDanio} + {fuerza} as {danioCortante}."),
         LineaDescripcion("Attack Roll", $"1d20 + {fuerza}{bonusTirada} vs {defensa}. Fumble: 5%. {critico}: {criticoPorcentaje}%."),
         LineaDescripcion("Save", $"Target's {fortaleza} vs DC {dcBase} + {agilidad} ({dcTotal}).", 1),
-        LineaDescripcion("Failed save", $"Crippled: Immobile, -20% damage and -2 Attack ({duracion} turns)" + (NIVEL == 4 ? $"; applies 3 {sangrado}." : "."), 1)
+        LineaDescripcion("Failed save", $"Applies {cargasSangrado} stacks of {sangrado} and Immobilized for {duracion} turns.", 1)
       };
       if (nivelMaestria > 0)
       {
@@ -144,7 +145,7 @@ public class CorteIncapacitante : Habilidad
       }
       txtDescripcion = ConstruirDescripcionNormalizadaIngles(
         tituloEn,
-        "The strike can immobilise the target and reduce its Attack and damage.",
+        "The strike can immobilise the target and make it bleed.",
         lineas,
         proximaMejora,
         mostrarIconoMelee: true);
@@ -160,29 +161,29 @@ public class CorteIncapacitante : Habilidad
       string fortZh = TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza, "坚韧", "ic_fortaleza");
       string sangZh = TerminoDescripcion(TerminoDescripcionId.Sangrado, "流血", "sangrado");
       string critZh = TerminoDescripcion(TerminoDescripcionId.Critico, "暴击", "critico");
-      string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null : NIVEL < 2 ? "下一级：攻击检定 +1。" : NIVEL == 2 ? "下一级：豁免难度 +1。" : NIVEL == 3 ? "选项A：流血 +3。选项B：持续时间 +1 回合。" : null;
+      string proxZh = !DebeMostrarProximaMejoraDescripcion() ? null : NIVEL < 2 ? "下一级：攻击检定 +1。" : NIVEL == 2 ? "下一级：豁免难度 +1，流血 +1 层。" : NIVEL == 3 ? "分支A：流血 +1 层。分支B：不动延长 1 回合。" : null;
       var lZh = new List<LineaDescripcionNormalizada>
       {
         LineaDescripcion("目标", "1 名近战范围内的敌人"),
         LineaDescripcion("效果", $"命中时造成 {rangoDanio} + {fuerzaZh} 点{danoZh}。"),
         LineaDescripcion("攻击检定", $"1d20 + {fuerzaZh}{bonusTirada}，对抗{defZh}。大失败：5%。{critZh}：{criticoPorcentaje}%。"),
         LineaDescripcion("豁免", $"目标进行 {fortZh} 豁免，对抗难度 {dcBase} + {agiZh}（{dcTotal}）。", 1),
-        LineaDescripcion("豁免失败", $"失能：无法移动，伤害 -20%，攻击 -2（持续 {duracion} 回合）" + (NIVEL == 4 ? $"；叠加 3 层{sangZh}。" : "。"), 1)
+        LineaDescripcion("豁免失败", $"施加 {cargasSangrado} 层{sangZh}，并使目标不动 {duracion} 回合。", 1)
       };
       if (nivelMaestria > 0)
       {
         lZh.Add(LineaDescripcion("被动", $"短剑精通（等级 {nivelMaestria}）。"));
       }
-      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "这一击有几率使目标无法移动，降低其攻击和造成的伤害。", lZh, proxZh, mostrarIconoMelee: true);
+      txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(tituloZh, "这一击可以使目标无法移动并造成流血。", lZh, proxZh, mostrarIconoMelee: true);
       return;
     }
 
     if (esPortugues)
     {
-      string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangramento","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 na Rolagem de Ataque.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda.":NIVEL==3?"Opção A: +3 Sangramento. Opção B: +1 turno de duração.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Falha",$"Incapacitado: Imóvel, -20% de dano e -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"O golpe pode imobilizar o alvo e reduzir seu Ataque e o dano que ele causa.",l,prox,mostrarIconoMelee:true); return;
+      string forca=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Força ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidade ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defesa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"dano Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortitude","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangramento","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nível: +1 na Rolagem de Ataque.":NIVEL==2?"Próximo nível: +1 CD da salvaguarda e +1 acúmulo de Sangramento.":NIVEL==3?"Opção A: +1 acúmulo de Sangramento. Opção B: +1 turno de Imobilização.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Alvo","1 alvo em alcance corpo a corpo"),LineaDescripcion("Efeito",$"Ao acertar, causa {rangoDanio} + {forca} como {dano}."),LineaDescripcion("Rolagem de Ataque",$"1d20 + {forca}{bonusTirada} vs {def}. Falha crítica: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvaguarda",$"{fort} do alvo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Falha",$"Aplica {cargasSangrado} acúmulos de {sang} e Imobilização por {duracion} turnos.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Passiva",$"Maestria com Espada Curta (Nível {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloPt,"O golpe pode imobilizar o alvo e causar Sangramento.",l,prox,mostrarIconoMelee:true); return;
     }
     {
-      string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangrado","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 a la Tirada de Ataque.":NIVEL==2?"Próximo nivel: +1 CD de salvación.":NIVEL==3?"Opción A: +3 Sangrado. Opción B: +1 turno de duración.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Salvación fallida",$"Incapacitado: Inmóvil, -20% de daño y -2 Ataque ({duracion} turnos)"+(NIVEL==4?$"; aplica 3 {sang}.":"."),1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"El golpe puede inmovilizar al objetivo y reducir su Ataque y su daño.",l,prox,mostrarIconoMelee:true); return;
+      string fuerza=TerminoDescripcion(TerminoDescripcionId.Fuerza,$"Fuerza ({fuerzaActual})"); string agi=TerminoDescripcion(TerminoDescripcionId.Agilidad,$"Agilidad ({agilidadActual})"); string def=TerminoDescripcion(TerminoDescripcionId.Defensa,"Defensa","IconoDefensa"); string dano=TerminoDescripcion(TerminoDescripcionId.DanioCortante,"daño Cortante","dano_cortante"); string fort=TerminoDescripcion(TerminoDescripcionId.SalvacionFortaleza,"Fortaleza","ic_fortaleza"); string sang=TerminoDescripcion(TerminoDescripcionId.Sangrado,"Sangrado","sangrado"); string crit=TerminoDescripcion(TerminoDescripcionId.Critico,"Crítico","critico"); string prox=!DebeMostrarProximaMejoraDescripcion()?null:NIVEL<2?"Próximo nivel: +1 a la Tirada de Ataque.":NIVEL==2?"Próximo nivel: +1 CD de salvación y +1 carga de Sangrado.":NIVEL==3?"Opción A: +1 carga de Sangrado. Opción B: +1 turno de Inmovilización.":null; var l=new List<LineaDescripcionNormalizada>{LineaDescripcion("Objetivo","1 objetivo en alcance cuerpo a cuerpo"),LineaDescripcion("Efecto",$"Al impactar, inflige {rangoDanio} + {fuerza} como {dano}."),LineaDescripcion("Tirada de Ataque",$"1d20 + {fuerza}{bonusTirada} vs {def}. Pifia: 5%. {crit}: {criticoPorcentaje}%."),LineaDescripcion("Salvación",$"{fort} del objetivo vs CD {dcBase} + {agi} ({dcTotal}).",1),LineaDescripcion("Salvación fallida",$"Aplica {cargasSangrado} cargas de {sang} e Inmovilización durante {duracion} turnos.",1)}; if(nivelMaestria>0)l.Add(LineaDescripcion("Pasiva",$"Maestría con Espada Corta (Nivel {nivelMaestria}).")); txtDescripcion=ConstruirDescripcionNormalizadaLocalizada(tituloEs,"El golpe puede inmovilizar al objetivo y causarle Sangrado.",l,prox,mostrarIconoMelee:true); return;
     }
 
     string cuerpo = "";
@@ -194,11 +195,7 @@ public class CorteIncapacitante : Habilidad
       cuerpo += $"<color={colorEncabezado}><b>Fumble:</b></color> 5%   <color={colorEncabezado}><b>Crit:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Damage:</b></color> {rangoDanio} + {atributoAtaque}. <color={colorEncabezado}><b>Type:</b></color> Slashing\n";
       cuerpo += $"<color={colorEncabezado}><b>Save:</b></color> Fortitude vs DC {dcBase} + {atributoTS} = {dcTotal}\n";
-      cuerpo += $"<color={colorEncabezado}><b>On failed save:</b></color> Crippled ({duracion} turns): Immobile, -20% Damage, -2 Attack";
-      if (NIVEL == 4)
-      {
-        cuerpo += ", +3 Bleed";
-      }
+      cuerpo += $"<color={colorEncabezado}><b>On failed save:</b></color> Immobilized for {duracion} turns and {cargasSangrado} Bleeding stacks.";
       if (nivelMaestria > 0)
       {
         cuerpo += $"\n<color={colorEncabezado}><b>Passive:</b></color> Short Sword Mastery (Tier {nivelMaestria})";
@@ -212,11 +209,7 @@ public class CorteIncapacitante : Habilidad
       cuerpo += $"<color={colorEncabezado}><b>Falha critica:</b></color> 5%   <color={colorEncabezado}><b>Critico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Dano:</b></color> {rangoDanio} + {atributoAtaque}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante\n";
       cuerpo += $"<color={colorEncabezado}><b>Resistencia:</b></color> Fortitude vs CD {dcBase} + {atributoTS} = {dcTotal}\n";
-      cuerpo += $"<color={colorEncabezado}><b>Se falhar:</b></color> Incapacitado ({duracion} turnos): Imovel, -20% Dano, -2 Ataque";
-      if (NIVEL == 4)
-      {
-        cuerpo += ", +3 Sangramento";
-      }
+      cuerpo += $"<color={colorEncabezado}><b>Se falhar:</b></color> Imobilizado por {duracion} turnos e {cargasSangrado} acúmulos de Sangramento.";
       if (nivelMaestria > 0)
       {
         cuerpo += $"\n<color={colorEncabezado}><b>Passiva:</b></color> Maestria com Espada Curta (Tier {nivelMaestria})";
@@ -230,11 +223,7 @@ public class CorteIncapacitante : Habilidad
       cuerpo += $"<color={colorEncabezado}><b>Pifia:</b></color> 5%   <color={colorEncabezado}><b>Crítico:</b></color> {criticoPorcentaje}%\n";
       cuerpo += $"<color={colorEncabezado}><b>Daño:</b></color> {rangoDanio} + {atributoAtaque}. <color={colorEncabezado}><b>Tipo:</b></color> Cortante\n";
       cuerpo += $"<color={colorEncabezado}><b>TS:</b></color> Fortaleza vs DC {dcBase} + {atributoTS} = {dcTotal}\n";
-      cuerpo += $"<color={colorEncabezado}><b>Si falla TS:</b></color> Incapacitado ({duracion} turnos): Inmovil, -20% Daño, -2 Ataque";
-      if (NIVEL == 4)
-      {
-        cuerpo += ", +3 Sangrado";
-      }
+      cuerpo += $"<color={colorEncabezado}><b>Si falla TS:</b></color> Inmoviliza durante {duracion} turnos y aplica {cargasSangrado} cargas de Sangrado.";
       if (nivelMaestria > 0)
       {
         cuerpo += $"\n<color={colorEncabezado}><b>Pasiva:</b></color> Maestria con Espada Corta (Tier {nivelMaestria})";
@@ -261,22 +250,26 @@ public class CorteIncapacitante : Habilidad
     if (esIngles)
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1 attack bonus.</color>"; }
-      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1 save DC base.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Option A (+3 Bleed) or Option B (+1 turn duration).</color>"; }
+      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1 save DC and +1 Bleeding stack.</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Option A (+1 Bleeding stack) or Option B (+1 turn of Immobilized).</color>"; }
     }
     else if (esPortugues)
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 no bonus de ataque.</color>"; }
-      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 na CD base da resistencia.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: Opcao A (+3 Sangramento) ou Opcao B (+1 turno de duracao).</color>"; }
+      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 CD da salvaguarda e +1 acúmulo de Sangramento.</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: Opção A (+1 acúmulo de Sangramento) ou Opção B (+1 turno de Imobilização).</color>"; }
     }
     else
     {
       if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 al bono de ataque.</color>"; }
-      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 al DC base de TS.</color>"; }
-      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (+3 Sangrado) u Opción B (+1 turno de duración).</color>"; }
+      else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 CD de salvación y +1 carga de Sangrado.</color>"; }
+      else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (+1 carga de Sangrado) u Opción B (+1 turno de Inmovilización).</color>"; }
     }
   }
+
+  private static int ObtenerCDBase(int nivel) => nivel > 2 ? 8 : 7;
+  private static int ObtenerCargasSangrado(int nivel) => nivel == 4 ? 6 : nivel > 2 ? 5 : 4;
+  private static int ObtenerDuracionInmovil(int nivel) => nivel == 5 ? 3 : 2;
 
   private string TextoModificadorDescripcion(int valor)
   {
@@ -456,43 +449,16 @@ public class CorteIncapacitante : Habilidad
     
   void EfectoAdicional(Unidad objetivo)
   {
+    int dc = ObtenerCDBase(NIVEL) + (int)scEstaUnidad.mod_CarAgilidad;
+    if (!objetivo.TiradaSalvacion(2, dc)) { return; }
 
-    int DC = 7 + (int)scEstaUnidad.mod_CarAgilidad; //DC de la tirada de salvación
-
-    if (NIVEL > 2) { DC++; }
-
-
-    if (objetivo.TiradaSalvacion(2, DC))
+    Estados.Aplicar_Sangrado(objetivo, ObtenerCargasSangrado(NIVEL), scEstaUnidad);
+    if (objetivo.estado_inmovil >= 0)
     {
-       int duracion = 2;
-       if (NIVEL == 5) { duracion++; }
-       if (NIVEL == 4) { Estados.Aplicar_Sangrado(objetivo, 3, scEstaUnidad); }
-
-       if (objetivo.estado_inmovil < 0)
-       {
-         return;
-       }
-
-        /////////////////////////////////////////////
-      //BUFF ---- Así se aplica un buff/debuff
-      Buff buff = new Buff();
-       buff.buffNombre = "Incapacitado";
-       buff.buffDescr = "Inmóvil, Melee solo adyacente.";
-       buff.boolfDebufftBuff = false;
-       buff.DuracionBuffRondas = duracion;
-       buff.cantDanioPorcentaje -= 20;
-        buff.cantAtAgi -= 2;
-        buff.AplicarBuff(objetivo);
-        Estados.Aplicar_Inmovil(objetivo, duracion, scEstaUnidad);
-       // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
-       Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
-
-
-
+      Estados.Aplicar_Inmovil(objetivo, ObtenerDuracionInmovil(NIVEL), scEstaUnidad);
     }
-
   }
-   
+
     //Provisorio
   private List<Unidad> lObjetivosPosibles = new List<Unidad>();
     private List<Obstaculo> lObstaculosPosibles = new List<Obstaculo>();

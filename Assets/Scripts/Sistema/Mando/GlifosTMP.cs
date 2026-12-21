@@ -227,7 +227,7 @@ public static class GlifosTMP
     return "mando_" + (int)familia + "_" + (int)glifo;
   }
 
-  private static string NombreBoton(FamiliaGlifosMando familia, GlifoMando glifo)
+  internal static string NombreBoton(FamiliaGlifosMando familia, GlifoMando glifo)
   {
     bool ps = familia == FamiliaGlifosMando.PlayStation;
     bool xbox = familia == FamiliaGlifosMando.Xbox;

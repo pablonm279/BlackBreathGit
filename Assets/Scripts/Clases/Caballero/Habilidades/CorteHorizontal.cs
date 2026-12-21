@@ -15,6 +15,7 @@ public class CorteHorizontal : Habilidad
 
     [SerializeField] private GameObject VFXenObjetivo;
     [SerializeField] private int bonusAtaque;
+    private int BonusAtaqueTotal => bonusAtaque + (NIVEL > 2 ? 1 : 0);
     [SerializeField] private int XdDanio;
     [SerializeField] private int daniodX;
     [SerializeField] private int criticoRangoHab;//lo que resta al rango de critico del dado (mientras mayor, mas probable)
@@ -40,8 +41,7 @@ public class CorteHorizontal : Habilidad
 
     targetEspecial = 4;
 
-    bonusAtaque = 0;
-    if (NIVEL > 2) { bonusAtaque += 1; }
+    bonusAtaque = 0; // El +1 de nivel 3 se suma en BonusAtaqueTotal (en Awake NIVEL todavía no está asignado).
     XdDanio = 2;
     daniodX = 6; //2d6
     tipoDanio = 2; //Cortante
@@ -71,7 +71,7 @@ public class CorteHorizontal : Habilidad
       string rangoDanio = FormatearRangoDados(XdDanio, daniodX, danioFijo);
       int pifiaPorcentaje = 10;
       int criticoPorcentaje = Mathf.Clamp(21 - criticoMin, 0, 20) * 5;
-      int modificadorAtaqueExtra = ataqueActual + bonusAtaque;
+      int modificadorAtaqueExtra = ataqueActual + BonusAtaqueTotal;
       string ataqueTxt = modificadorAtaqueExtra == 0
         ? string.Empty
         : modificadorAtaqueExtra > 0 ? $" + {modificadorAtaqueExtra}" : $" - {Mathf.Abs(modificadorAtaqueExtra)}";
@@ -85,7 +85,7 @@ public class CorteHorizontal : Habilidad
         ? $"{costoAP} {iconoAP}  {cooldownMax} {iconoCooldown}"
         : $"{costoAP} {iconoAP}";
 
-      string bonusAtaqueTxt = bonusAtaque >= 0 ? $" + {bonusAtaque}" : $" - {Mathf.Abs(bonusAtaque)}";
+      string bonusAtaqueTxt = BonusAtaqueTotal >= 0 ? $" + {BonusAtaqueTotal}" : $" - {Mathf.Abs(BonusAtaqueTotal)}";
       string lineaSalvacionEs = ConstruirLineaSalvacion(false, TipoSalvacionDescripcion.Fortaleza, dcSangrado);
       string lineaSalvacionEn = ConstruirLineaSalvacion(true, TipoSalvacionDescripcion.Fortaleza, dcSangrado);
 
@@ -466,7 +466,7 @@ public class CorteHorizontal : Habilidad
        print("Defensa: "+ defensaObjetivo);
 
        float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
-       int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, criticoRango, objetivo, 1/*!!1 solo en caballero*/); // En habilidades caballero +1 a pifia, debilidad de Caballero
+       int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, BonusAtaqueTotal, criticoRango, objetivo, 1/*!!1 solo en caballero*/); // En habilidades caballero +1 a pifia, debilidad de Caballero
        AudioCaballero.Impacto("Barrido", resultadoTirada);
        print("Resultado tirada "+resultadoTirada);
 

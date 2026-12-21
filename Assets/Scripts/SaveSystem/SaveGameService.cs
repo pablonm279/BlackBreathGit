@@ -12,6 +12,12 @@ public static class SaveGameService
   private const string RecoveryFileSuffix = ".recovery";
   private const string CorruptFileSuffix = ".corrupt";
 
+  [Serializable]
+  private sealed class CabeceraGuardado
+  {
+    public int version = 0;
+  }
+
   private static SaveFileData pendingLoadData;
   private static string pendingLoadFailureMessage;
 
@@ -86,8 +92,17 @@ public static class SaveGameService
     string tempPath = string.Empty;
     try
     {
-      saveFileData.MarcarGuardadoAhora();
       string resolvedPath = ResolvePath(path);
+      // F5 and autosave do not prompt. Never overwrite a save made by a newer build.
+      if (File.Exists(resolvedPath)
+        && !TryReadSaveFileAtPath(resolvedPath, out _, out string existingError, out bool fromNewerVersion)
+        && fromNewerVersion)
+      {
+        error = existingError;
+        return false;
+      }
+
+      saveFileData.MarcarGuardadoAhora();
       tempPath = GetTempPath(resolvedPath);
       string directory = Path.GetDirectoryName(resolvedPath);
       if (!string.IsNullOrWhiteSpace(directory))
@@ -128,13 +143,27 @@ public static class SaveGameService
 
   public static bool TryReadSaveFile(out SaveFileData saveFileData, out string error, string path = null)
   {
+    return TryReadSaveFile(out saveFileData, out error, out _, path);
+  }
+
+  public static bool TryReadSaveFile(out SaveFileData saveFileData, out string error, out bool incompatiblePorVersion, string path = null)
+  {
     saveFileData = null;
     error = string.Empty;
+    incompatiblePorVersion = false;
 
     string resolvedPath = ResolvePath(path);
-    if (TryReadSaveFileAtPath(resolvedPath, out saveFileData, out string primaryError))
+    if (TryReadSaveFileAtPath(resolvedPath, out saveFileData, out string primaryError, out bool primaryFromNewerVersion))
     {
       return true;
+    }
+
+    // An intact newer save must not be replaced by an older backup.
+    if (primaryFromNewerVersion)
+    {
+      incompatiblePorVersion = true;
+      error = primaryError;
+      return false;
     }
 
     string backupPath = GetBackupPath(resolvedPath);
@@ -148,8 +177,10 @@ public static class SaveGameService
     string tempPath = GetTempPath(resolvedPath);
     if (TryReadSaveFileAtPath(tempPath, out saveFileData, out string tempError))
     {
-      RestorePrimaryFromRecoveryFile(tempPath, resolvedPath);
-      TryDeleteTemporaryFile(tempPath);
+      if (RestorePrimaryFromRecoveryFile(tempPath, resolvedPath))
+      {
+        TryDeleteTemporaryFile(tempPath);
+      }
       Debug.LogWarning("[SaveGame] Se recupero un guardado temporal que habia quedado sin confirmar.");
       return true;
     }
@@ -295,8 +326,14 @@ public static class SaveGameService
 
   private static bool TryReadSaveFileAtPath(string filePath, out SaveFileData saveFileData, out string error)
   {
+    return TryReadSaveFileAtPath(filePath, out saveFileData, out error, out _);
+  }
+
+  private static bool TryReadSaveFileAtPath(string filePath, out SaveFileData saveFileData, out string error, out bool fromNewerVersion)
+  {
     saveFileData = null;
     error = string.Empty;
+    fromNewerVersion = false;
 
     try
     {
@@ -317,6 +354,15 @@ public static class SaveGameService
         error = "El archivo de guardado esta truncado o danado.";
         return false;
       }
+      // New versions may change the names or types of all other blocks.
+      var cabecera = JsonUtility.FromJson<CabeceraGuardado>(json);
+      if (cabecera != null && cabecera.version > SaveFileData.CurrentVersion)
+      {
+        fromNewerVersion = true;
+        error = "El archivo de guardado pertenece a una version posterior incompatible.";
+        return false;
+      }
+
       if (!HasRequiredSaveStructure(json))
       {
         error = "El archivo de guardado no contiene todos los bloques requeridos.";
@@ -335,13 +381,6 @@ public static class SaveGameService
         saveFileData = null;
         return false;
       }
-      if (saveFileData.version > SaveFileData.CurrentVersion)
-      {
-        error = "El archivo de guardado pertenece a una version posterior incompatible.";
-        saveFileData = null;
-        return false;
-      }
-
       Normalizar(saveFileData);
       return true;
     }
@@ -415,7 +454,7 @@ public static class SaveGameService
       && json.IndexOf("\"sequitos\"", StringComparison.Ordinal) >= 0;
   }
 
-  private static void RestorePrimaryFromRecoveryFile(string recoverySourcePath, string resolvedPath)
+  private static bool RestorePrimaryFromRecoveryFile(string recoverySourcePath, string resolvedPath)
   {
     string recoveryPath = GetRecoveryPath(resolvedPath);
     try
@@ -426,12 +465,20 @@ public static class SaveGameService
         File.Copy(resolvedPath, GetCorruptPath(resolvedPath), true);
       }
       File.Copy(recoverySourcePath, recoveryPath, true);
-      DeleteFileIfExists(resolvedPath);
-      File.Move(recoveryPath, resolvedPath);
+      if (File.Exists(resolvedPath))
+      {
+        File.Replace(recoveryPath, resolvedPath, null, true);
+      }
+      else
+      {
+        File.Move(recoveryPath, resolvedPath);
+      }
+      return true;
     }
     catch (Exception ex)
     {
-      Debug.LogWarning("[SaveGame] Se cargo la copia de seguridad, pero no se pudo restaurar el archivo principal. " + ex.Message);
+      Debug.LogWarning("[SaveGame] Se pudo leer el respaldo, pero no se pudo restaurar el archivo principal. " + ex.Message);
+      return false;
     }
     finally
     {

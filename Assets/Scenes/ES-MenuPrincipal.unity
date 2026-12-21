@@ -5119,7 +5119,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 726, y: 212}
+  m_AnchoredPosition: {x: 726, y: 224}
   m_SizeDelta: {x: 73.14, y: 43.183}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &233079793
@@ -14705,7 +14705,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: v0.75.3
+  m_text: v0.8
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
   m_sharedMaterial: {fileID: 1369702316804459117, guid: 54a3d28dd6785154fac83f0c31a69b7c, type: 2}
@@ -29458,7 +29458,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1079671992
 RectTransform:
   m_ObjectHideFlags: 0
@@ -47805,7 +47805,7 @@ MonoBehaviour:
   textoIngles: 'This game saves automatically.
 
 
-    it does so after each battle,
+    It does so after each battle,
     and frequently as the caravan advances.'
   textoPortugues: "Este jogo salva seu progresso automaticamente.\n\nO salvamento
     ocorre ap\xF3s cada batalha e regularmente enquanto a caravana avan\xE7a."
@@ -60803,7 +60803,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 51.329956, y: -128.08008}
+  m_AnchoredPosition: {x: 51.329956, y: -128.08005}
   m_SizeDelta: {x: -129.76, y: -234.28}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1826515061

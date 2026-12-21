@@ -22,6 +22,7 @@ public class BattleIntroController : MonoBehaviour
     [NonSerialized] public bool gameObjectActivo;
     [NonSerialized] public Sprite spriteDespliegue;
     [NonSerialized] public List<UIVertex> mallaDespliegue;
+    [NonSerialized] public Texture texturaDespliegue;
     [NonSerialized] public Graphic[] graficos;
     [NonSerialized] public bool[] graficosActivos;
     [NonSerialized] public bool[] raycastTargets;
@@ -75,13 +76,14 @@ public class BattleIntroController : MonoBehaviour
   private Sprite spriteVinetaIntro;
   private int indiceHermanoTextoIntroOriginal;
   private bool indiceHermanoTextoIntroGuardado;
-  private ImagenFantasmaDespliegue imagenSiluetaDespliegue;
+  private ImagenReposoDespliegue imagenSiluetaDespliegue;
   private Vector3 offsetSiluetaDesdeUnidad;
   private GameObject panelDespliegueManual;
   private TextMeshProUGUI etiquetaDespliegueManual;
   private GameObject panelMensajeEmboscada;
   private TextMeshProUGUI textoMensajeEmboscada;
-  private GameObject textoComienzaBatalla;
+  private RotuloInicioBatalla rotuloInicio;
+  private bool defenderCaravana;
   private bool textoComienzaBatallaMostrado;
 
   public bool IntroActiva { get; private set; }
@@ -124,7 +126,6 @@ public class BattleIntroController : MonoBehaviour
     bOcupadoPrevio = battleManager.bOcupado;
     battleManager.bOcupado = true;
     battleManager.PrepararUIParaIntroBatalla();
-    PrepararTextoComienzaBatalla();
     MostrarVinetaIntro();
 
     List<Unidad> enemigos = FiltrarUnidades(enemigosEnOrden);
@@ -295,8 +296,8 @@ public class BattleIntroController : MonoBehaviour
         casillaOriginal.Presente = null;
       }
 
-      heroe.CasillaPosicion = null;
       GuardarYOcultarVisualHeroe(heroe);
+      heroe.CasillaPosicion = null;
     }
 
     List<Casilla> casillasDisponibles = ObtenerCasillasValidasDespliegue();
@@ -551,20 +552,33 @@ public class BattleIntroController : MonoBehaviour
     EstadoVisualEspera estado = new EstadoVisualEspera
     {
       gameObjectActivo = heroe.gameObject.activeSelf,
-      // La animación ilustrada vuelve al sprite base al desactivar al héroe.
-      spriteDespliegue = heroe.uImage != null ? heroe.uImage.overrideSprite : null,
+      spriteDespliegue = ObtenerReposoParaDespliegue(heroe),
       graficos = heroe.GetComponentsInChildren<Graphic>(true),
       colliders3D = heroe.GetComponentsInChildren<Collider>(true),
       colliders2D = heroe.GetComponentsInChildren<Collider2D>(true),
       particulas = heroe.GetComponentsInChildren<ParticleSystem>(true)
     };
 
-    if (heroe is ClaseCanalizador && heroe.uImage != null)
+    // Congelar el dibujo compuesto ANTES de ocultar la unidad. El sprite sin
+    // esta malla puede ser la hoja de piezas de un rig activo.
+    Image fuente = heroe.uImage;
+    if (fuente != null && fuente.isActiveAndEnabled)
     {
-      var motor = heroe.uImage.GetComponent<UnidadAnimacionIlustrada>();
-      if (motor != null && motor.canalizador != null)
-        estado.spriteDespliegue = motor.CapturarFantasmaCanalizador(
-          estado.spriteDespliegue, out estado.mallaDespliegue);
+      heroe.GetComponent<UnidadPoseController>()?.SetIdle();
+      fuente.SetVerticesDirty();
+      fuente.Rebuild(CanvasUpdate.PreRender);
+      Mesh malla = fuente.canvasRenderer.GetMesh();
+      if (malla != null && malla.vertexCount > 0 && fuente.mainTexture != null)
+      {
+        var vertices = new List<UIVertex>();
+        using (var copia = new VertexHelper(malla))
+          copia.GetUIVertexStream(vertices);
+        if (vertices.Count > 0)
+        {
+          estado.mallaDespliegue = vertices;
+          estado.texturaDespliegue = fuente.mainTexture;
+        }
+      }
     }
 
     estado.graficosActivos = new bool[estado.graficos.Length];
@@ -616,8 +630,7 @@ public class BattleIntroController : MonoBehaviour
       return;
     }
 
-    PrepararSiluetaDespliegue(heroePendiente);
-    if (imagenSiluetaDespliegue == null)
+    if (!PrepararSiluetaDespliegue(heroePendiente))
     {
       return;
     }
@@ -638,11 +651,39 @@ public class BattleIntroController : MonoBehaviour
     casillaHover = null;
   }
 
-  private void PrepararSiluetaDespliegue(Unidad heroe)
+  private static Sprite ObtenerReposoParaDespliegue(Unidad heroe)
+  {
+    if (heroe == null || heroe.uImage == null)
+    {
+      return null;
+    }
+
+    // overrideSprite es el fotograma vivo: en los rigs puede ser el atlas de piezas.
+    // El reposo del perfil es la ilustracion completa de la apariencia activa.
+    var motor = heroe.uImage.GetComponent<UnidadAnimacionIlustrada>();
+    Sprite reposo = motor != null && motor.PerfilActivo != null ? motor.PerfilActivo.reposo : null;
+    if (reposo != null) return reposo;
+    var poses = heroe.GetComponent<UnidadPoseController>();
+    if (poses != null)
+    {
+      reposo = poses.poseIdle;
+      if (reposo == null) reposo = poses.ObtenerPoseIdleBase();
+    }
+    return reposo != null ? reposo : heroe.uImage.sprite;
+  }
+
+  private bool PrepararSiluetaDespliegue(Unidad heroe)
   {
     if (heroe == null || heroe.uImage == null || heroe.transform.parent == null)
     {
-      return;
+      return false;
+    }
+
+    estadosVisualesEspera.TryGetValue(heroe, out EstadoVisualEspera estado);
+    Sprite reposo = estado != null ? estado.spriteDespliegue : ObtenerReposoParaDespliegue(heroe);
+    if (reposo == null && estado?.mallaDespliegue == null)
+    {
+      return false;
     }
 
     if (imagenSiluetaDespliegue == null)
@@ -651,8 +692,8 @@ public class BattleIntroController : MonoBehaviour
         "BattleIntroHeroSilhouette",
         typeof(RectTransform),
         typeof(CanvasRenderer),
-        typeof(ImagenFantasmaDespliegue));
-      imagenSiluetaDespliegue = goSilueta.GetComponent<ImagenFantasmaDespliegue>();
+        typeof(ImagenReposoDespliegue));
+      imagenSiluetaDespliegue = goSilueta.GetComponent<ImagenReposoDespliegue>();
       imagenSiluetaDespliegue.raycastTarget = false;
     }
 
@@ -679,12 +720,12 @@ public class BattleIntroController : MonoBehaviour
     rect.rotation = rectFuente.rotation;
     offsetSiluetaDesdeUnidad = rectFuente.position - heroe.transform.position;
 
-    imagenSiluetaDespliegue.sprite = estadosVisualesEspera.TryGetValue(heroe, out EstadoVisualEspera estado)
-      && estado.spriteDespliegue != null ? estado.spriteDespliegue : heroe.uImage.sprite;
-    imagenSiluetaDespliegue.UsarMalla(estado?.mallaDespliegue);
+    imagenSiluetaDespliegue.sprite = reposo;
+    imagenSiluetaDespliegue.FijarPose(estado?.mallaDespliegue, estado?.texturaDespliegue);
     imagenSiluetaDespliegue.type = heroe.uImage.type;
     imagenSiluetaDespliegue.preserveAspect = heroe.uImage.preserveAspect;
     imagenSiluetaDespliegue.transform.SetAsLastSibling();
+    return true;
   }
 
   private static float DividirEscalaSegura(float escalaMundo, float escalaPadre, float fallback)
@@ -1031,10 +1072,10 @@ public class BattleIntroController : MonoBehaviour
     }
   }
 
-  public void PrepararTextoComienzaBatalla()
+  public void PrepararTextoComienzaBatalla(bool esDefensaCaravana, bool mostrarDeInmediato)
   {
+    defenderCaravana = esDefensaCaravana;
     textoComienzaBatallaMostrado = false;
-    textoComienzaBatalla = null;
     if (battleManager == null || battleManager.txtSeleccionaobj == null)
     {
       return;
@@ -1042,37 +1083,21 @@ public class BattleIntroController : MonoBehaviour
 
     Transform canvas = battleManager.txtSeleccionaobj.transform.parent;
     Transform encontrado = canvas != null ? canvas.Find("txtBattleStart") : null;
-    if (encontrado != null)
+    if (encontrado != null && encontrado.TryGetComponent(out TextMeshProUGUI texto))
     {
-      textoComienzaBatalla = encontrado.gameObject;
-      textoComienzaBatalla.SetActive(false);
+      encontrado.gameObject.SetActive(false);
+      if (rotuloInicio == null) rotuloInicio = RotuloInicioBatalla.Preparar(texto);
+      if (mostrarDeInmediato) MostrarTextoComienzaBatalla(2.8f);
     }
   }
 
-  private void MostrarTextoComienzaBatalla()
+  private void MostrarTextoComienzaBatalla(float duracion = CierreIntro)
   {
-    if (textoComienzaBatalla == null)
-    {
-      return;
-    }
-
-    TextMeshProUGUI tmp = textoComienzaBatalla.GetComponent<TextMeshProUGUI>();
-    if (tmp == null)
-    {
-      tmp = textoComienzaBatalla.GetComponentInChildren<TextMeshProUGUI>(true);
-    }
-    if (tmp != null)
-    {
-      tmp.text = ObtenerTextoIdioma(
-        "\u00A1Comienza la batalla!",
-        "The battle begins!",
-        "A batalha come\u00E7a!",
-        "\u6218\u6597\u5F00\u59CB\uFF01");
-    }
-
-    textoComienzaBatalla.SetActive(false);
-    textoComienzaBatalla.transform.SetAsLastSibling();
-    textoComienzaBatalla.SetActive(true);
+    if (rotuloInicio == null || !isActiveAndEnabled) return;
+    string orden = defenderCaravana
+      ? ObtenerTextoIdioma("¡DEFIENDE LA CARAVANA!", "DEFEND THE CARAVAN!", "DEFENDA A CARAVANA!", "保卫商队！")
+      : ObtenerTextoIdioma("¡A LAS ARMAS!", "TO ARMS!", "ÀS ARMAS!", "拿起武器！");
+    rotuloInicio.Mostrar(orden, duracion);
     textoComienzaBatallaMostrado = true;
   }
 
@@ -1369,36 +1394,45 @@ public class BattleIntroController : MonoBehaviour
   }
 }
 
-// Para el atlas articulado reutiliza posiciones y UV de combate, no la cuadrícula del atlas.
-// El resto de héroes sigue usando exactamente el Image normal.
-internal sealed class ImagenFantasmaDespliegue : Image
+// Usa una instantánea de los triángulos y UV ya compuestos de la unidad.
+// No arrastra un Animator ni necesita leer o modificar el atlas.
+internal sealed class ImagenReposoDespliegue : Image
 {
-  private List<UIVertex> malla;
-  private readonly List<UIVertex> vertices = new List<UIVertex>();
-  internal void UsarMalla(List<UIVertex> captura)
+  private List<UIVertex> pose;
+  private Texture textura;
+
+  public override Texture mainTexture => pose != null && textura != null ? textura : base.mainTexture;
+
+  public void FijarPose(List<UIVertex> vertices, Texture origen)
   {
-    if (ReferenceEquals(malla,captura)) return;
-    malla=captura;
+    if (pose == vertices && textura == origen) return;
+    pose = vertices;
+    textura = origen;
     SetVerticesDirty();
+    SetMaterialDirty();
   }
 
-  protected override void OnPopulateMesh(VertexHelper vh)
+  protected override void OnPopulateMesh(VertexHelper destino)
   {
-    if (malla == null || malla.Count == 0)
+    if (pose == null || textura == null)
     {
-      base.OnPopulateMesh(vh);
+      base.OnPopulateMesh(destino);
       return;
     }
 
-    vh.Clear();
-    vertices.Clear();
-    Color32 tinte=color;
-    foreach (UIVertex fuente in malla)
+    destino.Clear();
+    // El color de cada pieza ya salió de la imagen original. Se aplica solo el alfa del fantasma.
+    for (int i = 0; i < pose.Count; i += 3)
     {
-      var v=fuente;
-      v.color=tinte;
-      vertices.Add(v);
+      for (int j = 0; j < 3; j++)
+      {
+        UIVertex vertice = pose[i + j];
+        Color32 tinta = vertice.color;
+        tinta.a = (byte)Mathf.RoundToInt(tinta.a * color.a);
+        vertice.color = tinta;
+        destino.AddVert(vertice);
+      }
+      destino.AddTriangle(i, i + 1, i + 2);
     }
-    vh.AddUIVertexTriangleStream(vertices);
   }
 }

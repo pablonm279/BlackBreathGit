@@ -480,7 +480,8 @@ public class MercaderesVentana : MonoBehaviour, IFilaItemListener
             detalle += BitacoraTextos.T($"\nPróximo nivel · {stock + 3} objetos y {pct + 10}%",
                 $"\nNext tier · {stock + 3} items and {pct + 10}%", $"\nPróximo nível · {stock + 3} itens e {pct + 10}%",
                 $"\n下一级 · {stock + 3}件物品，{pct + 10}%");
-        mejora.Actualizar(tier, 3, sequito.CostoMejoraTiendas(), ultimosMateriales, detalle);
+        mejora.Actualizar(tier, 3, sequito.CostoMejoraTiendas(), ultimosMateriales, detalle,
+            cm.MejoraSequitoEncargada(CampaignManager.MejoraMercaderes));
 
         btnComprar.SetTexto(T3("Comprar", "Buy", "Comprar") + "  <size=90%>" + totalComprar + "</size>");
         btnVender.SetTexto(T3("Vender", "Sell", "Vender") + "  <size=90%>" + totalVender + "</size>");

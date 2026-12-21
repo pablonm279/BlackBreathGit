@@ -766,7 +766,8 @@ public partial class Personaje : MonoBehaviour
 
     public float ObtenerExperienciaNecesariaParaProximoNivel() => ObtenerExperienciaNecesariaParaProximoNivel(fNivelActual);
 
-    internal static float ObtenerExperienciaNecesariaParaProximoNivel(float nivel) => 100f + (nivel * 50f);
+    // Umbral de exp por nivel. Pablo (2026-12-20): +10% sobre el x1.12 anterior en todos los niveles.
+    internal static float ObtenerExperienciaNecesariaParaProximoNivel(float nivel) => Mathf.RoundToInt((100f + nivel * 50f) * 1.12f * 1.10f);
 
     public void RecibirExperiencia(float cant, bool aplicarPresagios = true, bool combate = false)
     {
@@ -1297,6 +1298,7 @@ public static class PersonajeTraitCatalog
     public const int TraitJuramentada = 98;
     public const int TraitSuertudo = 99;
     public const int TraitDesafortunado = 100;
+    public const int TraitResistenciaAntinatural = 101;
     private const string ColorNombre = "#f2e6c9";
     private const string ColorDescripcion = "#d7cfbf";
 
@@ -2082,22 +2084,22 @@ public static class PersonajeTraitCatalog
             "drunkard",
             true,
             "Beodo",
-            "Al llegar a un Asentamiento obtiene Fatiga y gasta 10 Oro.",
+            "Al llegar a un Asentamiento obtiene Resaca por 24 horas y gasta 10 Oro.",
             "Drunkard",
-            "Upon reaching a Settlement gains Fatigue and spends 10 Gold.",
+            "Upon reaching a Settlement gains Hangover for 24 hours and spends 10 Gold.",
             "Bêbado",
-            "Ao chegar a um Assentamento recebe Fadiga e gasta 10 de Ouro.",
+            "Ao chegar a um Assentamento recebe Ressaca por 24 horas e gasta 10 de Ouro.",
             TraitTrabajador),
         new PersonajeTraitDefinition(
             TraitConvincente,
             "persuasive",
             true,
             "Convincente",
-            "Obtiene 5 Civiles al llegar a un Asentamiento.",
+            "Si da el discurso en la plaza del asentamiento, suma 10 puntos porcentuales a la probabilidad de éxito.",
             "Persuasive",
-            "Gains 5 Civilians upon reaching a Settlement.",
+            "Adds 10 percentage points to the chance of success when giving the settlement square speech.",
             "Convincente",
-            "Recebe 5 Civis ao chegar a um Assentamento."),
+            "Se fizer o discurso na praça do assentamento, soma 10 pontos percentuais à chance de sucesso."),
         new PersonajeTraitDefinition(
             TraitHeroeLocal,
             "local_hero",
@@ -2270,7 +2272,17 @@ public static class PersonajeTraitCatalog
             "Upon entering battle, gains Bad Luck for their first 3 turns.",
             "Azarado",
             "Ao entrar em batalha, ganha Má Sorte durante seus primeiros 3 turnos.",
-            TraitSuertudo)
+            TraitSuertudo),
+        new PersonajeTraitDefinition(
+            TraitResistenciaAntinatural,
+            "unnatural_resistance",
+            true,
+            "Resistencia Antinatural",
+            "+20% de resistencia mágica (arcano, fuego, frío, rayo, ácido, necrótico y divino).",
+            "Unnatural Resistance",
+            "+20% magic resistance (arcane, fire, cold, lightning, acid, necrotic and divine).",
+            "Resistência Antinatural",
+            "+20% de resistência mágica (arcano, fogo, frio, raio, ácido, necrótico e divino).")
     };
 
     private static PersonajeTraitDefinition OdioFaccion(int id, string codigo, string faccionEs, string faccionEn, string faccionPt)
@@ -2360,8 +2372,8 @@ public static class PersonajeTraitCatalog
         { TraitMinimoEsfuerzo, ("敷衍了事", "战斗中无法使用「竭力」。") },
         { TraitHolgazan, ("游手好闲", "不进行战役活动。") },
         { TraitTrabajador, ("勤劳", "抵达定居点时获得 150-200 金币。") },
-        { TraitBeodo, ("酗酒", "抵达定居点时获得疲劳并花费 10 金币。") },
-        { TraitConvincente, ("能言善道", "抵达定居点时获得 5 名平民。") },
+        { TraitBeodo, ("酗酒", "到达定居点时，宿醉持续 24 小时，并花费 10 金币。") },
+        { TraitConvincente, ("能言善道", "在聚落广场发表演讲时，成功率提高 10 个百分点。") },
         { TraitHeroeLocal, ("当地英雄", "为车队增加 15 名平民。若永久死亡，-20 希望。") },
         { TraitAdmirado, ("备受爱戴", "赢得战斗时 +5 希望，倒下时 -15 希望。") },
         { TraitMalaReputacion, ("名声不佳", "在定居点招募的平民 -2。") },
@@ -2388,6 +2400,7 @@ public static class PersonajeTraitCatalog
         { TraitOdiaSubterraneos, ("憎恨地下威胁", OdioFaccionZh) },
         { TraitSuertudo, ("幸运儿", "进入战斗时，在自己的前 3 个回合获得好运。") },
         { TraitDesafortunado, ("倒霉蛋", "进入战斗时，在自己的前 3 个回合获得厄运。") },
+        { TraitResistenciaAntinatural, ("非自然抗性", "魔法抗性 +20%（奥术、火焰、冰霜、闪电、酸性、死灵与神圣）。") },
     };
 
     private const string OdioFaccionZh = "在同伴死后立誓复仇。对抗该派系时，伤害 +10%，攻击 +1。";

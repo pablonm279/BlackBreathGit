@@ -339,7 +339,9 @@ bool TryGenerarEncuentro(
        && campaignManager.EsCombatePendienteNocturno()
        && !campaignManager.DebeUsarConfiguracionTutorial())
    {
-      budgetModifier += 5;
+      // De noche las normales con banda suben un escalón (+2, como una fase);
+      // el resto conserva el +5 de presupuesto (pedido de Pablo 2026-12-19).
+      budgetModifier += reglasVariadas && tipo == BattleEncounterType.Normal ? 2 : 5;
    }
 
    if (EstaActivoDebugFaccionesCombate() && tipo == BattleEncounterType.Subterraneo)

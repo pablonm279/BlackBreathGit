@@ -165,11 +165,14 @@ internal sealed class SecuenciaCaballero
     }
 
     private float giroBrazos, recorrido, alzada, empuje;
+    private float escalaCuerpo=1f;
+    private const float ApoyoPieDelanteroPartirX=-.35f;
     private const float LargoHoja=.522f;
     private static float S(float t) => Mathf.SmoothStep(0,1,Mathf.Clamp01(t));
-    private Sprite Usar(Dibujo d,float x=0,float y=0,float angulo=0,float manto=0)
+    private Sprite Usar(Dibujo d,float x=0,float y=0,float angulo=0,float manto=0,float escalaPelirrojo=1f)
     {
         actual=d;
+        escalaCuerpo=escalaPelirrojo!=1f && perfil.name=="CaballeroApariencia2" ? escalaPelirrojo : 1f;
         float r=reaccion>0 ? fuerza*Mathf.Sin(Mathf.PI*reaccion/(fuerza==1f?.42f:.29f)) : 0;
         dx=x+.065f*r; dy=y-.028f*r; giro=(angulo-7*r)*Mathf.Deg2Rad; tela=manto;
         return d.sprite;
@@ -202,12 +205,14 @@ internal sealed class SecuenciaCaballero
             giroBrazos=-20+24*k-14*rebote;
             recorrido=.074f-.087f*k+.073f*rebote;
             empuje=-.068f+.057f*k;
-            return Usar(claves[3],-.029f*k+.017f*rebote,.024f-.048f*k+.025f*rebote,3*k-2*rebote,.047f*(1-rebote));
+            // En la apariencia pelirroja, el contacto y la primera recuperacion
+            // vienen dibujados mas grandes que el alzado y la salida.
+            return Usar(claves[3],-.029f*k+.017f*rebote,.024f-.048f*k+.025f*rebote,3*k-2*rebote,.047f*(1-rebote),.80f);
         }
         float volver=S((despues-.31f)/.19f);
         giroBrazos=-8-27*volver;
         recorrido=.03f+.104f*volver;
-        return Usar(claves[1],-.02f*(1-volver),-.025f+.055f*volver,4-5*volver,.01f);
+        return Usar(claves[1],-.02f*(1-volver),-.025f+.055f*volver,4-5*volver,.01f,.82f);
     }
 
     private Sprite Barrido(float faseGolpe,float despues)
@@ -484,8 +489,11 @@ internal sealed class SecuenciaCaballero
         float capa=S((p.x-.18f)/.24f)*S((p.y-.14f)/.25f);
         float ang=giro*peso;
         float cos=Mathf.Cos(ang),sin=Mathf.Sin(ang);
-        return new Vector2(p.x*cos-(p.y-.4f)*sin+dx*peso+tela*capa,
+        var pose=new Vector2(p.x*cos-(p.y-.4f)*sin+dx*peso+tela*capa,
             .4f+p.x*sin+(p.y-.4f)*cos+dy*peso+tela*.55f*capa);
+        if (escalaCuerpo==1f) return pose;
+        // Conservar el apoyo del pie delantero; la hoja conserva su largo propio.
+        return new Vector2(ApoyoPieDelanteroPartirX+(pose.x-ApoyoPieDelanteroPartirX)*escalaCuerpo,pose.y*escalaCuerpo);
     }
 
     private UIVertex[] capas = new UIVertex[2];
@@ -511,7 +519,7 @@ internal sealed class SecuenciaCaballero
         if (actual.largo>0)
         {
             var baseHoja=Articular(actual.guarda);
-            alzada=Mathf.Max(0,-baseHoja.y-DireccionHoja(baseHoja).y*LargoHoja*ProyeccionHoja());
+            alzada=Mathf.Max(0,-baseHoja.y-DireccionHoja(baseHoja).y*LargoHoja*ProyeccionHoja())/escalaCuerpo;
         }
         vh.Clear();
         for(int j=0;j<cantidad;j++)

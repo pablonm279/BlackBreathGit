@@ -109,6 +109,11 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
                 Destroy(child.gameObject);
             }
 
+            if (EstaEnBatallaActiva() && contenedorCirculosAccion.TryGetComponent(out GridLayoutGroup grillaCostoPA))
+            {
+                grillaCostoPA.cellSize *= 1.15f;
+            }
+
             int cantidad = Mathf.Max(0, (int)HabilidadRepresentada.costoAP);
             for (int i = 0; i < cantidad; i++)
             {
@@ -416,9 +421,11 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
         RectTransform descRect = goDesc.GetComponent<RectTransform>();
         TooltipAutoHeight autoAltura = goDesc.GetComponent<TooltipAutoHeight>();
-        TooltipFolioHabilidad.Aplicar(txtDescHab, autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect,
-            ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania()));
-        if (autoAltura != null) autoAltura.ActivarAjusteFolio();
+        RectTransform cuadro = autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect;
+        if (!cuadro.TryGetComponent(out TooltipFolioCombate folio))
+            folio = cuadro.gameObject.AddComponent<TooltipFolioCombate>();
+        folio.Preparar(txtDescHab, HabilidadRepresentada, txtDescHab.spriteAsset,
+            ConstruirDescripcionFormateada(HabilidadRepresentada, spriteAsset, DebeMostrarEtiquetaIntrinsecaCampania()), true, true);
         TerminoHoverDetector.AsegurarEn(txtDescHab, HabilidadRepresentada, MostrarDescripcion);
         if (!goDescEnsanchado)
         {
@@ -444,7 +451,11 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         if (autoAltura != null) autoAltura.SetText(txtDescHab.text);
 
         // Asegurarnos de que el cuadro visible (Background, que puede ser mas alto que goDesc) no salga de la pantalla
-        RectTransform cuadro = autoAltura != null && autoAltura.Fondo != null ? autoAltura.Fondo : descRect;
+        if (autoAltura == null)
+        {
+            Vector2 tamano = folio.Medir(cuadro.rect.width, Mathf.Max(80f, Screen.height - 30f), true);
+            cuadro.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, tamano.y);
+        }
         Vector3[] corners = new Vector3[4];
         cuadro.GetWorldCorners(corners);
 
@@ -679,6 +690,12 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
         }
 
         Unidad activo = BattleManager.Instance.unidadActiva;
+        if (HabilidadRepresentada != null && HabilidadRepresentada.BloqueadaPorSilencio(activo))
+        {
+            activo.GenerarTextoFlotante(Estados.MotivoSilenciado(), Color.gray, FloatingTextContext.Generic);
+            ReproducirRechazoInteraccion();
+            return;
+        }
         if (activo?.ObtenerFuenteProvocacionEnCurso() != null
             && !ProvocacionObjetivo.HabilidadCompatible(HabilidadRepresentada))
         {
@@ -1025,7 +1042,8 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
             bool bloqueoMelee = HabilidadRepresentada.esMelee && !PuedeUsarHabilidadMelee();
             bool sinAPParaEsforzarse = apActualInt < apNecesarios && apActualInt < 1;
 
-            Oscurecedor.SetActive(disponible < apNecesarios || sinAPParaEsforzarse || bloqueoMelee);
+            Oscurecedor.SetActive(disponible < apNecesarios || sinAPParaEsforzarse || bloqueoMelee
+                || HabilidadRepresentada.BloqueadaPorSilencio(BattleManager.Instance.unidadActiva));
 
             if (HabilidadRepresentada.esMelee)
             {
@@ -1559,12 +1577,16 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
           if (HabilidadRepresentada.GetType().Name.Contains("REPRESENTACION"))
         { txtHotkey.text = ""; IconoGlifoMando.Asignar(txtHotkey, GlifoMando.Ninguno); return; } //Si se clickea el boton de una pasiva, no pasa nada
 
-        if (txtHotkey == null) return;
-        int pos = transform.GetSiblingIndex();
-        pos++; // Convertir de índice base 0 a base 1
-        txtHotkey.text = Hotkeys.ShortName(HotkeyAction.BattleSkill1 + Mathf.Clamp(pos - 1, 0, 9));
-        // Con mando, el glifo del boton (cruceta / RB + cruceta) reemplaza a la tecla mientras se usa.
-        IconoGlifoMando.Asignar(txtHotkey, EntradaMando.GlifoDeAccion(HotkeyAction.BattleSkill1 + Mathf.Clamp(pos - 1, 0, 9)));
+        int indice = transform.GetSiblingIndex();
+        if (indice >= 10)
+        {
+            txtHotkey.text = "";
+            IconoGlifoMando.Asignar(txtHotkey, GlifoMando.Ninguno);
+            return;
+        }
+        var accion = HotkeyAction.BattleSkill1 + indice;
+        txtHotkey.text = Hotkeys.ShortName(accion);
+        IconoGlifoMando.Asignar(txtHotkey, EntradaMando.GlifoDeAccion(accion), ocultarSinAtajo: true);
 
     }
     

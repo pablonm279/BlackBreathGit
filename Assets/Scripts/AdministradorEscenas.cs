@@ -1562,10 +1562,9 @@ public class AdministradorEscenas : MonoBehaviour
       MusicManager.Instance?.VolverACampania();
       return;
     }
-    if (!esEncuentroTutorialProtegido)
-    {
-      battleManager.ObtenerOCrearControladorIntroBatalla().PrepararTextoComienzaBatalla();
-    }
+    bool defenderCaravana = EsDefensaCaravanaActual() && !campaignManager.campamentoEnCamino.DefensaEnCurso;
+    battleManager.ObtenerOCrearControladorIntroBatalla()
+      .PrepararTextoComienzaBatalla(defenderCaravana, esEncuentroTutorialProtegido);
     battleManager.RefrescarVfxClimaCalor(false);
     battleManager.ConfigurarOrdenIniciativaPorEmboscada(esEmboscada);
     battleManager.SetLogCombateActivoPorEscena(true);
@@ -2894,6 +2893,14 @@ public class AdministradorEscenas : MonoBehaviour
 
   private FondoBatalla ElegirGlain(int tirada)
   {
+    // Por ahora el jefe usa el Fondo 2 del Estudio. No se quita de ningún catálogo.
+    if (ultimoIDEncuentro == 11)
+    {
+      Material fondoJefe = Resources.Load<Material>("Imagenes/Fondos/Bosque Lamentos/Fondo2BosqueArdiente/FondoBosqueLamentos2");
+      Material frenteJefe = Resources.Load<Material>("Imagenes/Fondos/Bosque Lamentos/Fondo2BosqueArdiente/FondoBosqueLamentos2Frente");
+      if (fondoJefe != null && fondoJefe.mainTexture != null && fondoJefe.shader.isSupported && frenteJefe != null)
+        return new FondoBatalla { fondo = fondoJefe, fondoFrente = frenteJefe };
+    }
     bool lluvia = CampaignManager.Instance != null && CampaignManager.Instance.intTipoClima == 3;
     // Reutiliza la tirada original, sin consumir azar adicional de combate.
     int indice;
@@ -3158,6 +3165,18 @@ public class AdministradorEscenas : MonoBehaviour
     float resHielo = pers.iResHielo + sEquipo.BuffTOTALEQUIPOResHielo + bonusResElementalPorPoder;
     float resRayo = pers.iResRayo + sEquipo.BuffTOTALEQUIPOResRayo + bonusResElementalPorPoder;
     float resAcido = pers.iResAcido + sEquipo.BuffTOTALEQUIPOResAcido + bonusResElementalPorPoder;
+    if (pers.TieneRasgo(PersonajeTraitCatalog.TraitResistenciaAntinatural))
+    {
+      // Rasgo Resistencia Antinatural: +4 puntos (= +20%, 1 punto = 5%) en todas las resistencias mágicas.
+      const float bonusAntinatural = 4f;
+      resNecro += bonusAntinatural;
+      ResDivino += bonusAntinatural;
+      resArcano += bonusAntinatural;
+      resFuego += bonusAntinatural;
+      resHielo += bonusAntinatural;
+      resRayo += bonusAntinatural;
+      resAcido += bonusAntinatural;
+    }
     float fDefensa = pers.ObtenerDefensaTotalConAgilidad(sEquipo.BuffTOTALEQUIPODefensa, sEquipo.BuffTOTALEQUIPOAgi);
     float fCritRango = pers.fCritRango;
     float fCritDanio = pers.fCritDanio;
@@ -3206,6 +3225,7 @@ public class AdministradorEscenas : MonoBehaviour
 
     //Aplicar efectos de Items específicos
     AplicarEfectosItemsEspecificos(pers, persUnidad);
+    scUnidad.IniciarRegistroVidaCampania(pers.fVidaActual);
 
     bool suertudo = pers.TieneRasgo(PersonajeTraitCatalog.TraitSuertudo);
     bool desafortunado = pers.TieneRasgo(PersonajeTraitCatalog.TraitDesafortunado);
@@ -3467,7 +3487,7 @@ public class AdministradorEscenas : MonoBehaviour
 
       GameObject enemigo = Instantiate(slot.prefab);
       bool raizPlantada = ContenedorPrefabsBatalla != null && slot.prefab == ContenedorPrefabsBatalla.Raizmaldita;
-      if (slot.spawnAsReinforcement)
+      if (slot.spawnAsReinforcement && !(raizPlantada && encounterDefinition.zoneType == EncounterZoneType.BosqueAngustiante))
       {
         enemigo.SetActive(false);
         if (raizPlantada) battleManager.RegistrarRaizPlantadaPendiente(enemigo);
@@ -3602,11 +3622,12 @@ public class AdministradorEscenas : MonoBehaviour
         }
       }
 
-      GameObject refuerzo = Instantiate(prefabRefuerzo);
-      refuerzo.SetActive(false);
       if (zona == EncounterZoneType.BosqueAngustiante && ContenedorPrefabsBatalla != null
           && prefabRefuerzo == ContenedorPrefabsBatalla.Raizmaldita)
-        battleManager.RegistrarRaizPlantadaPendiente(refuerzo);
+        continue;
+
+      GameObject refuerzo = Instantiate(prefabRefuerzo);
+      refuerzo.SetActive(false);
       battleManager.RegistrarRefuerzoEnemigoProgramado(refuerzo, esComposicionVariada ? rondaAmenaza++ : 4);
     }
   }
@@ -3833,16 +3854,16 @@ public class AdministradorEscenas : MonoBehaviour
       GameObject enemigo1 = Instantiate(ContenedorPrefabsBatalla.JefeArbolLamentos);
       ColocarEnCasillaEspecifica(2, enemigo1, 2, 3);
 
-      GameObject enemigo2 = Instantiate(ContenedorPrefabsBatalla.Raizmaldita);
-      ColocarEnCasillaEspecifica(2, enemigo2, 3, 1);
-      GameObject enemigo3 = Instantiate(ContenedorPrefabsBatalla.Raizmaldita);
-      ColocarEnCasillaEspecifica(2, enemigo3, 3, 2);
-      GameObject enemigo4 = Instantiate(ContenedorPrefabsBatalla.Raizmaldita);
-      ColocarEnCasillaEspecifica(2, enemigo4, 3, 3);
-      GameObject enemigo5 = Instantiate(ContenedorPrefabsBatalla.Raizmaldita);
-      ColocarEnCasillaEspecifica(2, enemigo5, 3, 4);
-      GameObject enemigo6 = Instantiate(ContenedorPrefabsBatalla.Raizmaldita);
-      ColocarEnCasillaEspecifica(2, enemigo6, 3, 5);
+      var raizJefe = Resources.Load<GameObject>(RaizLamentosVisual.RutaPrefab);
+      if (!raizJefe) Debug.LogWarning("Falta el prefab visual de las raices del jefe; se usa la raiz comun.");
+      var prefabRaiz = raizJefe ? raizJefe : ContenedorPrefabsBatalla.Raizmaldita;
+      for (int fila = 1; fila <= 5; fila++)
+      {
+        GameObject raiz = Instantiate(prefabRaiz);
+        ColocarEnCasillaEspecifica(2, raiz, 3, fila);
+        if (raizJefe && raiz.TryGetComponent(out Unidad unidadRaiz))
+          SecuenciaNPC.De(unidadRaiz)?.BrotarRaizLamentos();
+      }
 
       ColocarPiedrasVariadasEnLadoEnemigo(4);
     }
@@ -5348,7 +5369,8 @@ public class AdministradorEscenas : MonoBehaviour
       //--------------------------------------
 
     }
-    if (pers.Camp_Herido) //Herido
+    var modificadoresHerida = SistemaHeridasCampania.ModificadoresCombate(pers.GravedadHerida);
+    if (modificadoresHerida.ataque != 0) // Herida leve o grave; Moribundo no se despliega.
     {
       //BUFF ---- Así se aplica un buff/debuff
       Buff Herido = new Buff();
@@ -5356,9 +5378,9 @@ public class AdministradorEscenas : MonoBehaviour
       Herido.boolfDebufftBuff = false;
       Herido.DuracionBuffRondas = -1;
       Herido.ocultarEnBarraVida = true;
-      Herido.cantAtFue -= 1;
-      Herido.cantAtAgi -= 1;
-      Herido.cantAtPod -= 1;
+      Herido.cantAtaque = modificadoresHerida.ataque;
+      Herido.cantDefensa = modificadoresHerida.defensa;
+      Herido.cantAPMax = modificadoresHerida.apMax;
       Herido.AplicarBuff(unidad);
       // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
       Buff buffComponent = ComponentCopier.CopyComponent(Herido, GO.gameObject);
@@ -6245,8 +6267,8 @@ public class AdministradorEscenas : MonoBehaviour
         return 0f;
       }
 
-      float vidaSinBonusFuerza = unidad.HP_actual - unidad.ObtenerBonusVidaPorFuerzaActual() - unidad.bonusVidaArmaduraAplicado; // la Vida extra de la armadura no es permanente
-      float vidaCampania = Mathf.Clamp(vidaSinBonusFuerza, 0f, pers.fVidaMaxima);
+      if (unidad.HP_actual <= 0f) return 0f;
+      float vidaCampania = Mathf.Clamp(unidad.ObtenerVidaMinimaParaCampania(), 0f, pers.fVidaMaxima);
       return unidad.HP_actual > 0f && vidaCampania < 1f ? 1f : vidaCampania;
     }
 
@@ -6654,7 +6676,7 @@ public class AdministradorEscenas : MonoBehaviour
   }
 
 #if UNITY_EDITOR
-  // DEBUG-FONDOS: recorre 5 de Paso Viento Helado, 5 de Bosque, 5 de Nedukazal y 2 de caverna sin recargar la pelea.
+  // DEBUG-FONDOS: recorre todos los paisajes disponibles sin recargar la pelea.
   // Reaplica fondo, frente, zona, ambiente (CampoVivo + diorama) y noche. Para quitarlo, borrar este bloque
   // y el de Update marcados DEBUG-FONDOS.
   int debugFondoIndice = -1;
@@ -6685,7 +6707,7 @@ public class AdministradorEscenas : MonoBehaviour
       var nedu = CargarNedukazal(i);
       if (nedu != null) opciones.Add((nedu, EncounterZoneType.Nedukazal, false, "Nedukazal " + paisajesNedu[i]));
     }
-    Agregar(fondosSubterraneos, 2, EncounterZoneType.Subterraneo, true, "Caverna");
+    Agregar(fondosSubterraneos, fondosSubterraneos?.Count ?? 0, EncounterZoneType.Subterraneo, true, "Caverna");
     if (opciones.Count == 0) return;
 
     debugFondoIndice = debugFondoIndice < 0

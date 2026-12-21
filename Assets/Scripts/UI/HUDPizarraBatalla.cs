@@ -988,15 +988,7 @@ public sealed class HUDPizarraBatalla : MonoBehaviour
                 continue;
             }
             Ubicar(tarjeta.BarraVida?.transform as RectTransform, Centro, 0f, -38f, 75f, 13f);
-            Image indicador = tarjeta.Actual?.GetComponent<Image>();
-            if (indicador != null)
-            {
-                indicador.sprite = null;
-                indicador.type = Image.Type.Simple;
-                indicador.color = Marfil;
-                indicador.raycastTarget = false;
-                Ubicar(indicador.rectTransform, Centro, 0f, -29f, 69f, 4f);
-            }
+            tarjeta.PrepararMarcoTurno();
         }
     }
 

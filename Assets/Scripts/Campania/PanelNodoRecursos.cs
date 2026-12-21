@@ -17,6 +17,7 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
     CanvasGroup grupo;
     TextMeshProUGUI titulo, relato, descanso, accion;
     BotonEventoCampania boton;
+    AtajoBotonMando recoger, volver;
     Image foco;
     bool encima;
     float apertura, inicio;
@@ -34,7 +35,7 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
         public void Preparar(string recurso, Vector2Int rango, int actual)
         {
             nombre.text=recurso;
-            valor.text=rango.x+"–"+rango.y;
+            valor.text=rango.x==rango.y ? rango.x.ToString() : rango.x+"–"+rango.y;
             valor.color=Cobre;
             total=actual;
             prefijo=T("EN RESERVA","IN STOCK","EM RESERVA","储备");
@@ -162,6 +163,10 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
             if(activo && !p.encima && p.boton.interactable)p.Sonar(p.pulso);
             p.encima=activo;
         };
+        p.boton.UsaCruceta=false;
+        p.recoger=AtajoBotonMando.Principal(p.boton);
+        p.volver=AtajoBotonMando.Volver(p.boton);
+        p.volver.Disponible=false;
         p.boton.onClick.AddListener(admin.ElegirOpcionB);
         p.voz=raiz.gameObject.AddComponent<AudioSource>();
         p.voz.playOnAwake=false;
@@ -175,6 +180,9 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
     internal void Mostrar(string nombre,string introduccion,string bono,string textoBoton,Vector2Int rangoM,Vector2Int rangoS)
     {
         fase=Fase.Inicial;
+        recoger.Disponible=true;
+        volver.Disponible=false;
+        AtajoBotonMando.Enfocar(boton.transform);
         apertura=Time.unscaledTime;
         titulo.text=nombre;
         relato.text=introduccion.Trim();
@@ -209,6 +217,7 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
         }
         if(fase!=Fase.Inicial)return false;
         fase=Fase.Calculando;
+        recoger.Disponible=false;
         boton.interactable=false;
         return true;
     }
@@ -251,6 +260,7 @@ internal sealed class PanelNodoRecursos : MonoBehaviour
             if(fase==Fase.Contando && dt>=1.53f)
             {
                 fase=Fase.Completo;
+                volver.Disponible=true;
                 accion.text=T("Volver al camino","Back to the road","Voltar à estrada","返回旅途");
                 accion.alpha=1;
                 boton.interactable=true;

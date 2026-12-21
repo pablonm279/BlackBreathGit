@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using static BitacoraTextos;
 using UnityEngine;
 
 // Rework de mejoras de caravana y consumo diario (pedido de Pablo 2026-12-15).
 // - La caravana come una vez por dia, al amanecer. Si faltan Suministros: -1 Esperanza cada 3 que faltan.
-// - Las mejoras se encargan en el libro de la Caravana, se pagan al encargarlas y se terminan al cerrarlo.
+// - Las mejoras se encargan en el libro de la Caravana, se pagan y completan al terminar el descanso.
 public static class MejorasCaravanaBalance
 {
   // Carro Almacen (Despensa): -5% de consumo y +10% de Recoleccion de Suministros por nivel desde el II.
@@ -94,7 +95,7 @@ public partial class CampaignManager
     }
 
     int consumo = (int)ObtenerConsumoDiarioSuministros();
-    if (consumo <= 0) { return; }
+    if (consumo <= 0) { EncolarVineta(TipoVineta.Amanecer, 0); return; }
 
     int comido = Mathf.Min(Mathf.Max(0, SuministrosActuales), consumo);
     int falta = consumo - comido;
@@ -102,14 +103,15 @@ public partial class CampaignManager
     {
       int antes = SuministrosActuales;
       CambiarSuministrosActuales(-comido);
-      RegistrarAvisoRacion(antes - SuministrosActuales);
+      comido = antes - SuministrosActuales;
     }
 
+    EncolarVineta(TipoVineta.Amanecer, comido);
     EscribirLog(BitacoraTextos.T(
       $"-La caravana consumió {comido} Suministros al amanecer.",
       $"-The caravan consumed {comido} Supplies at dawn.",
       $"-A caravana consumiu {comido} Suprimentos ao amanhecer.",
-      $"-车队在黎明时消耗了 {comido} 补给。"));
+      $"-车队在黎明时消耗了 {comido} 补给。"), textoFlotante: "");
 
     if (falta <= 0) { return; }
 
@@ -122,141 +124,133 @@ public partial class CampaignManager
       $"-车队缺少 {falta} 补给，未能吃饱。希望 -{esperanzaPerdida}。"));
   }
 
-  int racionAvisoPendiente, racionAvisoVisible;
-  float racionAvisoUltima, racionAvisoInicio;
-  int racionAvisoIdioma = -1;
-  RectTransform racionAvisoPanel, racionAvisoRaiz, racionAvisoBarra;
-  CanvasGroup racionAvisoGrupo;
-  TMPro.TMP_Text racionAvisoTexto;
-  readonly Vector3[] racionAvisoEsquinas = new Vector3[4];
-  const float DuracionAvisoRacion = 4f;
+  enum TipoVineta { Clima, Noche, Amanecer }
+  readonly Queue<(TipoVineta tipo, int valor, int anterior)> vinetas = new();
+  (TipoVineta tipo, int valor, int anterior) vineta;
+  bool vinetaVisible;
+  int ultimoClimaAvisado, zonaAvisada;
+  const float DuracionVineta = 5f;
+  const float MargenBajoCabecera = 56f;
+  float edadVineta;
+  RectTransform panelVineta, raizVineta, barraVineta;
+  CanvasGroup grupoVineta;
+  TMPro.TMP_Text textoVineta;
+  UnityEngine.UI.Image iconoVineta;
+  readonly Vector3[] esquinasVineta = new Vector3[4];
 
-  void RegistrarAvisoRacion(int descuentoReal)
+  void EncolarVineta(TipoVineta tipo, int valor = 0, int anterior = 0)
   {
-    if (descuentoReal <= 0 || LibroUI.TutorialClasico || TutorialDirector.HayTutorialActivoOPendiente()
-        || (scTutorialManager != null && scTutorialManager.tutorialActivo)) return;
-    racionAvisoPendiente += descuentoReal;
-    racionAvisoUltima = Time.unscaledTime;
-  }
-
-  void OcultarAvisoRacion()
-  {
-    if (racionAvisoPanel) racionAvisoPanel.gameObject.SetActive(false);
-    racionAvisoVisible = 0;
+    if (!Application.isPlaying || LibroUI.TutorialClasico || TutorialDirector.HayTutorialActivoOPendiente()
+        || (scTutorialManager && scTutorialManager.tutorialActivo)) return;
+    vinetas.Enqueue((tipo, valor, anterior));
   }
 
   void LimpiarAvisoRacion()
   {
-    racionAvisoPendiente = 0;
-    OcultarAvisoRacion();
+    vinetas.Clear();
+    vinetaVisible = false;
+    ultimoClimaAvisado = zonaAvisada = 0;
+    if (panelVineta) panelVineta.gameObject.SetActive(false);
   }
 
-  static string TextoAvisoRacion(int cantidad) => cantidad == 1
-    ? BitacoraTextos.T("Se consumió 1 suministro", "Used 1 supply", "Foi consumido 1 suprimento", "消耗了 1 份补给")
-    : BitacoraTextos.T($"Se consumieron {cantidad} suministros", $"Used {cantidad} supplies",
-        $"Foram consumidos {cantidad} suprimentos", $"消耗了 {cantidad} 份补给");
+  static string TextoClimaVineta(int clima, int anterior, int zona)
+  {
+    var region = zona switch {
+      1 => BitacoraTextos.T("el Bosque Ardiente", "the Burning Forest", "a Floresta Ardente", "燃烧森林"),
+      2 => BitacoraTextos.T("el Paso Vientohelado", "Frozenwind Passage", "a Passagem Vento Gelado", "冰风山口"),
+      _ => "Nedukazal"
+    };
+    return clima switch {
+      1 when anterior == 3 => T("El cielo se despeja y la lluvia cesa…","The sky clears and the rain stops…","O céu se abre e a chuva para…","天空放晴，雨停了……"),
+      1 when anterior == 12 => T("Las llamas del bosque pierden fuerza…","The forest fires begin to die down…","As chamas da floresta perdem força…","森林里的火势减弱了……"),
+      1 when anterior == 10 || anterior == 4 => T("Cesa la nevada y se abre el cielo…","The snow stops and the sky clears…","A neve para e o céu se abre…","雪停了，天空放晴……"),
+      1 => T("El cielo vuelve a despejarse…","The sky clears once more…","O céu volta a se abrir…","天空再次放晴……"),
+      2 => T("El calor arrecia en el camino…","Heat builds along the road…","O calor aumenta pelo caminho…","路上越来越热……"),
+      3 => T($"Comienza a llover en {region}…",$"Rain begins to fall in {region}…",$"Começa a chover em {region}…".Replace("em a ","na ").Replace("em o ","no "),$"{region}开始下雨了……"),
+      4 => T("Los primeros copos cubren el camino…","The first snowflakes settle on the road…","Os primeiros flocos cobrem o caminho…","雪花开始落在路上……"),
+      5 => T("La niebla envuelve a la caravana…","Fog closes in around the caravan…","A neblina envolve a caravana…","浓雾笼罩了车队……"),
+      6 => T("Las almas danzan entre los árboles…","Souls dance among the trees…","As almas dançam entre as árvores…","灵魂在林间起舞……"),
+      7 => T("Una aurora ilumina el Paso…","Northern lights brighten the pass…","Uma aurora ilumina o passo…","极光照亮了山口……"),
+      8 when anterior == 11 => T("Cesa el estruendo del derrumbe…","The rumble of falling rock fades…","Cessa o estrondo do desabamento…","落石的轰鸣渐渐平息……"),
+      8 => T("El silencio vuelve a Nedukazal…","Silence returns to Nedukazal…","O silêncio retorna a Nedukazal…","寂静重归内杜卡扎尔……"),
+      9 => T("¡Los Zarkil siembran la masacre en Nedukazal!","The Zarkil bring slaughter to Nedukazal!","Os Zarkil espalham o massacre em Nedukazal!","扎尔基尔在内杜卡扎尔大开杀戒！"),
+      10 => T("Una tormenta de nieve azota el Paso…","A snowstorm sweeps across the pass…","Uma tempestade de neve assola o passo…","暴风雪席卷山口……"),
+      11 => T("¡Un derrumbe sacude las galerías!","A cave-in shakes the tunnels!","Um desabamento sacode as galerias!","塌方震动了隧道！"),
+      12 => T("¡Los fuegos del Bosque Ardiente se intensifican!","The fires of the Burning Forest flare up!","As chamas da Floresta Ardente se intensificam!","燃烧森林的火势愈发猛烈！"),
+      _ => ClimaPreparacionBatalla.NombreClima(clima,false)
+    };
+  }
 
-  bool CrearAvisoRacion()
+  bool CrearVineta()
   {
     var canvas = valueSuministros ? valueSuministros.GetComponentInParent<Canvas>() : null;
-    if (!canvas || !(canvas.rootCanvas.transform is RectTransform raiz)) return false;
-    Transform soporteHUD = valueSuministros.GetComponentInParent<HudAscuaCampania>() is HudAscuaCampania hud ? hud.transform : raiz;
-    foreach (string ruta in new[] { "V2-BarraSubmenus/Cuero inferior", "V2-BarraPersonajes/Cuero inferior",
-                                   "V2-PanelViaje/Cuero inferior" })
-    {
-      racionAvisoBarra = soporteHUD.Find(ruta) as RectTransform;
-      if (racionAvisoBarra) break;
-    }
-    // En HUD sin banda Ascua identificable no tapamos otro control con un ancla aproximada.
-    if (!racionAvisoBarra) return false;
-
-    racionAvisoRaiz = raiz;
-    racionAvisoPanel = LibroUI.Caja(raiz, "Aviso de ración diaria", 0, 0, 352, 52);
-    racionAvisoPanel.anchorMin = racionAvisoPanel.anchorMax = new Vector2(.5f, 0);
-    racionAvisoPanel.pivot = new Vector2(.5f, 0);
-    racionAvisoGrupo = racionAvisoPanel.gameObject.AddComponent<CanvasGroup>();
-    racionAvisoGrupo.interactable = racionAvisoGrupo.blocksRaycasts = false;
-    racionAvisoGrupo.alpha = 0;
-    LibroUI.Imagen(racionAvisoPanel, "Marco", 0, 0, 352, 52, null, new Color32(116, 84, 55, 245));
-    LibroUI.Imagen(racionAvisoPanel, "Cuero", 2, 2, 348, 48, LibroUI.Arte("Consejo"), new Color32(65, 45, 33, 255));
-    LibroUI.Raya(racionAvisoPanel, 53, 44, 282);
-    var emblema = Resources.Load<Sprite>("Imagenes/RecursosSprites/suministros");
-    if (emblema)
-    {
-      var imagen = LibroUI.Imagen(racionAvisoPanel, "Suministros", 14, 10, 32, 32, emblema, Color.white);
-      imagen.preserveAspect = true;
-    }
-    racionAvisoTexto = LibroUI.Texto(racionAvisoPanel, "", emblema ? 55 : 15, 4, emblema ? 280 : 320, 40,
-        21, new Color32(249, 226, 186, 255));
-    racionAvisoPanel.gameObject.SetActive(false);
+    if (!canvas) return false;
+    raizVineta = (RectTransform)canvas.rootCanvas.transform;
+    var hud = valueSuministros.GetComponentInParent<HudAscuaCampania>();
+    var soporte = hud ? hud.transform : raizVineta;
+    barraVineta = soporte.Find("V2-BarraSuperior/Cuero de viaje") as RectTransform;
+    if (!barraVineta) return false;
+    panelVineta = LibroUI.Caja(raizVineta,"Viñeta de campaña",0,0,660,68);
+    panelVineta.anchorMin = panelVineta.anchorMax = panelVineta.pivot = new Vector2(.5f,1);
+    grupoVineta = panelVineta.gameObject.AddComponent<CanvasGroup>();
+    grupoVineta.interactable = grupoVineta.blocksRaycasts = false;
+    iconoVineta = LibroUI.Imagen(panelVineta,"Símbolo",318,0,24,24,null,new Color32(233,211,174,255));
+    iconoVineta.preserveAspect = true;
+    LibroUI.Raya(panelVineta,275,13,36);
+    LibroUI.Raya(panelVineta,349,13,36);
+    textoVineta = LibroUI.Texto(panelVineta,"",0,24,660,40,24,new Color32(250,238,215,255),TMPro.TextAlignmentOptions.Center);
+    var sombra = textoVineta.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+    sombra.effectColor = new Color(0,0,0,.9f);
+    sombra.effectDistance = new Vector2(1,-2);
     return true;
   }
 
   void ActualizarAvisoRacion()
   {
-    if (racionAvisoPendiente == 0 && racionAvisoVisible == 0) return;
-
-    float ahora = Time.unscaledTime;
-    if (racionAvisoPendiente > 0 && ahora - racionAvisoUltima > 16f) racionAvisoPendiente = 0;
-    if (LibroUI.TutorialClasico || TutorialDirector.HayTutorialActivoOPendiente()
-        || (scTutorialManager != null && scTutorialManager.tutorialActivo))
+    int zona = scAtributosZona ? scAtributosZona.ID : 0;
+    if (zona != zonaAvisada) { LimpiarAvisoRacion(); zonaAvisada = zona; }
+    if (startCampaniaEjecutado && zona > 0 && intTipoClima > 0)
     {
-      LimpiarAvisoRacion();
-      return;
+      if (ultimoClimaAvisado > 0 && ultimoClimaAvisado != intTipoClima && !IntroCampaniaActivaOPendiente)
+        EncolarVineta(TipoVineta.Clima,intTipoClima,ultimoClimaAvisado);
+      ultimoClimaAvisado = intTipoClima;
     }
+    if (!vinetaVisible && vinetas.Count == 0) return;
     if (!goCanvas || !goCanvas.activeInHierarchy || IntroCampaniaActivaOPendiente
         || OpcionesCargarPlayerPrefsUI.HayAbierta || HayInteraccionTransitoriaActiva()
-        || AvisoMuerteUI.Abierto || (scAdministradorEscenas != null && scAdministradorEscenas.escenaActual != 0)
-        || (TryGetComponent<CampamentoDescanso>(out var vistaDescanso) && vistaDescanso.Reproduciendo)
-        || (BattleManager.Instance != null && BattleManager.Instance.EntradaBatallaBloqueadaPorUI))
+        || AvisoMuerteUI.Abierto || (scAdministradorEscenas && scAdministradorEscenas.escenaActual != 0)
+        || (TryGetComponent<CampamentoDescanso>(out var descanso) && descanso.Reproduciendo)
+        || (BattleManager.Instance && BattleManager.Instance.EntradaBatallaBloqueadaPorUI))
     {
-      OcultarAvisoRacion();
+      if (panelVineta) panelVineta.gameObject.SetActive(false);
       return;
     }
-    if (!racionAvisoPanel && !CrearAvisoRacion()) return;
-    if (!racionAvisoBarra || !racionAvisoBarra.gameObject.activeInHierarchy)
+    if (!panelVineta && !CrearVineta()) return;
+    if (!barraVineta || !barraVineta.gameObject.activeInHierarchy) { panelVineta.gameObject.SetActive(false); return; }
+    if (!vinetaVisible)
     {
-      OcultarAvisoRacion();
-      return;
+      vineta = vinetas.Dequeue();
+      edadVineta = 0;
+      vinetaVisible = true;
+      string icono = vineta.tipo == TipoVineta.Noche ? "Margen/luna" : vineta.tipo == TipoVineta.Amanecer ? "Sol" : HudAscuaCampania.IconoTiempo(vineta.valor);
+      iconoVineta.sprite = Resources.Load<Sprite>("Ascua/"+icono);
+      textoVineta.text = vineta.tipo switch {
+        TipoVineta.Noche => T("La noche cae sobre la caravana…","Night falls over the caravan…","A noite cai sobre a caravana…","夜幕笼罩了车队……"),
+        TipoVineta.Amanecer when EsZonaSiempreNoche() => T($"Un nuevo día. La caravana consume {vineta.valor} suministros…",$"Another day. The caravan uses {vineta.valor} supplies…",$"Um novo dia. A caravana consome {vineta.valor} suprimentos…",$"新的一天，车队消耗了 {vineta.valor} 份补给……"),
+        TipoVineta.Amanecer => T($"Amanece. La caravana consume {vineta.valor} suministros…",$"Dawn breaks. The caravan uses {vineta.valor} supplies…",$"Amanhece. A caravana consome {vineta.valor} suprimentos…",$"天亮了，车队消耗了 {vineta.valor} 份补给……"),
+        _ => TextoClimaVineta(vineta.valor,vineta.anterior,zona)
+      };
+      panelVineta.SetAsLastSibling();
     }
-
-    if (racionAvisoVisible > 0 && ahora - racionAvisoInicio >= DuracionAvisoRacion)
-      OcultarAvisoRacion();
-    if (racionAvisoPendiente > 0)
-    {
-      racionAvisoVisible += racionAvisoPendiente;
-      racionAvisoPendiente = 0;
-      racionAvisoInicio = ahora;
-      racionAvisoIdioma = -1;
-      racionAvisoPanel.SetAsLastSibling();
-      racionAvisoPanel.gameObject.SetActive(true);
-    }
-    if (racionAvisoVisible <= 0) return;
-    float edad = ahora - racionAvisoInicio;
-    if (edad >= DuracionAvisoRacion)
-    {
-      OcultarAvisoRacion();
-      return;
-    }
-    if (racionAvisoIdioma != BitacoraTextos.Idioma)
-    {
-      racionAvisoIdioma = BitacoraTextos.Idioma;
-      racionAvisoTexto.text = TextoAvisoRacion(racionAvisoVisible);
-    }
-    float entrada = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edad / .22f));
-    float salida = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((DuracionAvisoRacion - edad) / .45f));
-    racionAvisoGrupo.alpha = entrada * salida;
-    bool quieto = AccessibilitySettings.ReduceFlashes || AccessibilitySettings.ReduceCameraSway
-        || AccessibilitySettings.ReduceShake;
-    float elevacion = quieto ? 0f : 6f * (entrada - 1f) + 4f * (1f - salida);
-    racionAvisoBarra.GetWorldCorners(racionAvisoEsquinas);
-    var superior = racionAvisoRaiz.InverseTransformPoint(
-      (racionAvisoEsquinas[1] + racionAvisoEsquinas[2]) * .5f);
-    var area = racionAvisoRaiz.rect;
-    float escala = Mathf.Min(1f, Mathf.Max(.05f, (area.width - 16f) / 352f));
-    racionAvisoPanel.localScale = Vector3.one * escala;
-    float baseY = Mathf.Clamp(superior.y + 12f + elevacion, area.yMin, Mathf.Max(area.yMin, area.yMax - 58f * escala));
-    racionAvisoPanel.localPosition = new Vector3(area.center.x, baseY, 0f);
+    panelVineta.gameObject.SetActive(true);
+    edadVineta += Time.unscaledDeltaTime;
+    grupoVineta.alpha = Mathf.SmoothStep(0,1,edadVineta/.25f) * Mathf.SmoothStep(0,1,(DuracionVineta-edadVineta)/.55f);
+    barraVineta.GetWorldCorners(esquinasVineta);
+    var borde = raizVineta.InverseTransformPoint((esquinasVineta[0]+esquinasVineta[3])*.5f);
+    var area = raizVineta.rect;
+    panelVineta.localScale = Vector3.one * Mathf.Min(1.10f, area.width / 700f);
+    panelVineta.localPosition = new Vector3(area.center.x,borde.y-MargenBajoCabecera,0);
+    if (edadVineta >= DuracionVineta) { vinetaVisible = false; panelVineta.gameObject.SetActive(false); }
   }
 
   // Texto del HUD debajo de los Suministros: cuantos dias alcanzan.
@@ -396,8 +390,8 @@ public partial class CampaignManager
           $"-1 Esperança a cada {cada} em falta ou fração.",
           $"每缺 {cada} 份补给损失 1 点希望，不足 {cada} 份按 {cada} 份计。")
       + $"\n{peso} · {stock}</color></size>";
-    if (stock >= 5)
-      info += "\n" + Dorado(BitacoraTextos.T("Clic para descartar 5", "Click to discard 5", "Clique para descartar 5", "点击丢弃 5 份"))
+    if (stock >= SuministrosPorDescarte)
+      info += "\n" + Dorado(BitacoraTextos.T($"Clic para descartar {SuministrosPorDescarte}", $"Click to discard {SuministrosPorDescarte}", $"Clique para descartar {SuministrosPorDescarte}", $"点击丢弃 {SuministrosPorDescarte} 份"))
         + $"  <color=#FF987D>-1 {esperanza}</color>";
     return info;
   }
@@ -434,19 +428,15 @@ public partial class CampaignManager
       int pago = obrasPagadas[indice];
       obrasEncargadas.RemoveAt(indice);
       obrasPagadas.RemoveAt(indice);
-      CambiarMaterialesActuales(pago);
+      if (pago > 0) CambiarMaterialesActuales(pago); // Solo pedidos abonados antes de este cambio.
       return;
     }
 
     if (!scMenuCaravana || MenuCaravana.NivelObra(this, obra) >= MenuCaravana.MaxTierMejoraCaravana) return;
-    int costo = scMenuCaravana.CostoObra(obra);
-    if (costo < 0 || costo > MaterialesActuales) return;
     obrasEncargadas.Add(obra);
-    obrasPagadas.Add(costo);
-    CambiarMaterialesActuales(-costo);
+    obrasPagadas.Add(0);
   }
 
-  // Al confirmar sólo se cierra la posibilidad de cancelar. El saldo ya se descontó.
   // Las obras propias de la Caravana conservan el costo, nivel y requisitos de su menú.
   internal bool TryCompletarObraProductiva(int obra)
   {
@@ -474,36 +464,68 @@ public partial class CampaignManager
     return true;
   }
 
-  internal void IniciarObrasEncargadas()
+  // La vista de Descanso y el cobro recorren en el mismo orden. Si una obra no
+  // alcanza, no consume saldo y no bloquea otra que sí se puede pagar.
+  internal int CostoPendienteObra(int obra)
+  {
+    if (CostoPagadoObra(obra) > 0) return 0;
+    return scMenuCaravana ? scMenuCaravana.CostoObra(obra) : -1;
+  }
+
+  internal static bool IntentarAsignarMaterialesObra(int costo, ref int saldo)
+  {
+    if (costo < 0 || costo > saldo) return false;
+    saldo -= costo;
+    return true;
+  }
+
+  internal void ResolverObrasEncargadas()
   {
     if (!scMenuCaravana || obrasEncargadas.Count == 0) return;
     if (estadosCaravana != null && estadosCaravana.DescansoActualImpideIniciarObras)
     {
-      EscribirLog(BitacoraTextos.T("-Improductivos: las obras pagadas quedan pendientes durante este descanso.",
-        "-Unproductive: paid upgrades stay queued during this rest.",
-        "-Improdutivos: as melhorias pagas ficam pendentes neste descanso.", "-低效：已支付的升级在本次休整期间继续排队。"));
+      EscribirLog(BitacoraTextos.T("-Improductivos: las mejoras quedan pendientes.",
+        "-Unproductive: upgrades stay queued.", "-Improdutivos: as melhorias continuam pendentes.",
+        "-低效：升级仍待完成。"));
       return;
     }
-    for (int i = 0; i < obrasEncargadas.Count; i++)
+
+    // Primero autoriza los cobros con el saldo real al final del descanso.
+    int saldo = MaterialesActuales;
+    for (int i = 0; i < obrasEncargadas.Count;)
     {
       int obra = obrasEncargadas[i];
-      int pago = obrasPagadas[i];
+      int pagado = obrasPagadas[i];
       if (MenuCaravana.NivelObra(this, obra) >= MenuCaravana.MaxTierMejoraCaravana)
       {
-        CambiarMaterialesActuales(pago);
+        obrasEncargadas.RemoveAt(i);
+        obrasPagadas.RemoveAt(i);
+        if (pagado > 0)
+        {
+          CambiarMaterialesActuales(pagado);
+          saldo += pagado;
+        }
         continue;
       }
+      int costo = CostoPendienteObra(obra);
+      if (!IntentarAsignarMaterialesObra(costo, ref saldo))
+      {
+        string nombre = MenuCaravana.NombreObra(obra);
+        int faltan = costo - saldo;
+        if (faltan > 0)
+          EscribirLog(BitacoraTextos.T($"-{nombre}: faltan {faltan} materiales. La orden sigue pendiente.",
+            $"-{nombre}: {faltan} materials short. Order stays queued.",
+            $"-{nombre}: faltam {faltan} materiais. A encomenda continua pendente.",
+            $"-{nombre}：还缺 {faltan} 份材料，委托保留。"));
+        i++;
+        continue;
+      }
+      obrasEncargadas.RemoveAt(i);
+      obrasPagadas.RemoveAt(i);
+      if (costo > 0) CambiarMaterialesActuales(-costo);
       obrasEnCurso.Add(obra);
-      obrasEnCursoCosto.Add(pago);
-      string nombre = MenuCaravana.NombreObra(obra);
-      EscribirLog(BitacoraTextos.T(
-        $"-Durante el descanso se trabaja en {nombre}.",
-        $"-During the rest, work begins on {nombre}.",
-        $"-Durante o descanso, começa a obra de {nombre}.",
-        $"-休整期间开始建造{nombre}。"));
+      obrasEnCursoCosto.Add(pagado > 0 ? pagado : costo);
     }
-    obrasEncargadas.Clear();
-    obrasPagadas.Clear();
   }
 
   // Al terminar el descanso: las obras en curso suben un nivel.
@@ -532,27 +554,86 @@ public partial class CampaignManager
     obrasEnCursoCosto.Clear();
   }
 
-  // La versión anterior no había cobrado los encargos. Migrar después de
-  // restaurar el grupo, sus descuentos y el saldo, sin tocar las obras en curso.
-  void MigrarEncargosSinPago(CampaignSaveData data)
+  internal const int MejoraCuranderos = 2;
+  internal const int MejoraMercaderes = 3;
+  internal readonly List<int> mejorasSequitosEncargadas = new List<int>();
+
+  internal bool MejoraSequitoEncargada(int id) => mejorasSequitosEncargadas.Contains(id);
+
+  internal void CancelarMejoraSequito(int id) => mejorasSequitosEncargadas.Remove(id);
+
+  internal void AlternarMejoraSequito(int id)
   {
-    if (data.obrasCaravanaEncargadas == null || data.obrasCaravanaPagadas?.Count > 0) return;
-    foreach (int obra in data.obrasCaravanaEncargadas)
+    if (mejorasSequitosEncargadas.Remove(id)) return;
+    if (CostoPendienteMejoraSequito(id) >= 0) mejorasSequitosEncargadas.Add(id);
+  }
+
+  internal int NivelMejoraSequito(int id) => id == MejoraCuranderos
+    ? SistemaHeridasCampania.TierCuranderos(this) : Mathf.Clamp(sequitoMercaderesTier, 0, 3);
+
+  internal int CostoPendienteMejoraSequito(int id)
+  {
+    if (id != MejoraCuranderos && id != MejoraMercaderes || !scMenuSequito || !scMenuSequito.TieneSequito(id))
+      return -1;
+    int nivel = NivelMejoraSequito(id);
+    if (id == MejoraCuranderos)
+      return nivel < SistemaHeridasCampania.TierMaximoCuranderos ? SequitoCuranderos.Costo(this) : -1;
+    return nivel < 3 ? SequitoMercaderes.CostoMejoraTiendas(nivel) : -1;
+  }
+
+  internal static string NombreMejoraSequito(int id) => id == MejoraCuranderos
+    ? BitacoraTextos.T("Curanderos", "Healers", "Curandeiros", "治疗师")
+    : BitacoraTextos.T("Mercaderes", "Merchants", "Mercadores", "商人");
+
+  internal void ResolverMejorasSequitosEncargadas()
+  {
+    if (estadosCaravana != null && estadosCaravana.DescansoActualImpideIniciarObras)
     {
-      if (obra < 0 || obra > MenuCaravana.ObraDefensas || ObraEncargada(obra) || ObraEnCurso(obra)) continue;
-      AlternarObraEncargada(obra);
-      string nombre = MenuCaravana.NombreObra(obra);
-      if (!ObraEncargada(obra))
-        EscribirAdvertenciaLog(BitacoraTextos.T($"-Se canceló el encargo anterior de {nombre} sin cargo.",
-          $"-Previous order for {nombre} cancelled without charge.", $"-Pedido anterior de {nombre} cancelado sem cobrança.", $"-已取消旧委托「{nombre}」，未扣除材料。"));
-      else
-        EscribirLog(BitacoraTextos.T($"-Encargo anterior pagado: {nombre}", $"-Previous order paid: {nombre}",
-          $"-Pedido anterior pago: {nombre}", $"-旧委托已付款：{nombre}") + " (−" + CostoPagadoObra(obra) + ")");
+      if (mejorasSequitosEncargadas.Count > 0 && obrasEncargadas.Count == 0)
+        EscribirLog(BitacoraTextos.T("-Improductivos: las mejoras quedan pendientes.",
+          "-Unproductive: upgrades stay queued.", "-Improdutivos: as melhorias continuam pendentes.", "-怠工：升级订单继续等待。"));
+      return;
+    }
+
+    int saldo = GetMaterialesActuales();
+    for (int i = 0; i < mejorasSequitosEncargadas.Count;)
+    {
+      int id = mejorasSequitosEncargadas[i];
+      int costo = CostoPendienteMejoraSequito(id);
+      if (costo < 0)
+      {
+        mejorasSequitosEncargadas.RemoveAt(i);
+        continue;
+      }
+      string nombre = NombreMejoraSequito(id);
+      if (!IntentarAsignarMaterialesObra(costo, ref saldo))
+      {
+        EscribirLog(BitacoraTextos.T(
+          $"-{nombre}: faltan materiales; la mejora sigue pendiente.",
+          $"-{nombre}: not enough materials; the upgrade stays queued.",
+          $"-{nombre}: faltam materiais; a melhoria continua pendente.",
+          $"-{nombre}：材料不足，升级仍在等待。"));
+        i++;
+        continue;
+      }
+      mejorasSequitosEncargadas.RemoveAt(i);
+      CambiarMaterialesActuales(-costo);
+      if (id == MejoraCuranderos) sequitoCuranderosMejoraCuracion += 0.05f;
+      else sequitoMercaderesTier++;
+      int nivel = NivelMejoraSequito(id);
+      libroObras.Insert(0, BitacoraTextos.T("Día ", "Day ", "Dia ", "第 ") + numeroTurno + "   ·   " + nombre
+        + " " + MenuDescansoVista.NivelRomanoObra(nivel));
+      EscribirLog(BitacoraTextos.T(
+        $"-{nombre}: mejora completada por {costo} materiales.",
+        $"-{nombre}: upgrade completed for {costo} materials.",
+        $"-{nombre}: melhoria concluída por {costo} materiais.",
+        $"-{nombre}：消耗 {costo} 材料完成升级。"));
     }
   }
 
   void GuardarObrasCaravana(CampaignSaveData data)
   {
+    data.mejorasSequitosEncargadas = new List<int>(mejorasSequitosEncargadas);
     data.obrasCaravanaEncargadas = new List<int>(obrasEncargadas);
     data.obrasCaravanaPagadas = new List<int>(obrasPagadas);
     data.obrasCaravanaEnCurso = new List<int>(obrasEnCurso);
@@ -563,6 +644,11 @@ public partial class CampaignManager
   // data null = campaña nueva.
   void CargarObrasCaravana(CampaignSaveData data)
   {
+    mejorasSequitosEncargadas.Clear();
+    if (data?.mejorasSequitosEncargadas != null)
+      foreach (int id in data.mejorasSequitosEncargadas)
+        if ((id == MejoraCuranderos || id == MejoraMercaderes) && !MejoraSequitoEncargada(id))
+          mejorasSequitosEncargadas.Add(id);
     obrasEncargadas.Clear();
     obrasPagadas.Clear();
     obrasEnCurso.Clear();
@@ -571,15 +657,15 @@ public partial class CampaignManager
     if (data == null) { return; }
     var pedidos = data.obrasCaravanaEncargadas;
     var pagos = data.obrasCaravanaPagadas;
-    if (pedidos != null && pagos != null && pagos.Count == pedidos.Count)
+    if (pedidos != null)
     {
       for (int i = 0; i < pedidos.Count; i++)
       {
         int id = pedidos[i];
-        if (id < 0 || id > MenuCaravana.ObraDefensas || pagos[i] < 0 ||
+        if (id < 0 || id > MenuCaravana.ObraDefensas ||
             ObraEncargada(id) || data.obrasCaravanaEnCurso?.Contains(id) == true) continue;
         obrasEncargadas.Add(id);
-        obrasPagadas.Add(pagos[i]);
+        obrasPagadas.Add(pagos != null && i < pagos.Count ? Mathf.Max(0, pagos[i]) : 0);
       }
     }
     if (data.obrasCaravanaEnCurso != null) { obrasEnCurso.AddRange(data.obrasCaravanaEnCurso); }

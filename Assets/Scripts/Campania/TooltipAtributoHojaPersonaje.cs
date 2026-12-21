@@ -8,8 +8,8 @@ using static BitacoraTextos;
 public class TooltipAtributoHojaPersonaje : MonoBehaviour, IPointerMoveHandler, IPointerExitHandler
 {
   private const string LinkPenalizacionHerida = "herida";
-  internal const string SufijoPenalizacionHerida = " <link=\"" + LinkPenalizacionHerida
-    + "\"><size=80%><color=#F0766B>-1</color></size></link>";
+  internal static string SufijoPenalizacionHerida(int ajuste) => " <link=\"" + LinkPenalizacionHerida
+    + "\"><size=80%><color=#F0766B>" + ajuste + "</color></size></link>";
 
   private TextMeshProUGUI textoAtributo;
   private UIEstadoPersonajeCamp iconoHerida;

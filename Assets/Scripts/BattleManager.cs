@@ -315,6 +315,7 @@ public class BattleManager : MonoBehaviour
 
   private void OnDisable()
   {
+    ActualizarMarcadoHoverObstaculo(null);
     VinetaBatalla.LimpiarProvocacion(this);
     if (tooltipValorHoverActivo)
     {
@@ -937,7 +938,7 @@ public class BattleManager : MonoBehaviour
     if (!panel.TryGetComponent(out TooltipFolioCombate folio))
       folio = panel.AddComponent<TooltipFolioCombate>();
     folio.Preparar(texto, habilidad, texto.spriteAsset,
-      BotonHabilidad.ConstruirDescripcionFormateada(habilidad, spriteAsset));
+      BotonHabilidad.ConstruirDescripcionFormateada(habilidad, spriteAsset), mandoBatalla: true);
     AjustarAlturaPanelDescripcionHabilidad(panel, folio);
   }
 
@@ -1802,6 +1803,7 @@ public class BattleManager : MonoBehaviour
         return false;
       }
       unidadRefuerzo.EstablecerAPActualA(0);
+      BrujaQuemadaVfx.Brotar(frente);
       raicesPlantadasPendientes.Remove(enemigo);
       seColoco = true;
     }
@@ -2404,7 +2406,7 @@ public class BattleManager : MonoBehaviour
 
   internal void InicializarRecargasDeUnidad(Unidad unidad)
   {
-    if (azarRecargasIniciales == null || unidad == null || !unidad.isActiveAndEnabled
+    if (azarRecargasIniciales == null || unidad == null || !unidad.isActiveAndEnabled || unidad.GetComponent<IAUnidad>() == null
         || unidad.CasillaPosicion == null || unidad.HP_actual <= 0)
     {
       return;
@@ -2419,9 +2421,15 @@ public class BattleManager : MonoBehaviour
     }
     foreach (IAHabilidad habilidad in unidad.GetComponents<IAHabilidad>())
     {
-      if (RegistrarRecargaInicial(habilidad, habilidad.hCooldownMax, out int recarga))
+      int maximaInicial = habilidad is IALlamadaEspectral
+        ? System.Math.Min(habilidad.hCooldownMax, 3)
+        : habilidad.hCooldownMax;
+      if (RegistrarRecargaInicial(habilidad, maximaInicial, out int recarga))
       {
-        habilidad.hActualCooldown = recarga;
+        // Consumir el mismo sorteo para conservar las recargas de los demás.
+        // La mordida entra lista y sólo se bloquea después de usarla.
+        habilidad.hActualCooldown = habilidad is IAMordidaVagranilo || habilidad is IAMordidaVagraniloMayor
+          ? 0 : recarga;
       }
     }
   }
@@ -2554,6 +2562,8 @@ public class BattleManager : MonoBehaviour
     refuerzosEnemigosPrioridadSiguienteRonda.Clear();
 
   }
+
+  public bool EsEmboscadaDelJugadorSilenciador => tipoEmboscadaOrdenIniciativa == 2;
 
   public void ConfigurarOrdenIniciativaPorEmboscada(int tipoEmboscada)
   {
@@ -3119,6 +3129,12 @@ public class BattleManager : MonoBehaviour
       return false;
     }
 
+    // Enemigo escondido: no se marca como objetivo (ni círculo en su casilla) para no delatarlo.
+    if (unidad.EstaOcultoVisualmenteParaJugador())
+    {
+      return false;
+    }
+
     if (PreviewHoverHostilActivo())
     {
       return unidadesPosiblesPreviewHoverHostil.Contains(unidad);
@@ -3478,6 +3494,7 @@ public class BattleManager : MonoBehaviour
     // El tutorial se diseño con las teclas originales: mientras corre se ignoran los bindings del jugador.
     Hotkeys.TutorialBattle = hotkeysBatallaBloqueados;
 
+    if (BitacoraPestanas.CerradaEnCombateEsteFrame) return;
     if (EntradaBatallaBloqueadaPorUI)
     {
       if (!hotkeysBatallaBloqueados && EntradaMando.EscapeDown() && CerrarOpcionesSiEstanAbiertasEnCombate())
@@ -3531,8 +3548,25 @@ public class BattleManager : MonoBehaviour
       return;
     }
 
+    // Deshacer la capa actual antes de procesar una orden del tablero.
+    if (!hotkeysBatallaBloqueados && EntradaMando.EscapeDown())
+    {
+      if (EsperaPorLecturaLogActiva && goLog && goLog.activeInHierarchy)
+      {
+        ActivarLog(0);
+        return;
+      }
+      if (scUIInfoChar && scUIInfoChar.unidadFijadaActual)
+      {
+        scUIInfoChar.botonSalirDeseleccionar();
+        return;
+      }
+    }
+
     if (Hotkeys.Down(HotkeyAction.BattleEndTurn))
     {
+      bool conMando = EntradaMando.GlifoPresionado(GlifoMando.Norte);
+      if (conMando && (!AdmiteOrdenesMando || bOcupado || (scUIInfoChar && scUIInfoChar.unidadFijadaActual))) return;
       if (unidadActiva != null && unidadActiva.GetComponent<IAUnidad>() == null && !hotkeysBatallaBloqueados)
       {
         if (TryConfirmarHabilidadAutoObjetivo())
@@ -3540,7 +3574,7 @@ public class BattleManager : MonoBehaviour
           return;
         }
 
-        TerminarTurno();
+        if (!conMando || !SeleccionandoObjetivo) TerminarTurno();
         return;
       }
     }
@@ -3563,8 +3597,10 @@ public class BattleManager : MonoBehaviour
     // Si el jugador hace clic derecho o ESC mientras hay una habilidad activa, cancelarla
     if ((EntradaPuntero.GetMouseButtonDown(1) || EntradaMando.EscapeDown()) && (unidadActiva != null && HabilidadActiva != null))
     {
-      if (scTutorialCombate.tutorialCombateActivo) { return; }
+      if (tutorialActivo) { return; }
+      var habilidad = HabilidadActiva;
       CancelarHabilidadActiva();
+      if (EntradaMando.EscapeDown()) scUIBotonesHab?.EnfocarHabilidad(habilidad);
     }
     else if (EntradaMando.EscapeDown())
     {
@@ -3573,9 +3609,13 @@ public class BattleManager : MonoBehaviour
 
     if (!hotkeysBatallaBloqueados && Hotkeys.Down(HotkeyAction.BattleEnemyInfo))
     {
-      scUIInfoChar.BotonInfoenemigos();
+      var folio = PanelDescripcionHabilidadActual;
+      var mando = EntradaMando.GlifoPresionado(GlifoMando.StickDerClic);
+      if (!mando || !folio || !folio.TryGetComponent<TooltipFolioCombate>(out var ficha) || !ficha.AlternarDetalle())
+        scUIInfoChar.BotonInfoenemigos();
     }
-    if (!hotkeysBatallaBloqueados && Hotkeys.Down(HotkeyAction.BattleFastMode))
+    if (!hotkeysBatallaBloqueados && Hotkeys.Down(HotkeyAction.BattleFastMode)
+        && (!EntradaMando.GlifoPresionado(GlifoMando.StickIzqClic) || AdmiteOrdenesMando))
     {
       ActivarModoRapido(!modoRapidoActivado);
     }
@@ -4336,6 +4376,12 @@ public class BattleManager : MonoBehaviour
       }
     }
 
+    // Enemigo escondido: el puntero no lo detecta (sin hover, ficha ni amenaza).
+    if (nuevaUnidadHover != null && nuevaUnidadHover.EstaOcultoVisualmenteParaJugador())
+    {
+      nuevaUnidadHover = null;
+    }
+
     ActualizarFadeGrupoBotonObjetivo(casillaBoton, casillaBoton != null && !punteroSobreUIExterna ? nuevaUnidadHover : null);
 
     if (nuevaUnidadHover != unidadHoverBajoMouse)
@@ -4360,6 +4406,7 @@ public class BattleManager : MonoBehaviour
     }
 
     ActualizarMarcadoHoverObjetivoHabilidad(nuevaUnidadHover, infoChar);
+    ActualizarMarcadoHoverObstaculo(ObtenerObstaculoAtacableBajoPuntero(casillaBoton, punteroSobreUIExterna, nuevaUnidadHover));
   }
 
   private bool TutorialCombateActivo()
@@ -4447,6 +4494,83 @@ public class BattleManager : MonoBehaviour
       infoChar?.ReaplicarMarcadoPrioritario();
     }
   }
+
+  private Obstaculo obstaculoMarcadoHoverObjetivo;
+
+  private void ActualizarMarcadoHoverObstaculo(Obstaculo siguiente)
+  {
+    if (obstaculoMarcadoHoverObjetivo != siguiente)
+    {
+      obstaculoMarcadoHoverObjetivo?.MarcarAtaquePorPuntero(false);
+      obstaculoMarcadoHoverObjetivo = siguiente;
+    }
+
+    obstaculoMarcadoHoverObjetivo?.MarcarAtaquePorPuntero(true);
+  }
+
+  private Obstaculo ObtenerObstaculoAtacableBajoPuntero(Casilla botonObjetivo, bool punteroSobreUI, Unidad unidadBajoPuntero)
+  {
+    if (!BotonesObjetivoHabilitados || !HabilidadActiva.esHostil || punteroSobreUI || botonObjetivo != null)
+      return null;
+
+    Camera camara = Camera.main;
+    if (camara == null)
+      camara = Camera.allCameras.FirstOrDefault(c => c != null && c.enabled);
+    if (camara == null)
+      return null;
+
+    int cantidad = RaycastOrdenadoPorDistancia(camara.ScreenPointToRay(EntradaPuntero.Posicion), out RaycastHit[] impactos);
+    Obstaculo obstaculo = null;
+    for (int i = 0; i < cantidad; i++)
+    {
+      Collider collider = impactos[i].collider;
+      if (collider == null)
+        continue;
+      obstaculo = collider.GetComponentInParent<Obstaculo>();
+      break;
+    }
+
+    if (!EsObstaculoHostilElegibleParaCursor(obstaculo))
+      return null;
+
+    if (HabilidadActivaSeleccionaCasilla() && !TutorialCombateActivo())
+    {
+      // En una selección por casilla, el clic usa los obstáculos de la vista previa del centro.
+      // La rama zonal sin área de Casilla.OnMouseDown resuelve solamente unidades.
+      if (!HabilidadActiva.bAfectaObstaculos || HabilidadActiva.poneTrampas
+        || (HabilidadActiva.enArea <= 0 && HabilidadActiva.targetEspecial <= 0))
+        return null;
+
+      Casilla centro = ObtenerCasillaBajoMouse();
+      return centro != null && HabilidadActiva.lCasillasafectadas.Contains(centro)
+        && (scTutorialCombate == null || scTutorialCombate.PermiteClickCasilla(centro))
+        && centro.obstaculosEnCasAzul.Contains(obstaculo) ? obstaculo : null;
+    }
+
+    // El despacho centralizado y la redirección del collider mantienen prioridad para las unidades.
+    if (EsEnemigoElegiblePorPuntero(unidadBajoPuntero)
+      || ObtenerUnidadBajoMousePorRectImagen(EntradaPuntero.Posicion, MargenHoverUnidadPixeles) != null)
+      return null;
+
+    return lObstaculosPosiblesHabilidadActiva != null && lObstaculosPosiblesHabilidadActiva.Contains(obstaculo) ? obstaculo : null;
+  }
+
+  private bool EsObstaculoHostilElegibleParaCursor(Obstaculo obstaculo)
+  {
+    if (!BotonesObjetivoHabilitados || !HabilidadActiva.esHostil
+      || obstaculo == null || !obstaculo.isActiveAndEnabled || obstaculo.hpCurr <= 0f
+      || obstaculo.CasillaPosicion == null || obstaculo.CasillaPosicion.Presente != obstaculo.gameObject
+      || unidadActiva.CasillaPosicion == null
+      || obstaculo.CasillaPosicion.lado == unidadActiva.CasillaPosicion.lado
+      || unidadActiva.ObtenerProvocadorVigente() != null)
+      return false;
+
+    return !DebeRestringirMeleePorInmovilizacion(unidadActiva, HabilidadActiva.esMelee)
+      || EsObjetivoMeleeAdyacentePermitido(unidadActiva, obstaculo);
+  }
+
+  public bool CursorSobreObstaculoEnemigo =>
+    isActiveAndEnabled && EsObstaculoHostilElegibleParaCursor(obstaculoMarcadoHoverObjetivo);
 
   // El marcado ya resuelve qué unidad está bajo el puntero, incluso si se superponen.
   public bool CursorSobreObjetivoEnemigo => isActiveAndEnabled
@@ -4706,6 +4830,17 @@ public class BattleManager : MonoBehaviour
     }
   }
 
+  internal bool AdmiteOrdenesMando => isActiveAndEnabled && !Hotkeys.TutorialBattle && !Hotkeys.Capturing
+    && !EntradaTextoUI.BloquearAtajos && !EntradaBatallaBloqueadaPorUI && !PausaCombateActiva && !EsperaPorLecturaLogActiva;
+
+  internal bool MuestraFinTurnoMando => unidadActiva && !unidadActiva.GetComponent<IAUnidad>()
+    && !unidadActiva.TurnoInterrumpidoPorDerribo && !bOcupado && !SeleccionandoObjetivo
+    && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual);
+
+  internal bool PuedeCancelarObjetivoConMando => unidadActiva && HabilidadActiva && !PausaCombateActiva
+    && !EntradaBatallaBloqueadaPorUI && !Hotkeys.TutorialBattle && !EsperaPorLecturaLogActiva
+    && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual);
+
   private void AbrirOpcionesDesdeCombate()
   {
     AdministradorEscenas administradorEscenas = CampaignManager.Instance != null
@@ -4784,6 +4919,7 @@ public class BattleManager : MonoBehaviour
 
   private void LimpiarInteraccionCampoPorUI()
   {
+    ActualizarMarcadoHoverObstaculo(null);
     LimpiarFadeHoverObjetivoHabilidad();
     ActualizarFadeGrupoBotonObjetivo(null, null);
     LimpiarPreviewHoverHostil();
@@ -5289,7 +5425,10 @@ public class BattleManager : MonoBehaviour
 
     if (tmp != null)
     {
-      tmp.text = TRADU.i.Traducir("Selecciona un objetivo.");
+      tmp.text = EntradaMando.MostrarGlifos && AdmiteOrdenesMando && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual)
+        && ObjetivoAutomatico() != null
+        ? GlifosTMP.Etiqueta(GlifoMando.Norte) + " " + BitacoraTextos.T("Confirmar", "Confirm", "Confirmar", "确认")
+        : TRADU.i.Traducir("Selecciona un objetivo.");
       tmp.color = HabilidadActiva.esHostil ? Color.red : new Color(0.55f, 0.75f, 1f);
     }
   }
@@ -5351,11 +5490,11 @@ public class BattleManager : MonoBehaviour
     }
   }
 
-  public bool TryConfirmarHabilidadAutoObjetivo()
+  private Unidad ObjetivoAutomatico()
   {
     if (!SeleccionandoObjetivo || HabilidadActiva == null || unidadActiva == null || bOcupado)
     {
-      return false;
+      return null;
     }
 
     if (HabilidadActiva.esZonal
@@ -5363,32 +5502,30 @@ public class BattleManager : MonoBehaviour
       || HabilidadActiva.poneObstaculo
       || HabilidadActiva.targetEspecial > 0)
     {
-      return false;
+      return null;
     }
 
     if (lObstaculosPosiblesHabilidadActiva != null && lObstaculosPosiblesHabilidadActiva.Count > 0)
     {
-      return false;
+      return null;
     }
 
     if (lUnidadesPosiblesHabilidadActiva == null)
     {
-      return false;
+      return null;
     }
 
-    lUnidadesPosiblesHabilidadActiva = lUnidadesPosiblesHabilidadActiva.Distinct().ToList();
-    if (lUnidadesPosiblesHabilidadActiva.Count != 1)
-    {
-      return false;
-    }
+    Unidad usuario = HabilidadActiva.scEstaUnidad ? HabilidadActiva.scEstaUnidad : unidadActiva;
+    if (lUnidadesPosiblesHabilidadActiva.Count == 0) return null;
+    foreach (var posible in lUnidadesPosiblesHabilidadActiva)
+      if (posible != usuario) return null;
+    return usuario;
+  }
 
-    Unidad usuario = HabilidadActiva.scEstaUnidad != null ? HabilidadActiva.scEstaUnidad : unidadActiva;
-    Unidad objetivo = lUnidadesPosiblesHabilidadActiva[0];
-    if (usuario == null || objetivo != usuario)
-    {
-      return false;
-    }
-
+  public bool TryConfirmarHabilidadAutoObjetivo()
+  {
+    var objetivo = ObjetivoAutomatico();
+    if (!objetivo) return false;
     _ = HabilidadActiva.Resolver(new List<object> { objetivo });
     return true;
   }
@@ -8181,7 +8318,9 @@ public class BattleManager : MonoBehaviour
     IAUnidad iaActiva = unidadActiva.GetComponent<IAUnidad>();
     if (iaActiva != null)
     {
+      // En el turno de un enemigo escondido no se pinta su amenaza: delataría dónde está.
       return unidadActiva != unidadAmenazaMeleeIASuprimida
+        && !unidadActiva.EstaOcultoVisualmenteParaJugador()
         && unidadActiva.CasillaPosicion != null
         && unidadActiva.CasillaPosicion.lado == 1
           ? unidadActiva
@@ -8195,7 +8334,7 @@ public class BattleManager : MonoBehaviour
     }
 
     Unidad unidadFijada = scUIInfoChar != null ? scUIInfoChar.unidadFijadaActual : null;
-    return EsIAEnemigaDeUnidadActiva(unidadFijada) ? unidadFijada : null;
+    return EsIAEnemigaDeUnidadActiva(unidadFijada) && !unidadFijada.EstaOcultoVisualmenteParaJugador() ? unidadFijada : null;
   }
 
   private bool EsIAEnemigaDeUnidadActiva(Unidad unidad)

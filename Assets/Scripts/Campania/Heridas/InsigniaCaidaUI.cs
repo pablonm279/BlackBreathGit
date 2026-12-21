@@ -101,9 +101,8 @@ public sealed class DetalleCaidaCampania
             sb.Append(T("Sin heridas nuevas.", "No new wounds.", "Sem novas feridas.", "没有新伤。"));
         else if (ResultadoVisible == ResultadoCaidaCampania.Leve || ResultadoVisible == ResultadoCaidaCampania.Grave)
         {
-            sb.Append(T("−1 a los atributos", "−1 to attributes", "−1 nos atributos", "属性 −1"));
-            if (ResultadoVisible == ResultadoCaidaCampania.Grave)
-                sb.Append(T(" · Baja Moral", " · Low Morale", " · Moral Baixa", " · 士气低落"));
+            sb.Append(HeridasManualTexto.Efectos(ResultadoVisible == ResultadoCaidaCampania.Grave
+                ? GravedadHeridaCampania.Grave : GravedadHeridaCampania.Leve));
             if (ResultadoVisible != resultado)
                 sb.Append("\n").Append(T("La tirada dio herida leve. La grave anterior se mantiene y vuelve a empezar a curarse.",
                     "The roll gave a light wound. The previous severe wound remains and its recovery restarts.",

@@ -616,6 +616,7 @@ namespace EstudioBatalla
         EstudioSpawner.QuitarObstaculos();
       }
 
+      EstudioSpawner.RestablecerSeleccionFondo();
       if (escena.fondo >= 0)
       {
         EstudioSpawner.AplicarFondo(escena.fondo);

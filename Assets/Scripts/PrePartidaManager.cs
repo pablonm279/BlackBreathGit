@@ -200,7 +200,7 @@ public class PrePartidaManager : MonoBehaviour
         if (menuPrincipalOculto && EntradaMando.EscapeDown())
         {
             SonidoInterfaz.Pedir("Cierre");
-            if (VistaAscua && (VistaAscua.CerrarEstandarte(false) || VistaAscua.CerrarHoja())) return;
+            if (VistaAscua && (VistaAscua.TerminarNombre() || VistaAscua.CerrarEstandarte(false) || VistaAscua.CerrarHoja())) return;
             Cerrar();
         }
     }
@@ -227,6 +227,7 @@ public class PrePartidaManager : MonoBehaviour
     public void Cerrar()
     {
         if (CinematicaInicio.EnCurso) return;
+        if (VistaAscua && VistaAscua.CerrarProtector()) return;
         OcultarInfoZona();
         OcultarConfirmacionSobreescribir();
         RestaurarMenuPrincipal();
@@ -300,6 +301,7 @@ public class PrePartidaManager : MonoBehaviour
     public void CancelarSobreescritura()
     {
         OcultarConfirmacionSobreescribir();
+        if (btnNuevaZona) MenuAscua.EnfocarMenu(btnNuevaZona.transform);
     }
 
     public void ContinuarSobreescritura()
@@ -310,6 +312,8 @@ public class PrePartidaManager : MonoBehaviour
 
     private void IniciarNuevaPartidaConfirmada()
     {
+        // Revalidate after a modal confirmation, before starting or changing anything.
+        if (!ZonaDisponibleEnDemoODebug(zonaSeleccionada)) return;
         EstablecerZonaInicialPendiente(zonaSeleccionada);
         EstablecerClaseLiderPendiente(ObtenerClaseLiderSeleccionada());
 
@@ -394,6 +398,7 @@ public class PrePartidaManager : MonoBehaviour
             : ObtenerTextoPartidaGuardadaSinNombre();
         ActualizarTextosConfirmacionSobreescribir();
         confirmarSobreescribir.SetActive(true);
+        if (botonCancelarSobreescribir) MenuAscua.EnfocarMenu(botonCancelarSobreescribir.transform);
         return true;
     }
 
@@ -1757,6 +1762,8 @@ public class PrePartidaManager : MonoBehaviour
 #if UNITY_EDITOR
         return CampaignManager.EsZonaPermitidaPorDebug(zonaId);
 #else
+        // Las compilaciones publicas nunca abren zonas reservadas, ni con un JSON viejo.
+        if (!Debug.isDebugBuild) return false;
         TextAsset ajustes = Resources.Load<TextAsset>("CampaignDebugZones");
         if (ajustes == null)
         {
@@ -1813,10 +1820,10 @@ public class PrePartidaManager : MonoBehaviour
 
         disclaimerDemo.text = idioma switch
         {
-            TRADU.IdiomaChinoSimplificado => ChineseLocalization.Get("Región no disponible en la Demo", "Region unavailable in the Demo"),
-            TRADU.IdiomaIngles => "Region unavailable in the Demo",
-            TRADU.IdiomaPortugues => "Região indisponível na Demo",
-            _ => "Región no disponible en la Demo"
+            TRADU.IdiomaChinoSimplificado => "此区域在试玩版中不可游玩",
+            TRADU.IdiomaIngles => "Not playable in this demo",
+            TRADU.IdiomaPortugues => "Não jogável nesta demo",
+            _ => "No se puede jugar en esta demo"
         };
         disclaimerDemo.color = colorDisclaimerNoDisponible;
     }

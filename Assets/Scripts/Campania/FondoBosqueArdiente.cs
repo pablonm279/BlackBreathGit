@@ -117,6 +117,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
         var material = new Material(shaderHumo) { name = "Pared de humo negro a contraluz", hideFlags = HideFlags.DontSave };
         material.SetFloat("_Deriva", AmbienteBosqueArdiente.Viento.x);
         material.SetFloat("_BaseY", alturaSuelo - .2f);
+        material.SetVector("_SalidaBosque", zona.SalidaBosque);
         // Flipbook "Cloud01" de Unity Technologies (CC0): masas de humo sobre la pared.
         // En calidad Baja la pared queda sin las masas: son lo mas caro de su shader.
         var nube = GraphicsQuality.Current.IsLow ? null : Resources.Load<Texture2D>("BosqueArdienteFlipbookNube");
@@ -300,7 +301,7 @@ public sealed class FondoBosqueArdiente : MonoBehaviour
                 var centro = original.bounds.center;
                 var punto = new Vector3(x + Entre(-.65f, .65f), centro.y,
                     Mathf.Min(fondoGrupo + Entre(-.55f, .55f), pared - .1f));
-                if (punto.x < finCrestas) continue;
+                if (punto.x < finCrestas || ValleSalidaBosque.Despejar(zona.SalidaBosque, punto)) continue;
                 // Alternar ejemplares adultos y restos bajos sin aumentar la cantidad del fondo.
                 float claro = Mathf.PerlinNoise(x*.41f, 8.765f);
                 float alto = i == 1 ? Mathf.Lerp(.58f, 2.52f, claro)

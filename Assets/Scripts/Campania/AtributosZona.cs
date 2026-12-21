@@ -988,6 +988,9 @@ public class AtributosZona : MonoBehaviour
    {
       MusicManager.Instance.PlayCampania(ID);
    }
+   // XZ del jefe, longitud de la senda y fase del relieve, en unidades del mapa.
+   internal Vector4 SalidaBosque { get; private set; }
+
    IEnumerator AdornarBosqueArdienteConFadeAsync()
    {
 
@@ -1013,7 +1016,7 @@ public class AtributosZona : MonoBehaviour
          admin.SetFaderHold(true); // fuerza alpha=1 inmediatamente
       }
 
-      // Async sin congelar: replicamos las llamadas Generar pero con yield
+      SalidaBosque = ValleSalidaBosque.Localizar(this, scMapDecorator);
       yield return scMapDecorator.GenerarAsyncCR(
          BosqueAngustiante_ArbolQuemado1,
          cantidad: 3590,
@@ -1131,6 +1134,8 @@ public class AtributosZona : MonoBehaviour
           rOverride: 7.33f,
           kOverride: 20);
 
+      // La variación de XZ de los nodos puede terminar durante las tandas del decorador.
+      SalidaBosque = ValleSalidaBosque.Localizar(this, scMapDecorator);
       AmbienteBosqueArdiente.Preparar(this, usarTexturaProceduralBosqueAngustiante);
       yield return AdornosBosqueArdiente.Generar(this);
       yield return null; // Deja que los arboles terminen de acomodarse antes de copiarlos.

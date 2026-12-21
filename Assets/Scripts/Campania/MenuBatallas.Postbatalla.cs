@@ -258,7 +258,7 @@ public partial class MenuBatallas
             Texto(ficha,p.sNombre,7,192,348,44,37,Color.black,Centro);
             Texto(ficha,p.sNombre,6,189,348,44,37,Marfil,Centro);
             float exp=p.fExperienciaActual-antes.exp;
-            for(float nivel=antes.nivel;nivel<p.fNivelActual;nivel++)exp+=100+50*nivel;
+            for(float nivel=antes.nivel;nivel<p.fNivelActual;nivel++)exp+=Personaje.ObtenerExperienciaNecesariaParaProximoNivel(nivel);
             int ganada=Mathf.Max(0,Mathf.RoundToInt(exp));
             var clase=btnPersonaje.ObtenerNombreClaseTraducido(p)+" · "+T("Nv. ","Lv. ","Nv. ","等级 ")+p.fNivelActual;
             var nivelTexto=Texto(ficha,clase,7,235,346,30,19,Suave,Centro);
@@ -269,6 +269,14 @@ public partial class MenuBatallas
             var vida=Medidor(ficha,71,281,138,7,rojo);
             var reflejo=Medidor(ficha,71,281,138,2,new Color32(238,149,115,255));
             var pv=Texto(ficha,"",211,266,85,35,20,Marfil,Fin);
+            Linea(ficha,70,295,140,5,new Color32(103,77,40,255));
+            Linea(ficha,71,296,138,3,new Color32(47,35,24,255));
+            var medidorExp=Medidor(ficha,71,296,0,3,new Color32(237,190,80,255));
+            medidorExp.name="Experiencia al próximo nivel";
+            float finalExp=p.fExperienciaActual;
+            float necesarioExp=Mathf.Max(1f,p.ObtenerExperienciaNecesariaParaProximoNivel());
+            // Si subió, la barra muestra el progreso dentro del nuevo nivel.
+            float inicialExp=antes.nivel==p.fNivelActual?antes.exp:0f;
             int max=Mathf.Max(1,Mathf.RoundToInt(p.fVidaMaxima));
             int inicial=Mathf.RoundToInt(antes.vida), final=p.Camp_Muerto?0:Mathf.RoundToInt(p.fVidaActual);
             string icono="actividad_guardia",estado=T("Sin heridas","Unhurt","Ileso","未受伤");
@@ -373,6 +381,7 @@ public partial class MenuBatallas
                 insignia.transform.localScale=Vector3.one*(1+.7f*(1-pop));
                 float valor=Mathf.Lerp(inicial,final,avance);
                 Ancho(vida,138*Mathf.Clamp01(valor/max));
+                Ancho(medidorExp,138*Mathf.Clamp01(Mathf.Lerp(inicialExp,finalExp,avance)/necesarioExp));
                 Ancho(reflejo,vida.sizeDelta.x);
                 Ancho(rastro,138*Mathf.Clamp01(Mathf.Lerp(inicial,final,Curva((dt-.33f)/.64f))/max));
                 int puntos=Mathf.RoundToInt(valor), xp=Mathf.RoundToInt(ganada*avance);
@@ -538,6 +547,8 @@ public partial class MenuBatallas
                 Sonar("Ruta");
                 menu.CerrarMenuBatalla();
             });
+            AtajoBotonMando.Principal(boton);
+            AtajoBotonMando.Enfocar(boton.transform);
             objetivo=TutorialTarget.Find("tut_fincombate1");
             if(objetivo)
             {

@@ -18,7 +18,7 @@ public partial class AsentamientoManager
         {
             K(r,T("dice")+" "+visita.dado+" · "+T("target")+" "+visita.objetivo+" %",61,46,599);
             L(r,T("tier"+Grado),61,79,590,57,42,Grado<2?Verde:Rojo,true);
-            L(r,T("out"+Grado),61,143,594,98,24,Marfil,true);
+            L(r,T("out"+Grado+SufijoPaquetePlaza),61,143,594,98,24,Marfil,true);
             int n=visita.civiles;
             string[] keys={"civiles","suministros","materiales"};
             for(int i=0;i<3;i++)
@@ -112,13 +112,12 @@ public partial class AsentamientoManager
             menu.ActualizarMejoras();
             int id=MenuCaravana.ObraTiendas;
             int costo=menu.Costes[id];
-            bool pendiente=C.ObraEncargada(id) || C.ObraEnCurso(id);
+            bool pendiente=C.ObraEnCurso(id); // mejora inmediata (pedido de Pablo 2026-12-20): una orden sin empezar no bloquea
             Boton(r,pendiente?T("freeTent"):T("upgrade")+" · "+costo+" "+T("mat"),852,362,291,42,()=>{
                 Dialogo(T("noRoom"),string.Format(T("tent"),costo,Mat),T(Mat<costo?"needMat":"upgrade"),()=>{
                     menu.ActualizarMejoras();
-                    if(menu.Costes[id]==costo&&Mat>=costo&&Libres<=0&&!C.ObraEncargada(id)&&!C.ObraEnCurso(id))
-                        menu.MejorarTiendas();
-                    aviso=C.ObraEncargada(id)?T("tentDue"):"";
+                    bool mejorada=menu.Costes[id]==costo&&Libres<=0&&MenuCaravana.MejorarTiendasAlInstante(C,costo);
+                    aviso=mejorada?T("tentDue"):"";
                     ActualizarInterfaz();GuardarDecision();
                 },true,null,Mat>=costo);
             },!pendiente,0,"EncargoTiendasVilla");
@@ -213,7 +212,7 @@ public partial class AsentamientoManager
         var lista=Grupo;
         if(lista.Count==0){L(r,T("noSpeaker"),54,120,1090,130,28,Claro,true,A.Center);return "";}
         var p=Orador;
-        string clave="speech"+(2*(p.IDClase-1)+visita.versiones[p.IDClase-1])+"_";
+        string clave="speech"+IndiceDiscursoPlaza(p.IDClase,visita.versiones[p.IDClase-1])+"_";
         string titulo=T(clave+"0"), texto=(idioma==0?"«":"“")+T(clave+"1")+"\n\n"+T(clave+"2")+(idioma==0?"»":"”");
         if(visita.fase==0)
         {
@@ -240,8 +239,7 @@ public partial class AsentamientoManager
             L(r,texto,480,111,662,221,22,Marfil,true);
             Boton(r,accionesRestantes>0?string.Format(T("speaker"),p.sNombre)+" · 5 h":T("none"),458,348,684,51,()=>{
                 visita.fase=1;
-                visita.objecion=UnityEngine.Random.Range(0,2)==0?visita.a:visita.b;
-                visita.variante=UnityEngine.Random.Range(0,3);
+                ElegirObjecionPlaza();
                 ActualizarInterfaz();GuardarDecision();
             },accionesRestantes>0,1,"BtnVisitarAsentamiento");
             return T("story");
@@ -257,14 +255,19 @@ public partial class AsentamientoManager
             K(r,T("affinity"),762,30,381);
             string ColorRasgo(int a)=>"<color="+(a==visita.a||visita.conocido&&a==visita.b?"#BBD294":"#EBBD7C")+">"+Rasgo(a)+"</color>";
             L(r,ColorRasgo(Par[0])+" · "+ColorRasgo(Par[1]),762,62,381,38,21);
-            void Factor(string nombre,int valor,int i)
+            bool convincente=BonusConvincente>0;
+            int salto=convincente&&visita.discursos>0?27:33;
+            int altoFactor=salto==27?26:30;
+            void Factor(string nombre,int valor,int i,bool traducir=true)
             {
-                L(r,T(nombre),762,112+i*33,274,30,18,Claro);
-                L(r,(valor>0?"+":"")+valor+" %",1035,112+i*33,108,30,19,OroUI,false,A.MidlineRight);
+                L(r,traducir?T(nombre):nombre,762,112+i*salto,274,altoFactor,18,Claro);
+                L(r,(valor>0?"+":"")+valor+" %",1035,112+i*salto,108,altoFactor,19,OroUI,false,A.MidlineRight);
             }
-            Factor("base",40,0);Factor("speakerLv",5*(int)p.fNivelActual,1);Factor("morale",Moral,2);
+            Factor("base",ProbabilidadBaseDiscurso,0);Factor("speakerLv",5*(int)p.fNivelActual,1);Factor("morale",Moral,2);
             Factor(visita.conocido?"match":"known",Bonus(true),3);
-            if(visita.discursos>0)Factor("previous",-20*visita.discursos,4);
+            if(convincente && PersonajeTraitCatalog.TryGet(PersonajeTraitCatalog.TraitConvincente,out var rasgo))
+                Factor(rasgo.ObtenerNombre(PersonajeTraitCatalog.ObtenerIdiomaActual()),BonusConvincente,4,false);
+            if(visita.discursos>0)Factor("previous",-20*visita.discursos,convincente?5:4);
             L(r,T(visita.conocido?"before":"estimate"),762,284,211,47,18);
             L(r,est,975,284,168,47,28,OroUI,true,A.MidlineRight);
             Boton(r,T("listen")+" →",762,343,381,54,()=>{
@@ -283,7 +286,7 @@ public partial class AsentamientoManager
         for(int j=0;j<2;j++)
         {
             int i=j;var resp=Respuesta(j);
-            string a=T(o==4&&j==1&&resp.extra==0?"fallback":"answer"+o+j);
+            string a=T((o==4&&j==1&&resp.extra==0?"fallback":"answer"+o+j)+SufijoPaquetePlaza);
             var b=Boton(r,"",54+j*555,245,535,139,()=>Contestar(i),resp.disponible,0,"RespuestaVilla"+i);
             var z=(RectTransform)b.transform;
             L(z,"«"+a+"»",16,6,503,91,21,Marfil,true);

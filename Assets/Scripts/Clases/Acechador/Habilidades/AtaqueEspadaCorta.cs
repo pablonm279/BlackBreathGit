@@ -342,11 +342,22 @@ public class AtaqueEspadaCorta : Habilidad
 
       float criticoRango = scEstaUnidad.mod_CriticoRangoDado + criticoRangoHab;
 
+      // En la lección, el primer corte hiere al ballestero y el segundo lo remata.
+      var tutorial = BattleManager.Instance.scTutorialCombate;
+      bool corteGuiado = tutorial != null && tutorial.GuiandoEspadaCorta && objetivo.uNombre == "Rufián con Ballesta";
+      if (corteGuiado) tirada = 10;
       int resultadoTirada = TiradaAtaque(tirada, defensaObjetivo, scEstaUnidad.mod_CarFuerza, bonusAtaque, criticoRango, objetivo, 0);
       print("Resultado tirada " + resultadoTirada);
 
 
-      if (resultadoTirada == -1)
+      if (corteGuiado)
+      {
+        float vida = objetivo.HP_actual;
+        float danio = tutorial.GuiandoRemate ? vida : Mathf.Floor(vida * 2f / 3f);
+        objetivo.RecibirDanio(danio + objetivo.ObtenerArmaduraActual(), tipoDanio, false, scEstaUnidad);
+        VFXAplicar(objetivo.gameObject, resultadoTirada);
+      }
+      else if (resultadoTirada == -1)
       {//PIFIA 
         print("Pifia");
         objetivo.FalloAtaqueRecibido(scEstaUnidad, esMelee);

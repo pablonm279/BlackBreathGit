@@ -135,6 +135,64 @@ public abstract class IAHabilidad : MonoBehaviour
     return usoResistenciaMagica.Resiste(scEstaUnidad, objetivo, nombre);
   }
 
+  // No inferir ataques básicos de AP, cooldown, daño físico ni nombre traducido.
+  public virtual bool EsIntrinsecaDuranteSilencio =>
+      this is GolpeDesertor ||
+      this is AtaqueArcoDesertor ||
+      this is GolpeManifestacion ||
+      this is GolpeMiliciano1 ||
+      this is BallestaMiliciano ||
+      this is EspadaCortaLadron ||
+      this is IAMordidaPerroAdiestrado ||
+      this is IABallestaRufian ||
+      this is IAGolpeMazoRufian ||
+      this is IAEspadaLargaRufian ||
+      this is IAAlimaniaAcido ||
+      this is IAGarraDevorador ||
+      this is IAGarraGuerreroCorrompido ||
+      this is IAPustulaCorrompida ||
+      this is IAMordidaVagranilo ||
+      this is IAMordidaVagraniloMayor ||
+      this is IAGolpeAlabarda ||
+      this is IAArqueroVengador ||
+      this is IARayoNecrotico ||
+      this is IAGolpeMazoKadryn ||
+      this is AtaqueVaina ||
+      this is AtaqueRaiz ||
+      this is CariciadelBosque ||
+      this is GolpeEspectroBosque ||
+      this is GolpeFuegoFatuo ||
+      this is IAGarraEspectral ||
+      this is IAMordiscoArdiente ||
+      this is IAGarraOsoEspectral ||
+      this is IAAtaqueRaizArdiente ||
+      this is GolpeEnredadera ||
+      this is GarraZarkilAcechador ||
+      this is IARayoZarkil ||
+      this is IARayoZarkilComandante ||
+      this is GarraZarkilGuerrero ||
+      this is IAGarraZarkilever ||
+      this is IALenguetazo ||
+      this is IAMeleeEscarcha ||
+      this is IAAtaqueCuervo ||
+      this is IAGolpeBastonBruja ||
+      this is GarraCanibalKaleTav ||
+      this is IACorteHozEfigie ||
+      this is IAGolpeHachaTribal ||
+      this is IAMartilloLigero ||
+      this is IAAtaqueLanzaTribal ||
+      this is IAGarraDracoHielo ||
+      this is IAGarraFaagdan ||
+      this is IAPicotazoRompehielo ||
+      this is GolpeFeerico ||
+      this is GolpeGarroteFanatico ||
+      this is IAArcoGoblin ||
+      this is IAPatada ||
+      this is DestruirObstaculo;
+
+  internal bool BloqueadaPorSilencio(Unidad usuario) =>
+    usuario != null && usuario.estado_silenciado > 0 && !EsIntrinsecaDuranteSilencio;
+
   protected bool PuedeResolverAccionIA()
   {
     if (scEstaUnidad == null)
@@ -144,6 +202,7 @@ public abstract class IAHabilidad : MonoBehaviour
 
     return scEstaUnidad != null
       && !scEstaUnidad.TurnoInterrumpidoPorDerribo
+      && !BloqueadaPorSilencio(scEstaUnidad)
       && scEstaUnidad.HP_actual > 0f
       && scEstaUnidad.gameObject.activeInHierarchy
       && BattleManager.Instance != null
@@ -1073,6 +1132,8 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
         IAMordidaVagranilo _ => "Mordida",
         IAGolpeAlabarda _ => "Estocada",
         IAGolpeMazoKadryn _ => "Mazo",
+        GolpeGarroteFanatico _ => "Mazo",
+        EspadaSilenciadorKadryn _ => "Golpe",
         IAMordiscoArdiente _ => "Mordida",
         IAGarraEspectral _ => "Garra",
         IAGarraOsoEspectral _ => "Garra",
@@ -1098,6 +1159,8 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
         else
           secuenciaGolpe?.Lanzar(clipPerfil, DelayPreImpactoMeleeMs * .001f);
       }
+      if (this is IAMordidaVagranilo || this is IAMordidaVagraniloMayor)
+        secuenciaGolpe?.ApuntarMordidaVagranilo(objetivoVisual as Component);
       if (this is IALanzamientoDagaRufian) SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Daga", .185f);
     }
 

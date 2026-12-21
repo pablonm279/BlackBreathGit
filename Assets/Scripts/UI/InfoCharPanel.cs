@@ -47,6 +47,7 @@ public class InfoCharPanel : MonoBehaviour
     private TMP_FontAsset fuente;
     private Unidad unidad;
     private bool esEnemigo;
+    private Transform accesoBestiario;
     private UbicadorPanelesBatalla.Lugar lugar;
     private (Unidad, Unidad, Habilidad, bool, Vector2Int, Vector2Int, Vector2Int) situacionUbicada;
     private Unidad unidadUbicada;
@@ -245,6 +246,7 @@ public class InfoCharPanel : MonoBehaviour
             cerrar.raycastTarget = true;
             var boton = cerrar.gameObject.AddComponent<Button>();
             boton.onClick.AddListener(info.botonSalirDeseleccionar);
+            AtajoBotonMando.Volver(boton);
             var x = Texto(rt, "×", 26, FontStyles.Bold, ColorTenue);
             x.alignment = TextAlignmentOptions.Center;
             Estirar(x.rectTransform, 0);
@@ -391,6 +393,7 @@ public class InfoCharPanel : MonoBehaviour
 
         Unidad u = unidad;
         if (u.estado_ardiendo > 0) Estado(1, u.estado_ardiendo, ColorDebuff);
+        if (u.estado_silenciado > 0) Estado(Estados.IconoSilenciado, u.estado_silenciado, ColorDebuff);
         if (u.estado_aturdido > 0) Estado(2, u.estado_aturdido, ColorDebuff);
         if (u.estado_acido > 0) Estado(3, u.estado_acido, ColorDebuff);
         if (u.estado_congelado > 0) Estado(4, u.estado_congelado, ColorDebuff);
@@ -616,7 +619,10 @@ public class InfoCharPanel : MonoBehaviour
         colores.selectedColor = Color.white;
         colores.pressedColor = new Color32(191, 171, 165, 255);
         accion.colors = colores;
-        accion.onClick.AddListener(() => BitacoraPestanas.Instance?.MostrarEnemigo(id));
+        var consultada = unidad;
+        accesoBestiario = boton.transform;
+        accion.onClick.AddListener(() => BitacoraPestanas.Instance?.MostrarEnemigo(id,
+            () => this && unidad == consultada && accesoBestiario ? accesoBestiario : null));
         var texto = Texto(boton.rectTransform, T("Ver en el Bestiario", "View in Bestiary", "Ver no Bestiário", "在图鉴中查看"), 17, FontStyles.Bold, ColorTexto);
         texto.alignment = TextAlignmentOptions.Center;
         Estirar(texto.rectTransform, 0);
@@ -632,6 +638,8 @@ public class InfoCharPanel : MonoBehaviour
         ArteInfoBatalla.Marco(tecla, "tecla", 7, ColorFondo);
         Fijo(tecla.rectTransform, 24, 24);
         var letra = Texto(tecla.rectTransform, ModoDescripcionHabilidad.Tecla.ToString(), 14, FontStyles.Bold, ColorTexto);
+        // Con mando, A elige una de las dos opciones visibles.
+        IconoGlifoMando.Asignar(letra, GlifoMando.Sur);
         letra.alignment = TextAlignmentOptions.Center;
         Estirar(letra.rectTransform, 0);
         BotonModo(fila, true, T("Ficha resumida", "Summary sheet", "Ficha resumida", "简要面板"));

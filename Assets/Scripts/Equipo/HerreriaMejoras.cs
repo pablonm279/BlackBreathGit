@@ -30,7 +30,8 @@ public static class HerreriaMejoras
     public static int Costo(Item item)
     {
         if (!PuedeMejorar(item)) { return 0; }
-        return Mathf.Max(10, Mathf.RoundToInt(item.iPrecio * PorcentajeCosto[NivelDestino(item)]));
+        int costoAnterior = Mathf.Max(10, Mathf.RoundToInt(item.iPrecio * PorcentajeCosto[NivelDestino(item)]));
+        return item is Arma ? Mathf.RoundToInt(costoAnterior * 1.12f) : costoAnterior;
     }
 
     // Aplica una mejora. Devuelve false si el item no admite mas mejoras o no se pudo resolver su id de guardado

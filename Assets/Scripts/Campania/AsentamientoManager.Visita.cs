@@ -88,7 +88,7 @@ public partial class AsentamientoManager
         }
         visita.a = R.Range(0,8);
         visita.b = (visita.a + R.Range(1,8)) % 8;
-        for (int i=0;i<7;i++) visita.versiones[i] = R.Range(0,2);
+        for (int i=0;i<7;i++) visita.versiones[i] = R.Range(0,VariantesDiscursoPorClase);
         var todas = Enumerable.Range(1,7).ToList();
         var faltan = todas.Where(id => !Grupo.Any(p => p.IDClase == id)).ToList();
         int primera = faltan.Count > 0 ? faltan[R.Range(0,faltan.Count)] : R.Range(1,8);
@@ -150,7 +150,9 @@ public partial class AsentamientoManager
                 p.horasResaca = 24;
                 afectados.Add(p.sNombre);
             }
-            C.EscribirLog(p.sNombre+" · "+T("fort")+" "+dado+" + "+fortaleza+" / "+dificultad+" · "+T(falla?"hang":"win"));
+            // Flotante: solo quien queda con Resaca (la bitácora conserva la tirada).
+            C.EscribirLog(p.sNombre+" · "+T("fort")+" "+dado+" + "+fortaleza+" / "+dificultad+" · "+T(falla?"hang":"win"),
+                textoFlotante: falla ? "-"+p.sNombre+" · "+T("hang")+" 24 h" : "");
         }
         if (afectados.Count>0) aviso += "   "+T("hang")+" · "+string.Join(", ", afectados);
         C.EscribirLog(T("bar")+" · "+T("round")+" "+visita.rondas+" · -"+PrecioRonda+" "+T("gold")+" · "+T("morale12"));
@@ -192,7 +194,8 @@ public partial class AsentamientoManager
                     aviso = v.personaje.sNombre+" · "+T("score")+" "+(gana?"+"+premio:"−10");
                     ActualizarInterfaz();
                     GuardarDecision();
-                    Dialogo(T(gana?"win":"fail")+" · "+d+" / "+chance,"«"+T("reply"+(v.clase-1)+(gana?"0":"1"))+"»\n"+aviso,T("continue"),ActualizarInterfaz,false);
+                    DialogoRespuestaTaverna(v.personaje,T(gana?"win":"fail")+" · "+d+" / "+chance,
+                        T("reply"+(v.clase-1)+(gana?"0":"1")),T("score")+" "+(gana?"+"+premio:"−10"));
                 }));
             });
             return;
@@ -207,7 +210,22 @@ public partial class AsentamientoManager
     Personaje Orador => Grupo[Mathf.Clamp(visita.orador,0,Grupo.Count-1)];
     int Moral => Orador.TieneMoralAlta()?10:Orador.TieneMoralBaja()?-10:0;
     int Bonus(bool ocultar) => 15*((Par.Contains(visita.a)?1:0)+((!ocultar||visita.conocido)&&Par.Contains(visita.b)?1:0));
-    int Prob(bool ocultar) => 40+5*(int)Orador.fNivelActual+Bonus(ocultar)+Moral-20*visita.discursos;
+    const int ProbabilidadBaseDiscurso = 25;
+    const int VariantesDiscursoPorClase = 4, VariantesObjecionPorPaquete = 3;
+    static int IndiceDiscursoPlaza(int clase, int variante) =>
+        2*(clase-1)+(variante%2)+(variante>=2 ? 14 : 0); // Los IDs clásicos no se renumeran.
+    string SufijoPaquetePlaza => visita.variante>=VariantesObjecionPorPaquete ? "_1" : "";
+    void ElegirObjecionPlaza()
+    {
+        int anterior=visita.objecion;
+        visita.objecion=R.Range(0,2)==0 ? visita.a : visita.b;
+        // Si vuelve a hablar el mismo grupo, excluir solo su intervención inmediatamente anterior.
+        int excluida=visita.discursos>0&&anterior==visita.objecion ? visita.variante : -1;
+        int n=R.Range(0,2*VariantesObjecionPorPaquete-(excluida>=0 ? 1 : 0));
+        visita.variante=excluida>=0&&n>=excluida ? n+1 : n;
+    }
+    int BonusConvincente => Orador.TieneRasgo(PersonajeTraitCatalog.TraitConvincente) ? 10 : 0;
+    int Prob(bool ocultar) => ProbabilidadBaseDiscurso+5*(int)Orador.fNivelActual+Bonus(ocultar)+Moral+BonusConvincente-20*visita.discursos;
     int Limite(int n) => Mathf.Clamp(n,10,95);
 
     (int extra,string requisito,bool disponible,int gasto) Respuesta(int i)
@@ -224,7 +242,7 @@ public partial class AsentamientoManager
             0=>Grupo.Count>=4, 1=>C.scMenuSequito && C.scMenuSequito.TieneSequito(7),
             2=>Grupo.Any(p=>p.IDClase==3) || (C.scMenuSequito && C.scMenuSequito.TieneSequito(10)),
             3=>C.GetSuministrosActuales()>=30, 4=>milicia, 5=>Mat>=15,
-            6=>C.GetEsperanzaActual()>60, _=>C.victoriasRegion>=2
+            6=>C.GetEsperanzaActual()>60, _=>C.victoriasRegion>=3
         };
         return (o==1||o==3||o==5?25:20,T("req"+o),ok,o==3?30:o==5?15:0);
     }
@@ -243,7 +261,8 @@ public partial class AsentamientoManager
     int Grado => visita.dado<=5 ? 0 : visita.dado<=visita.objetivo ? 1 : visita.dado>95 ? 3 : 2;
     int ResolverDiscurso()
     {
-        visita.versiones[Orador.IDClase-1]^=1;
+        int clase=Orador.IDClase-1;
+        visita.versiones[clase]=(visita.versiones[clase]+1)%VariantesDiscursoPorClase;
         visita.discursos++;
         visita.fase=0;
         visita.dado=R.Range(1,101);

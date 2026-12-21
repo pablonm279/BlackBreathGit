@@ -150,13 +150,7 @@ public sealed class NieblaGuerraCaravana : MonoBehaviour
         }
 
         if (zonaShaderActual == IdsZonaCampania.Nedukazal)
-        {
             materialNiebla.SetFloat("_AlturaVision", centro.y);
-            var raiz = CampaignManager.Instance.scAtributosZona.nedukazalContenedorGameObjects;
-            float intensidad = raiz && raiz.TryGetComponent(out AmbienteNedukazal ambiente)
-                ? ambiente.IntensidadMasacre : 0f;
-            materialNiebla.SetFloat("_Masacre", intensidad);
-        }
         materialNiebla.SetVector(IdVisionPantalla, visionPantalla);
         materialNiebla.SetFloat(
             IdSuavizadoBorde,

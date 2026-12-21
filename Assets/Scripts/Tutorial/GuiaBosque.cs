@@ -119,7 +119,7 @@ public sealed class GuiaBosque : MonoBehaviour
     void LateUpdate()
     {
         if(!cm){Cerrar();return;}
-        if(!vista||estado==null||Time.unscaledTime<siguiente)return;
+        if(!vista||estado==null||(Time.unscaledTime<siguiente&&!vista.RedibujarDetalle))return;
         siguiente=Time.unscaledTime+.14f;
         if(Time.unscaledTime<pausa || (Control("Continuar") && !enBatalla) || PantallaCargaCampania.EnCurso || CinematicaInicio.EnCurso ||
            cm.LoreCampaniaActivo || cm.IntroCampaniaActivaOPendiente || cm.MoviendoCaravana ||

@@ -159,6 +159,17 @@ public class IAUnidad : MonoBehaviour
             break;
          }
 
+         // Evitar que busquen casillas de ataque con los PA sobrantes cuando
+         // ya mordieron y el chirrido también está en recarga.
+         if (realizoAccion && habilidadesDisponibles.Count == 0 &&
+             ((TryGetComponent(out IAMordidaVagranilo mordida) && mordida.hActualCooldown > 0 &&
+               TryGetComponent(out IAChirridoVagranilo grito) && grito.hActualCooldown > 0) ||
+              (TryGetComponent(out IAMordidaVagraniloMayor mordidaMayor) && mordidaMayor.hActualCooldown > 0 &&
+               TryGetComponent(out IAChirridoMayor gritoMayor) && gritoMayor.hActualCooldown > 0)))
+         {
+            break;
+         }
+
          if (!PuedeAtacarUnidadDesdePosicionActual(habilidadesDisponibles)
             && await IntentarDestruirObstaculoBloqueante(timings))
          {
@@ -173,6 +184,14 @@ public class IAUnidad : MonoBehaviour
          {
             BattleManager.Instance.RestaurarCamaraHabilidad();
             await ForzarRetornoMeleeVisualSiCorresponde();
+            // El Juramento ya completó su recuperación. Con 1 PA no puede moverse
+            // y ya se comprobaron las habilidades y los obstáculos.
+            if (scUnidad is EnemigoUnidadSilenciadorKadryn && scUnidad.ObtenerAPActual() < costoMovimientoAP)
+            {
+               timings.DelayFinTurnoMs = timings.DelayPostAccionMs;
+               await TerminarTurnoSeguro(false, timings);
+               return;
+            }
             await DelayIA(timings.DelaySinObjetivosMs);
 
             if (AbortarTurnoSiUnidadNoPuedeActuar() || scUnidad.ObtenerAPActual() <= 0)
@@ -1435,6 +1454,14 @@ public class IAUnidad : MonoBehaviour
       }
     }
    }
+   // Estas dos habilidades exigen el coste completo y pueden descartar blancos
+   // después de filtrar por alcance y provocación (por ejemplo, ya silenciados).
+   static bool SinAccionValidaSilenciador(IAHabilidad hab, Unidad usuario)
+   {
+      return (hab is EspadaSilenciadorKadryn || hab is JuramentoSilencioKadryn)
+         && (usuario.ObtenerAPActual() < hab.costoAP || hab.EstablecerObjetivoPrioritario() == null);
+   }
+
    List<IAHabilidad> HayHabilidadesPosibles()
    {
      
@@ -1443,7 +1470,7 @@ public class IAUnidad : MonoBehaviour
    
       foreach(IAHabilidad hab in habilidades)
       {
-        if (hab == null)
+        if (hab == null || hab.BloqueadaPorSilencio(scUnidad))
         {
           continue;
         }
@@ -1481,7 +1508,7 @@ public class IAUnidad : MonoBehaviour
         if (!hab.afectaObstaculos)
       { if (!obj.OfType<Unidad>().Any()) { obj.Clear(); } }
 
-        if(obj.Count == 0)
+        if(obj.Count == 0 || SinAccionValidaSilenciador(hab, scUnidad))
         {
           continue;  //Si esta habilidad no tiene objetivos al alcance, se descarta, incluye obstaculos
         }
@@ -1564,7 +1591,7 @@ public class IAUnidad : MonoBehaviour
             return false;
          }
 
-         if (habilidad == null)
+         if (habilidad == null || habilidad.BloqueadaPorSilencio(scUnidad) || SinAccionValidaSilenciador(habilidad, scUnidad))
          {
             continue;
          }
@@ -1591,8 +1618,11 @@ public class IAUnidad : MonoBehaviour
             RegistrarHabilidadEnCurso(habilidadTask);
 
             // El límite de vigilancia no reduce esperas expresadas en milisegundos reales.
-            int minimo = habilidad is IAImprovisarTrampas || habilidad is IAArqueroVengador ? 4200 :
+            // La tarea de Espada incluye tanto el impacto como la vuelta a la casilla.
+            int minimo = habilidad is IAImprovisarTrampas || habilidad is IAArqueroVengador || habilidad is EspadaSilenciadorKadryn ? 4200 :
                habilidad is IADebatirTacticas || habilidad is IADescargaMaldita || habilidad is IASanarTotemBruja ? 2400 :
+               habilidad is IAChirridoMayor || habilidad is IAChirridoVagranilo ||
+               habilidad is IAMordidaVagranilo || habilidad is IAMordidaVagraniloMayor ? 4000 :
                habilidad is IALenguetazo ? IALenguetazo.EsperaMinimaMs :
                habilidad.MinimoEsperaAccionMs;
             Task tareaCompletada = await Task.WhenAny(habilidadTask, DelayIA(Mathf.Max(timings.HabilidadTimeoutMs, minimo)));

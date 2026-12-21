@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 public sealed partial class AdornosBosqueArdiente : MonoBehaviour
 {
     struct Tramo { public Vector3 a, b; public float margen; }
-    struct Adorno { public GameObject objeto; public Vector3 centro; public float radio; }
+    struct Adorno { public GameObject objeto; public Vector3 centro; public float radio; public Bounds? huella; }
     readonly List<Tramo> caminos = new List<Tramo>();
     readonly List<Vector3> nodos = new List<Vector3>();
     readonly List<Vector4> ocupados = new List<Vector4>();
@@ -94,6 +94,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
             material.mainTexture = textura;
             material.mainTextureScale = new Vector2(espejo ? -region.width : region.width, region.height);
             material.mainTextureOffset = new Vector2(espejo ? region.xMax : region.xMin, region.yMin);
+            material.SetVector("_PieCorteza", new Vector4(region.yMin, 1f / region.height, 0, 0));
             materiales[i] = material;
         }
         return materiales;
@@ -131,6 +132,13 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
             if (indice < 2 && UsarSiluetaRecta(posicion)) indice = 3;
             bool espejo = Mathf.PerlinNoise(posicion.x * 15.21f + 32.7f, posicion.z * 15.21f + 12.8f) > .5f;
             silueta.sharedMaterial = sprites[indice + (espejo ? RegionesSprites.Length : 0)];
+            // Extender la sombra ya incluida en el árbol a ambos lados del corte del tronco.
+            var sombra = arbol.GetComponentInChildren<Canvas>();
+            if (sombra != null)
+            {
+                var t = sombra.transform;
+                t.localScale = Vector3.Scale(t.localScale, new Vector3(1.13f, 1f, 1.48f));
+            }
             // Las dos siluetas más anchas se achican en altura y anchura.
             float escalaSilueta = indice < 2 ? .90f : 1f;
             escala.x *= AnchosSprites[indice] * escalaSilueta;
@@ -215,6 +223,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
             ? Mathf.Clamp(CampaignManager.Instance.scMapaManager.ObtenerPasoMapa(), 3, 12) : 5;
         rng = new System.Random(unchecked(decorador.GetReliefSeed() ^ (zona.FASE * 19349663) ^ 0x4b057e));
         RecolectarExclusiones();
+        CrearSendaSalida();
         ConstruirGrieta();
         int cantidad = Mathf.Clamp(Mathf.RoundToInt(terreno.size.x * terreno.size.z / (paso * paso * 3.5f)), 24, 72);
         cantidad = Mathf.RoundToInt(cantidad * GraphicsQuality.Pick(.55f, .8f, 1f));
@@ -364,6 +373,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
     bool LugarLibre(Vector3 p, float radio, out Vector3 centro)
     {
         centro = p;
+        if (ValleSalidaBosque.Despejar(zona.SalidaBosque,p)) return false;
         if (!decorador.PasaMargenCornisaFrontal(p, radio)
             || !decorador.TrySampleSurface(p, out centro, out var normal) || normal.y < .92f) return false;
         foreach (var nodo in nodos)
@@ -428,6 +438,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
     sealed class Arboleda
     {
         public bool baja;
+        public int inicioFlores = int.MaxValue;
         public Mesh malla;
         public Material material;
         public readonly List<Vector3> pies = new List<Vector3>();
@@ -533,6 +544,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
             }
             CrearLote(atlas, grupo, textura, v, uv);
         }
+        if (hojas) PlantarSalida(robles,copas,hojasUV);
         CrearLote(2, robles, hojas, copas, hojasUV);
 
         // Un lote de matas bajas. La ceniza sustituye a las hojas a medida que avanza el incendio.
@@ -572,6 +584,7 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
                     matas.pies.Add(suelo);
                 }
             }
+            PlantarSalida(matas,vertices,tex);
             CrearLote(3,matas,hierba,vertices,tex);
         }
 
@@ -593,9 +606,24 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
             grupo.malla = new Mesh { name=go.name, hideFlags=HideFlags.DontSave };
             grupo.malla.SetVertices(v);
             grupo.malla.SetUVs(0,uv);
+            if (atlas >= 2 && zona.SalidaBosque.z > 0)
+            {
+                var viento = new List<Vector3>(v.Count);
+                for (int i=0; i<grupo.pies.Count; i++)
+                {
+                    var pie = grupo.pies[i];
+                    float fuerza = Mathf.InverseLerp(2,8,pie.x-zona.SalidaBosque.x);
+                    bool flor = i >= grupo.inicioFlores;
+                    var punta = new Vector3(fuerza,fuerza*(grupo.baja ? .043f : .021f),flor ? 1 : 0);
+                    var baseTallo = flor ? punta : new Vector3(fuerza,0,0);
+                    viento.Add(baseTallo); viento.Add(baseTallo); viento.Add(punta); viento.Add(punta);
+                }
+                grupo.malla.SetUVs(1,viento);
+            }
             grupo.Actualizar();
             grupo.malla.RecalculateNormals();
             grupo.material = new Material(shader) { mainTexture=textura, hideFlags=HideFlags.DontSave };
+            if (atlas >= 2 && zona.SalidaBosque.z > 0) grupo.material.SetFloat("_VegetacionViva",1);
             go.AddComponent<MeshFilter>().sharedMesh=grupo.malla;
             var renderer=go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=grupo.material;
@@ -788,9 +816,10 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
         var datos = contacto.GetRawTextureData<byte>();
         for (int k = 0; k < datos.Length; k++) datos[k] = 0;
         foreach (var grupo in arboledas)
-            foreach (var pie in grupo.pies)
-                if (!float.IsNaN(pie.x))
+            for (int i = 0; i < grupo.pies.Count && i < grupo.inicioFlores; i++)
+                if (!float.IsNaN(grupo.pies[i].x))
                 {
+                    var pie = grupo.pies[i];
                     if (grupo.baja) { Sombra(pie,.35f,.18f,116); continue; }
                     Sombra(pie,.59f,.34f);
                     Sombra(pie + new Vector3(-.24f,0,-.14f),.64f,.34f,120);
@@ -799,7 +828,8 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
         foreach (var adorno in adornos)
         {
             if (adorno.objeto == null || !adorno.objeto.activeSelf) continue;
-            var limites = adorno.objeto.GetComponent<MeshRenderer>().bounds;
+            // Los troncos altos apoyan sobre las raíces. La copa sólo interviene en la reserva de paso.
+            var limites = adorno.huella ?? adorno.objeto.GetComponent<MeshRenderer>().bounds;
             Sombra(limites.center,limites.extents.x+.18f,limites.extents.z+.14f);
         }
         void Sombra(Vector3 punto,float radioX,float radioZ,float fuerza=225)
@@ -854,6 +884,8 @@ public sealed partial class AdornosBosqueArdiente : MonoBehaviour
         grieta = Vector4.zero;
         if (raiz != null) { raiz.SetActive(false); Liberar(raiz); }
         foreach (var mesh in mallas) Liberar(mesh);
+        Liberar(gravaSalida);
+        gravaSalida = null;
         Liberar(cortezaAncestral);
         Liberar(material); adornos.Clear(); mallas.Clear();
     }

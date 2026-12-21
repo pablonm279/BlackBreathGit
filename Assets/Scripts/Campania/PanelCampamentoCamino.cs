@@ -265,7 +265,7 @@ public sealed partial class PanelCampamentoCamino : MonoBehaviour
         plaza.color = libre ? LibroUI.Verde : Aviso;
         plaza.text = libre ? L("Hay una plaza para ","Room for ","Há uma vaga para ","有空位可招募 ") + n
             : L("Sin plaza para el protector","No room for the protector","Sem vaga para o protetor","守卫没有空位");
-        bool pendiente = CM.ObraEncargada(MenuCaravana.ObraTiendas) || CM.ObraEnCurso(MenuCaravana.ObraTiendas);
+        bool pendiente = CM.ObraEnCurso(MenuCaravana.ObraTiendas); // una orden sin empezar no bloquea: se cancela y se mejora ya
         bool mejorar = !libre && !pendiente && CM.mejoraCaravanaTiendas < MenuCaravana.MaxTierMejoraCaravana;
         mejora.gameObject.SetActive(mejorar);
         ocupacion.gameObject.SetActive(!mejorar);
@@ -400,7 +400,7 @@ public sealed partial class PanelCampamentoCamino : MonoBehaviour
         if (Evento.Estado != EstadoCampamentoEnCamino.Eligiendo || Evento.Protector != protector) return;
         if (i == 4)
         {
-            if (!Evento.HayPlazaParaProtector && MenuCaravana.IntentarMejorarTiendas(CM,cotizacion))
+            if (!Evento.HayPlazaParaProtector && MenuCaravana.MejorarTiendasAlInstante(CM,cotizacion))
                 LibroUI.Sonar("Pulso",true);
             Actualizar(Evento.HayPlazaParaProtector,Evento.PuedeSobornar);
             return;

@@ -334,7 +334,9 @@ namespace EstudioBatalla
       e.clima = 1 + GUILayout.SelectionGrid(Mathf.Clamp(e.clima, 1, climas.Length) - 1, climas, 4, estBotonChico);
       GUILayout.Space(6);
       Fila("Inicio", () => e.emboscada = GUILayout.Toolbar(Mathf.Clamp(e.emboscada, 0, 3), EstudioCatalogo.Emboscadas, estBotonChico, GUILayout.Width(700)));
-      Fila("Fondo", () => e.fondo = Stepper(e.fondo, -1, 30, e.fondo < 0 ? "al azar" : "nº " + e.fondo));
+      bool fondoLamentos = e.zona == 1 && !e.subterraneo && e.fondo == EstudioSpawner.IndiceLamentosBosque;
+      Fila("Fondo", () => e.fondo = Stepper(e.fondo, -1, 30, e.fondo < 0 ? "al azar" : fondoLamentos
+        ? EstudioSpawner.NombreLamentos : "nº " + (e.fondo + 1), anchoTexto: fondoLamentos ? 220 : 90));
       Fila("", () => e.quitarObstaculos = GUILayout.Toggle(e.quitarObstaculos, " Quitar obstáculos al azar", estToggle));
       Fila("", () => e.saltarIntro = GUILayout.Toggle(e.saltarIntro, " Saltar la intro de batalla", estToggle));
       Fila("Semilla", () =>
@@ -770,7 +772,10 @@ namespace EstudioBatalla
       GUILayout.Label("Fondo", estNormal);
       GUILayout.BeginHorizontal();
       if (GUILayout.Button("◀", estBotonChico, GUILayout.Width(40))) EstudioSpawner.CambiarFondo(-1);
-      GUILayout.Label(EstudioSpawner.IndiceFondo < 0 ? "elegido por el juego" : (EstudioSpawner.IndiceFondo + 1) + " / " + EstudioSpawner.CantidadFondos, estChico, GUILayout.Width(160));
+      bool fondoLamentos = EstudioSpawner.FondoLamentosActivo;
+      string fondoActual = fondoLamentos ? EstudioSpawner.NombreLamentos : EstudioSpawner.IndiceFondo < 0
+        ? "elegido por el juego" : (EstudioSpawner.IndiceFondo + 1) + " / " + EstudioSpawner.CantidadFondos;
+      GUILayout.Label(fondoActual, estChico, GUILayout.Width(fondoLamentos ? 200 : 160));
       if (GUILayout.Button("▶", estBotonChico, GUILayout.Width(40))) EstudioSpawner.CambiarFondo(1);
       GUILayout.EndHorizontal();
       if (bm != null && GUILayout.Button("Quitar obstáculos", estBotonChico)) EstudioSpawner.QuitarObstaculos();
@@ -1043,10 +1048,10 @@ namespace EstudioBatalla
       GUILayout.EndHorizontal();
     }
 
-    int Stepper(int valor, int min, int max, string texto, int paso = 1)
+    int Stepper(int valor, int min, int max, string texto, int paso = 1, int anchoTexto = 90)
     {
       if (GUILayout.Button("-", estBotonChico, GUILayout.Width(30))) valor = Mathf.Max(min, valor - paso);
-      GUILayout.Label(texto, estNormal, GUILayout.Width(90));
+      GUILayout.Label(texto, estNormal, GUILayout.Width(anchoTexto));
       if (GUILayout.Button("+", estBotonChico, GUILayout.Width(30))) valor = Mathf.Min(max, valor + paso);
       return valor;
     }

@@ -12,29 +12,37 @@ public static class CicloPestanasMando
   {
     if (pestanas == null || pestanas.Length < 2 || elegir == null) { return; }
 
-    bool hayMando = EntradaMando.HayMando;
+    bool hayMando = EntradaMando.HayMando && !OpcionesCargarPlayerPrefsUI.HayAbierta && !EntradaTextoUI.BloquearAtajos;
     int anterior = hayMando ? Vecina(pestanas, actual, -1) : -1;
     int siguiente = hayMando ? Vecina(pestanas, actual, 1) : -1;
 
+    bool ver = hayMando && EntradaMando.MostrarGlifos;
+    bool verAnterior = ver && anterior >= 0 && AtajoBotonMando.RecibiriaClic(pestanas[anterior].transform);
+    bool verSiguiente = ver && siguiente >= 0 && (siguiente == anterior ? verAnterior : AtajoBotonMando.RecibiriaClic(pestanas[siguiente].transform));
     for (int i = 0; i < pestanas.Length; i++)
     {
       if (pestanas[i] == null) { continue; }
-      GlifoMando glifo = i == siguiente ? GlifoMando.CrucetaDerecha : (i == anterior ? GlifoMando.CrucetaIzquierda : GlifoMando.Ninguno);
-      InsigniaGlifoMando insignia = pestanas[i].GetComponent<InsigniaGlifoMando>();
-      if (insignia == null)
-      {
-        if (glifo == GlifoMando.Ninguno) { continue; }
-        insignia = InsigniaGlifoMando.Asegurar(pestanas[i].gameObject, glifo, new Vector2(1f, 1f));
-      }
-
-      if (insignia != null) { insignia.Glifo = glifo; }
+      GameObject tab = pestanas[i].gameObject;
+      MostrarFlecha(tab, verAnterior && i == anterior, GlifoMando.CrucetaIzquierda, Vector2.zero);
+      MostrarFlecha(tab, verSiguiente && i == siguiente, GlifoMando.CrucetaDerecha, Vector2.right);
     }
 
-    if (!hayMando || EntradaTextoUI.EscribiendoTexto || OpcionesCargarPlayerPrefsUI.HayAbierta) { return; }
-
+    if (!hayMando || EntradaMando.ClicProgramado) { return; }
     AtajosOpcionesMando.ReservarCrucetaHorizontal();
-    if (EntradaMando.GlifoPresionado(GlifoMando.CrucetaIzquierda) && anterior >= 0) { elegir(anterior); }
-    else if (EntradaMando.GlifoPresionado(GlifoMando.CrucetaDerecha) && siguiente >= 0) { elegir(siguiente); }
+    int destino = EntradaMando.GlifoPresionado(GlifoMando.CrucetaIzquierda) ? anterior
+      : EntradaMando.GlifoPresionado(GlifoMando.CrucetaDerecha) ? siguiente : -1;
+    if (destino >= 0 && AtajoBotonMando.RecibiriaClic(pestanas[destino].transform))
+    {
+      elegir(destino);
+      if (pestanas[destino]) { AtajoBotonMando.Enfocar(pestanas[destino].transform); }
+    }
+  }
+
+  private static void MostrarFlecha(GameObject tab, bool mostrar, GlifoMando glifo, Vector2 esquina)
+  {
+    var pista = InsigniaGlifoMando.Buscar(tab, esquina);
+    if (pista != null) { pista.Glifo = mostrar ? glifo : GlifoMando.Ninguno; }
+    else if (mostrar) { InsigniaGlifoMando.Asegurar(tab, glifo, esquina); }
   }
 
   private static int Vecina<T>(T[] pestanas, int actual, int paso) where T : Component
@@ -43,7 +51,9 @@ public static class CicloPestanasMando
     for (int k = 1; k < n; k++)
     {
       int i = ((actual + paso * k) % n + n) % n;
-      if (pestanas[i] != null && pestanas[i].gameObject.activeInHierarchy) { return i; }
+      if (pestanas[i] == null || !pestanas[i].gameObject.activeInHierarchy) { continue; }
+      if (pestanas[i].TryGetComponent<UnityEngine.UI.Selectable>(out var boton) && !boton.IsInteractable()) { continue; }
+      return i;
     }
 
     return -1;

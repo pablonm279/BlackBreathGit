@@ -60,6 +60,7 @@ public class AlientoNegroVFX : MonoBehaviour
     Coroutine audioCoroutine;
     float progresoActual;
     float valorActualVisual;
+    bool siguiendoTiempoCampania;
     bool emissionDefaultEnabled = true;
     float audioVolumenBase = 1f;
     float audioFinSilencioInicial = 0f;
@@ -124,6 +125,7 @@ public class AlientoNegroVFX : MonoBehaviour
 
     public void AvanzarAlientoNegro(int cant)
     {
+        siguiendoTiempoCampania = false;
         float valorActual = ObtenerValorAlientoNegro();
         float nuevoProgreso = CalcularProgreso(valorActual);
         Vector3 destino = CalcularDestinoParaValor(valorActual, nuevoProgreso);
@@ -148,16 +150,42 @@ public class AlientoNegroVFX : MonoBehaviour
         moverCoroutine = StartCoroutine(Mover(valorActual, destino, nuevoProgreso, duracion));
     }
 
+    // El reloj ya avanza por frame: seguirlo sin abrir ni reiniciar un tween en cada tick.
+    internal void SeguirTiempoCampania()
+    {
+        if (moverCoroutine != null)
+        {
+            StopCoroutine(moverCoroutine);
+            moverCoroutine = null;
+        }
+
+        if (!siguiendoTiempoCampania && isActiveAndEnabled)
+            ActivarParticulas();
+        siguiendoTiempoCampania = true;
+        SincronizarConEstadoActual();
+    }
+
+    internal void FinalizarSeguimientoTiempoCampania()
+    {
+        if (!siguiendoTiempoCampania)
+        {
+            AvanzarAlientoNegro(0);
+            return;
+        }
+
+        siguiendoTiempoCampania = false;
+        // Mantener el aviso sonoro al terminar; no reiniciarlo durante los ticks.
+        if (isActiveAndEnabled && moverCoroutine == null)
+            ActivarAudio();
+    }
+
     IEnumerator Mover(float valorDestino, Vector3 destinoFinal, float destinoProgreso, float duracionTotal)
     {
         ActivarParticulas();
         ActivarAudio();
 
         List<Vector3> ruta = ConstruirRutaHastaValor(valorDestino);
-        if (ruta.Count == 0)
-        {
-            ruta.Add(destinoFinal);
-        }
+        ruta.Add(destinoFinal);
 
         float progresoInicialTotal = progresoActual;
         float valorInicialTotal = valorActualVisual;
@@ -317,20 +345,27 @@ public class AlientoNegroVFX : MonoBehaviour
 
     Vector3 CalcularDestinoParaValor(float valor, float progresoFallback)
     {
-        if (TryObtenerPosicionPunto(Mathf.RoundToInt(valor), out Vector3 posicionPunto))
-        {
-            return posicionPunto;
-        }
+        int inferior = Mathf.FloorToInt(valor);
+        float fraccion = valor - inferior;
+        bool tieneInferior = TryObtenerPosicionPunto(inferior, out Vector3 desde);
+        if (fraccion <= 0f)
+            return tieneInferior ? desde : CalcularDestino(progresoFallback);
 
-        return CalcularDestino(progresoFallback);
+        int superior = inferior + 1;
+        bool tieneSuperior = TryObtenerPosicionPunto(superior, out Vector3 hasta);
+        if (!tieneInferior && !tieneSuperior)
+            return CalcularDestino(progresoFallback);
+
+        // Interpolar incluso al salir del tramo con anclas para no saltar al fallback.
+        if (!tieneInferior) desde = CalcularDestino(CalcularProgreso(inferior));
+        if (!tieneSuperior) hasta = CalcularDestino(CalcularProgreso(superior));
+        return Vector3.Lerp(desde, hasta, fraccion);
     }
 
     List<Vector3> ConstruirRutaHastaValor(float valorDestino)
     {
         var ruta = new List<Vector3>();
-        int valorObjetivo = Mathf.RoundToInt(valorDestino);
-        int valorVisualActualRedondeado = Mathf.RoundToInt(valorActualVisual);
-        int direccion = valorObjetivo.CompareTo(valorVisualActualRedondeado);
+        int direccion = valorDestino.CompareTo(valorActualVisual);
 
         if (direccion == 0)
         {
@@ -341,7 +376,7 @@ public class AlientoNegroVFX : MonoBehaviour
             ? Mathf.FloorToInt(valorActualVisual)
             : Mathf.CeilToInt(valorActualVisual);
 
-        for (int valor = valorBase + direccion; direccion > 0 ? valor <= valorObjetivo : valor >= valorObjetivo; valor += direccion)
+        for (int valor = valorBase + direccion; direccion > 0 ? valor < valorDestino : valor > valorDestino; valor += direccion)
         {
             ruta.Add(CalcularDestinoParaValor(valor, CalcularProgreso(valor)));
         }
@@ -679,6 +714,7 @@ public class AlientoNegroVFX : MonoBehaviour
     void OnDisable()
     {
         AjustesAudio.VolumenSfxCambiado -= OnVolumenSfxCambiado;
+        siguiendoTiempoCampania = false;
         if (moverCoroutine != null)
         {
             StopCoroutine(moverCoroutine);

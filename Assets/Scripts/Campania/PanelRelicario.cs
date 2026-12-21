@@ -21,7 +21,7 @@ internal sealed class PanelRelicario : MonoBehaviour
     static string Llamas(int c)=>c+" "+(c==1?L("llama","flame","chama","火焰"):L("llamas","flames","chamas","火焰"));
     static string Salir=>L("Volver al camino","Back to the road","Voltar à estrada","返回旅途");
     static string Elegir=>L("Elegir personaje","Choose character","Escolher personagem","选择角色");
-    static string Descanso=>L("Descansar aquí otorga una bendición de 96 h y una llama de fervor.","Resting here grants a 96 h blessing and one flame of fervor.","Descansar aqui concede uma bênção de 96 h e uma chama de fervor.","在这里休息可获得96小时祝福和一簇火焰。");
+    static string Descanso=>L("Descansar aquí otorga una bendición de 4 días y una llama de fervor.","Resting here grants a 4-day blessing and one flame of fervor.","Descansar aqui concede uma bênção de 4 dias e uma chama de fervor.","在这里休息可获得4天祝福和一簇火焰。");
     string[] nombres, resumen, detalle;
     static readonly int[] precios={1,1,1,2,2,2,3};
     void Textos()
@@ -81,6 +81,9 @@ internal sealed class PanelRelicario : MonoBehaviour
         b.onClick.AddListener(()=>{if(!b || !b.interactable)return;if(Application.isPlaying)Sonar("Pulso");accion();});
         return b;
     }
+    AtajoBotonMando salirSantuario;
+    BotonEventoCampania accionPlegaria;
+
     BotonEventoCampania Placa(Transform p,string s,float x,float y,float w,float h,Action accion,bool viva=true)
     {
         var im=Fondo(p,x,y,w,h,viva?new Color32(101,42,26,255):Base);
@@ -182,7 +185,9 @@ internal sealed class PanelRelicario : MonoBehaviour
             Fondo(panel,0,0,560,224,new Color32(30,20,18,255));
             Rot(panel,Destruccion,32,19,496,72,25,Tinta,true,true);
             Rot(panel,"−10 "+Esperanza,25,92,510,36,22,Rojo,true);
-            Placa(panel,L("Continuar","Continue","Continuar","继续"),179,151,202,45,cm.CerrarRelicario);
+            var continuar=Placa(panel,L("Continuar","Continue","Continuar","继续"),179,151,202,45,cm.CerrarRelicario);
+            AtajoBotonMando.Volver(continuar);
+            AtajoBotonMando.Enfocar(continuar.transform);
             LateUpdate();return;
         }
         Imagen(panel,"Retablo",-34,-34,1378,788,Arte("ReliquiaMarco"),Color.white);
@@ -232,10 +237,12 @@ internal sealed class PanelRelicario : MonoBehaviour
             Imagen(f.transform,"Filete",0,51,530,1,null,new Color32(185,142,85,75));
         }
         eleccion=Caja(panel,"Plegaria",726,508,530,170);
-        Placa(panel,Salir,533,696,244,43,cm.CerrarRelicario,false);
+        salirSantuario=AtajoBotonMando.Volver(Placa(panel,Salir,533,696,244,43,cm.CerrarRelicario,false));
+        AtajoBotonMando.Enfocar(salirSantuario.transform);
         potencia=cm.PotenciaReliquia;Actualizar();LateUpdate();
     }
     void Historia(){
+        if(salirSantuario)salirSantuario.enabled=true;
         Borrar(izq);
         var t=Rot(izq,L("Has llegado a un Santuario de Purificadores, varios se han construido en la región para dar apoyo y plegarias a los valientes que combatieron al Liche.\n\nHoy, si bien está abandonado, mantiene su aura de tranquilidad y puedes depositar ofrendas para realizar una plegaria de purificación.",
             "You have reached a Purifier Shrine. Several were built in the region to offer support and prayers to those who fought the Lich.\n\nThough abandoned today, it retains its tranquil aura. Here you can make offerings and pray for purification.",
@@ -290,6 +297,8 @@ internal sealed class PanelRelicario : MonoBehaviour
         var bloqueo=Bloqueo();
         Rot(eleccion,bloqueo??limite,18,114,253,45,17,Mate,false,true,true);
         var b=Placa(eleccion,Individual?Elegir+" ›":L("Invocar","Invoke","Invocar","施放")+" · "+Llamas(precios[i]),282,112,232,44,()=>{if(Individual)Objetivo();else Invocar(null);},bloqueo==null);
+        accionPlegaria=b;
+        AtajoBotonMando.Principal(b);
         b.interactable=bloqueo==null;
     }
 
@@ -316,7 +325,12 @@ internal sealed class PanelRelicario : MonoBehaviour
             Boton(fila,()=>Invocar(p));
             FichaPersonajeCampania.AñadirHover(fila.gameObject,p);
         }
-        Placa(f,L("Cancelar","Cancel","Cancelar","取消"),144,alto-58,212,40,Cancelar,false);
+        var cancelar=Placa(f,L("Cancelar","Cancel","Cancelar","取消"),144,alto-58,212,40,()=>{
+            Cancelar();
+            AtajoBotonMando.Enfocar(accionPlegaria.transform);
+        },false);
+        AtajoBotonMando.Volver(cancelar);
+        AtajoBotonMando.Enfocar(cancelar.transform);
     }
     void Invocar(Personaje p){
         if(ocupado || !isActiveAndEnabled || !cm.SantuarioDisponible || Bloqueo()!=null || (Individual && !Valido(seleccion,p)))return;
@@ -346,7 +360,13 @@ internal sealed class PanelRelicario : MonoBehaviour
             Borrar(izq);Icon(izq,seleccion,159,2,52);
             Rot(izq,nombres[seleccion],0,61,370,40,27,Ambar,true);
             Rot(izq,resultado,5,104,360,62,21,Tinta,true,true);
-            Placa(izq,L("Volver","Back","Voltar","返回"),95,177,180,39,Historia,false);
+            salirSantuario.enabled=false;
+            var volver=Placa(izq,L("Volver","Back","Voltar","返回"),95,177,180,39,()=>{
+                Historia();
+                AtajoBotonMando.Enfocar(salirSantuario.transform);
+            },false);
+            AtajoBotonMando.Volver(volver);
+            AtajoBotonMando.Enfocar(volver.transform);
             Actualizar();SonidoBendicion();
         }finally{ocupado=false;}
     }

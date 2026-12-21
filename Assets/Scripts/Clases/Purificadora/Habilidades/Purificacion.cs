@@ -64,6 +64,14 @@ public class Purificacion : Habilidad
       int baseMax = 7 + Mathf.FloorToInt(poderActual / 2f);
       int danioMinConFervor = baseMin * multiplicadorFervor;
       int danioMaxConFervor = baseMax * multiplicadorFervor;
+      // El comportamiento actual termina siempre con Fervor en cero y no hay delta para IV a.
+      string notaRamas = NIVEL == 3 && DebeMostrarProximaMejoraDescripcion()
+        ? (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado
+          ? "IV a: \u76ee\u524d\u6ca1\u6709\u989d\u5916\u6548\u679c\u3002\nIV b: \u76ee\u524d\u6ca1\u6709\u989d\u5916\u6548\u679c\u3002"
+          : esIngles ? "IV a: No additional effect.\nIV b: No additional effect."
+          : esPortugues ? "IV a: Sem efeito adicional.\nIV b: Sem efeito adicional."
+          : "IV a: Sin efecto adicional.\nIV b: Sin efecto adicional.")
+        : null;
 
       string tituloEs = "Purificacion I";
       string tituloEn = "Purification I";
@@ -98,7 +106,7 @@ public class Purificacion : Habilidad
             LineaDescripcion("Successful save", $"Suffers {danioMinConFervor}-{danioMaxConFervor} damage.", 1),
             LineaDescripcion("Failed save", $"Suffers {danioMinConFervor * 2}-{danioMaxConFervor * 2} damage and gains {ardiendo}.", 1),
             LineaDescripcion("On cast", $"{fervorSinValor} becomes 0.")
-          });
+          }, proximaMejora: notaRamas);
         return;
       }
 
@@ -129,7 +137,7 @@ public class Purificacion : Habilidad
             LineaDescripcion("豁免成功", $"受到 {danioMinConFervor}-{danioMaxConFervor} 点伤害。", 1),
             LineaDescripcion("豁免失败", $"受到 {danioMinConFervor * 2}-{danioMaxConFervor * 2} 点伤害，并获得{ardiendoZh}。", 1),
             LineaDescripcion("使用时", $"{fervorSinValorZh}归零。")
-          });
+          }, proximaMejora: notaRamas);
         return;
       }
 
@@ -154,7 +162,7 @@ public class Purificacion : Habilidad
             LineaDescripcion("Resistência bem-sucedida", $"Sofre {danioMinConFervor}-{danioMaxConFervor} de dano.", 1),
             LineaDescripcion("Resistência falha", $"Sofre {danioMinConFervor * 2}-{danioMaxConFervor * 2} de dano e recebe {queimando}.", 1),
             LineaDescripcion("Ao usar", $"{fervorSinValor} vai para 0.")
-          });
+          }, proximaMejora: notaRamas);
         return;
       }
 
@@ -178,7 +186,7 @@ public class Purificacion : Habilidad
             LineaDescripcion("TS superada", $"Sufre {danioMinConFervor}-{danioMaxConFervor} de daño.", 1),
             LineaDescripcion("TS fallida", $"Sufre {danioMinConFervor * 2}-{danioMaxConFervor * 2} de daño y obtiene {ardiendo}.", 1),
             LineaDescripcion("Al lanzar", $"{fervorSinValor} queda en 0.")
-          });
+          }, proximaMejora: notaRamas);
         return;
       }
 

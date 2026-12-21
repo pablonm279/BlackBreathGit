@@ -94,6 +94,14 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
     internal SaveSlotsPanelUI PartidasMargen => panelPartidas;
 
 
+    internal static int SonidoSegundoPlanoPorDefecto => PlataformaRuntime.EsSteamDeck ? 0 : 1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AplicarSonidoSegundoPlanoAlIniciar()
+    {
+        Application.runInBackground = PlayerPrefs.GetInt("Background_Sound", SonidoSegundoPlanoPorDefecto) == 1;
+    }
+
     void Start()
     {
         InicializarCalibracionVisualPorDefecto();
@@ -618,7 +626,7 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
         AudioListener.volume = volumenMaestro;
 
         // Sonido en segundo plano
-        musicInBackground = PlayerPrefs.GetInt("Background_Sound", 1) == 1;
+        musicInBackground = PlayerPrefs.GetInt("Background_Sound", SonidoSegundoPlanoPorDefecto) == 1;
         if (musicInBackgroundToggle != null)
         {
             musicInBackgroundToggle.SetIsOnWithoutNotify(musicInBackground);

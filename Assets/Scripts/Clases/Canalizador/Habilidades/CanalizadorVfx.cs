@@ -134,10 +134,15 @@ public sealed class CanalizadorVfx : MonoBehaviour
 
     void LateUpdate()
     {
+        // La muerte puede desactivar al objetivo sin destruirlo ni descargar la escena.
+        if (forma == Forma.Marca && (!seguir || seguir.HP_actual < 1f || !seguir.isActiveAndEnabled))
+        {
+            Destroy(gameObject);
+            return;
+        }
         if (BattleManager.Instance && BattleManager.Instance.PausaCombateActiva) return;
         if (forma == Forma.Marca)
         {
-            if (!seguir) { Destroy(gameObject); return; }
             transform.position = VfxKit.Pecho(seguir,.84f);
         }
         var cam = Camera.main;

@@ -78,6 +78,8 @@ public sealed class VidaGlain
         }
         proximoCruce = azarAves.Next(20,56);
 
+        // La arboleda del jefe ya integra su dosel; no superponer troncos ajenos a esa composicion.
+        if (claro == "Lamentos") return;
         var shaderPlanos = Resources.Load<Shader>("Glain/Planos");
         var ramas = Resources.Load<Texture2D>("Glain/Copa");
         var troncos = Resources.Load<Texture2D>("Glain/Troncos");

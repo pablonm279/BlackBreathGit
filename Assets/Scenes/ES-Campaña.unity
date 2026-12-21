@@ -137937,7 +137937,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 25.359863, y: -7.940613}
+  m_AnchoredPosition: {x: 25.359863, y: -7.940674}
   m_SizeDelta: {x: 250.30005, y: -484.57}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &287637062
@@ -435206,9 +435206,9 @@ MonoBehaviour:
     valentiaMaxPct: 0
     valentiaMaxFlat: 0
     ataquePct: 0
-    ataqueFlat: -2
+    ataqueFlat: 0
     defensaPct: 0
-    defensaFlat: -1
+    defensaFlat: -2
     armaduraPct: 0
     armaduraFlat: 0
     iniciativaPct: 0
@@ -435220,11 +435220,11 @@ MonoBehaviour:
     resistAllFlat: -1
     tsAllPct: 0
     tsAllFlat: 0
-    danioPorcPct: -15
+    danioPorcPct: 0
     danioPorcFlat: 0
   presetSeleccionado: 3
   usarPresets: 1
-  puntosExtraEnemigos: -15
+  puntosExtraEnemigos: 0
 --- !u!114 &1009579543
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -462457,8 +462457,8 @@ MonoBehaviour:
   debugSaltarTutorialAlIniciar: 0
   debugForzarMapaLinealTutorialAlIniciar: 0
   debugPermitirZonaBosque: 1
-  debugPermitirZonaPasoVientoHelado: 1
-  debugPermitirZonaNedukazal: 1
+  debugPermitirZonaPasoVientoHelado: 0
+  debugPermitirZonaNedukazal: 0
   debugIniciarConEstadosCaravana: 0
   debugForzarCombateFinalBosqueAlIniciar: 0
   debugForzarCombateJefeGulekGulAlIniciar: 0
@@ -673442,12 +673442,14 @@ MonoBehaviour:
         displayName: Vengadores de Kadryn
         tiers:
           tier1:
+          - {fileID: 5662508880646372543, guid: 0961e4b5f38b5ff2a6d964ec1b26d8ea, type: 3}
+          tier2:
           - {fileID: 5662508880646372543, guid: 0d913f02ddc553a46a54ec56e3814f4b, type: 3}
           - {fileID: 5662508880646372543, guid: 2c9c2b7f82cb1314f82b8859db7f12b2, type: 3}
           - {fileID: 5662508880646372543, guid: 870512d8cc224474c85ae7634324084a, type: 3}
-          tier2:
           - {fileID: 5662508880646372543, guid: 58356cac127045c4a8852b01d0118399, type: 3}
-          tier3: []
+          tier3:
+          - {fileID: 5662508880646372543, guid: 435e370fae6058f8b151b558d0c98208, type: 3}
           tier4: []
           tier5: []
       - factionId: Corruptos
@@ -673481,10 +673483,11 @@ MonoBehaviour:
         displayName: Vengadores de Kadryn
         tiers:
           tier1:
+          - {fileID: 5662508880646372543, guid: 0961e4b5f38b5ff2a6d964ec1b26d8ea, type: 3}
+          tier2:
           - {fileID: 5662508880646372543, guid: 0d913f02ddc553a46a54ec56e3814f4b, type: 3}
           - {fileID: 5662508880646372543, guid: 2c9c2b7f82cb1314f82b8859db7f12b2, type: 3}
           - {fileID: 5662508880646372543, guid: 870512d8cc224474c85ae7634324084a, type: 3}
-          tier2:
           - {fileID: 5662508880646372543, guid: 58356cac127045c4a8852b01d0118399, type: 3}
           tier3: []
           tier4: []
@@ -673520,12 +673523,14 @@ MonoBehaviour:
         displayName: Vengadores de Kadryn
         tiers:
           tier1:
+          - {fileID: 5662508880646372543, guid: 0961e4b5f38b5ff2a6d964ec1b26d8ea, type: 3}
+          tier2:
           - {fileID: 5662508880646372543, guid: 0d913f02ddc553a46a54ec56e3814f4b, type: 3}
           - {fileID: 5662508880646372543, guid: 2c9c2b7f82cb1314f82b8859db7f12b2, type: 3}
           - {fileID: 5662508880646372543, guid: 870512d8cc224474c85ae7634324084a, type: 3}
-          tier2:
           - {fileID: 5662508880646372543, guid: 58356cac127045c4a8852b01d0118399, type: 3}
-          tier3: []
+          tier3:
+          - {fileID: 5662508880646372543, guid: 435e370fae6058f8b151b558d0c98208, type: 3}
           tier4: []
           tier5: []
       - factionId: Corruptos
@@ -673604,11 +673609,7 @@ MonoBehaviour:
           tier3: []
           tier4: []
           tier5: []
-  debugEncounterUnits:
-  - {fileID: 5180685758418028099, guid: c1ca8d2c62525c37877d6c00fbdecb34, type: 3}
-  - {fileID: 5180685758418028099, guid: c1ca8d2c62525c37877d6c00fbdecb34, type: 3}
-  - {fileID: 6329245449694257212, guid: 17995df46a410e8408fdb021bfb4fdb1, type: 3}
-  - {fileID: 6329245449694257212, guid: 17995df46a410e8408fdb021bfb4fdb1, type: 3}
+  debugEncounterUnits: []
   usarTexturaProceduralBosqueAngustiante: 0
   texturaSueloBosqueAngustiante:
     tamanoTextura: 2048
@@ -896879,7 +896880,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -2.8378906, y: -15.671814}
+  m_AnchoredPosition: {x: -2.8378906, y: -15.671875}
   m_SizeDelta: {x: 224.154, y: 172.417}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2122046958

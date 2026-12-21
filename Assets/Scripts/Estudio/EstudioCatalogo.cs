@@ -123,6 +123,12 @@ namespace EstudioBatalla
         }
       }
 
+      // Variante exclusiva del jefe: queda disponible en Estudio sin sumarla a los pools de campaña.
+      GameObject raizLamentos = Resources.Load<GameObject>(RaizLamentosVisual.RutaPrefab);
+      bool ingles = TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaIngles;
+      Agregar(raizLamentos, "Bosque / Jefe", 0, vistos, RaizLamentosVisual.IdAtlas,
+        ingles ? "Tree of Laments Root" : "Raíz del Árbol de los Lamentos");
+
       enemigos.Sort((a, b) =>
       {
         int c = string.Compare(a.origen, b.origen, StringComparison.Ordinal);
@@ -174,7 +180,8 @@ namespace EstudioBatalla
       }
     }
 
-    static void Agregar(GameObject go, string origen, int tier, HashSet<GameObject> vistos)
+    static void Agregar(GameObject go, string origen, int tier, HashSet<GameObject> vistos,
+      string clave = null, string nombreVisible = null)
     {
       if (go == null || !vistos.Add(go))
       {
@@ -188,7 +195,11 @@ namespace EstudioBatalla
       }
 
       string visible = !string.IsNullOrEmpty(u.uNombre) ? u.uNombre : go.name;
-      if (TRADU.i != null)
+      if (!string.IsNullOrEmpty(nombreVisible))
+      {
+        visible = nombreVisible;
+      }
+      else if (TRADU.i != null)
       {
         visible = TRADU.i.Traducir(visible);
       }
@@ -197,7 +208,7 @@ namespace EstudioBatalla
       enemigos.Add(new EntradaEnemigo
       {
         prefab = go,
-        nombre = go.name,
+        nombre = clave ?? go.name,
         visible = visible,
         origen = origen,
         tier = tier > 0 ? tier : (ia != null ? ia.tierEnemigo : 0),

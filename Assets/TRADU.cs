@@ -72,6 +72,10 @@ public class TRADU : MonoBehaviour
     {
         string traducidoHada = HadaCenizaTextos.Traducir(textComponent, nIdioma);
         if (traducidoHada != null) return traducidoHada;
+        string traducidoFanatico = FanaticoKadrynTextos.Traducir(textComponent, nIdioma);
+        if (traducidoFanatico != null) return traducidoFanatico;
+        string traducidoSilenciador = SilenciadorKadrynTextos.Traducir(textComponent, nIdioma);
+        if (traducidoSilenciador != null) return traducidoSilenciador;
 
         string resultado = "SIN TRADUCCION";
 
@@ -3049,8 +3053,8 @@ public class TRADU : MonoBehaviour
             case "Ola de Calor: +1 Fatiga. Día Libre da +5 Esperanza, otras Tareas Civiles dan -3.":
                 r = "Heat Wave: +1 Fatigue. \"Free Day\" gives +5 Hope, other Civil Tasks give -3.";
                 break;
-            case "Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.":
-                r = "Rain: -5 Hope. -15% Supply Gathering, -20% Ambush chances.";
+            case "Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.":
+                r = "Rain: -5 Hope. -15% Supply Gathering, -10% Ambush chances.";
                 break;
             case "Nieve: solo permite Descansar o Guardia. -15% velocidad de viaje y Recolecciones, -20% Emboscada. Cada tramo recorrido da -3 Esperanza.":
                 r = "Snow: only Rest or Guard is allowed. -15% travel speed and Gatherings, -20% Ambush. Each map section traveled gives -3 Hope.";
@@ -6980,8 +6984,8 @@ public class TRADU : MonoBehaviour
             case " obtiene ":
                 r = " gets ";
                 break;
-            case ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.":
-                r = ": -Rain: -5 Hope. -15% Supplies Gathering, -20% Ambush Chance.";
+            case ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.":
+                r = ": -Rain: -5 Hope. -15% Supplies Gathering, -10% Ambush Chance.";
                 break;
             case "Defender":
                 r = "Defend";
@@ -10708,8 +10712,8 @@ public class TRADU : MonoBehaviour
             case "Ola de Calor: +1 Fatiga. Día Libre da +5 Esperanza, otras Tareas Civiles dan -3.":
                 r = "Onda de Calor: +1 Fadiga. \"Dia Livre\" concede +5 Esperança, outras Tarefas Civis concedem -3.";
                 break;
-            case "Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.":
-                r = "Chuva: -5 Esperança. -15% Coleta de Suprimentos, -20% chance de Emboscada.";
+            case "Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.":
+                r = "Chuva: -5 Esperança. -15% Coleta de Suprimentos, -10% chance de Emboscada.";
                 break;
             case "Nieve: solo permite Descansar o Guardia. -15% velocidad de viaje y Recolecciones, -20% Emboscada. Cada tramo recorrido da -3 Esperanza.":
                 r = "Neve: permite apenas Descansar ou Guarda. -15% de velocidade de viagem e Coletas, -20% de Emboscada. Cada trecho percorrido causa -3 de Esperança.";
@@ -14621,8 +14625,8 @@ public class TRADU : MonoBehaviour
             case " obtiene ":
                 r = " recebe ";
                 break;
-            case ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.":
-                r = ": -Chuva: -5 Esperança. -15% Coleta de Suprimentos, -20% de chance de Emboscada.";
+            case ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.":
+                r = ": -Chuva: -5 Esperança. -15% Coleta de Suprimentos, -10% de chance de Emboscada.";
                 break;
             case "Defender":
                 r = "Defender";

@@ -674,6 +674,7 @@ public class MapDecorator : MonoBehaviour
             bool batalla = BarricadaBosque.Corresponde(nodo, codigo, zona);
             if (abierto && !batalla) continue;
             float radio = batalla ? BarricadaBosque.RadioClaro(codigo) : radioBase;
+            if (batalla && codigo == BarricadaBosque.CodigoJefe) radio = 1.67f;
             clarosBosque[nodo] = (nodo.transform.position, radio, batalla);
             DespejarBosque(arbolesBosque, nodo.transform.position, radio);
             if (batalla) DespejarBosque(rocasYRaicesBosque, nodo.transform.position, radio);
@@ -1181,7 +1182,10 @@ public class MapDecorator : MonoBehaviour
 
     void OcultarDecoracionRemovibleCercanaASegmento(Vector3 a, Vector3 b, float radio, float radioSqr)
     {
-        CellKey cmin = CellDecoracionRemovible(Mathf.Min(a.x, b.x) - radio, Mathf.Min(a.z, b.z) - radio);
+        // Con la cámara oblicua, la copa de los troncos al sur se proyecta sobre la senda.
+        // Ampliar sólo la búsqueda al revelar el camino. Las rutas reservadas no se delatan.
+        float copa = zonaRelieveActual == 1 ? .68f : 0f;
+        CellKey cmin = CellDecoracionRemovible(Mathf.Min(a.x, b.x) - radio, Mathf.Min(a.z, b.z) - radio - copa);
         CellKey cmax = CellDecoracionRemovible(Mathf.Max(a.x, b.x) + radio, Mathf.Max(a.z, b.z) + radio);
 
         for (int x = cmin.x; x <= cmax.x; x++)
@@ -1200,7 +1204,10 @@ public class MapDecorator : MonoBehaviour
                     continue;
                 }
 
-                if (DistSegXZSqr(go.transform.position, a, b) <= radioSqr)
+                Vector3 pie = go.transform.position;
+                if (DistSegXZSqr(pie, a, b) <= radioSqr
+                    || (copa > 0f && DistSegXZSqr(pie + Vector3.forward * copa, a, b) <= radioSqr
+                        && go.name.StartsWith("BosqueArdiente - Arbol", System.StringComparison.Ordinal)))
                 {
                     go.SetActive(false);
                 }
@@ -2589,6 +2596,9 @@ public class MapDecorator : MonoBehaviour
             }
             if (go.activeSelf) (esArbolBosque ? arbolesBosque : rocasYRaicesBosque).Add(go);
         }
+        // Resolver después de la tirada para no cambiar la semilla del resto del mapa.
+        if (esBosqueArdiente && ValleSalidaBosque.Retirar(zonaDecoracion, prefab, pos))
+            go.SetActive(false);
         // Escala del prefab NO se toca (asegurate que este GameObject padre está en 1,1,1).
     }
 

@@ -102,6 +102,9 @@ public abstract class Trampa : MonoBehaviour
     {
         await BattleManager.DelayCombateAsync(100); // Delay mínimo de 100ms
 
+        // Start descarta las trampas que nacen sobre un obstáculo durante la espera.
+        if (!this || !isActiveAndEnabled) return;
+
         var canvas = GetComponentInChildren<Canvas>();
         var casilla = GetComponent<Casilla>();
         if (canvas != null && casilla != null)

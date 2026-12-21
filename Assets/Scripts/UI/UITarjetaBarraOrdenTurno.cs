@@ -25,6 +25,8 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
     private bool eraTurnoActual;
     private float vidaObjetivo = 1f;
     private float velocidadVida;
+    private MarcoTurnoActual marcoTurno;
+    private Vector3 escalaSeleccion;
     private Outline marcadorSiguiente;
     private bool esSiguiente;
     private Color colorBaseRetrato = Color.white;
@@ -269,9 +271,31 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
         ActualizarColores();
     }
 
-   public void MarcarTurnoActual()
+    internal void PrepararMarcoTurno()
     {
-        bool mostrarActual = battleManager != null && battleManager.unidadActiva == scUnidad;
+        if (marcoTurno != null || Actual == null) return;
+
+        // Actual está detrás del retrato. Agregar al final conserva los índices del prefab.
+        var objeto = new GameObject("Marco de turno", typeof(RectTransform), typeof(CanvasRenderer), typeof(MarcoTurnoActual));
+        objeto.layer = Actual.layer;
+        objeto.transform.SetParent(Actual.transform.parent, false);
+        marcoTurno = objeto.GetComponent<MarcoTurnoActual>();
+        marcoTurno.raycastTarget = false;
+        HUDPizarraBatalla.Ubicar(marcoTurno.rectTransform, new Vector2(0.5f, 0.5f), 0f, 5f, 80f, 70f);
+        Actual.SetActive(false);
+        if (seleccionado != null) escalaSeleccion = seleccionado.transform.localScale;
+        MostrarMarcoTurno(eraTurnoActual);
+    }
+
+    private void MostrarMarcoTurno(bool activo)
+    {
+        marcoTurno.gameObject.SetActive(activo);
+        if (seleccionado != null) seleccionado.transform.localScale = escalaSeleccion * (activo ? 1.10f : 1f);
+    }
+
+    public void MarcarTurnoActual()
+    {
+        bool mostrarActual = scUnidad != null && battleManager != null && battleManager.unidadActiva == scUnidad;
         InicializarEscalaBaseTarjeta();
         if (mostrarActual != eraTurnoActual)
         {
@@ -283,7 +307,11 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
             eraTurnoActual = mostrarActual;
         }
 
-        if (Actual != null)
+        if (marcoTurno != null)
+        {
+            MostrarMarcoTurno(mostrarActual);
+        }
+        else if (Actual != null)
         {
             Actual.SetActive(mostrarActual);
         }
@@ -500,7 +528,7 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
         }
 
         float pulso = 0.5f + Mathf.Sin(Time.unscaledTime * 3.2f) * 0.5f;
-        marcadorSiguiente.effectColor = new Color(1f, 0.78f, 0.2f, Mathf.Lerp(0.32f, 0.72f, pulso));
+        marcadorSiguiente.effectColor = new Color(0.80f, 0.76f, 0.69f, Mathf.Lerp(0.20f, 0.42f, pulso));
     }
 
     private void ActualizarSeleccionado()
@@ -602,5 +630,54 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
     private void OnDestroy()
     {
         DesuscribirEventos();
+    }
+}
+
+internal sealed class MarcoTurnoActual : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper malla)
+    {
+        malla.Clear();
+        Rect r = rectTransform.rect;
+        Color32 tinta = new Color32(31, 18, 12, 255);
+        Color32 oro = new Color32(222, 164, 73, 255);
+        Color32 luz = new Color32(255, 230, 164, 255);
+
+        // El filete queda por fuera del retrato ampliado y por encima de la vida.
+        Marco(0f, 4f, tinta, tinta);
+        Marco(1f, 2f, luz, oro);
+        Punta(14f, 13f, tinta, tinta);
+        Punta(10f, 10f, luz, oro);
+
+        void Marco(float margen, float grosor, Color32 arriba, Color32 abajo)
+        {
+            float x = r.xMax - margen;
+            float y = r.yMax - margen;
+            Banda(-x, x, y, y - grosor, arriba, arriba);
+            Banda(-x, x, -y + grosor, -y, abajo, abajo);
+            Banda(-x, -x + grosor, y - grosor, -y + grosor, arriba, abajo);
+            Banda(x - grosor, x, y - grosor, -y + grosor, arriba, abajo);
+        }
+
+        void Banda(float izq, float der, float y, float baseY, Color32 arriba, Color32 abajo)
+        {
+            int i = malla.currentVertCount;
+            malla.AddVert(new Vector3(izq, y), arriba, Vector2.zero);
+            malla.AddVert(new Vector3(der, y), arriba, Vector2.zero);
+            malla.AddVert(new Vector3(der, baseY), abajo, Vector2.zero);
+            malla.AddVert(new Vector3(izq, baseY), abajo, Vector2.zero);
+            malla.AddTriangle(i, i + 1, i + 2);
+            malla.AddTriangle(i, i + 2, i + 3);
+        }
+
+        void Punta(float radio, float alto, Color32 arriba, Color32 abajo)
+        {
+            int i = malla.currentVertCount;
+            float y = r.yMax - 1f;
+            malla.AddVert(new Vector3(-radio, y), arriba, Vector2.zero);
+            malla.AddVert(new Vector3(radio, y), arriba, Vector2.zero);
+            malla.AddVert(new Vector3(0f, y - alto), abajo, Vector2.zero);
+            malla.AddTriangle(i, i + 1, i + 2);
+        }
     }
 }

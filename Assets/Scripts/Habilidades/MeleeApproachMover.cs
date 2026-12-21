@@ -456,6 +456,7 @@ public class MeleeApproachMover : MonoBehaviour
 
     var npc = SecuenciaNPC.De(unidad);
     if (npc != null) npc.desplazamientoMelee = true;
+    var silenciador = unidad is EnemigoUnidadSilenciadorKadryn ? npc : null;
     try
     {
       float tiempo = 0f;
@@ -469,10 +470,12 @@ public class MeleeApproachMover : MonoBehaviour
         tiempo += Time.deltaTime;
         float tLerp = Mathf.Clamp01(tiempo / duracion);
         t.position = Vector3.Lerp(origen, destino, tLerp);
+        silenciador?.AvanzarDashMeleeSilenciador(tLerp, respetarBloqueoRetorno);
         await Task.Yield();
       }
 
       t.position = destino;
+      if (!respetarBloqueoRetorno) silenciador?.ApoyarDashMeleeSilenciador();
     }
     finally
     {

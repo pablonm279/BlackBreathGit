@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Obras de caravana (pedido de Pablo 2026-12-15): fuera del tutorial, "Mejorar" encarga la obra.
-// Se paga al encargar y sube de nivel al terminar el proximo descanso (CampaignManager.RacionesYObras).
+// Se paga y se completa al terminar un descanso.
 // Los indices siguen el orden del libro de la Caravana (LibroCaravana).
 public partial class MenuCaravana
 {
@@ -33,9 +33,18 @@ public partial class MenuCaravana
 
     internal int CostoObra(int obra)
     {
-        ActualizarMejoras();
-        int[] costes = Costes;
-        return obra >= 0 && obra < costes.Length ? costes[obra] : 0;
+        var cm = CampaignManager.Instance;
+        if (!cm) return -1;
+        return obra switch
+        {
+            ObraAntorchas => cm.AplicarCostoMejoraCaravanaTraits( CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaAntorchas, 40, 60)),
+            ObraAlforjas => cm.AplicarCostoMejoraCaravanaTraits( CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaAlforjas, 34, 52)),
+            ObraTiendas => PrecioTiendas(cm),
+            ObraCatalejos => cm.AplicarCostoMejoraCaravanaTraits( CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaCatalejos, 45, 68)),
+            ObraAlmacen => cm.AplicarCostoMejoraCaravanaTraits( CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaAlmacen, 46, 68)),
+            ObraDefensas => cm.AplicarCostoMejoraCaravanaTraits( CalcularCostoEscaladoDesdeSistemaViejo(cm.mejoraCaravanaDefensas, 36, 58)),
+            _ => -1
+        };
     }
 
     // True si la mejora se encargo (o se cancelo el encargo) en lugar de aplicarse ya. En el tutorial se aplica al instante.
@@ -48,7 +57,7 @@ public partial class MenuCaravana
         return true;
     }
 
-    // Al terminar el descanso: sube el nivel ya pagado y aplica los refrescos que hacia cada Mejorar*.
+    // Aplica la mejora y los refrescos una vez autorizado el pago.
     internal bool CompletarObra(int obra, int costoPagado)
     {
         CampaignManager cm = CampaignManager.Instance;

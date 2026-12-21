@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class TutorialTooltipManager : MonoBehaviour
@@ -51,6 +52,7 @@ public class TutorialTooltipManager : MonoBehaviour
   private Coroutine textoCoroutine;
   private int totalCaracteresTexto;
   private bool mostrando;
+  private Transform origenMando;
   private bool pausaAplicada;
   private bool pausaCombateAplicada;
   private float escalaTiempoPrevia = 1f;
@@ -244,6 +246,7 @@ public class TutorialTooltipManager : MonoBehaviour
         continue;
       }
 
+      if (!origenMando) origenMando = EventSystem.current?.currentSelectedGameObject?.transform;
       Mostrar(definition, request.force);
       return;
     }
@@ -267,7 +270,8 @@ public class TutorialTooltipManager : MonoBehaviour
       SetActive(pointer ? pointer.gameObject : null,false);
       AplicarPausaJuego();
       var vista = TutorialAscua.Instalar(panelActivoRect);
-      vista.Mostrar(ficha,BotonContinuar,BitacoraTextos.T("Silenciar ayudas","Mute tips","Silenciar dicas","关闭提示"),BotonSilenciar,breve:true);
+      vista.Mostrar(ficha,BotonContinuar,BitacoraTextos.T("Silenciar ayudas","Mute tips","Silenciar dicas","关闭提示"),BotonSilenciar,breve:true,
+        vuelta:BitacoraTextos.T("Cerrar","Close","Fechar","关闭"));
       vista.Ubicar(true,definition.id.StartsWith("combate_",System.StringComparison.Ordinal) ? .73f : .55f);
       return;
     }
@@ -275,6 +279,8 @@ public class TutorialTooltipManager : MonoBehaviour
     ApplyPointerLayout(definition);
     UpdateSilenciarToggleVisualState();
     ShowText(definition.GetText());
+    foreach (var b in botonesContinuar)
+      if (b && b.isActiveAndEnabled && b.IsInteractable()) { AtajoBotonMando.Enfocar(b.transform); break; }
   }
 
   private void CerrarActual(bool intentarMostrarSiguiente)
@@ -288,6 +294,11 @@ public class TutorialTooltipManager : MonoBehaviour
     if (intentarMostrarSiguiente)
     {
       MostrarSiguienteEnCola();
+    }
+    if (!mostrando)
+    {
+      AtajoBotonMando.Enfocar(origenMando);
+      origenMando = null;
     }
   }
 
@@ -447,6 +458,7 @@ public class TutorialTooltipManager : MonoBehaviour
         continue;
       }
 
+      AtajoBotonMando.Volver(boton);
       boton.onClick.RemoveListener(BotonContinuar);
       boton.onClick.AddListener(BotonContinuar);
     }

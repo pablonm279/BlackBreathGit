@@ -33,6 +33,8 @@ public class botoneraNews : MonoBehaviour
 
   public void RefrescarBotonesBloqueables()
   {
+    // En el cierre de la demo los enlaces acompañan al regreso al menú.
+    if (TryGetComponent<CierreDemoAscua>(out _)) return;
     RefrescarBotonContinuar();
     RefrescarBotonNuevaPartida();
   }

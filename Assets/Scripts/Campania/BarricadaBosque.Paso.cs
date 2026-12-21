@@ -110,6 +110,7 @@ internal sealed partial class BarricadaBosque
             // Huellas de los volúmenes principales. El tercer valor es el radio de apoyo.
             Vector3[] baseNodo = codigo switch
             {
+                CodigoJefe => new[]{new Vector3(.87f,1.94f,.94f),new Vector3(-.63f,1.79f,.39f),new Vector3(2.13f,1.89f,.35f)},
                 CodigoCampamento => new[]{new Vector3(0,1.68f,.16f),new Vector3(0,Modelo.ZFogata,.39f)},
                 CodigoEvento => new[]{new Vector3(0,1.13f,.46f),new Vector3(-.96f,1.1f,.25f),new Vector3(.98f,1.11f,.25f)},
                 CodigoSalvamento => new[]{new Vector3(-.65f,1.25f,.48f),new Vector3(0,1.25f,.65f),new Vector3(.65f,1.25f,.48f)},

@@ -76,6 +76,8 @@ public partial class BitacoraPestanas : MonoBehaviour
     private readonly List<(Image fondo, Image marca)> filas = new List<(Image, Image)>();
     private Pestana actual;
     private MenuDescanso descansoDeTributos;
+    private Transform focoAlVolver;
+    private Func<Transform> buscarAccesoBestiario;
     private bool cambiando;
     private int version, idioma = -1;
     private int escenaAbierta;
@@ -129,7 +131,7 @@ public partial class BitacoraPestanas : MonoBehaviour
 
     private void Update()
     {
-        if (!Preparar())
+        if (AvisoMuerteUI.Abierto || !Preparar())
             return;
         int escena = administrador != null ? administrador.escenaActual : 0;
         if (EstaAbierta && escena != escenaAbierta)
@@ -141,10 +143,11 @@ public partial class BitacoraPestanas : MonoBehaviour
         {
             if (!EstaAbierta)
                 return;
+            if (OpcionesCargarPlayerPrefsUI.HayAbierta) return;
             if (EntradaMando.EscapeDown())
             {
                 SonidoInterfaz.Pedir("Cierre");
-                Cerrar();
+                CerrarDesdeLibro();
                 return;
             }
             CambiarPestanaConMando();
@@ -212,21 +215,45 @@ public partial class BitacoraPestanas : MonoBehaviour
 
     public void CerrarPorMenuExterno() => Cerrar();
 
+    private static int frameCierreCombate = -1;
+    internal static bool CerradaEnCombateEsteFrame => frameCierreCombate == Time.frameCount;
+
+    private void CerrarDesdeLibro()
+    {
+        var buscar = buscarAccesoBestiario;
+        var destino = focoAlVolver;
+        Cerrar();
+        if (buscar != null) destino = buscar() ?? destino;
+        if (!EstaAbierta && !AvisoMuerteUI.Abierto && destino)
+            AtajoBotonMando.Enfocar(destino);
+    }
+
     public void Cerrar()
     {
         if (!EstaAbierta || cambiando)
             return;
         cambiando = true;
+        if (EnBatalla) frameCierreCombate = Time.frameCount;
         OcultarAyuda();
         if (!EnBatalla && actual == Pestana.Viaje && campania != null && campania.GoLog != null)
             campania.GoLog.SetActive(false);
         RestaurarLog();
         descansoDeTributos = null;
+        focoAlVolver = null;
+        buscarAccesoBestiario = null;
         raiz.gameObject.SetActive(false);
         if (administrador == null || administrador.escenaActual == 0)
             ReproducirPapel(0.58f, 0.82f);
         cambiando = false;
         AvisoMuerteUI.ReanudarTrasObituario(administrador == null || administrador.escenaActual == 0);
+    }
+
+    Button accesoEpitafio;
+    internal void EnfocarEpitafio(ObituarioRegistroSaveData registro)
+    {
+        if (!EstaAbierta || actual != Pestana.Obituario || caidoSeleccionado != registro) return;
+        if (version != VersionActual() || idioma != BitacoraTextos.Idioma) Refrescar();
+        if (accesoEpitafio) AtajoBotonMando.Enfocar(accesoEpitafio.transform);
     }
 
     internal bool MostrarCaido(ObituarioRegistroSaveData registro)
@@ -245,7 +272,9 @@ public partial class BitacoraPestanas : MonoBehaviour
     public void Mostrar(Pestana pestana) => Mostrar(pestana, null);
 
     // Abre el Bestiario en la página de ese enemigo (botón del InfoChar en batalla).
-    public bool MostrarEnemigo(string idEnemigo)
+    public bool MostrarEnemigo(string idEnemigo) => MostrarEnemigo(idEnemigo, null);
+
+    internal bool MostrarEnemigo(string idEnemigo, Func<Transform> acceso)
     {
         if (string.IsNullOrEmpty(idEnemigo) || cambiando || !Preparar())
             return false;
@@ -253,11 +282,15 @@ public partial class BitacoraPestanas : MonoBehaviour
         if (EstaAbierta && actual == Pestana.Bestiario)
             Refrescar();
         else
-            Mostrar(Pestana.Bestiario);
+        {
+            bool abriendo = !EstaAbierta;
+            Mostrar(Pestana.Bestiario, null, acceso?.Invoke());
+            if (abriendo && EstaAbierta) buscarAccesoBestiario = acceso;
+        }
         return true;
     }
 
-    private void Mostrar(Pestana pestana, MenuDescanso origen)
+    private void Mostrar(Pestana pestana, MenuDescanso origen, Transform acceso = null)
     {
         if (cambiando || !Preparar())
             return;
@@ -274,7 +307,22 @@ public partial class BitacoraPestanas : MonoBehaviour
         cambiando = true;
         bool abriendo = !EstaAbierta;
         if (abriendo)
+        {
             diaSeleccionado = 0;
+            if (EntradaMando.SuprimirNavegacionUI && EntradaMando.MostrarGlifos)
+            {
+                var sistema = UnityEngine.EventSystems.EventSystem.current;
+                var seleccionado = sistema ? sistema.currentSelectedGameObject : null;
+                focoAlVolver = origen ? origen.AccesoHomenajes : acceso;
+                if (!focoAlVolver && EnBatalla && pestana == Pestana.Manual)
+                    focoAlVolver = administrador.CanvasCompartidoTransform?.Find("btnManual");
+                if (!focoAlVolver && seleccionado && seleccionado.transform is RectTransform rect
+                    && (AtajoBotonMando.CentroEnPantalla(rect) - EntradaMando.PosicionCursor).sqrMagnitude < 36f)
+                    focoAlVolver = rect;
+                if (!focoAlVolver && !EnBatalla)
+                    focoAlVolver = FindFirstObjectByType<HudAscuaCampania>()?.AccesoBitacora;
+            }
+        }
         if (raiz == null)
             Construir();
         if (abriendo)
@@ -302,7 +350,10 @@ public partial class BitacoraPestanas : MonoBehaviour
         if(!abriendo&&!EnBatalla)LibroDocumento.Cambio(libro,haciaAtras);
         Refrescar();
         if (abriendo)
+        {
+            AtajoBotonMando.Enfocar(fondosPestana[(int)pestana].transform);
             ReproducirPapel(0.68f, 0.95f);
+        }
         else
             ReproducirPapel(0.48f, 1.12f);
         cambiando = false;
@@ -465,7 +516,7 @@ public partial class BitacoraPestanas : MonoBehaviour
         scrollDetalle = CrearScroll(derecha, 98, out detalle);
         var cerrar = Imagen("Cerrar", libro, Color.clear);
         Caja(cerrar.rectTransform, 1398, 75, 54, 47);
-        Boton(cerrar, Cerrar);
+        AtajoBotonMando.Volver(Boton(cerrar, CerrarDesdeLibro));
         var cruz = Texto(cerrar.rectTransform, "×", 37, FontStyles.Normal, HorizontalAlignmentOptions.Center, Bordo);
         Interior(cruz.rectTransform);
     }

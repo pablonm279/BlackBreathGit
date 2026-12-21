@@ -8,6 +8,37 @@ using UnityEngine.UI;
 
 public class Estados : MonoBehaviour
 {
+  public const int IconoSilenciado = 33;
+
+  public static bool AplicarSilenciado(Unidad objetivo, int turnos = 2)
+  {
+    if (objetivo == null || objetivo.HP_actual <= 0f || turnos <= objetivo.estado_silenciado || turnos <= 0)
+      return false;
+
+    objetivo.estado_silenciado = turnos;
+    if (BattleManager.Instance != null)
+    {
+      BattleManager.Instance.scUIInfoChar?.RefrescarSiVisible(objetivo);
+      BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(objetivo.uNombre + " · " + NombreSilenciado()));
+    }
+    return true;
+  }
+
+  internal static void ConsumirTurnoSilenciado(Unidad unidad)
+  {
+    if (unidad == null || unidad.estado_silenciado <= 0) return;
+    unidad.estado_silenciado--;
+    if (BattleManager.Instance != null) BattleManager.Instance.scUIInfoChar?.RefrescarSiVisible(unidad);
+  }
+
+  internal static string NombreSilenciado() => BitacoraTextos.T("Silenciado", "Silenced", "Silenciado", "沉默");
+
+  internal static string MotivoSilenciado() => BitacoraTextos.T(
+    "Silenciado: solo podés usar ataques básicos y habilidades intrínsecas.",
+    "Silenced: only basic attacks and intrinsic abilities are available.",
+    "Silenciado: só é possível usar ataques básicos e habilidades intrínsecas.",
+    "沉默：只能使用普通攻击和固有技能。");
+
   private const int TurnosCondenadoParaEjecucion = 10;
 
   private static void RegistrarCambioEstado(Unidad unidad, string estado, int valorAnterior, int valorActual)

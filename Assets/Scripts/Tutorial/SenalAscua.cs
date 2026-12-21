@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 internal static class SenalAscua
 {
-    internal static void Vestir(RectTransform r, string recurso)
+    internal static void Vestir(RectTransform r, string recurso, bool azul=false)
     {
         var g=r.GetComponentInChildren<GrabadoAscua>(true);
         if (!g)
@@ -20,6 +20,7 @@ internal static class SenalAscua
             g.raycastTarget=false;
             r.pivot=Vector2.one*.5f;
         }
+        if (g.Azul!=azul) { g.Azul=azul; g.SetVerticesDirty(); }
         g.Elegir(recurso);
     }
 
@@ -57,6 +58,7 @@ internal static class SenalAscua
 [RequireComponent(typeof(CanvasRenderer))]
 internal sealed class GrabadoAscua : MaskableGraphic
 {
+    internal bool Azul;
     string forma;
     internal void Elegir(string nombre)
     {
@@ -85,6 +87,8 @@ internal sealed class GrabadoAscua : MaskableGraphic
         for(int capa=0;capa<3;capa++)
         {
             var c=capa==0?new Color32(39,12,4,245):capa==1?new Color32(255,100,25,255):new Color32(255,223,146,255);
+            if (Azul)
+                c=capa==0?new Color32(7,24,43,245):capa==1?new Color32(55,157,239,255):new Color32(187,231,255,255);
             float g=capa==0?7:capa==1?4:1.5f;
             if(forma is "Guia" or "GuiaNodo")
             {

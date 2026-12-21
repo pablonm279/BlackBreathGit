@@ -74,6 +74,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
     float reloj;
     static readonly int RelojId = Shader.PropertyToID("_Reloj");
     const float EscalaLlama = .85f;
+    const float EscalaHumoIncendios = .90f;
     const float VelocidadAnimacionLlama = .80f * .80f * .80f;
     const float VigorMaximoLlama = 1.65f;
     const float RitmoLlama = .8f * .70f * VelocidadAnimacionLlama;
@@ -172,6 +173,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
 
     Mesh brumaMapa;
     Material materialBruma;
+    Material materialNieblaClima;
     MeshRenderer velos;
 
     // Un solo lote ordenado desde el horizonte. La deriva se calcula en el shader.
@@ -183,12 +185,15 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             var shader = Resources.Load<Shader>("BosqueArdienteBruma");
             if (shader == null || !shader.isSupported) return;
             materialBruma = CrearMaterial(shader, "Bruma y contraluz", 0);
+            materialNieblaClima = CrearMaterial(shader, "Niebla del bosque", 0);
+            // Tras las sombras blob transparentes del suelo, sin escribir profundidad.
+            materialNieblaClima.renderQueue = (int)RenderQueue.Transparent + 5;
             var go = new GameObject("Bruma entre las arboledas") { layer = zona.TexturaTerreno.gameObject.layer };
             go.transform.SetParent(raizParticulas.transform,false);
             brumaMapa = new Mesh { name = "Bancos de bruma", hideFlags = HideFlags.DontSave };
             go.AddComponent<MeshFilter>().sharedMesh = brumaMapa;
             velos = go.AddComponent<MeshRenderer>();
-            velos.sharedMaterial = materialBruma;
+            velos.sharedMaterials = new[] { materialBruma, materialNieblaClima };
             velos.shadowCastingMode = ShadowCastingMode.Off;
             velos.receiveShadows = false;
         }
@@ -225,29 +230,59 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             bancos.Add((pie+Vector3.up*(Entre(.45f,1.18f)*1.10f),Entre(8,16),Entre(1.5f,3.8f),Entre(0,1),3));
             if(i%3==0) bancos.Add((pie+Vector3.up*3.2f,Entre(1.6f,3.8f),Entre(7,11),Entre(0,1),4));
         }
+        // La niebla usa un velo propio, estratificado en cobertura, sin cambiar los bancos de lluvia o calor.
+        int columnasNiebla = GraphicsQuality.PickInt(7,9,11);
+        int filasNiebla = GraphicsQuality.PickInt(5,7,9);
+        for (int z=0; z<filasNiebla; z++)
+        for (int x=0; x<columnasNiebla; x++)
+        {
+            var punto = new Vector3(b.min.x+b.size.x*(x+Entre(.38f,.62f))/columnasNiebla,
+                b.center.y,b.min.z+b.size.z*(z+Entre(.38f,.62f))/filasNiebla);
+            if (!decorador.TrySampleTerrainMesh(punto,out var pie)) continue;
+            float alto=Entre(9.5f,10.5f);
+            bancos.Add((pie+Vector3.up*Entre(1.25f,2.05f),alto*Entre(1.28f,1.38f),alto,Entre(0,1),5));
+        }
+        // Dos claros anclados al relieve. Usan la misma malla y el mismo sol que el bosque.
+        var salida = zona.SalidaBosque;
+        if (salida.z > 0)
+        {
+            var ejeSol = new Vector3(.74f,1,.28f);
+            for (int i=0; i<2; i++)
+            {
+                float dx = salida.z*(i==0 ? .225f : .408f);
+                float z = ValleSalidaBosque.Eje(salida,dx)+(i==0 ? 1.35f : -2.55f);
+                var punto = new Vector3(salida.x+dx,b.center.y,z);
+                if (!decorador.TrySampleTerrainMesh(punto,out var pie)) continue;
+                bancos.Add((pie+ejeSol*3.45f,i==0 ? 5.6f : 4.35f,8.8f,Entre(0,1),6));
+            }
+        }
         bancos.Sort((a,c)=>c.centro.z.CompareTo(a.centro.z));
         var vertices = new List<Vector3>(4*bancos.Count);
         var uv = new List<Vector4>(4*bancos.Count);
         var indices = new List<int>(6*bancos.Count);
+        var indicesNiebla = new List<int>(6*columnasNiebla*filasNiebla);
         foreach (var banco in bancos)
         {
             int k=vertices.Count;
             for (int j=0;j<4;j++)
             {
                 float u=j==0 || j==3 ? 0 : 1, v=j<2 ? 0 : 1;
-                var eje = banco.calor==4 ? new Vector3(.74f,1,.28f) : banco.calor==0 || banco.calor==3 ? new Vector3(.17f,.76f,.57f) :
+                var eje = banco.calor==5 ? new Vector3(.04f,.88f,.46f) : (banco.calor==4 || banco.calor==6) ? new Vector3(.74f,1,.28f) : banco.calor==0 || banco.calor==3 ? new Vector3(.17f,.76f,.57f) :
                     banco.calor>1 ? new Vector3(.43f,1,0) : new Vector3(0,.90f,.30f);
                 var p=banco.centro+Vector3.right*((u-.5f)*banco.ancho)+eje*((v-.5f)*banco.alto);
                 vertices.Add(velos.transform.InverseTransformPoint(p));
                 uv.Add(new Vector4(u,v,banco.fase,banco.calor));
             }
-            indices.Add(k); indices.Add(k+2); indices.Add(k+1);
-            indices.Add(k); indices.Add(k+3); indices.Add(k+2);
+            var lote = banco.calor==5 ? indicesNiebla : indices;
+            lote.Add(k); lote.Add(k+2); lote.Add(k+1);
+            lote.Add(k); lote.Add(k+3); lote.Add(k+2);
         }
         brumaMapa.Clear();
         brumaMapa.SetVertices(vertices);
         brumaMapa.SetUVs(0,uv);
+        brumaMapa.subMeshCount=2;
         brumaMapa.SetTriangles(indices,0);
+        brumaMapa.SetTriangles(indicesNiebla,1);
         velos.enabled=isActiveAndEnabled;
     }
 
@@ -289,13 +324,13 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         var azar = new System.Random(4421);
         float calidad = Mathf.Lerp(.55f, 1f, factorCalidad);
         for (int i = 0; i < posEspectrales.Count; i++)
-            EmitirHalo(posEspectrales[i], Mathf.Min(MargenFuego * 2f, 2.64f * calidad * EscalaLlama), .73f, true, azar);
+            EmitirHalo(posEspectrales[i], Mathf.Min(MargenFuego * 2f, 2.28f * calidad * EscalaLlama), .62f, true, azar);
         for (int i = 0; i < focos.Count; i++)
         {
             float tam = (1.43f + (float)azar.NextDouble() * .60f) * calidad * EscalaLlama;
             if (i < tamanosMancha.Count) tam *= tamanosMancha[i];
             EmitirHalo(focos[i], Mathf.Min(MargenFuego * 2f, tam),
-                .46f + (float)azar.NextDouble() * .13f, false, azar);
+                .52f + (float)azar.NextDouble() * .10f, false, azar);
         }
         foreach (var extremo in extremosFuego)
             EmitirHalo(extremo, 1.48f * calidad, .34f, false, azar);
@@ -335,11 +370,13 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         var anterior = renderer.sharedMaterial;
         if (materiales.Contains(anterior))
         {
+            anterior.SetVector("_SalidaBosque", zona.SalidaBosque);
             anterior.SetFloat("_UsarTextura", conservarTextura ? 1 : 0);
             anterior.SetVector("_OrigenTerreno", zona.TexturaTerreno.bounds.center);
             return;
         }
         var material = CrearMaterial(shader, "Suelo carbonizado", 0);
+        material.SetVector("_SalidaBosque", zona.SalidaBosque);
         var textura = Resources.Load<Texture2D>("BosqueArdienteAlbedoReal");
         if (textura != null) material.SetTexture("_SueloQuemado", textura);
         material.mainTexture = anterior.mainTexture;
@@ -644,6 +681,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
 
     bool PasaExclusionFuego(Vector3 posicion)
     {
+        if (zona != null && ValleSalidaBosque.Despejar(zona.SalidaBosque, posicion)) return false;
         float radioNodo = RadioNodo + MargenFuego;
         foreach (var nodo in posNodos)
         {
@@ -751,6 +789,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         material.SetFloat("_Espectral", espectral ? 1 : 0);
         material.SetFloat("_RitmoLlama", RitmoLlama);
         if (!espectral) materialesFuego.Add(material);
+        else if (material.HasProperty(BrilloLlamaId)) material.SetFloat(BrilloLlamaId, .86f);
         // Flipbook "Flame03" de Unity Technologies (licencia CC0). Solo para las llamas cálidas.
         var flipbook = espectral ? null : Resources.Load<Texture2D>("BosqueArdienteFlipbookLlama");
         if (flipbook != null)
@@ -956,9 +995,9 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         var bounds = zona.TexturaTerreno.bounds;
         float factor = GraphicsQuality.Pick(.45f, .7f, 1f);
         var chispas = CrearSistema("Brasas de los incendios", brasa, 180, .028f, .072f, 2.4f, 4.4f);
-        var humoLocal = CrearSistema("Humo que deriva entre arboles", humo, 50, .55f, 1.15f, 3.5f, 6);
+        var humoLocal = CrearSistema("Humo que deriva entre arboles", humo, 50, .55f * EscalaHumoIncendios, 1.15f * EscalaHumoIncendios, 3.5f, 6);
         // El humo se eleva en la base y el viento lo inclina a medida que sube.
-        var columnas = CrearSistema("Columnas de humo de los incendios", humoDenso, Mathf.RoundToInt(850 * factor), .55f, .97f, 5.2f, 7.5f);
+        var columnas = CrearSistema("Columnas de humo de los incendios", humoDenso, Mathf.RoundToInt(850 * factor), .55f * EscalaHumoIncendios, .97f * EscalaHumoIncendios, 5.2f, 7.5f);
         var tamColumna = columnas.sizeOverLifetime;
         tamColumna.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .5f), new Keyframe(.42f, 1.34f), new Keyframe(1, 2.2f)));
         var movColumna = columnas.velocityOverLifetime;
@@ -1128,6 +1167,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         var extension = zona.TexturaTerrenoExtension != null ? zona.TexturaTerrenoExtension.sharedMaterial : null;
         if (extension != null && extension.HasProperty(DiaId)) extension.SetFloat(DiaId, dia);
         if (materialBruma != null) materialBruma.SetFloat(DiaId, dia);
+        if (materialNieblaClima != null) materialNieblaClima.SetFloat(DiaId, dia);
         if (humo != null) humo.SetColor("_Color", Color.Lerp(new Color(.72f, .67f, .65f), Color.white, dia));
         if (humoDenso != null) humoDenso.SetColor("_Color", Color.Lerp(new Color(.80f, .78f, .78f), Color.white, dia));
         if (ceniza != null) ceniza.SetColor("_Color", Color.Lerp(new Color(.63f, .61f, .60f), Color.white, dia));
@@ -1241,7 +1281,8 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         {
             if (fuego == null) continue;
             fuego.SetFloat(RelojId, relojFuego);
-            fuego.SetFloat(BrilloLlamaId, Mathf.Lerp(1f, .90f, climaBosque.x));
+            // Conservar el dibujo del núcleo al solaparse las lenguas y el resplandor del suelo.
+            fuego.SetFloat(BrilloLlamaId, Mathf.Lerp(.84f, .74f, climaBosque.x) - .065f * climaBosque.y);
         }
         // Marcas para el Profiler (Hierarchy): dicen qué parte del fuego pesa en cada pico.
         UnityEngine.Profiling.Profiler.BeginSample("Bosque.SeleccionarLuces");
@@ -1276,6 +1317,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
 
     // La campaña conserva la autoridad sobre el clima. Estos pesos solo interpolan la imagen.
     static readonly int ClimaId = Shader.PropertyToID("_ClimaBosque");
+    static readonly int ClimaSenderoId = Shader.PropertyToID("_ClimaSenderoBosque");
     static readonly int SolId = Shader.PropertyToID("_SolBosque");
     Vector4 climaBosque; // calor, lluvia, niebla, almas
     float solBosqueVisual;
@@ -1440,6 +1482,8 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             materialBruma.SetVector(ClimaId,climaBosque);
             materialBruma.SetFloat(SolId,solBosqueVisual);
         }
+        if(materialNieblaClima!=null) materialNieblaClima.SetVector(ClimaId,climaBosque);
+        Shader.SetGlobalVector(ClimaSenderoId, climaBosque);
         if(coro==null || !coro.enabled) return;
         luzAlmas.SetVector(ClimaId,climaBosque);
         luzAlmas.SetFloat(DiaId,dia);
@@ -1646,7 +1690,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
                 float radio = RadioLlamasNodo * Mathf.Lerp(.80f, 1.15f, (float)azar.NextDouble());
                 var punto = centro + new Vector3(Mathf.Cos(angulo), 0f, Mathf.Sin(angulo)) * radio;
                 if (!LugarLlamaFoco(punto, decorador, out var apoyo)) continue;
-                AgregarLenguaFoco(cache, apoyo, Mathf.Lerp(.74f, 1.08f, (float)azar.NextDouble()));
+                AgregarLenguaFoco(cache, apoyo, Mathf.Lerp(.74f, 1.08f, (float)azar.NextDouble()), centro);
                 if (i % 3 == 0) cache.humo.Add(apoyo);
                 if (i % 4 == 2) cache.halos.Add(apoyo);
             }
@@ -1781,7 +1825,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
     {
         cache.ranuras.Clear(); cache.escalas.Clear(); cache.humo.Clear(); cache.halos.Clear();
         float alcance = FocosIncendioBosque.Alcance(foco);
-        ArmarMascaraFoco(foco.centro, alcance);
+        Vector3? senal = ArmarMascaraFoco(foco.centro, alcance) ? foco.centro : (Vector3?)null;
         // Borde: el frente que avanza, con las llamas grandes.
         float perimetro = 2f * Mathf.PI * foco.Radio;
         int lenguas = Mathf.Max(5, Mathf.RoundToInt(perimetro / (PasoBordeFoco * k)));
@@ -1794,7 +1838,7 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             var punto = foco.centro + direccion * (borde * Mathf.Lerp(.86f, .98f, (float)azar.NextDouble()));
             if (!LugarLlamaFoco(punto, decorador, out var apoyo)) continue;
             AgregarLenguaFoco(cache, apoyo, Mathf.Lerp(.90f, 1.21f, (float)azar.NextDouble())
-                * (1f + .22f * Mathf.Max(0f, Vector3.Dot(direccion, FocosIncendioBosque.LadoRapido(foco)))));
+                * (1f + .22f * Mathf.Max(0f, Vector3.Dot(direccion, FocosIncendioBosque.LadoRapido(foco)))), senal);
             if (i % 3 == 0) cache.humo.Add(apoyo);
             if (i % pasoHalo == 0) cache.halos.Add(apoyo);
         }
@@ -1813,14 +1857,15 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
             var direccion = distancia < 1e-4f ? Vector3.right : new Vector3(dx / distancia, 0f, dz / distancia);
             if (distancia > FocosIncendioBosque.RadioBorde(foco, direccion) * .78f) continue;
             if (!LugarLlamaFoco(punto, decorador, out var apoyo)) continue;
-            AgregarLenguaFoco(cache, apoyo, Mathf.Lerp(.48f, .68f, Hash01(gx + 7, gz - 3)));
+            AgregarLenguaFoco(cache, apoyo, Mathf.Lerp(.48f, .68f, Hash01(gx + 7, gz - 3)), senal);
             if (Hash01(gx - 11, gz + 5) < .15f) cache.humo.Add(apoyo);
         }
     }
 
     // Marca una vez las celdas tapadas por caminos y nodos alrededor del foco.
-    void ArmarMascaraFoco(Vector3 centro, float alcance)
+    bool ArmarMascaraFoco(Vector3 centro, float alcance)
     {
+        bool sobreNodo = false;
         float extension = alcance + .3f;
         ladoMascaraFoco = Mathf.CeilToInt(extension * 2f / CeldaMascaraFoco) + 1;
         int total = ladoMascaraFoco * ladoMascaraFoco;
@@ -1841,10 +1886,11 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         {
             float x = nodo.x - centro.x, z = nodo.z - centro.z, limite = extension + RadioNodoFoco;
             if (x * x + z * z > limite * limite) continue;
-            if (x * x + z * z < .0025f) continue; // el nodo incendiado mismo (los focos nunca nacen sobre un nodo)
+            if (x * x + z * z < .0025f) { sobreNodo = true; continue; }
             MarcarMascara(nodo.x - RadioNodoFoco, nodo.x + RadioNodoFoco, nodo.z - RadioNodoFoco, nodo.z + RadioNodoFoco,
                 nodo, nodo, RadioNodoFoco * RadioNodoFoco);
         }
+        return sobreNodo;
     }
 
     void MarcarMascara(float xMin, float xMax, float zMin, float zMax, Vector3 a, Vector3 b, float radioSqr)
@@ -1889,9 +1935,18 @@ public sealed class AmbienteBosqueArdiente : MonoBehaviour
         return true;
     }
 
-    static void AgregarLenguaFoco(LlamasDeFoco cache, Vector3 posicion, float escala)
+    static void AgregarLenguaFoco(LlamasDeFoco cache, Vector3 posicion, float escala, Vector3? senal)
     {
         int ranuras = escala < .6f ? 2 : 3;
+        // Conservar la cantidad y el contorno del fuego. En el eje del icono se acortan
+        // tanto las llamas de la corona como las de los incendios centrados en el nodo.
+        if (senal.HasValue)
+        {
+            Vector3 delta = posicion - senal.Value;
+            float lateral = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.19f, .65f, Mathf.Abs(delta.x)));
+            float distancia = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.82f, 1.55f, Mathf.Abs(delta.z)));
+            escala *= Mathf.Lerp(.34f, 1f, Mathf.Max(lateral, distancia));
+        }
         for (int i = 0; i < ranuras; i++)
         {
             cache.ranuras.Add(posicion);

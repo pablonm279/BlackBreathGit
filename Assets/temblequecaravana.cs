@@ -41,6 +41,12 @@ public class temblequecaravana : MonoBehaviour
     float avance, ritmo, fase;
     V anterior;
     bool andando;
+    internal Transform Bastidor { get; private set; }
+    // Extremo de las varas junto al caballo y distancia hasta el eje trasero, en el modelo.
+    static readonly V EngancheTiro = new(0, 2.29f, .96f);
+    const float LargoHastaEjeTrasero = .96f + 10.05f;
+    V ejeTraseroAnterior, engancheAnterior;
+    bool tiroInicializado;
 
     static Color ColorDe(int rgb)
     {
@@ -81,6 +87,7 @@ public class temblequecaravana : MonoBehaviour
         fase = indice * 2.382f;
         tela = Telas[indice];
         adornos = new Material(Resources.Load<Shader>("Caravana/Adornos"));
+        adornos.SetFloat("_Convoy", 1);
         superficies = new Material(adornos);
         superficies.SetFloat("_Piel", 1);
         var todos = raiz.GetComponentsInChildren<Transform>(true);
@@ -104,7 +111,8 @@ public class temblequecaravana : MonoBehaviour
         }
         if (indice == 0) Estandarte(piezas);
         if (luzMapa) Antorcha(piezas);
-        guarniciones = Montar("Guarniciones", piezas, chasis).GetComponent<MeshFilter>().sharedMesh;
+        Bastidor = Montar("Guarniciones", piezas, chasis);
+        guarniciones = Bastidor.GetComponent<MeshFilter>().sharedMesh;
         Cochero();
         Caballo(raiz);
     }
@@ -495,6 +503,7 @@ public class temblequecaravana : MonoBehaviour
             apoyo = Local(4);
         }
 
+        internal V Casco => huesos[4].position;
         V Local(int j) => modelo.InverseTransformPoint(huesos[j].position);
 
         public void Restaurar()
@@ -572,6 +581,7 @@ public class temblequecaravana : MonoBehaviour
     void OnEnable()
     {
         anterior = transform.position;
+        tiroInicializado = false;
         andando = false;
         ritmo = mezclaPaso = inercia = relieve = ladeo = cabeceo = 0;
     }
@@ -632,6 +642,28 @@ public class temblequecaravana : MonoBehaviour
 
     void LateUpdate() => Posar(Time.time);
 
+    void ArticularTiro()
+    {
+        V enganche = transform.TransformPoint(EngancheTiro);
+        V ejeLocal = V.forward;
+        if (tiroInicializado && transform.InverseTransformVector(enganche - engancheAnterior).sqrMagnitude
+            < LargoHastaEjeTrasero * LargoHastaEjeTrasero)
+        {
+            // El enganche tira desde la posición que ocupaban las ruedas el cuadro anterior.
+            V haciaTiro = EngancheTiro - transform.InverseTransformPoint(ejeTraseroAnterior);
+            float angulo = Mathf.Clamp(Mathf.Atan2(haciaTiro.x, haciaTiro.z) * Mathf.Rad2Deg, -32f, 32f);
+            ejeLocal = Quaternion.AngleAxis(angulo, V.up) * V.forward;
+            var padre = chasis.parent;
+            V pivote = padre.InverseTransformPoint(enganche);
+            Quaternion giro = Quaternion.AngleAxis(angulo, padre.InverseTransformDirection(transform.up));
+            chasis.localPosition = pivote + giro * (chasis.localPosition - pivote);
+            chasis.localRotation = giro * chasis.localRotation;
+        }
+        ejeTraseroAnterior = transform.TransformPoint(EngancheTiro - ejeLocal * LargoHastaEjeTrasero);
+        engancheAnterior = enganche;
+        tiroInicializado = true;
+    }
+
     void Posar(float t)
     {
         Vector4 altura = transform.worldToLocalMatrix.GetRow(1);
@@ -660,6 +692,7 @@ public class temblequecaravana : MonoBehaviour
         }
         chasis.localPosition += V.up * (peso * (.026f * Mathf.Sin(2 * paso) + relieve));
         chasis.localRotation = rotacionChasis * Quaternion.Euler(peso * cabeceo - .48f * inercia, 0, peso * ladeo);
+        ArticularTiro();
         baseCuello = cuello.localRotation;
         baseCola = cola.localRotation;
         conPose = true;
@@ -699,6 +732,8 @@ public class temblequecaravana : MonoBehaviour
         }
     }
 
+    internal V CentroRueda(int i) => ruedas[i].position;
+    internal V PosicionCasco(int i) => patas[i].Casco;
     internal Mesh Paño => bandera;
     internal Texture2D TexturaPaño { get { if (bandera) ActualizarIdentidadPaño(); return texturaPaño; } }
 

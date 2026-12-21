@@ -215,11 +215,13 @@ public class UnidadPoseController : MonoBehaviour
     {
         CancelarReversionAutomatica();
         poseActual = TipoPoseActual.Mover;
+        if (unidad is EnemigoUnidadSilenciadorKadryn) SecuenciaNPC.De(unidad)?.IniciarDashCasillaSilenciador();
         SetSprite(poseMover);
     }
 
     public void OnStopMove()
     {
+        if (unidad is EnemigoUnidadSilenciadorKadryn) SecuenciaNPC.De(unidad)?.TerminarDashCasillaSilenciador();
         CancelarReversionAutomatica();
         poseActual = TipoPoseActual.Idle;
         SetSprite(ResolverPoseIdle());

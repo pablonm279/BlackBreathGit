@@ -1150,18 +1150,17 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     rectEstados.anchorMin = anchor;
     rectEstados.anchorMax = anchor;
     rectEstados.anchoredPosition = enMenuBatallas ? PosicionEstadosMenuBatallas : PosicionEstadosCampania;
-    if(EsBarraMarcha){
-      rectEstados.anchorMin=rectEstados.anchorMax=rectEstados.pivot=new Vector2(0,1);
-      rectEstados.anchoredPosition=new Vector2(-6,-6);
-      if(rectEstados.TryGetComponent<GridLayoutGroup>(out var cuadrícula)){
-        cuadrícula.constraint=GridLayoutGroup.Constraint.FixedRowCount;
-        cuadrícula.constraintCount=4;
-        cuadrícula.startAxis=GridLayoutGroup.Axis.Vertical;
-        cuadrícula.startCorner=GridLayoutGroup.Corner.UpperLeft;
-        cuadrícula.childAlignment=TextAnchor.UpperLeft;
-        cuadrícula.cellSize=Vector2.one*24;cuadrícula.spacing=new Vector2(0,3);
-      }
+    bool marcha = EsBarraMarcha;
+    rectEstados.TryGetComponent<FondoEstadosMarcha>(out var fondo);
+    if (rectEstados.TryGetComponent<GridLayoutGroup>(out var grid))
+      grid.enabled = !marcha;
+    if (marcha)
+    {
+      rectEstados.anchorMin = rectEstados.anchorMax = rectEstados.pivot = new Vector2(0, 1);
+      rectEstados.anchoredPosition = new Vector2(1, -5);
+      if (!fondo) fondo = rectEstados.gameObject.AddComponent<FondoEstadosMarcha>();
     }
+    if (fondo) fondo.enabled = marcha;
   }
 
   internal static string ObtenerNombreClaseTraducido(Personaje personaje)
@@ -1289,7 +1288,9 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
     for (int i = contenedorEstadosCampania.childCount - 1; i >= 0; i--)
     {
-      Destroy(contenedorEstadosCampania.GetChild(i).gameObject);
+      var anterior = contenedorEstadosCampania.GetChild(i).gameObject;
+      anterior.SetActive(false);
+      Destroy(anterior);
     }
   }
 
@@ -1317,7 +1318,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       estadoUI = goEstado.AddComponent<UIEstadoPersonajeCamp>();
     }
 
-    estadoUI.Representar(tipoEstado, personajeRepresentado);
+    estadoUI.Representar(tipoEstado, personajeRepresentado, usarMoralCampania: !EstaEnContenedorMenuBatallas());
   }
 
   private GameObject CrearEstadoCampaniaFallback()

@@ -54,7 +54,7 @@ public sealed partial class MargenAscua
         actual["master"]=Porcentaje(AjustesAudio.ObtenerVolumenMaestro());
         actual["fx"]=Porcentaje(AjustesAudio.ObtenerVolumenSfx());
         actual["music"]=Porcentaje(AjustesAudio.ObtenerVolumenMusica());
-        actual["fondo"]=PlayerPrefs.GetInt("Background_Sound",1);
+        actual["fondo"]=PlayerPrefs.GetInt("Background_Sound",OpcionesCargarPlayerPrefsUI.SonidoSegundoPlanoPorDefecto);
         actual["vibra"]=N(EntradaMando.Vibracion);actual["cursor"]=Porcentaje(EntradaMando.VelocidadCursor);
         actual["contraste"]=Porcentaje(AccessibilitySettings.Contrast);
         actual["filtro"]=(int)AccessibilitySettings.ColorBlind;
@@ -195,8 +195,12 @@ public sealed partial class MargenAscua
                     actual[id]=id switch{
                         "dif"=>2,"letra"=>Porcentaje(EscaladoFuentesGlobal.EscalaPorDefectoPlataforma),
                         "interfaz"=>AccessibilitySettings.InterfazPorDefecto,
-                        "cursor" or "master" or "contraste"=>100,"fx" or "music"=>80,"brillo"=>65,
-                        "fondo" or "dialogos" or "vibra" or "sync" or "fps" or "post" or "borde" or "tips"=>1,
+                        "cursor" or "contraste"=>100,"brillo"=>65,
+                        "master"=>Porcentaje(AjustesAudio.VolumenMaestroPorDefecto),
+                        "music"=>Porcentaje(AjustesAudio.VolumenMusicaPorDefecto),
+                        "fx"=>Porcentaje(AjustesAudio.VolumenSfxPorDefecto),
+                        "fondo"=>OpcionesCargarPlayerPrefsUI.SonidoSegundoPlanoPorDefecto,
+                        "dialogos" or "vibra" or "sync" or "fps" or "post" or "borde" or "tips"=>1,
                         "res" or "modo" or "tele" or "idioma"=>inicio[id],_=>0};
                 }
                 if(seccion==1)Elegir("preset",PlataformaRuntime.EsSteamDeck?1:2);

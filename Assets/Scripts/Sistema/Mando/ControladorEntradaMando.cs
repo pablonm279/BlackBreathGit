@@ -41,7 +41,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
   private readonly List<TMP_Text> textosEscena = new List<TMP_Text>(256);
   private readonly List<Transform> transformsEscena = new List<Transform>(1024);
   private BattleManager batallaDecorada;
-  private float proximaRevisionBatalla;
+  private InsigniaGlifoMando finTurno, modoRapido, infoEnemigo;
   private readonly List<TMP_Text> textosPorRedibujar = new List<TMP_Text>();
   private bool estadoGlifosAplicado;
   private bool glifosAplicados;
@@ -153,28 +153,20 @@ public sealed class ControladorEntradaMando : MonoBehaviour
   // Los botones de batalla se conocen por el BattleManager (terminar turno y modo rapido).
   private void DecorarBatalla()
   {
-    if (Time.unscaledTime < proximaRevisionBatalla) { return; }
-    proximaRevisionBatalla = Time.unscaledTime + 1f;
 
     BattleManager batalla = BattleManager.Instance;
-    if (batalla == null || batalla == batallaDecorada) { return; }
-
-    if (batalla.UIGOPasarTurno != null)
+    if (!batalla) return;
+    if (batalla != batallaDecorada)
     {
-      InsigniaGlifoMando.Asegurar(batalla.UIGOPasarTurno, EntradaMando.GlifoDeAccion(HotkeyAction.BattleEndTurn));
+      batallaDecorada = batalla;
+      finTurno = InsigniaGlifoMando.Asegurar(batalla.UIGOPasarTurno, GlifoMando.Norte);
+      modoRapido = InsigniaGlifoMando.Asegurar(batalla.btnModoRapido, GlifoMando.StickIzqClic);
+      infoEnemigo = InsigniaGlifoMando.Asegurar(batalla.scUIInfoChar ? batalla.scUIInfoChar.btninfoEnemigos : null, GlifoMando.StickDerClic);
     }
-
-    if (batalla.btnModoRapido != null)
-    {
-      InsigniaGlifoMando.Asegurar(batalla.btnModoRapido, EntradaMando.GlifoDeAccion(HotkeyAction.BattleFastMode));
-    }
-
-    if (batalla.scUIInfoChar != null && batalla.scUIInfoChar.btninfoEnemigos != null)
-    {
-      InsigniaGlifoMando.Asegurar(batalla.scUIInfoChar.btninfoEnemigos, EntradaMando.GlifoDeAccion(HotkeyAction.BattleEnemyInfo));
-    }
-
-    batallaDecorada = batalla;
+    bool campo = EntradaMando.MostrarGlifos && batalla.AdmiteOrdenesMando;
+    if (finTurno) finTurno.Glifo = campo && batalla.MuestraFinTurnoMando ? GlifoMando.Norte : GlifoMando.Ninguno;
+    if (modoRapido) modoRapido.Glifo = campo ? GlifoMando.StickIzqClic : GlifoMando.Ninguno;
+    if (infoEnemigo) infoEnemigo.Glifo = campo && !batalla.PanelDescripcionHabilidadActual ? GlifoMando.StickDerClic : GlifoMando.Ninguno;
   }
 
   // Lo que escribe el jugador en un campo de texto nunca se adapta (escribir "clic" no debe mostrar un glifo).
@@ -285,6 +277,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
 
   private void LateUpdate()
   {
+    TecladoPantallaSteamDeck.DespuesDeEscribir();
     if (textosPorRedibujar.Count == 0) { return; }
 
     for (int i = 0; i < textosPorRedibujar.Count; i++)
@@ -355,6 +348,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
   {
     if (instancia == this)
     {
+      TecladoPantallaSteamDeck.Apagar();
       emulador.Desactivar();
       instancia = null;
     }

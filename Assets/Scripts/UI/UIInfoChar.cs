@@ -273,6 +273,11 @@ public class UIInfoChar : MonoBehaviour
         GameObject GTarjeta = Instantiate(casillaEstadoPrefab, contenedorEstadosTransform);
         GTarjeta.GetComponent<UIEstadoCuadro>().RepresentarEstado(1,scUnidadMostrada.estado_ardiendo);
      }
+     if (scUnidadMostrada.estado_silenciado > 0)
+     {
+        GameObject tarjetaSilencio = Instantiate(casillaEstadoPrefab, contenedorEstadosTransform);
+        tarjetaSilencio.GetComponent<UIEstadoCuadro>().RepresentarEstado(Estados.IconoSilenciado, scUnidadMostrada.estado_silenciado);
+     }
      if(scUnidadMostrada.estado_aturdido > 0)
      { 
         GameObject GTarjeta = Instantiate(casillaEstadoPrefab, contenedorEstadosTransform);
@@ -813,7 +818,9 @@ public class UIInfoChar : MonoBehaviour
       return;
     }
 
+    var anterior = unidadFijadaInterna;
     Desfijar();
+    BattleManager.Instance?.scUIBarraOrdenTurno?.EnfocarUnidad(anterior);
   }
   public void ActualizarColoresFondo()
   { 

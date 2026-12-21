@@ -78,6 +78,7 @@ internal sealed class SecuenciaNPC
     static float RampaGesto(float a,float b,float x) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
     Vector2 ArticularGesto(Vector2 p)
     {
+        if (EsVagranilo) return GestoVagranilo(p);
         if(esLancero)
         {
             // Soltar el brazo libre desde el hombro en los últimos seis cuadros.
@@ -196,7 +197,12 @@ internal sealed class SecuenciaNPC
     float posicionEnlace;
     float reloj, pre;
     double fase, tiempoDash;
-    bool enDash, esTreant, esLancero, esEspectroBosque;
+    bool enDash, esTreant, esLancero, esEspectroBosque, esRaizLamentos;
+    bool esSilenciador, guardiaConocida, guardiaDestino;
+    string enlaceSilenciador;
+    float relojSilenciador;
+    const float AltoRaizLamentos = 1.12f;
+    static readonly Color32 TinteRaizLamentos = new Color32(158,181,193,255);
     EspectroPlanoMaterialVisual planoEspectro;
     bool planoInicializado;
     internal bool RedibujarMallaEspectral => esEspectroBosque;
@@ -243,9 +249,11 @@ internal sealed class SecuenciaNPC
                   u.GetComponent<IAGolpeAlabarda>()!=null ? "AlabarderoVengador" :
                   u.GetComponent<IAArqueroVengador>()!=null ? "ArqueroVengador" :
                   u.GetComponent<IARayoNecrotico>()!=null ? "PredicadorKadryn" :
+                  u is EnemigoUnidadSilenciadorKadryn ? "SilenciadorKadryn" :
+                  u.GetComponent<GolpeGarroteFanatico>()!=null ? "FanaticoKadryn" :
                   u.GetComponent<IAGolpeMazoKadryn>()!=null ? "SoldadoVengador" :
                   u.GetComponent<AtaqueVaina>()!=null ? "ArbolLamentos" :
-                  u.GetComponent<AtaqueRaiz>()!=null ? "RaizMaldita" :
+                  u.GetComponent<AtaqueRaiz>()!=null ? (u.GetComponent<RaizLamentosVisual>() != null ? RaizLamentosVisual.IdAtlas : "RaizMaldita") :
                   u.GetComponent<IACondenaRaices>()!=null ? "ArbolMaldito" :
                   u.GetComponent<IACondenaFerozBruja>()!=null ? "BrujaQuemada" :
                   u.GetComponent<CariciadelBosque>()!=null ? "DriadaQuemada" :
@@ -315,9 +323,21 @@ internal sealed class SecuenciaNPC
         string skin=esMilicia ? AparienciaMilicia(u,id=="Miliciano1")
                               : aliado && (n & 1)==0 ? "B" : "A";
         string ruta = "Enemigos48/" + id + "/" + skin + "/";
-        if (sec.Cargar(ruta))
+        bool cargada = sec.Cargar(ruta);
+        if (id == RaizLamentosVisual.IdAtlas &&
+            (!cargada || !sec.clips.ContainsKey("Brote") || sec.clips["Latigo"][0].contacto != 22))
+        {
+            Debug.LogWarning("Falta el atlas de la raiz del jefe. Se conserva la visual normal.", u);
+            sec.Liberar();
+            sec = new SecuenciaNPC(u,pc);
+            id = "RaizMaldita";
+            ruta = "Enemigos48/" + id + "/A/";
+            cargada = sec.Cargar(ruta);
+        }
+        if (cargada)
         {
             sec.ConfigurarTalla(id);
+            if (sec.esRaizLamentos) sec.Lanzar("Brote");
             sec.GestosPropios(id);
             if (aliado) turnos[id] = n + 1;
             if (esMilicia || (aliado && skin == "B"))
@@ -331,10 +351,31 @@ internal sealed class SecuenciaNPC
         return null;
     }
 
+    // El brazo izquierdo comparte textura con el cuerpo, pero tiene otro rectángulo
+    // y se dibuja primero. Cada cuadro conserva su anclaje a los pies.
+    struct BrazoLejano
+    {
+        public Rect uv;
+        public Vector2 offset, tam;
+        public bool girado;
+    }
+    Dictionary<Cuadro,BrazoLejano> brazoLejano;
+    List<UIVertex> verticesCuerpo;
+
     bool Cargar(string ruta)
     {
         var csv=Resources.Load<TextAsset>(ruta+"clips");
         if (csv==null) return false;
+        string[] brazos=null;
+        int fila=0;
+        if(unidad is EnemigoUnidadSilenciadorKadryn)
+        {
+            var datos=Resources.Load<TextAsset>(ruta+"brazo");
+            if(!datos) return false;
+            brazos=datos.text.Trim().Split('\n');
+            brazoLejano=new Dictionary<Cuadro,BrazoLejano>();
+            verticesCuerpo=new List<UIVertex>(48);
+        }
         var paginas=new Dictionary<int,Texture2D>();
         foreach (string linea in csv.text.Split('\n'))
         {
@@ -355,7 +396,23 @@ internal sealed class SecuenciaNPC
             sp.name=c[0].StartsWith("Aleteo") ? "Rayo" : c[0];
             if(!clips.TryGetValue(c[0],out var lista)) clips.Add(c[0],lista=new List<Cuadro>());
             lista.Add(new Cuadro{sprite=sp,tam=new Vector2(v[3],v[4]),offset=new Vector2(v[5],v[6]),contacto=v[7]});
+            if(brazos!=null)
+            {
+                if(fila>=brazos.Length) return false;
+                var campos=brazos[fila++].Split(',');
+                if(campos.Length!=7) return false;
+                var a=new int[7];
+                for(int j=0;j<a.Length;j++) if(!int.TryParse(campos[j],out a[j])) return false;
+                bool giro=a[6]==1;
+                int w=giro ? a[3] : a[2], h=giro ? a[2] : a[3];
+                if(w<=0 || h<=0 || a[0]<0 || a[1]<0 || a[0]+w>2048 || a[1]+h>2048) return false;
+                brazoLejano.Add(lista[lista.Count-1],new BrazoLejano {
+                    uv=new Rect(a[0]/2048f,a[1]/2048f,w/2048f,h/2048f),
+                    offset=new Vector2(a[4],a[5]), tam=new Vector2(a[2],a[3]),girado=giro
+                });
+            }
         }
+        if(brazos!=null && fila!=brazos.Length) return false;
         foreach(var k in new[]{"Idle","Turno","Dash","Esquiva","Danio","Caida"})
             if(!clips.ContainsKey(k)) return false;
         if(unidad is EnemigoUnidadRufianMazo && !(clips.ContainsKey("Mazo") && clips.ContainsKey("Furia") && clips.ContainsKey("Enfurecido"))) return false;
@@ -364,6 +421,9 @@ internal sealed class SecuenciaNPC
         if(unidad.GetComponent<EspadaCortaLadron>()!=null && !(clips.ContainsKey("Acecho") && clips.ContainsKey("Corte") && clips.ContainsKey("Frasco"))) return false;
         // Comprobación de clips
         if(unidad.GetComponent<IAMordidaPerroAdiestrado>()!=null && !(clips.ContainsKey("Mordida"))) return false;
+        if(unidad.GetComponent<GolpeGarroteFanatico>()!=null && (!clips.ContainsKey("Mazo") || clips["Mazo"][0].contacto <= 0)) return false;
+        if(unidad is EnemigoUnidadSilenciadorKadryn && (!clips.ContainsKey("Golpe") || clips["Golpe"][0].contacto <= 0
+            || !clips.ContainsKey("Juramento") || clips["Juramento"][0].contacto <= 0)) return false;
         if(unidad.GetComponent<GolpeDesertor>()!=null && !(clips.ContainsKey("Golpe"))) return false;
         if(unidad.GetComponent<GolpeFeerico>()!=null && (!clips.ContainsKey("Golpe") || !clips.ContainsKey("Burla")
             || clips["Golpe"][0].contacto <= 0 || clips["Burla"][0].contacto <= 0)) return false;
@@ -412,8 +472,24 @@ internal sealed class SecuenciaNPC
         if(unidad.GetComponent<IAPicotazoRompehielo>()!=null && !(clips.ContainsKey("Picotazo") && clips.ContainsKey("VueloAlto"))) return false;
         if(unidad.GetComponent<IAProgresoRitual>()!=null && !(clips.ContainsKey("Ritual"))) return false;
         if(unidad.GetComponent<IAArcoGoblin>()!=null && !(clips.ContainsKey("Tiro"))) return false;
+        // El ciclo compacto de la raiz del jefe tiene medidas propias. El contrato
+        // legado (336 cuadros) sigue intacto para la raiz comun y las demas unidades.
+        if (ruta == "Enemigos48/" + RaizLamentosVisual.IdAtlas + "/A/")
+            return TieneCuadros("Idle", 120) && TieneCuadros("Turno", 96) &&
+                TieneCuadros("Brote", 48) && TieneCuadros("Latigo", 48) &&
+                TieneCuadros("Danio", 20) && TieneCuadros("Esquiva", 24) &&
+                TieneCuadros("Caida", 46) && TieneCuadros("Dash", 2);
+        // Atlas compacto C propio: el contrato legado 336/48 queda intacto.
+        if(unidad is EnemigoUnidadSilenciadorKadryn)
+            return TieneCuadros("Idle",72) && TieneCuadros("Turno",48) && TieneCuadros("Golpe",43)
+                && TieneCuadros("Juramento",47) && TieneCuadros("Esquiva",25) && TieneCuadros("Dash",22)
+                && TieneCuadros("Danio",13) && TieneCuadros("Caida",29)
+                && TieneCuadros("EntradaGuardia",15) && TieneCuadros("SalidaGuardia",14);
         return clips["Idle"].Count == (unidad.GetComponent<GolpeFeerico>() != null ? 48 : 336);
     }
+
+    bool TieneCuadros(string clip, int cantidad) =>
+        clips.TryGetValue(clip, out var serie) && serie.Count == cantidad;
 
     internal void Liberar()
     {
@@ -527,11 +603,19 @@ internal sealed class SecuenciaNPC
             reaccionDisolucion=accion;
             retrocesoDisolucion=FactorRetroceso();
         }
+        if(esSilenciador) { enlaceSilenciador=null; aterrizajeDashSilenciador=-1f; }
+        if (vagraniloMayor && (clip=="Mordida" || clip=="Chirrido"))
+            mayorDesdeTurno=actual!=null && clips["Turno"].Contains(actual);
         accion=clip;
         reloj=0;
         pre=contacto;
     }
-    internal void Reiniciar(){pendienteImpacto=false;enlazando=recuperar=false;entradaAla=null;accion=null;reloj=0;poseDisolucion=null;}
+    internal void BrotarRaizLamentos()
+    {
+        if(esRaizLamentos) Lanzar("Brote");
+    }
+
+    internal void Reiniciar(){destinoDashSilenciador=null;aterrizajeDashSilenciador=-1f;pendienteImpacto=false;enlazando=recuperar=false;entradaAla=null;accion=null;reloj=0;poseDisolucion=null;guardiaConocida=false;enlaceSilenciador=null;}
     internal void Paso(float delta,float deltaReal=-1f)
     {
         if(Muriendo && unidad.HP_actual>0) Reiniciar();
@@ -543,11 +627,13 @@ internal sealed class SecuenciaNPC
             planoInicializado=true;
         }
         if(!Muriendo && (unidad.estado_congelado>0 || unidad.estado_aturdido>0)) return;
+        if(enlaceSilenciador!=null) relojSilenciador+=delta;
         if(furia && (revisarEstado-=delta)<=0) {
             revisarEstado=.25f;
             furia=unidad.TieneBuffNombre("<b>¡Enfurecido!</b>");
         }
         if(enDash) tiempoDash+=delta;
+        if(aterrizajeDashSilenciador>=0f) aterrizajeDashSilenciador+=delta;
         if(esTreant)
             impulsoTreant=Mathf.MoveTowards(impulsoTreant,enDash ? 1f : 0f,delta/(enDash ? .12f : .18f));
         if(enlazando)
@@ -557,18 +643,100 @@ internal sealed class SecuenciaNPC
             reloj=Mathf.Min(pre-.00001f,reloj+(deltaReal<0 ? delta : deltaReal));
         else reloj+=delta;
     }
+
+    Casilla destinoDashSilenciador;
+    Vector3 origenDashSilenciador, vectorDashSilenciador;
+    float aterrizajeDashSilenciador = -1f;
+    // V8b: impulso y recogida 0..13 durante movimiento; apoyo y guardia 14..21 al llegar.
+    const int InicioApoyoDashSilenciador = 14;
+
+    int cuadroMeleeSilenciador;
+
+    // La ida termina en el apoyo y se asienta durante la pausa existente.
+    // En la retirada se recoge primero la pierna adelantada y se recupera la guardia.
+    internal void AvanzarDashMeleeSilenciador(float avance, bool vuelta)
+    {
+        aterrizajeDashSilenciador = -1f;
+        cuadroMeleeSilenciador = AccessibilitySettings.ReduceCameraSway ? 8
+            : Mathf.RoundToInt(vuelta ? (1f-avance)*(clips["Dash"].Count-1) : avance*InicioApoyoDashSilenciador);
+    }
+
+    internal void ApoyarDashMeleeSilenciador()
+    {
+        if (!Muriendo && !pendienteImpacto && accion != "Danio" && accion != "Esquiva" &&
+            !AccessibilitySettings.ReduceCameraSway) aterrizajeDashSilenciador = 0f;
+    }
+
+    internal void IniciarDashCasillaSilenciador()
+    {
+        if (!esSilenciador || Muriendo || !unidad.CasillaDeseadaMov ||
+            unidad.CasillaDeseadaMov == unidad.CasillaPosicion) return;
+        destinoDashSilenciador = unidad.CasillaDeseadaMov;
+        origenDashSilenciador = unidad.transform.position;
+        vectorDashSilenciador = unidad.ObtenerPosicionVisual(destinoDashSilenciador) - origenDashSilenciador;
+        aterrizajeDashSilenciador = -1f;
+        enlaceSilenciador = null;
+    }
+
+    internal void TerminarDashCasillaSilenciador()
+    {
+        if (destinoDashSilenciador && unidad.CasillaPosicion == destinoDashSilenciador &&
+            !Muriendo && !AccessibilitySettings.ReduceCameraSway)
+            aterrizajeDashSilenciador = 0f;
+        destinoDashSilenciador = null;
+    }
+
+    bool EvaluarDashCasillaSilenciador()
+    {
+        if (Muriendo || unidad.HP_actual<=0) return false;
+        if (destinoDashSilenciador && unidad.CasillaDeseadaMov != destinoDashSilenciador)
+            destinoDashSilenciador = null;
+        if (!destinoDashSilenciador && aterrizajeDashSilenciador < 0f) return false;
+        if (accion=="Danio" || pendienteImpacto || desplazamientoMelee) return false;
+        var pasos = Serie("Dash");
+        int apoyo = Mathf.Min(InicioApoyoDashSilenciador, pasos.Count-1);
+        int indice;
+        if (destinoDashSilenciador)
+        {
+            float avance = Vector3.Dot(unidad.transform.position-origenDashSilenciador,vectorDashSilenciador)
+                / Mathf.Max(.000001f,vectorDashSilenciador.sqrMagnitude);
+            indice = AccessibilitySettings.ReduceCameraSway ? Mathf.Min(8, apoyo)
+                : Mathf.Min(apoyo-1, (int)(Mathf.Clamp01(avance)*apoyo));
+            if (accion=="Esquiva") { accion=null; pendienteImpacto=false; }
+        }
+        else
+        {
+            indice = apoyo + (int)(aterrizajeDashSilenciador*48);
+            if (indice>=pasos.Count || AccessibilitySettings.ReduceCameraSway)
+            {
+                aterrizajeDashSilenciador=-1f;
+                return false;
+            }
+        }
+        enlaceSilenciador=null;
+        enDash=true;
+        actual=pasos[Mathf.Clamp(indice,0,pasos.Count-1)];
+        return true;
+    }
+
     internal Sprite Evaluar(Pose pose,Sprite origen)
     {
+        if(esSilenciador && EvaluarDashCasillaSilenciador()) return actual.sprite;
         // Las IA pueden desplazarse sin tener un sprite poseMover asignado.
         // Durante el trayecto manda el movimiento real, incluso con una pose preparada.
         // El avance melee y el regreso son visuales y no cambian de casilla.
         if((unidad.movimientoEnCurso || desplazamientoMelee) && unidad.HP_actual>0 && !Muriendo &&
+           !(esSilenciador && accion=="Juramento") &&
            accion!="Explosion" && accion!="Danio" && accion!="Esquiva")
         {
+            if(esSilenciador) enlaceSilenciador=null;
             if(!enDash) tiempoDash=0;
             enDash=true;
             var pasos=Serie("Dash");
-            actual=pasos[(int)(tiempoDash*48%pasos.Count)];
+            int indice = esSilenciador ? Mathf.Min(pasos.Count - 1, (int)(tiempoDash * 48))
+                : (int)(tiempoDash * 48 % pasos.Count);
+            if (esSilenciador && desplazamientoMelee) indice = cuadroMeleeSilenciador;
+            actual=pasos[indice];
             return actual.sprite;
         }
         enDash=false;
@@ -584,9 +752,25 @@ internal sealed class SecuenciaNPC
             int golpe=serie[0].contacto;
             float frame=pre>0 && golpe>0 ?
                 (reloj<pre ? reloj*golpe/pre : golpe+(reloj-pre)*48f) : reloj*48f;
+            // La voz sale antes de la tirada. Sostener la extensión durante el viaje
+            // de la onda y reservar el cuadro de contacto para la resolución real.
+            if (EsVagranilo && accion=="Chirrido" && pendienteImpacto)
+            {
+                float progreso=reloj/pre;
+                frame=progreso<VagraniloVfx.Salida
+                    ? (golpe-3)*progreso/VagraniloVfx.Salida
+                    : Mathf.Lerp(golpe-3,golpe-.001f,Mathf.InverseLerp(VagraniloVfx.Salida,1f,progreso));
+            }
             if(frame<serie.Count || Muriendo || accion=="Explosion")
             {
                 indicePose=Mathf.Min((int)frame,serie.Count-1);
+                if (vagraniloMayor && (accion=="Mordida" || accion=="Chirrido"))
+                {
+                    bool activo=pc.EsObjetivoHostil || (pc.poseTurnoActivo && origen==pc.poseTurnoActivo) ||
+                        (BattleManager.Instance && BattleManager.Instance.unidadActiva==unidad);
+                    enlaceMayor=mayorDesdeTurno ? 1f-RampaGesto(0,8,indicePose) : 0f;
+                    if (activo) enlaceMayor+=RampaGesto(serie.Count-10,serie.Count-1,indicePose);
+                }
                 actual=entradaAla!=null && indicePose<entradaAla.Count ? entradaAla[indicePose] : serie[indicePose];
                 return actual.sprite;
             }
@@ -604,10 +788,13 @@ internal sealed class SecuenciaNPC
                 enlazando=esLancero || desdeGuardia;
                 vuelveATurno=false;
             }
+            // Los cuatro gestos del Silenciador terminan en guardia, incluso
+            // si perdió el turno o dejó de ser objetivo durante la acción.
+            if (esSilenciador) guardiaConocida = guardiaDestino = true;
             entradaAla=null;
             accion=null;
         }
-        var ciclo=Serie(martilloListo && clips.ContainsKey("Preparado") ? "Preparado" : clips.ContainsKey("Acecho") && unidad.ObtenerEstaEscondido()>0 ? "Acecho" : furia ? "Enfurecido" : (pc.EsObjetivoHostil || pc.poseTurnoActivo!=null && origen==pc.poseTurnoActivo || BattleManager.Instance!=null && BattleManager.Instance.unidadActiva==unidad) ? "Turno" : "Idle");
+        var ciclo=Serie(martilloListo && clips.ContainsKey("Preparado") ? "Preparado" : clips.ContainsKey("Acecho") && unidad.ObtenerEstaEscondido()>0 ? "Acecho" : furia ? "Enfurecido" : (pc.EsObjetivoHostil || !esSilenciador && pc.poseTurnoActivo!=null && origen==pc.poseTurnoActivo || BattleManager.Instance!=null && BattleManager.Instance.unidadActiva==unidad) ? "Turno" : "Idle");
         // Los ataques reconstruidos terminan en Idle 0. Si conserva el turno,
         // recuperar la guardia y permitir que el enlace se invierta al perderlo.
         if(recuperar)
@@ -627,8 +814,49 @@ internal sealed class SecuenciaNPC
             }
             if(!activo) recuperar=false;
         }
+        if(esSilenciador && EvaluarEnlaceSilenciador(ciclo)) return actual.sprite;
         actual=ciclo[(int)(fase*48%ciclo.Count)];
         return actual.sprite;
+    }
+
+    // Entrada/salida de guardia del Silenciador: un solo enlace por cambio;
+    // queda debajo de ataque, hechizo, dash, daño, esquiva y caída.
+    bool EvaluarEnlaceSilenciador(List<Cuadro> ciclo)
+    {
+        if(!clips.ContainsKey("EntradaGuardia") || !clips.ContainsKey("SalidaGuardia")) return false;
+        bool quiereGuardia=ciclo==clips["Turno"];
+        if(!guardiaConocida)
+        {
+            guardiaConocida=true;
+            guardiaDestino=quiereGuardia;
+            return false;
+        }
+        if(guardiaDestino!=quiereGuardia)
+        {
+            float retroceso=0f;
+            if(enlaceSilenciador!=null)
+                retroceso=1f-Mathf.Clamp01(relojSilenciador*48f/clips[enlaceSilenciador].Count);
+            guardiaDestino=quiereGuardia;
+            enlaceSilenciador=quiereGuardia ? "EntradaGuardia" : "SalidaGuardia";
+            relojSilenciador=retroceso*clips[enlaceSilenciador].Count/48f;
+        }
+        if(enlaceSilenciador==null) return false;
+        if(AccessibilitySettings.ReduceShake || AccessibilitySettings.ReduceCameraSway)
+        {
+            enlaceSilenciador=null;
+            fase=0;
+            return false;
+        }
+        var puente=clips[enlaceSilenciador];
+        int indice=(int)(relojSilenciador*48f);
+        if(indice>=puente.Count)
+        {
+            enlaceSilenciador=null;
+            fase=0;
+            return false;
+        }
+        actual=puente[indice];
+        return actual!=null && actual.sprite;
     }
 
     // Compensar la escala no uniforme heredada sin alterar el sentido de la imagen.
@@ -643,6 +871,13 @@ internal sealed class SecuenciaNPC
     // rect 30.23 × escala vertical 0.03 × 0.90 × 372/356 ≈ 0.85.
     const float Referencia = .85f;
     float escalaLocal, margenVuelo, proporcionX=1f;
+    bool vagraniloMenor, vagraniloMayor;
+    bool EsVagranilo => vagraniloMenor || vagraniloMayor;
+    float retrasoVagranilo, remateVagranilo;
+    int revisionMordida;
+    bool mayorDesdeTurno;
+    float enlaceMayor;
+    float escalaDibujo=1f;
     float escalaImagenReposo;
     void ConfigurarTalla(string id)
     {
@@ -652,6 +887,7 @@ internal sealed class SecuenciaNPC
         float porcentaje, raiz;
         int vuelo;
         proporcionX=id=="Miliciano2" ? .82f : 1f;
+        escalaDibujo=id=="RufianConBallesta" || id=="RufianConMazo" ? .89f : 1f;
         switch(id)
         {
             case "GoblinPrueba": porcentaje=60; raiz=0.5f; vuelo=0; break;
@@ -669,23 +905,26 @@ internal sealed class SecuenciaNPC
             case "DevoradorCorrompido": porcentaje=84; raiz=0.5f; vuelo=0; break;
             case "GuerreroCorrompido": porcentaje=87.12f; raiz=0.5f; vuelo=0; break;
             case "PustulaCorrompida": porcentaje=56; raiz=0.5f; vuelo=0; break;
-            case "Vagranilo": porcentaje=42; raiz=0.5f; vuelo=18; break;
-            case "VagraniloMayor": porcentaje=86; raiz=0.5f; vuelo=0; break;
+            case "Vagranilo": vagraniloMenor=true; porcentaje=42; raiz=0.5f; vuelo=38; break;
+            case "VagraniloMayor": vagraniloMayor=true; porcentaje=86; raiz=0.5f; vuelo=0; break;
             case "AlabarderoVengador": porcentaje=88; raiz=0.48664f; vuelo=0; break;
             case "ArqueroVengador": porcentaje=86; raiz=0.48664f; vuelo=0; break;
             case "PredicadorKadryn": porcentaje=100; raiz=0.48664f; vuelo=0; break;
+            case "FanaticoKadryn": porcentaje=84f; raiz=0.48664f; vuelo=0; break;
+            case "SilenciadorKadryn": esSilenciador=true; porcentaje=84f; raiz=0.48664f; vuelo=0; break;
             case "SoldadoVengador": porcentaje=82.65f; raiz=0.48664f; vuelo=0; break;
             case "ArbolLamentos": porcentaje=150; raiz=0.35f; vuelo=0; break;
+            case RaizLamentosVisual.IdAtlas: esRaizLamentos=true; porcentaje=55; raiz=0.5f; vuelo=0; break;
             case "RaizMaldita": porcentaje=55; raiz=0.5f; vuelo=0; break;
             case "ArbolMaldito": porcentaje=94.76f; raiz=0.5f; vuelo=0; break;
             case "BrujaQuemada": porcentaje=95; raiz=0.5f; vuelo=0; break;
             case "DriadaQuemada": porcentaje=89; raiz=0.5f; vuelo=0; break;
-            case "EspectroBosque": porcentaje=94; raiz=0.5f; vuelo=8; esEspectroBosque=true; break;
+            case "EspectroBosque": porcentaje=94; raiz=0.5f; vuelo=8; esEspectroBosque=true; escalaDibujo=.94f; break;
             case "FuegoFatuo": porcentaje=40; raiz=0.5f; vuelo=17; break;
-            case "HadaCeniza": porcentaje=87f * .4f; raiz=0.5f; vuelo=22; break;
+            case "HadaCeniza": porcentaje=87f * .4f; raiz=0.5f; vuelo=25; break;
             case "LoboAlfaEspectral": porcentaje=62; raiz=0.5f; vuelo=0; break;
             case "LoboEspectral": porcentaje=50; raiz=0.5f; vuelo=0; break;
-            case "OsoEspectral": porcentaje=82; raiz=0.48664f; vuelo=0; break;
+            case "OsoEspectral": porcentaje=82f*.88f; raiz=0.48664f; vuelo=0; break;
             case "RaizArdiendo": porcentaje=67; raiz=0.5f; vuelo=0; break;
             case "TreantEspectral": esTreant=true; porcentaje=124; raiz=0.5f; vuelo=0; break;
             case "ZarkilAcechador": porcentaje=83; raiz=0.48664f; vuelo=0; break;
@@ -720,6 +959,7 @@ internal sealed class SecuenciaNPC
         var reposo=clips["Idle"][0];
         escalaLocal=referenciaLocal*porcentaje*.01f/reposo.tam.y;
         margenVuelo=referenciaLocal*vuelo*.01f;
+        if (EsVagranilo) retrasoVagranilo=referenciaLocal*(vagraniloMayor ? .115f : .085f);
 
         // La barra y sus estados se desplazan juntos. Usar el máximo de
         // los dos ciclos de reposo evita que la barra siga la respiración.
@@ -729,7 +969,7 @@ internal sealed class SecuenciaNPC
         float alto=0;
         foreach(var nombre in new[]{"Idle","Turno"})
             foreach(var c in clips[nombre]) alto=Mathf.Max(alto,c.offset.y+c.tam.y-reposo.offset.y);
-        float y=margenVuelo+alto*escalaLocal+referenciaLocal*(id=="Miliciano2" ? .145f : .075f);
+        float y=margenVuelo+alto*escalaLocal*(esRaizLamentos ? AltoRaizLamentos : 1f)+referenciaLocal*(id=="Miliciano2" ? .145f : id=="HadaCeniza" ? .105f : .075f);
         var pos=rt.InverseTransformPoint(barra.position);
         pos.y=rt.InverseTransformPoint(unidad.transform.position).y+y;
         barra.position=rt.TransformPoint(pos);
@@ -752,11 +992,117 @@ internal sealed class SecuenciaNPC
     {
         var rt=pc.targetImage.rectTransform;
         var baseY=rt.InverseTransformPoint(unidad.transform.position).y;
-        return baseY+margenVuelo*unidad.AlturaVueloVisual-clips["Idle"][0].offset.y*Escala(rect);
+        float vuelo=margenVuelo*unidad.AlturaVueloVisual;
+        if (vagraniloMenor && Muriendo && actual!=null)
+        {
+            // La caída termina 45 px por debajo del apoyo del aleteo.
+            float caida=RampaGesto(3,clips["Caida"].Count-5,indicePose);
+            vuelo=Mathf.Lerp(vuelo,(clips["Idle"][0].offset.y-actual.offset.y)*Escala(rect),caida);
+        }
+        return baseY+vuelo-clips["Idle"][0].offset.y*Escala(rect);
+    }
+
+    // Coordenadas del atlas A. El apoyo, la sombra de suelo y la raíz del tablero
+    // no siguen el impulso de las alas ni la flexión de cuello del Mayor.
+    internal void ApuntarMordidaVagranilo(Component blanco)
+    {
+        if (!EsVagranilo || !blanco || accion!="Mordida" || !pendienteImpacto) return;
+        var rt=pc.targetImage.rectTransform;
+        float horizontal=CorreccionX(rt);
+        float distancia=(rt.rect.center.x-rt.InverseTransformPoint(blanco.transform.position).x)/horizontal;
+        float s=Escala(rt.rect);
+        // Descontar el alcance que ya aporta la pose. Parar en el borde del
+        // cuerpo del blanco sin cruzarlo cuando ambos están en diagonal.
+        float alcance=(vagraniloMenor ? 189f : 112f)*s;
+        float margen=rt.InverseTransformVector(Vector3.right*.11f).magnitude/horizontal;
+        remateVagranilo=Mathf.Clamp((distancia+retrasoVagranilo-alcance-margen)/s,
+            vagraniloMenor ? -75f : -24f, vagraniloMenor ? 158f : 45f);
+        revisionMordida=revision;
+    }
+
+    Vector2 GestoVagranilo(Vector2 p)
+    {
+        var serie=clips[accion];
+        int marca=serie[0].contacto;
+        float t=indicePose/(float)marca;
+        float salida=1f-RampaGesto(marca+2,serie.Count-1,indicePose);
+        float tomaAire=RampaGesto(0f,.52f,t)*(1f-RampaGesto(.55f,.92f,t));
+        float ataque=RampaGesto(.61f,1f,t)*salida;
+        float cuello=RampaGesto(105f,172f,p.y)*RampaGesto(32f,-36f,p.x);
+        bool muerde=accion=="Mordida";
+        float remate=muerde && revisionMordida==revision ? remateVagranilo*ataque : 0f;
+        if (vagraniloMenor)
+        {
+            p.x-=remate;
+            // En picado recoge las alas. Al chillar gana altura, abre el pecho
+            // y se mantiene arriba. Un derribo anula la componente de vuelo.
+            float ala=RampaGesto(52f,125f,Mathf.Abs(p.x));
+            p.x+=16f*tomaAire-(muerde ? 82f : 18f)*ataque-12f*cuello*ataque;
+            p.y+=unidad.AlturaVueloVisual*((muerde ? 22f : 32f)*tomaAire+
+                (muerde ? -42f+ala*15f : 18f+cuello*8f)*ataque);
+        }
+        else
+        {
+            float torso=RampaGesto(26f,154f,p.y);
+            p.x+=torso*(10f*tomaAire-(muerde ? 21f : 6f)*ataque);
+            p.x-=cuello*(muerde ? 15f : 7f)*ataque;
+            p.x-=torso*remate;
+            p.y+=torso*((muerde ? -8f : 7f)*tomaAire+(muerde ? -9f : 5f)*ataque);
+            p.y+=cuello*(muerde ? -7f : 9f)*ataque;
+            // Los dos clips empiezan y acaban en Idle. Mantener la guardia
+            // de Turno en los extremos, con la membrana abierta y los pies fijos.
+            if (enlaceMayor>0)
+            {
+                float apoyo=RampaGesto(40,84,p.y)*enlaceMayor;
+                float ala=RampaGesto(24,70,p.x);
+                float borde=RampaGesto(75,164,p.y);
+                float mano=RampaGesto(-26,-60,p.x)*(1f-borde);
+                float codo=RampaGesto(0,37,p.x)*(1f-RampaGesto(46,73,p.x))*
+                    RampaGesto(90,145,p.y)*(1f-RampaGesto(155,195,p.y));
+                float garra=RampaGesto(-12,17,p.x)*(1f-RampaGesto(31,56,p.x))*
+                    (1f-RampaGesto(124,153,p.y));
+                p.x+=apoyo*(-14f-9f*mano+11f*codo+10f*garra+ala*(5f+15f*borde));
+                p.y+=apoyo*(-5f+ala*(11f+16f*borde)+10f*codo+10f*garra);
+            }
+        }
+        return p;
+    }
+
+    internal Vector3 BocaVagranilo()
+    {
+        if (!EsVagranilo || actual==null || enDash || (accion!="Chirrido" && accion!="Mordida"))
+            return PuntoAtlas(.75f);
+        // Anclas de mandíbula en reposo, inhalación y extensión, relativas al pivote.
+        float t=indicePose/(float)clips[accion][0].contacto;
+        Vector2 inicio=vagraniloMenor ? new Vector2(-27,190) : new Vector2(-40,186);
+        Vector2 aire=vagraniloMenor ? new Vector2(-7,200) : new Vector2(-26,199);
+        Vector2 fin=accion=="Chirrido" ? (vagraniloMenor ? new Vector2(-56,191) : new Vector2(-67,174))
+            : (vagraniloMenor ? new Vector2(-95,171) : new Vector2(-76,166));
+        var boca=Vector2.Lerp(inicio,aire,RampaGesto(0,.66f,t));
+        boca=Vector2.Lerp(boca,fin,RampaGesto(accion=="Chirrido" ? .91f : .56f,1,t));
+        boca=GestoVagranilo(Vector2.Lerp(boca,inicio,RampaGesto(1f,1f+20f/clips[accion][0].contacto,t)));
+        var rt=pc.targetImage.rectTransform;
+        float s=Escala(rt.rect);
+        return rt.TransformPoint(new Vector3(rt.rect.center.x+(retrasoVagranilo+boca.x*s)*CorreccionX(rt),
+            Apoyo(rt.rect)+boca.y*s,0));
     }
 
     // Usar el apoyo y la altura del dibujo en lugar del alto fijo de una casilla.
     // En tierra el gesto de ataque no debe desplazar el pecho hasta el extremo del equipo.
+    internal Vector3 PuntaBastonBruja()
+    {
+        if (actual == null) return VfxKit.PuntoSalida(unidad);
+        // Extremo del gancho en el recorte del atlas. Al inclinar el bastón
+        // aumenta la distancia vertical entre la punta y el borde superior.
+        var rt = pc.targetImage.rectTransform;
+        Rect r = rt.rect;
+        float s = Escala(r);
+        float inclinacion = Mathf.InverseLerp(233f, 298f, actual.tam.x);
+        float x = (actual.offset.x + 7f) * CorreccionX(rt) * proporcionX;
+        float y = actual.offset.y + actual.tam.y - Mathf.Lerp(24f, 33f, inclinacion);
+        return rt.TransformPoint(new Vector3(r.center.x + x * s, Apoyo(r) + y * s, 0f));
+    }
+
     // Rufián Espadachín A, primer cuadro sin daga (contacto 33).
     // Coordenadas del atlas relativas al apoyo; rectTransform aporta el reflejo.
     internal Vector3 PuntoSueltaDaga()
@@ -774,13 +1120,26 @@ internal sealed class SecuenciaNPC
 
     internal Vector3 PuntoIlustrado(float fraccion)
     {
+        if (unidad && unidad.bGrande && unidad.TryGetComponent(out LamentosAspecto2D arbol) && arbol.Visible)
+            return arbol.PuntoVisual(fraccion);
+        return PuntoAtlas(fraccion);
+    }
+
+    internal Vector3 PuntoAtlas(float fraccion)
+    {
         var rt=pc.targetImage.rectTransform;
         Rect r=rt.rect;
         var modelo=clips["Idle"][0];
         if((unidad.unidadVoladora || margenVuelo>0) && actual!=null) modelo=actual;
         float s=Escala(r);
-        float y=Apoyo(r)+(modelo.offset.y+modelo.tam.y*fraccion)*s;
-        return rt.TransformPoint(new Vector3(r.center.x,y,0));
+        float alto=modelo.offset.y+modelo.tam.y*fraccion;
+        if(esRaizLamentos)
+        {
+            float pies=clips["Idle"][0].offset.y;
+            alto=pies+(alto-pies)*AltoRaizLamentos;
+        }
+        float y=Apoyo(r)+alto*s;
+        return rt.TransformPoint(new Vector3(r.center.x+retrasoVagranilo*CorreccionX(rt),y,0));
     }
 
     // Los clips de Danio y Esquiva casi no se mueven: se suma un retroceso corto
@@ -792,7 +1151,7 @@ internal sealed class SecuenciaNPC
 
     float FactorRetroceso()
     {
-        if((accion!="Danio" && accion!="Esquiva") || enDash) return -1f;
+        if(esRaizLamentos || (accion!="Danio" && accion!="Esquiva") || enDash) return -1f;
         float t=Mathf.Clamp01(reloj*48f/Mathf.Max(1,clips[accion].Count));
         if(t>=1f) return -1f;
         float k=t<.22f ? Mathf.SmoothStep(0f,1f,t/.22f) : 1f-Mathf.SmoothStep(0f,1f,(t-.22f)/.78f);
@@ -813,9 +1172,13 @@ internal sealed class SecuenciaNPC
     {
         if(actual==null) return;
         desplazamiento += AcercamientoHadaEnImagen();
-        Vector2 basePies=new Vector2(rect.center.x,Apoyo(rect));
-        float s=Escala(rect);
+        float escalaBase=Escala(rect);
+        float s=escalaBase*escalaDibujo;
+        // Mantener inmovil el apoyo del primer reposo. Solo escala la malla visible.
+        float compensacionPies=clips["Idle"][0].offset.y*(escalaBase-s);
+        Vector2 basePies=new Vector2(rect.center.x,Apoyo(rect)+compensacionPies);
         float horizontal=CorreccionX(pc.targetImage.rectTransform)*proporcionX;
+        basePies.x+=retrasoVagranilo*horizontal;
         UIVertex v=default;
         var uv=UnityEngine.Sprites.DataUtility.GetOuterUV(actual.sprite);
         if(esEspectroBosque && (accion=="Caida" || MallaEspectralViva))
@@ -825,7 +1188,8 @@ internal sealed class SecuenciaNPC
         }
         bool salidaLancero=esLancero && (accion=="Estocada" || accion=="Arrojar" || accion=="Trampas" || accion=="Danio" || accion=="Esquiva")
             && indicePose>=clips[accion].Count-6;
-        if(!enDash && accion!=null && (salidaLancero || variantes.ContainsKey(accion)))
+        if(!enDash && accion!=null && (salidaLancero || variantes.ContainsKey(accion) ||
+            (EsVagranilo && (accion=="Mordida" || accion=="Chirrido"))))
         {
             MallaGesto(vh,uv,basePies,s,horizontal,desplazamiento);
             return;
@@ -835,6 +1199,17 @@ internal sealed class SecuenciaNPC
             vh.PopulateUIVertex(ref v,i);
             Vector2 xy=new Vector2(Mathf.InverseLerp(uv.x,uv.z,v.uv0.x),Mathf.InverseLerp(uv.y,uv.w,v.uv0.y));
             var punto=Retroceso(actual.offset+Vector2.Scale(actual.tam,xy))*s;
+            if(esRaizLamentos)
+            {
+                float pies=clips["Idle"][0].offset.y*s;
+                punto.y=pies+(punto.y-pies)*AltoRaizLamentos;
+                if(vh.currentVertCount<=6 || i>=vh.currentVertCount-6)
+                {
+                    var color=v.color;
+                    v.color=new Color32((byte)(color.r*TinteRaizLamentos.r/255),
+                        (byte)(color.g*TinteRaizLamentos.g/255),(byte)(color.b*TinteRaizLamentos.b/255),color.a);
+                }
+            }
             // Las patas ya van hacia atrás en el clip. Inclinar apenas el tronco sobre el apoyo.
             if(esTreant && impulsoTreant>0f)
                 punto.x-=.035f*Mathf.SmoothStep(0f,1f,impulsoTreant)*(punto.y-actual.offset.y*s);
@@ -848,6 +1223,32 @@ internal sealed class SecuenciaNPC
             }
             v.position=(Vector3)(basePies+punto)+desplazamiento+extra;
             vh.SetUIVertex(v,i);
+        }
+        if(brazoLejano!=null && brazoLejano.TryGetValue(actual,out var brazo))
+        {
+            // Misma tinta, transparencia y desplazamiento de sombra en ambos planos.
+            verticesCuerpo.Clear();
+            vh.GetUIVertexStream(verticesCuerpo);
+            vh.Clear();
+            for(int i=0;i<verticesCuerpo.Count;i++)
+            {
+                v=verticesCuerpo[i];
+                var xy=new Vector2(Mathf.InverseLerp(uv.x,uv.z,v.uv0.x),Mathf.InverseLerp(uv.y,uv.w,v.uv0.y));
+                var origen=Retroceso(actual.offset+Vector2.Scale(actual.tam,xy));
+                var destino=Retroceso(brazo.offset+Vector2.Scale(brazo.tam,xy));
+                var delta=(destino-origen)*s;
+                v.position+=new Vector3(delta.x*horizontal,delta.y,0);
+                if(brazo.girado) xy=new Vector2(1f-xy.y,xy.x);
+                v.uv0=brazo.uv.position+Vector2.Scale(brazo.uv.size,xy);
+                vh.AddVert(v);
+                if(i%3==2) vh.AddTriangle(i-2,i-1,i);
+            }
+            int inicio=vh.currentVertCount;
+            for(int i=0;i<verticesCuerpo.Count;i++)
+            {
+                vh.AddVert(verticesCuerpo[i]);
+                if(i%3==2) vh.AddTriangle(inicio+i-2,inicio+i-1,inicio+i);
+            }
         }
         if(accion=="Lenguetazo" && !enDash && presa!=null && indicePose>=90 && indicePose<=106)
             ExtenderLengua(vh,uv,(Vector3)basePies+desplazamiento,s,horizontal);

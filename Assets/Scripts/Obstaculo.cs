@@ -11,6 +11,39 @@ public class Obstaculo : MonoBehaviour
   private static Material materialFallbackParticulas;
   private static Texture2D texturaCirculoSuave;
   private bool destruccionIniciada;
+  private Image imagenMarcadoAtaque;
+  private bool imagenMarcadoAtaqueBuscada;
+  private MarcadorSiluetaUnidad marcadorAtaquePorPuntero;
+
+  internal void MarcarAtaquePorPuntero(bool marcado)
+  {
+    if (!marcado)
+    {
+      marcadorAtaquePorPuntero.Limpiar();
+      return;
+    }
+
+    if (!imagenMarcadoAtaqueBuscada)
+    {
+      imagenMarcadoAtaqueBuscada = true;
+      foreach (Image candidata in GetComponentsInChildren<Image>(true))
+      {
+        // Imagen de la roca/pilar, no el relleno, fondo o marcador de su barra.
+        if (candidata.name == "Image" && candidata.sprite != null
+          && (barraVida == null || !candidata.transform.IsChildOf(barraVida.transform)))
+        {
+          imagenMarcadoAtaque = candidata;
+          break;
+        }
+      }
+    }
+
+    if (imagenMarcadoAtaque != null && imagenMarcadoAtaque.isActiveAndEnabled)
+      marcadorAtaquePorPuntero.Actualizar(imagenMarcadoAtaque, MarcadorSiluetaUnidad.Seleccion.Hostil,
+        false, false, MarcadorSiluetaUnidad.Provocacion.Ninguna);
+    else
+      marcadorAtaquePorPuntero.Limpiar();
+  }
   protected virtual bool PermiteVfxImpactoFisico => true;
 
   public string oName;
@@ -142,6 +175,7 @@ public virtual void RecibirDanio(float danio, int tipoDanio, bool esCritico, Uni
      }
 
      destruccionIniciada = true;
+     MarcarAtaquePorPuntero(false);
      if (reproducirVfxDestruccion && PermiteVfxImpactoFisico)
      {
        ReproducirVfxDestruccionEspecial();

@@ -85,9 +85,18 @@ public class TerminoHoverDetector : MonoBehaviour, IPointerMoveHandler, IPointer
       return;
     }
 
+    AlternarDetalle();
+  }
+
+  internal bool AlternarDetalle()
+  {
+    if (!isActiveAndEnabled || !ModoDescripcionHabilidad.Activo || !habilidadContexto ||
+        !habilidadContexto.TieneDescripcionCompacta || refrescarDescripcion == null || Hotkeys.Capturing)
+      return false;
     ModoDescripcionHabilidad.Alternar();
     HabilidadRefPopup.Ocultar();
     refrescarDescripcion();
+    return true;
   }
 
   public void OnPointerMove(PointerEventData eventData)

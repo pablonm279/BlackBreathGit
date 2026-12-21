@@ -98,7 +98,7 @@ public sealed partial class HudAscuaCampania : MonoBehaviour
             arriba+"CPresagios/Oro",arriba+"CClima/Clima",arriba+"UIDescripcionZona/NombreZonatxt",
             equipo+"TodosDescansar",equipo+"TodosGuardia",menu+"BotonDiario",menu+"BotonMejoras",
             menu+"BotonSequitos",viaje+"CCarga/Bueyes",viaje+"CFatiga/Fatiga",
-            viaje+"RellenoCirculoFondoDescanso",viaje+"btnAntorcha","btnOpciones"})
+            viaje+"btnAntorcha","btnOpciones"})
         {
             var t=transform.Find(ruta) as RectTransform;
             if (!t) continue;
@@ -431,6 +431,8 @@ public sealed partial class HudAscuaCampania : MonoBehaviour
             float w=caja.rect.width*.5f, h=caja.rect.height*.5f;
             float y=centro.y>zona.center.y ? raiz.InverseTransformPoint(esquinas[0]).y-14-h :
                 raiz.InverseTransformPoint(esquinas[2]).y+14+h;
+            if(caja.name is "TooltipCarga" or "TooltipCFatiga")
+                y=zona.yMin+AltoBarraInferior+14+h;
             if(centro.y>zona.center.y)y=Mathf.Min(y,zona.yMax-88-h);
             Vector3 destino=new Vector3(Mathf.Clamp(centro.x,zona.xMin+w+12,zona.xMax-w-12),
                 Mathf.Clamp(y,zona.yMin+h+12,zona.yMax-h-12),centro.z);

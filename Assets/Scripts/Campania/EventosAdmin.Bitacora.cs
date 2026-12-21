@@ -66,17 +66,18 @@ public partial class EventosAdmin
         }
     }
 
-    void EscribirTiradaDeEvento(string texto, string detalleReal)
+    // textoFlotante: lo ocurrido, sin la tirada; la bitácora conserva el detalle.
+    void EscribirTiradaDeEvento(string texto, string detalleReal, string textoFlotante)
     {
         if (eleccionEjecutando == null)
         {
-            CampaignManager.Instance.EscribirLog(texto, true);
+            CampaignManager.Instance.EscribirLog(texto, true, textoFlotante: textoFlotante);
             return;
         }
         // La tirada ya se anunciaba al jugador. Sólo se difiere su texto de
         // Journey hasta que el resultado real y todos los deltas estén listos.
         eleccionEjecutando.prueba = detalleReal;
-        CampaignManager.Instance.EscribirLogSinBitacora(texto, true);
+        CampaignManager.Instance.EscribirLogSinBitacora(textoFlotante ?? texto, true);
     }
 
     void EscribirDetalleDeEvento(string texto, bool mostrarSiempre = false)

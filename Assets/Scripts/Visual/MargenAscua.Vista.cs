@@ -11,6 +11,21 @@ public sealed partial class MargenAscua
     const TextAlignmentOptions Izq=TextAlignmentOptions.Left;
     int indiceFila;
     float y;
+    FamiliaGlifosMando? familiaGuia;
+    string guiaRecorrer,guiaElegir,guiaAjustar;
+    string GuiaMando()
+    {
+        if(familiaGuia!=GlifosMando.Familia)
+        {
+            familiaGuia=GlifosMando.Familia;
+            guiaRecorrer=GlifosTMP.Etiqueta(GlifoMando.Cruceta)+" "+T("Recorrer|Navigate|Navegar|导航");
+            guiaElegir=guiaRecorrer+"     "+GlifosTMP.Etiqueta(GlifoMando.Sur)+" "+T("Elegir|Select|Escolher|选择");
+            guiaAjustar=GlifosTMP.Etiqueta(GlifoMando.CrucetaIzquierda)+" "+GlifosTMP.Etiqueta(GlifoMando.CrucetaDerecha)+" "+T("Ajustar|Adjust|Ajustar|调整");
+        }
+        var foco=FocoDeCruceta(marco);
+        if(!foco || foco.pulsar==null || !foco.GetComponent<Button>().IsInteractable())return guiaRecorrer;
+        return foco.barra && foco.barra.IsInteractable() ? guiaAjustar : guiaElegir;
+    }
     void DibujarSeccion()
     {
         Quitar(ref desplegable);Quitar(ref contenido);Quitar(ref ayuda);
@@ -46,7 +61,10 @@ public sealed partial class MargenAscua
             case 2:
                 Sub("Mezcla|Mixer|Mixagem|混音");Opciones("master","music","fx");
                 y+=16;Sub("Reproducción|Playback|Reprodução|播放");Opcion("fondo");Explicar("master");break;
-            case 3:Controles();break;
+            case 3:
+                mandoEnControles=EntradaMando.HayMando;
+                familiaEnControles=GlifosMando.Familia;
+                Controles();break;
             case 4:
                 Sub("Lectura y color|Reading and color|Leitura e cor|阅读与色彩");
                 Opciones("letra","interfaz","contraste","filtro");
@@ -54,6 +72,13 @@ public sealed partial class MargenAscua
                 Opciones("temblor","flash","vaiven","borde","tips");Explicar("letra");break;
             case 5:Idiomas();break;
             case 6:Partidas();break;
+        }
+        familiaGuia=null;
+        if(seccion!=6)
+        {
+            var guia=Texto(contenido,"",1339,663,380,55,21,Marfil);
+            filas.Add(dt=>guia.text=EntradaMando.MostrarGlifos && !modal && !desplegable
+                ? GuiaMando() : string.Empty);
         }
         Sincronizar();
     }
@@ -73,6 +98,7 @@ public sealed partial class MargenAscua
             int n=i;
             var b=Boton(contenido,"Grupo "+i,436+(i+.5f)*w,y+21,w-5,42,()=>{
                 parte=n;pagina=0;DibujarSeccion();
+                AtajoBotonMando.Enfocar(contenido.Find("Grupo "+n));
             });
             Texto(b.transform,T(opciones[i]),(w-5)/2,19,w-12,36,21,i==parte?Claro:Tenue,true);
             if(i==parte)Arte(b.transform,null,(w-5)/2,41,w-20,1.6f,Oro);
@@ -176,6 +202,7 @@ public sealed partial class MargenAscua
             TipografiaInterfaz.Asignar(t,TipografiaInterfaz.Detalle);
             var area=Caja(mando,"Deslizador",109,24,222,42);
             var slider=area.gameObject.AddComponent<Slider>();
+            r.GetComponent<FocoMargen>().barra=slider;
             slider.minValue=rango.min;slider.maxValue=rango.max;slider.wholeNumbers=true;
             slider.transition=Selectable.Transition.None;
             Arte(area,null,111,21,222,42,Color.clear,true);
@@ -199,8 +226,10 @@ public sealed partial class MargenAscua
         }
         else
         {
-            var t=Texto(mando,"",138,24,92,40,21,Claro,false,TextAlignmentOptions.Right);
-            var pista=Arte(mando,"Margen/Interruptor",239,24,72,18,Oro);
+            // Dejar espacio para el reinicio sin mover los demás interruptores.
+            float margenReinicio=id=="tips"?48:0;
+            var t=Texto(mando,"",138-margenReinicio,24,92,40,21,Claro,false,TextAlignmentOptions.Right);
+            var pista=Arte(mando,"Margen/Interruptor",239-margenReinicio,24,72,18,Oro);
             var halo=Arte(mando,"Luz",0,24,64,61,Color.clear);
             var asa=Arte(mando,"Rombo",0,24,33,33,Color.white);
             float valor=Valor(id);
@@ -209,11 +238,49 @@ public sealed partial class MargenAscua
                 valor=Reducir?Valor(id):Mathf.MoveTowards(valor,Valor(id),dt*4.4f);
                 float a=Curva(valor);
                 t.color=Color.Lerp(Tenue,Claro,a);pista.color=Color.Lerp(C(0x524a40),C(0xc87a39),a);
-                asa.rectTransform.anchoredPosition=halo.rectTransform.anchoredPosition=new Vector2(213+a*52,-24);
+                asa.rectTransform.anchoredPosition=halo.rectTransform.anchoredPosition=new Vector2(213-margenReinicio+a*52,-24);
                 halo.color=C(0xf69f35,.74f*a);
                 asa.color=Color.Lerp(C(0xb1aba0),Color.white,a);
             });
+            if(id=="tips") BotonReiniciarConsejos(r,pos,alto);
         }
+    }
+    void BotonReiniciarConsejos(RectTransform fila,float pos,float alto)
+    {
+        const string id="ReiniciarConsejos";
+        string titulo=T("Reiniciar consejos|Reset hints|Redefinir dicas|重置提示");
+        string ayudaReinicio=T("Olvida qué consejos ya viste. No cambia el interruptor ni los otros ajustes.|Forgets which hints you have seen. Does not change the switch or other settings.|Limpa o histórico de dicas vistas. Não altera o interruptor nem outras opções.|清除已查看的提示记录，不更改开关或其他设置。");
+        var boton=Boton(contenido,id,755-fila.sizeDelta.x/2+614,pos+alto/2,38,36,()=>{
+            Dialogo(titulo,T("¿Volver a mostrar los consejos desde el principio cuando estén activados?|Show hints again from the beginning when enabled?|Mostrar as dicas novamente desde o início quando ativadas?|启用提示后，要从头重新显示提示吗？"),
+                (Cancelar,null),(titulo,()=>{
+                    TutorialTooltipProgress.ResetearVistos();
+                    ContextualTips.Clear();
+                }));
+        },()=>Mostrar(id,titulo,ayudaReinicio,"idioma"));
+        Animar(boton.transform,(indiceFila-1)*.026f,filas);
+
+        // Flecha circular dibujada, sin depender de un glifo de la fuente.
+        var tintas=new List<Image>();
+        Vector2 Punto(float grados)
+        {
+            float angulo=grados*Mathf.Deg2Rad;
+            return new Vector2(19+7*Mathf.Cos(angulo),18+7*Mathf.Sin(angulo));
+        }
+        void Trazo(Vector2 a,Vector2 b)
+        {
+            Vector2 medio=(a+b)*.5f, diferencia=b-a;
+            var tinta=Arte(boton.transform,null,medio.x,medio.y,diferencia.magnitude+.45f,1.5f,Oro);
+            tinta.rectTransform.localRotation=Quaternion.Euler(0,0,-Mathf.Atan2(diferencia.y,diferencia.x)*Mathf.Rad2Deg);
+            tintas.Add(tinta);
+        }
+        for(int i=0;i<12;i++) Trazo(Punto(20+i*25),Punto(45+i*25));
+        Vector2 punta=Punto(320);
+        Trazo(punta,punta+new Vector2(-5f,-.2f));
+        Trazo(punta,punta+new Vector2(-.2f,-5f));
+        filas.Add(_=>{
+            Color color=ayudaActual==id?Claro:Oro;
+            foreach(var trazo in tintas) if(trazo) trazo.color=color;
+        });
     }
     void PrevisualizarTexto()
     {
@@ -226,6 +293,12 @@ public sealed partial class MargenAscua
         texto.fontSize=texto.fontSizeMax=maximo;
     }
     string listaAbierta;
+    void CerrarLista()
+    {
+        Quitar(ref desplegable);
+        AtajoBotonMando.Enfocar(contenido.Find(listaAbierta));
+    }
+
     void ElegirLista(string id,float pos,int desde=0)
     {
         Quitar(ref desplegable);
@@ -237,23 +310,30 @@ public sealed partial class MargenAscua
         bool larga=n>8;
         float alto=18+cantidad*43+(larga?43:0);
         desplegable=Caja(marco,"Selector",800,450,1600,900);
-        var cancelar=Boton(desplegable,"Cerrar",800,450,12000,8000,()=>Quitar(ref desplegable),null,"Cierre");
+        var cancelar=Boton(desplegable,"Cerrar",800,450,12000,8000,CerrarLista,null,"Cierre");
         cancelar.navigation=new Navigation{mode=Navigation.Mode.None};
         float altoFila=seccion==4?48:56;
         float debajo=pos+altoFila+4;
         float arriba=debajo+alto<=775 || pos-alto-4<16 ? Mathf.Min(debajo,884-alto) : pos-alto-4;
         var caja=Arte(desplegable,null,947,arriba+alto/2,254,alto,C(0x14110d,.997f),true).rectTransform;
         Arte(caja,null,127,0,254,1,Oro);Arte(caja,null,127,alto,254,1,Oro);
+        var cerrar=Boton(caja,"Cerrar lista",339,23,44,42,CerrarLista,null,"Cierre");
+        Arte(cerrar.transform,null,22,21,44,42,C(0x14110d,.997f));
+        Texto(cerrar.transform,"×",22,21,40,39,24,Marfil,true);
+        AtajoBotonMando.Volver(cerrar);
+        Button foco=null;
         for(int i=0;i<cantidad;i++)
         {
             int j=i+desde;
-            var b=Boton(caja,"Valor "+j,127,30+i*43,236,42,()=>{Quitar(ref desplegable);Elegir(id,j);});
+            var b=Boton(caja,"Valor "+j,127,30+i*43,236,42,()=>{Quitar(ref desplegable);Elegir(id,j);AtajoBotonMando.Enfocar(contenido.Find(id));});
             bool marca=Valor(id)==j;
             if(marca)Arte(b.transform,"Foco",17,21,25,25,Claro);
             Texto(b.transform,opciones[j],130,21,192,39,21,marca?Claro:Marfil,false,Izq);
             b.interactable=id!="preset"||j!=5;
             if(!b.interactable)Grupo(b.transform).alpha=.55f;
+            else if(!foco || marca)foco=b;
         }
+        AtajoBotonMando.Enfocar(foco ? foco.transform : cerrar.transform);
         if(larga)
         {
             var siguiente=Boton(caja,"Más",127,alto-26,232,40,()=>ElegirLista(id,pos,desde+8>=n?0:desde+8));

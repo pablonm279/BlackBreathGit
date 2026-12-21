@@ -13,6 +13,8 @@ using A=TMPro.TextAlignmentOptions;
 public partial class AsentamientoManager
 {
     RectTransform vista, lienzo, globo, modal;
+    Button origenDialogo;
+    bool dialogoCancelable;
     readonly Dictionary<string,Texture2D> texturas = new();
     readonly Button[] tabs = new Button[4];
     static readonly Color OroUI = new Color32(228,183,111,255), Marfil = new Color32(244,228,202,255),
@@ -135,6 +137,7 @@ public partial class AsentamientoManager
             if(modal && !b.transform.IsChildOf(modal))return;
             if(!b || !b.isActiveAndEnabled || !b.interactable || bloqueado || accionEnCurso || !asentamientoAbierto) return;
             Sonar(nombre=="CerrarVilla"||nombre=="VolverVilla"?"Cierre":"Pulso");
+            if(!modal)origenDialogo=b;
             f();
         });
         return b;
@@ -174,16 +177,26 @@ public partial class AsentamientoManager
     {
         if(lienzo){lienzo.gameObject.SetActive(false);Destroy(lienzo.gameObject);}
         globo=modal=null;
+        origenDialogo=null;
         lienzo=V.Rect(vista,"DetalleDestino",0,0,1200,694);
     }
     void ActualizarInterfaz()
     {
         if(!asentamientoAbierto||visita==null||!vista||!vista.gameObject.activeInHierarchy)return;
+        if(CerradoPorIncendio(destino))
+        {
+            destino=CerradoPorIncendio(AccionAsentamiento.PuestoComercial)
+                ? AccionAsentamiento.PlazaPrincipal : AccionAsentamiento.PuestoComercial;
+            visita.resultado=0;
+        }
         idioma=Idioma;
         Limpiar();
         if(visita.minimizada)
         {
             Dialogo(T("here"),T("day")+" "+C.numeroTurno+" · "+C.FormatearHoraCampania(C.ObtenerHoraActual()),T("open"),Minimizar,false);
+            // El modal intercepta el mapa. Habilitar sólo el reloj sin atravesar el bloqueo.
+            var viaje=C.goCanvas.GetComponentInChildren<ViajeAscuaCampania>(true);
+            if(viaje)viaje.AgregarAcceso(modal,()=>{if(PuedeRetomarVisita)Minimizar();});
             return;
         }
         Caja(lienzo,-1600,-1200,4400,3100,new Color(0,0,0,.38f),true);
@@ -229,9 +242,23 @@ public partial class AsentamientoManager
                 marca.rectTransform.anchoredPosition=new Vector2(x[i]+w*.5f,-188);
                 marca.rectTransform.localRotation=Quaternion.Euler(0,0,45);
             }
-            var b=Boton(lienzo,"",x[i],113,w,75,()=>ElegirDestino(a),visita.fase==0,2,"LugarVilla"+i);
+            bool quemado=CerradoPorIncendio(a);
+            var b=Boton(lienzo,"",x[i],113,w,75,()=>ElegirDestino(a),visita.fase==0&&!quemado,2,"LugarVilla"+i);
             tabs[i]=b;
             var r=(RectTransform)b.transform;
+            if(quemado)
+            {
+                Caja(r,2,3,w-4,69,new Color32(36,27,24,244));
+                Caja(r,3,3,w-6,3,new Color32(97,59,46,225));
+                Caja(r,5,69,w-10,2,new Color32(75,51,43,210));
+                Caja(r,7,62,w*.52f,5,new Color32(17,15,14,123));
+                Arte(r,arte[i],16,15,24,24,new Color32(125,106,94,255));
+                Arte(r,"x",19,21,18,18,Rojo);
+                L(r,T(ids[i]),49,6,w-59,36,23,new Color32(159,139,125,255),true,A.Center);
+                L(r,TextoCierreIncendio,10,43,w-20,25,16,Rojo,false,A.Center);
+                Ayuda(r,TextoCierreIncendio,DetalleCierreIncendio,Mathf.Min(x[i],790),190);
+                continue;
+            }
             // La columna del icono nunca invade la del nombre al variar la letra.
             var l=L(r,T(ids[i]),49,0,w-59,75,25,elegido?new Color32(255,217,153,255):Claro,true,A.Center);
             EscaladoFuentesGlobal.RegistrarTamanoBase(l);
@@ -239,12 +266,18 @@ public partial class AsentamientoManager
             Arte(r,arte[i],inicio-39,23,30,30,OroUI);
         }
         btnPuestoComercial=tabs[0];btnTaverna=tabs[1];btnPlazaPrincipal=tabs[2];btnPosada=tabs[3];
+        if(ServicioQuemado!=0)tabs[ServicioQuemado-1]=null; // La cruceta salta el servicio cerrado.
         btnMarcharse=Boton(lienzo,T("leave")+"  →",47,625,162,54,PreguntarSalida,true,2,"MarcharseVilla");
         var cuerpo=V.Rect(lienzo,"Contenido",0,188,1200,428);
         string pie=accionesRestantes>0?T("any"):T("ready");
         if(destino==AccionAsentamiento.Taverna)pie=Taberna(cuerpo);
         else if(destino==AccionAsentamiento.PlazaPrincipal && visita.resultado==0)pie=Plaza(cuerpo);
         else Servicios(cuerpo);
+        if(ServicioQuemado!=0&&string.IsNullOrEmpty(aviso))
+        {
+            string servicio=ServicioQuemado==1?"market":ServicioQuemado==2?"bar":"inn";
+            pie=T(servicio)+" - "+TextoCierreIncendio+". "+pie;
+        }
         L(lienzo,string.IsNullOrEmpty(aviso)?pie:aviso,221,624,924,54,17,Claro,false,A.MidlineRight);
         StartCoroutine(Aparecer(cuerpo));
     }
@@ -261,14 +294,16 @@ public partial class AsentamientoManager
     {
         if(!asentamientoAbierto||visita==null||bloqueado||accionEnCurso)return;
         if(idioma!=Idioma){ActualizarInterfaz();return;}
-        if(!EntradaMando.HayMando && EntradaMando.EscapeDown())
+        if(Input.GetKeyDown(KeyCode.Escape) && EntradaMando.EscapeDown() && !OpcionesCargarPlayerPrefsUI.HayAbierta)
         {
             Sonar("Cierre");
-            if(modal&&!visita.minimizada)ActualizarInterfaz();else Minimizar();
+            if(modal && dialogoCancelable && !visita.minimizada)CancelarDialogo();
+            else if(modal&&!visita.minimizada)ActualizarInterfaz();else Minimizar();
             return;
         }
         if(!modal && visita.fase==0)CicloPestanasMando.Procesar(tabs,(int)destino-1,i=>ElegirDestino((AccionAsentamiento)(i+1)));
     }
+    internal bool PuedeRetomarVisita => asentamientoAbierto && visita!=null && visita.minimizada && !bloqueado && !accionEnCurso;
     void Minimizar(){visita.minimizada=!visita.minimizada;ActualizarInterfaz();if(visita.minimizada)GuardarDecision();}
     void PreguntarSalida()
     {
@@ -281,6 +316,7 @@ public partial class AsentamientoManager
     }
     RectTransform Ventana()
     {
+        dialogoCancelable=false;
         if(modal)Destroy(modal.gameObject);
         if(globo)Destroy(globo.gameObject);
         modal=Caja(lienzo,-1600,-1200,4400,3100,new Color(0,0,0,.63f),true).rectTransform;
@@ -290,13 +326,43 @@ public partial class AsentamientoManager
         StartCoroutine(Aparecer(r,.2f));
         return r;
     }
+    void CancelarDialogo()
+    {
+        modal.gameObject.SetActive(false);
+        Destroy(modal.gameObject);
+        modal=null;
+        if(origenDialogo)AtajoBotonMando.Enfocar(origenDialogo.transform);
+        origenDialogo=null;
+    }
     void Dialogo(string titulo,string texto,string ok,Action confirmar,bool cancelar=true,string volver=null,bool habil=true)
     {
         var r=Ventana();
         L(r,titulo,22,24,596,63,34,Marfil,true,A.Center);
         L(r,texto,38,92,564,109,22,Claro,true,A.Center);
-        if(cancelar)Boton(r,volver??T("cancel"),55,225,240,52,ActualizarInterfaz,true,0,"VolverVilla");
-        Boton(r,ok,cancelar?334:169,225,cancelar?251:302,52,confirmar,habil,0,"AceptarVilla");
+        var aceptar=Boton(r,ok,cancelar?334:169,225,cancelar?251:302,52,confirmar,habil,0,"AceptarVilla");
+        AtajoBotonMando.Principal(aceptar);
+        dialogoCancelable=cancelar;
+        if(cancelar){
+            var atras=Boton(r,volver??T("cancel"),55,225,240,52,CancelarDialogo,true,0,"VolverVilla");
+            AtajoBotonMando.Volver(atras);
+            AtajoBotonMando.Enfocar(atras.transform);
+        }else AtajoBotonMando.Enfocar(aceptar.transform);
+    }
+    void DialogoRespuestaTaverna(Personaje hablante,string titulo,string frase,string cambio)
+    {
+        var r=Ventana();
+        L(r,titulo,22,24,596,63,34,Marfil,true,A.Center);
+        if(hablante.spRetrato)
+        {
+            var retrato=V.Rect(r,"RetratoHablanteTaverna",43,104,60,60);
+            Caja(retrato,0,0,60,60,new Color(0f,0f,0f,.22f));
+            Icono(retrato,hablante.spRetrato,2,2,56);
+            Filete(retrato,60,60);
+        }
+        L(r,hablante.sNombre,122,100,472,28,21,OroUI,true);
+        L(r,"«"+frase+"»",122,129,472,49,22,Claro,true);
+        L(r,cambio,38,182,564,30,19,Claro,false,A.Center);
+        Boton(r,T("continue"),169,225,302,52,ActualizarInterfaz,true,0,"AceptarVilla");
     }
     IEnumerator Tirada(int objetivo,int dado,Action<int> fin)
     {
@@ -332,13 +398,8 @@ public partial class AsentamientoManager
         float horas=posada?DuracionPosadaHoras:ronda?2:DuracionAccionHoras;
         var tipo=posada?TipoAvanceTiempoCampania.Posada:TipoAvanceTiempoCampania.Asentamiento;
         Caja(lienzo,-1600,-1200,4400,3100,new Color(0,0,0,.52f),true);
-        L(lienzo,Lugar.ToUpperInvariant(),240,119,720,62,25,OroUI,false,A.Center);
-        var dial=Caja(lienzo,473,220,254,254,OroUI);
-        dial.sprite=Anillo();dial.type=Image.Type.Filled;dial.fillMethod=Image.FillMethod.Radial360;dial.fillOrigin=2;
-        var dia=L(lienzo,"",472,260,256,40,22,OroUI,false,A.Center);
-        var hora=L(lienzo,"",472,304,256,80,58,Marfil,true,A.Center);
-        L(lienzo,"+"+horas+" h",472,391,256,40,23,OroUI,false,A.Center);
-        L(lienzo,T("clock"+(int)accion),160,501,880,69,31,Marfil,true,A.Center);
+        var reloj = new RelojPasoTiempo(this, lienzo);
+        reloj.Iniciar(C, horas, Lugar, T("clock"+(int)accion));
         Sonar("Ruta");
         AudioSource brindis=null;
         if(ronda)
@@ -357,9 +418,7 @@ public partial class AsentamientoManager
             float hasta=Mathf.Round(horas*256*Mathf.SmoothStep(0,1,t))/256f;
             if(hasta>acumulado) C.AvanzarTiempoCampania(hasta-acumulado,tipo,1,posada?1:MultiplicadorCuracionViajeAsentamiento,!posada);
             acumulado=hasta;
-            dial.fillAmount=hasta/horas;
-            dia.text=T("day")+" "+C.numeroTurno;
-            hora.text=C.FormatearHoraCampania(C.ObtenerHoraActual());
+            reloj.Actualizar();
             yield return null;
         }
         for(float t=0;t<.36f;t+=Time.unscaledDeltaTime)
@@ -373,6 +432,93 @@ public partial class AsentamientoManager
         canvasGroup.alpha=0;
         canvasGroup.blocksRaycasts=false;
     }
+    // Comparte la presentación, sin decidir cuánto ni a qué ritmo avanza la campaña.
+    internal sealed class RelojPasoTiempo
+    {
+        readonly Image dial, marcaHora;
+        readonly TextMeshProUGUI titulo, dia, hora, duracion, estado;
+        CampaignManager campania;
+        double inicio;
+        float horas;
+        string accion;
+        bool cuentaAtras;
+        int diaAnterior, minutoAnterior, restantesAnteriores;
+
+        internal static RelojPasoTiempo EnPantalla(CampaignManager cm, RectTransform padre)
+        {
+            var fondo = VistaCampaniaUI.Rect(padre, "Velo del reloj");
+            fondo.anchorMin = Vector2.zero;
+            fondo.anchorMax = Vector2.one;
+            fondo.offsetMin = fondo.offsetMax = Vector2.zero;
+            VistaCampaniaUI.Sólido(fondo, new Color(0,0,0,.52f), true);
+            return new RelojPasoTiempo(cm.ObtenerAsentamientoManager(), padre);
+        }
+
+        internal RelojPasoTiempo(AsentamientoManager vista, RectTransform padre)
+        {
+            var r = V.Rect(padre, "Reloj de campaña", 0, 0, 1200, 694);
+            r.anchorMin = r.anchorMax = r.pivot = Vector2.one * .5f;
+            r.anchoredPosition = Vector2.zero;
+            titulo = vista.L(r,"",240,119,720,62,25,OroUI,false,A.Center);
+            var esfera = vista.Caja(r,473,220,254,254,new Color(OroUI.r,OroUI.g,OroUI.b,.22f));
+            esfera.sprite = vista.Anillo();
+            dial = vista.Caja(r,473,220,254,254,OroUI);
+            dial.sprite = esfera.sprite;
+            dial.type = Image.Type.Filled;
+            dial.fillMethod = Image.FillMethod.Radial360;
+            dial.fillOrigin = (int)Image.Origin360.Top;
+            dial.fillClockwise = true;
+            // A medianoche el arco está vacío. El rombo sigue señalando las 00:00.
+            var marca = VistaCampaniaUI.Rect(dial.rectTransform, "Hora actual");
+            marca.sizeDelta = new Vector2(9,9);
+            marca.localRotation = Quaternion.Euler(0,0,45);
+            marcaHora = VistaCampaniaUI.Sólido(marca, Marfil);
+            dia = vista.L(r,"",472,260,256,40,22,OroUI,false,A.Center);
+            hora = vista.L(r,"",472,304,256,80,58,Marfil,true,A.Center);
+            duracion = vista.L(r,"",472,391,256,40,23,OroUI,false,A.Center);
+            estado = vista.L(r,"",160,501,880,69,31,Marfil,true,A.Center);
+        }
+
+        internal void Iniciar(CampaignManager cm, float total, string lugar, string texto, bool contar = false)
+        {
+            campania = cm;
+            inicio = cm.ObtenerHorasTotales();
+            horas = total;
+            titulo.text = lugar.ToUpperInvariant();
+            duracion.text = "+" + cm.FormatearDuracionHoras(total);
+            accion = estado.text = texto;
+            cuentaAtras = contar;
+            diaAnterior = minutoAnterior = restantesAnteriores = -1;
+            dial.enabled = marcaHora.enabled = !CampaignManager.EsZonaSiempreNoche();
+            Actualizar();
+        }
+
+        internal void Actualizar()
+        {
+            if (diaAnterior != campania.numeroTurno)
+            {
+                diaAnterior = campania.numeroTurno;
+                dia.text = BitacoraTextos.Dia + " " + diaAnterior;
+            }
+            float actual = campania.ObtenerHoraActual();
+            int minuto = Mathf.RoundToInt(actual * 60f) % 1440;
+            if (minuto != minutoAnterior)
+            {
+                minutoAnterior = minuto;
+                hora.text = dial.enabled ? campania.FormatearHoraCampania(actual) : "—";
+                dial.fillAmount = minuto / 1440f;
+                marcaHora.rectTransform.anchoredPosition = RelojDeMarcha.Direccion(minuto / 60f) * 116f;
+            }
+            if (!cuentaAtras) return;
+            float pendiente = horas - (float)(campania.ObtenerHorasTotales() - inicio);
+            if (pendiente <= .0001f) pendiente = 0f;
+            int restantes = Mathf.CeilToInt(pendiente);
+            if (restantes == restantesAnteriores) return;
+            restantesAnteriores = restantes;
+            estado.text = accion + "  " + restantes + " h";
+        }
+    }
+
     Sprite anillo;
     Sprite Anillo()
     {

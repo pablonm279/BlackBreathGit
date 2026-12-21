@@ -410,7 +410,20 @@ public void SeEsforzaria(int n)
       typeof(GridLayoutGroup));
     indicador.layer = canvasIndicadorAPCasilla.gameObject.layer;
     indicador.transform.SetParent(canvasRect, false);
-    indicador.transform.SetAsLastSibling();
+    // En la escena de batalla ambas ayudas de habilidad son hijas del mismo
+    // canvas. La superficie opaca debe tapar el indicador solo donde coincide.
+    int capaIndicador = canvasRect.childCount - 1;
+    BattleManager batalla = BattleManager.Instance;
+    if (batalla != null)
+    {
+      Transform izquierda = batalla.panelhabizquierda?.transform;
+      Transform derecha = batalla.panelhabderecha?.transform;
+      if (izquierda != null && izquierda.parent == canvasRect)
+        capaIndicador = Mathf.Min(capaIndicador, izquierda.GetSiblingIndex());
+      if (derecha != null && derecha.parent == canvasRect)
+        capaIndicador = Mathf.Min(capaIndicador, derecha.GetSiblingIndex());
+    }
+    indicador.transform.SetSiblingIndex(capaIndicador);
 
     indicadorAPCasilla = indicador.GetComponent<RectTransform>();
     indicadorAPCasilla.anchorMin = new Vector2(0.5f, 0.5f);

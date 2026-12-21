@@ -50,7 +50,6 @@ public static class MiliciaBalance
   public static readonly TipoMiliciano[] MilicianosIniciales =
   {
     TipoMiliciano.Lancero,
-    TipoMiliciano.Lancero,
     TipoMiliciano.Ballestero
   };
 

@@ -18,6 +18,14 @@ public static class SistemaHeridasCampania
     public const int IdSequitoCuranderos = 2;
     public const int TierMaximoCuranderos = 3;
 
+    internal static (int ataque, int defensa, int apMax) ModificadoresCombate(
+        GravedadHeridaCampania gravedad) => gravedad switch
+    {
+        GravedadHeridaCampania.Leve => (-1, -1, 0),
+        GravedadHeridaCampania.Grave => (-1, -2, -1),
+        _ => (0, 0, 0)
+    };
+
     // Tirada de Gravedad: 1d20 + TS Fortaleza vs DC. Empatar es ganar.
     public const int DcBaseGravedad = 9;
     public const int DcPorCicatriz = 3;

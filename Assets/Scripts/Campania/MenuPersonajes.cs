@@ -605,14 +605,18 @@ public partial class MenuPersonajes : MonoBehaviour
     imCorazon.fillAmount = Mathf.Clamp01(vidaActualEscalada / vidaMaxEscalada);
     txtHP.text = "" + (int)vidaActualEscalada + "/" + (int)vidaMaxEscalada;
     imMedalla.fillAmount = Mathf.Clamp01((float)pSel.fExperienciaActual / experienciaNecesaria);
-    RepresentarAtributoConHerida(txtFuerza, "Fuerza: ", pSel.iFuerza + scEquipo.BuffTOTALEQUIPOFuerza);
-    RepresentarAtributoConHerida(txtAgi, "Agilidad: ", pSel.iAgi + scEquipo.BuffTOTALEQUIPOAgi);
-    RepresentarAtributoConHerida(txtPoder, "Poder: ", pSel.iPoder + scEquipo.BuffTOTALEQUIPOPoder);
+    txtFuerza.text = TRADU.i.Traducir("Fuerza: ") + (pSel.iFuerza + scEquipo.BuffTOTALEQUIPOFuerza);
+    txtAgi.text = TRADU.i.Traducir("Agilidad: ") + (pSel.iAgi + scEquipo.BuffTOTALEQUIPOAgi);
+    txtPoder.text = TRADU.i.Traducir("Poder: ") + (pSel.iPoder + scEquipo.BuffTOTALEQUIPOPoder);
     txtIniciativa.text = TRADU.i.Traducir("Iniciativa: ") + (pSel.IniciativaCampania + scEquipo.BuffTOTALEQUIPOIniciativa);
-    txtApMax.text = TRADU.i.Traducir("PA: ") + (pSel.iApMax + scEquipo.BuffTOTALEQUIPOApMax);
+    var modificadoresHerida = SistemaHeridasCampania.ModificadoresCombate(pSel.GravedadHerida);
+    RepresentarEstadisticaConHerida(txtApMax, "PA: ",
+      Mathf.RoundToInt(pSel.iApMax + scEquipo.BuffTOTALEQUIPOApMax), modificadoresHerida.apMax);
     txtValMax.text = TRADU.i.Traducir("Valentía: ") + (pSel.iValMax + scEquipo.BuffTOTALEQUIPOValMax);
     txtArmadura.text = TRADU.i.Traducir("Armadura: ") + (pSel.iArmadura + scEquipo.BuffTOTALEQUIPOArmadura);
-    txtDefensa.text = TRADU.i.Traducir("Defensa: ") + Mathf.RoundToInt(pSel.ObtenerDefensaTotalConAgilidad(scEquipo.BuffTOTALEQUIPODefensa, scEquipo.BuffTOTALEQUIPOAgi));
+    RepresentarEstadisticaConHerida(txtDefensa, "Defensa: ",
+      Mathf.RoundToInt(pSel.ObtenerDefensaTotalConAgilidad(scEquipo.BuffTOTALEQUIPODefensa, scEquipo.BuffTOTALEQUIPOAgi)),
+      modificadoresHerida.defensa);
     txtTSReflejo.text = TRADU.i.Traducir("-Reflejos: ") + (pSel.iTSReflejo + scEquipo.BuffTOTALEQUIPOTSReflejo);
     txtTSFortaleza.text = TRADU.i.Traducir("-Fortaleza: ") + (pSel.iTSFortaleza + scEquipo.BuffTOTALEQUIPOTSFortaleza);
     txtTSMental.text = TRADU.i.Traducir("-Mental: ") + (pSel.MentalCampania + scEquipo.BuffTOTALEQUIPOTSMental);
@@ -640,12 +644,12 @@ public partial class MenuPersonajes : MonoBehaviour
     EmitirEstadoPuntosTutorial();
   }
 
-  private void RepresentarAtributoConHerida(TextMeshProUGUI texto, string etiqueta, int valor)
+  private void RepresentarEstadisticaConHerida(TextMeshProUGUI texto, string etiqueta, int valor, int ajuste)
   {
     texto.text = TRADU.i.Traducir(etiqueta) + valor;
-    if (pSel.Camp_Herido && !pSel.Camp_Muerto && !pSel.EstaMoribundo)
+    if (ajuste < 0 && !pSel.Camp_Muerto)
     {
-      texto.text += TooltipAtributoHojaPersonaje.SufijoPenalizacionHerida;
+      texto.text += TooltipAtributoHojaPersonaje.SufijoPenalizacionHerida(ajuste);
     }
 
     if (texto.TryGetComponent(out TooltipAtributoHojaPersonaje tooltip))
@@ -1824,6 +1828,7 @@ public partial class MenuPersonajes : MonoBehaviour
   [SerializeField] Transform ListaElegirHabilidad;
 
   public List<Habilidad> poolSortear;
+  GameObject contenedorOfertasLibro;
 
   public bool yaTiroHabRand = false;
   Personaje dueñoOfertasNivel;
@@ -1831,6 +1836,11 @@ public partial class MenuPersonajes : MonoBehaviour
 
   public void LimpiarComponentesHab()
   {
+    if (contenedorOfertasLibro != null)
+    {
+      Destroy(contenedorOfertasLibro);
+      contenedorOfertasLibro = null;
+    }
     // Remover todos los componentes de tipo Habilidad de ListaElegirHabilidad
     foreach (var habilidad in ListaElegirHabilidad.GetComponents<Habilidad>())
     {
@@ -1883,48 +1893,53 @@ public partial class MenuPersonajes : MonoBehaviour
         yaTiroHabRand = true;
         dueñoOfertasNivel = enLibro ? pSel : null;
         HabilidadBaseNueva.SetActive(!enLibro);
-        var ofertasAnteriores = enLibro ? new HashSet<Habilidad>(ListaElegirHabilidad.GetComponents<Habilidad>()) : null;
         foreach (Transform buttonTransform in ListaElegirHabilidad)//Esto remueve los botones anteriores antes de recalcular que botones corresponden
         {
           Destroy(buttonTransform.gameObject);
         }
         LimpiarComponentesHab();
-
+        GameObject contenedorOfertas = ListaElegirHabilidad.gameObject;
+        if (enLibro)
+        {
+          // El panel anterior queda oculto. Awake carga metadatos e iconos en un objeto sin UI.
+          contenedorOfertasLibro = new GameObject("Ofertas de nivel del Gran Libro");
+          contenedorOfertas = contenedorOfertasLibro;
+        }
 
         if (pSel.IDClase == 1) //Caballero
         {
 
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONAcorazado>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAcorazado>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAcorazado>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<GritoMotivador>() == null)
           {
-            ListaElegirHabilidad.AddComponent<GritoMotivador>();
+            contenedorOfertas.AddComponent<GritoMotivador>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<CorteHorizontal>() == null)
           {
-            ListaElegirHabilidad.AddComponent<CorteHorizontal>();
+            contenedorOfertas.AddComponent<CorteHorizontal>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<PrimerosAuxilios>() == null)
           {
-            ListaElegirHabilidad.AddComponent<PrimerosAuxilios>();
+            contenedorOfertas.AddComponent<PrimerosAuxilios>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<REPRESENTACIONDeterminacion>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONDeterminacion>();
+            contenedorOfertas.AddComponent<REPRESENTACIONDeterminacion>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<Partir>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Partir>();
+            contenedorOfertas.AddComponent<Partir>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<PosturaDefensiva>() == null)
           {
-            ListaElegirHabilidad.AddComponent<PosturaDefensiva>();
+            contenedorOfertas.AddComponent<PosturaDefensiva>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<SiguesTu>() == null)
           {
-            ListaElegirHabilidad.AddComponent<SiguesTu>();
+            contenedorOfertas.AddComponent<SiguesTu>();
           }
         }
         if (pSel.IDClase == 2) //Explorador
@@ -1932,31 +1947,31 @@ public partial class MenuPersonajes : MonoBehaviour
 
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONVistaLejana>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONVistaLejana>();
+            contenedorOfertas.AddComponent<REPRESENTACIONVistaLejana>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<REPRESENTACIONAcrobatico>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAcrobatico>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAcrobatico>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<MarcarPresa>() == null)
           {
-            ListaElegirHabilidad.AddComponent<MarcarPresa>();
+            contenedorOfertas.AddComponent<MarcarPresa>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<DisparoPotente>() == null)
           {
-            ListaElegirHabilidad.AddComponent<DisparoPotente>();
+            contenedorOfertas.AddComponent<DisparoPotente>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<Vigilancia>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Vigilancia>();
+            contenedorOfertas.AddComponent<Vigilancia>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<Acechar>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Acechar>();
+            contenedorOfertas.AddComponent<Acechar>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<Fogata>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Fogata>();
+            contenedorOfertas.AddComponent<Fogata>();
           }
           //Explorador tiene una menos por la de crear flechas que es intrinseca.
         }
@@ -1964,105 +1979,105 @@ public partial class MenuPersonajes : MonoBehaviour
         {
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONAuraSagrada>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAuraSagrada>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAuraSagrada>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<REPRESENTACIONEcosDivinos>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONEcosDivinos>();
+            contenedorOfertas.AddComponent<REPRESENTACIONEcosDivinos>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<Enmendar>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Enmendar>();
+            contenedorOfertas.AddComponent<Enmendar>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<LuzCegadora>() == null)
           {
-            ListaElegirHabilidad.AddComponent<LuzCegadora>();
+            contenedorOfertas.AddComponent<LuzCegadora>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<PilaresDeLuz>() == null)
           {
-            ListaElegirHabilidad.AddComponent<PilaresDeLuz>();
+            contenedorOfertas.AddComponent<PilaresDeLuz>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<SalmoPurificador>() == null)
           {
-            ListaElegirHabilidad.AddComponent<SalmoPurificador>();
+            contenedorOfertas.AddComponent<SalmoPurificador>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<LlamaDivina>() == null)
           {
-            ListaElegirHabilidad.AddComponent<LlamaDivina>();
+            contenedorOfertas.AddComponent<LlamaDivina>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<CastigaraLosMalvados>() == null)
           {
-            ListaElegirHabilidad.AddComponent<CastigaraLosMalvados>();
+            contenedorOfertas.AddComponent<CastigaraLosMalvados>();
           }
         }
         if (pSel.IDClase == 4) //Acechador
         {
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONMaestriaBallesta>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONMaestriaBallesta>();
+            contenedorOfertas.AddComponent<REPRESENTACIONMaestriaBallesta>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<REPRESENTACIONMaestriaEspadaCorta>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONMaestriaEspadaCorta>();
+            contenedorOfertas.AddComponent<REPRESENTACIONMaestriaEspadaCorta>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<DisparoEnvenenado>() == null)
           {
-            ListaElegirHabilidad.AddComponent<DisparoEnvenenado>();
+            contenedorOfertas.AddComponent<DisparoEnvenenado>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<CorteIncapacitante>() == null)
           {
-            ListaElegirHabilidad.AddComponent<CorteIncapacitante>();
+            contenedorOfertas.AddComponent<CorteIncapacitante>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<BombaDeHumo>() == null)
           {
-            ListaElegirHabilidad.AddComponent<BombaDeHumo>();
+            contenedorOfertas.AddComponent<BombaDeHumo>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<Asesinar>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Asesinar>();
+            contenedorOfertas.AddComponent<Asesinar>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<Distraer>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Distraer>();
+            contenedorOfertas.AddComponent<Distraer>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<ArrojarAbrojos>() == null)
           {
-            ListaElegirHabilidad.AddComponent<ArrojarAbrojos>();
+            contenedorOfertas.AddComponent<ArrojarAbrojos>();
           }
         }
         if (pSel.IDClase == 5) //Canalizador
         {
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONAcumulacionProtegida>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAcumulacionProtegida>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAcumulacionProtegida>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<DescargaDePoder>() == null)
           {
-            ListaElegirHabilidad.AddComponent<DescargaDePoder>();
+            contenedorOfertas.AddComponent<DescargaDePoder>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<Instatransporte>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Instatransporte>();
+            contenedorOfertas.AddComponent<Instatransporte>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<AcumulacionInestable>() == null)
           {
-            ListaElegirHabilidad.AddComponent<AcumulacionInestable>();
+            contenedorOfertas.AddComponent<AcumulacionInestable>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<HojaDeEnergia>() == null)
           {
-            ListaElegirHabilidad.AddComponent<HojaDeEnergia>();
+            contenedorOfertas.AddComponent<HojaDeEnergia>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<EscudoEnergetico>() == null)
           {
-            ListaElegirHabilidad.AddComponent<EscudoEnergetico>();
+            contenedorOfertas.AddComponent<EscudoEnergetico>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<SifonArcano>() == null)
           {
-            ListaElegirHabilidad.AddComponent<SifonArcano>();
+            contenedorOfertas.AddComponent<SifonArcano>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<REPRESENTACIONExcesoDePoder>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONExcesoDePoder>();
+            contenedorOfertas.AddComponent<REPRESENTACIONExcesoDePoder>();
           }
 
         }
@@ -2070,85 +2085,88 @@ public partial class MenuPersonajes : MonoBehaviour
         {
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONAtaquesReveladores>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAtaquesReveladores>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAtaquesReveladores>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<REPRESENTACIONEvasionMaestra>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONEvasionMaestra>();
+            contenedorOfertas.AddComponent<REPRESENTACIONEvasionMaestra>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<CargaDeEstoque>() == null)
           {
-            ListaElegirHabilidad.AddComponent<CargaDeEstoque>();
+            contenedorOfertas.AddComponent<CargaDeEstoque>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<Riposte>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Riposte>();
+            contenedorOfertas.AddComponent<Riposte>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<AFondo>() == null)
           {
-            ListaElegirHabilidad.AddComponent<AFondo>();
+            contenedorOfertas.AddComponent<AFondo>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<EnGarde>() == null)
           {
-            ListaElegirHabilidad.AddComponent<EnGarde>();
+            contenedorOfertas.AddComponent<EnGarde>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<PuntaHiriente>() == null)
           {
-            ListaElegirHabilidad.AddComponent<PuntaHiriente>();
+            contenedorOfertas.AddComponent<PuntaHiriente>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<RecuperarAire>() == null)
           {
-            ListaElegirHabilidad.AddComponent<RecuperarAire>();
+            contenedorOfertas.AddComponent<RecuperarAire>();
           }
         }
         if (pSel.IDClase == 7) //Alabardero
         {
           if (pSel.Habilidad_1 == 0 && pSel.GetComponent<REPRESENTACIONPosicionFirme>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONPosicionFirme>();
+            contenedorOfertas.AddComponent<REPRESENTACIONPosicionFirme>();
           }
           if (pSel.Habilidad_2 == 0 && pSel.GetComponent<REPRESENTACIONAtaquesEnLinea>() == null)
           {
-            ListaElegirHabilidad.AddComponent<REPRESENTACIONAtaquesEnLinea>();
+            contenedorOfertas.AddComponent<REPRESENTACIONAtaquesEnLinea>();
           }
           if (pSel.Habilidad_3 == 0 && pSel.GetComponent<Gancho>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Gancho>();
+            contenedorOfertas.AddComponent<Gancho>();
           }
           if (pSel.Habilidad_4 == 0 && pSel.GetComponent<ZonaDeControl>() == null)
           {
-            ListaElegirHabilidad.AddComponent<ZonaDeControl>();
+            contenedorOfertas.AddComponent<ZonaDeControl>();
           }
           if (pSel.Habilidad_5 == 0 && pSel.GetComponent<GolpeDeAsta>() == null)
           {
-            ListaElegirHabilidad.AddComponent<GolpeDeAsta>();
+            contenedorOfertas.AddComponent<GolpeDeAsta>();
           }
           if (pSel.Habilidad_6 == 0 && pSel.GetComponent<Fanfarronear>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Fanfarronear>();
+            contenedorOfertas.AddComponent<Fanfarronear>();
           }
           if (pSel.Habilidad_7 == 0 && pSel.GetComponent<PasoAlCostado>() == null)
           {
-            ListaElegirHabilidad.AddComponent<PasoAlCostado>();
+            contenedorOfertas.AddComponent<PasoAlCostado>();
           }
           if (pSel.Habilidad_8 == 0 && pSel.GetComponent<Ruptura>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Ruptura>();
+            contenedorOfertas.AddComponent<Ruptura>();
           }
           if (pSel.Habilidad_9 == 0 && pSel.GetComponent<Coordinar>() == null)
           {
-            ListaElegirHabilidad.AddComponent<Coordinar>();
+            contenedorOfertas.AddComponent<Coordinar>();
           }
         }
 
 
 
-        foreach (Habilidad habilidad in ListaElegirHabilidad.gameObject.GetComponents<Habilidad>())
+        Habilidad[] candidatas = contenedorOfertas.GetComponents<Habilidad>();
+        if (enLibro)
         {
-          if (ofertasAnteriores != null && ofertasAnteriores.Contains(habilidad)) continue;
-          poolSortear.Add(habilidad);
-
+          // Son previsualizaciones: no ejecutar Start ni dejar invocaciones de combate pendientes.
+          foreach (Habilidad habilidad in candidatas) habilidad.CancelInvoke();
+          contenedorOfertas.SetActive(false);
+          contenedorOfertas.transform.SetParent(transform, false);
         }
+        poolSortear.AddRange(candidatas);
         if (poolSortear.Count == 0)
         {
           HabilidadBaseNueva.SetActive(false);

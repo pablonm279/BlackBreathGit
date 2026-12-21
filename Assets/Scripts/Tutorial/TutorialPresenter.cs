@@ -387,7 +387,8 @@ public class TutorialPresenter : MonoBehaviour
       secundaria = () => vistaAscua.Mostrar(new TutorialAscua.Ficha(new[]{
         "salir", BitacoraTextos.T("¿Volver al menú?","Return to the menu?","Voltar ao menu?","返回主菜单？"),
         BitacoraTextos.T("Se interrumpirá este viaje.","This journey will end.","Esta viagem terminará.","本次旅程将结束。")}),
-        () => MostrarGuia(ficha,clip), opcion, OnSkipClicked);
+        () => { MostrarGuia(ficha,clip); vistaAscua.EnfocarConsulta(false); }, opcion, OnSkipClicked,
+        vuelta:BitacoraTextos.T("Cancelar","Cancel","Cancelar","取消"));
     }
     if (paso.id == "Alforjas2" && CampaignManager.Instance && TutorialAscua.Leer(paso.id,out var baseCarga))
     {
@@ -398,33 +399,40 @@ public class TutorialPresenter : MonoBehaviour
     string relato = (Translate(paso.narratorKey) ?? "").Trim().Trim('“','”','«','»').Trim();
     relato = System.Text.RegularExpressions.Regex.Replace(relato, @"\s+", " ");
     if (relato == paso.narratorKey) relato = "";
+    int anterior = paso.canGoBack && director && director.ActiveDefinition
+      ? IndiceDeLecturaAnterior(director.ActiveDefinition.GetStepIndex(paso.id)) : -1;
     vistaAscua.Mostrar(ficha,continuar,opcion,secundaria,relato,clip ? OnMuteClicked : null,
       clip ? OnReplayClicked : null,narratorMuted,paso.presentationMode == TutorialPresentationMode.Compact,
-      paso.canGoBack && director && director.ActiveDefinition ?
-        () => ConsultarAnterior(director.ActiveDefinition.GetStepIndex(paso.id),ficha,clip) : null);
+      anterior >= 0 ?
+        () => ConsultarAnterior(anterior, () => {
+          MostrarGuia(ficha,clip);
+          vistaAscua.EnfocarConsulta(true);
+        }) : null, navegar:paso.inputBlockMode == TutorialInputBlockMode.All && continuar != null);
   }
 
   // Repasar nunca vuelve a ejecutar órdenes, compras ni eventos de un paso anterior.
-  private void ConsultarAnterior(int desde,TutorialAscua.Ficha actual,AudioClip clip)
+  private int IndiceDeLecturaAnterior(int desde)
   {
     var ruta = director.ActiveDefinition;
-    int i = ruta.GetPreviousActiveStepIndex(desde-1);
-    while (i >= 0)
+    for (int i = ruta.GetPreviousActiveStepIndex(desde-1); i >= 0; i = ruta.GetPreviousActiveStepIndex(i-1))
+      if (TutorialAscua.Leer(ruta.GetStep(i).id,out _)) return i;
+    return -1;
+  }
+
+  private void ConsultarAnterior(int indice,System.Action volver)
+  {
+    if (!TutorialAscua.Leer(director.ActiveDefinition.GetStep(indice).id,out var ficha)) { volver(); return; }
+    var lectura = new TutorialAscua.Ficha(new[]{ficha.id,ficha.titulo,
+      ficha.cuerpo + (ficha.orden.Length>0 ? " " + ficha.orden : "")});
+    int anterior = IndiceDeLecturaAnterior(indice);
+    void MostrarLectura()
     {
-      var paso = ruta.GetStep(i);
-      if (TutorialAscua.Leer(paso.id,out var ficha))
-      {
-        int indice = i;
-        vistaAscua.Mostrar(new TutorialAscua.Ficha(new[]{ficha.id,ficha.titulo,
-          ficha.cuerpo + (ficha.orden.Length>0 ? " " + ficha.orden : "")}),
-          () => MostrarGuia(actual,clip),
-          i>0 ? BitacoraTextos.T("Anterior","Previous","Anterior","上一步") : null,
-          () => ConsultarAnterior(indice,actual,clip));
-        return;
-      }
-      i = ruta.GetPreviousActiveStepIndex(i-1);
+      vistaAscua.Mostrar(lectura,volver,
+        anterior>=0 ? BitacoraTextos.T("Anterior","Previous","Anterior","上一步") : null,
+        anterior>=0 ? () => ConsultarAnterior(anterior, () => { MostrarLectura(); vistaAscua.EnfocarConsulta(false); }) : null,
+        vuelta:BitacoraTextos.T("Volver","Back","Voltar","返回"));
     }
-    MostrarGuia(actual,clip);
+    MostrarLectura();
   }
 
   private void CerrarMenuGuiado()
@@ -840,7 +848,12 @@ public class TutorialPresenter : MonoBehaviour
     if (pointer != null && showPointer)
     {
       Vector2 desplazamiento = step.pointerOffset;
-      if (targetId is ("tut_personajes1" or "tut_carga_1" or "tut_recursos")
+      if (targetId is ("tuto_botonbatalla1" or "tuto_botondescanso1") &&
+          pointer.GetComponentInParent<Canvas>() is Canvas mapa)
+      {
+        desplazamiento = Vector2.up * (ViajeAscuaCampania.Diametro * .5f + 42f) * mapa.rootCanvas.scaleFactor;
+      }
+      else if (targetId is ("tut_personajes1" or "tut_carga_1" or "tut_recursos")
         && pointer.GetComponentInParent<Canvas>() is Canvas lienzo)
       {
         desplazamiento *= lienzo.rootCanvas.scaleFactor;
@@ -968,6 +981,8 @@ public class TutorialPresenter : MonoBehaviour
       float signo = r.center.x < Screen.width*.64f ? 1 : -1;
       SenalAscua.Flecha(pointer,r.center+new Vector2(signo*58,23)*k*SenalAscua.EscalaMarcaNodo,signo > 0 ? 202 : -22,true);
     }
+    else if (paso.targetId is "tuto_botonbatalla1" or "tuto_botondescanso1")
+      SenalAscua.Flecha(pointer,new Vector2(r.center.x,r.yMax+16*k),270);
     else if (paso.id=="prebatalla2")
       SenalAscua.Flecha(pointer,new Vector2(r.xMax+15*k,r.center.y),180);
     else if (indice > 0)
@@ -1048,7 +1063,7 @@ public class TutorialPresenter : MonoBehaviour
     {
       "tut_tareacivil1" => .86f,
       "tut_personajes1" or "tut_carga_1" or "tut_civiles" or "tut_esperanza" or "tut_aliento"
-        or "tut_recursos" or "tut_mejorascaravana" or "tut_mejorabtnalforjas" or "tuto_botondescanso1"
+        or "tut_recursos" or "tut_mejorascaravana" or "tut_mejorabtnalforjas" or "tuto_botondescanso1" or "tuto_botonbatalla1"
         or "tut_sequitos" => .28f + .04f * pulso,
       _ => .77f + .10f * pulso
     };
@@ -1140,7 +1155,7 @@ public class TutorialPresenter : MonoBehaviour
       dibujo.yMax - padding.w / size.y * dibujo.height);
   }
 
-  private static Rect ProyectarZonaBrillo(RectTransform rect, Rect dibujo, Camera camara)
+  internal static Rect ProyectarZonaBrillo(RectTransform rect, Rect dibujo, Camera camara)
   {
     Vector2 a = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.min));
     Vector2 b = RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(dibujo.xMin, dibujo.yMax, 0f));
@@ -1183,6 +1198,8 @@ public class TutorialPresenter : MonoBehaviour
       return Vector2.one;
     }
 
+    if (step.targetId is "tut_carga_1" or "tut_fatiga_1" or "tuto_botondescanso1" or "tuto_botonbatalla1")
+      return Vector2.one;
     Vector2 scale = step.highlightScaleXY;
     if (scale == Vector2.zero)
     {

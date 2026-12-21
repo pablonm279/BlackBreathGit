@@ -6,23 +6,20 @@ using UnityEngine.UI;
 /// <summary>Presentación del estado inferior derecho. El mapa decide qué control usar.</summary>
 internal sealed class ViajeAscuaCampania : MonoBehaviour
 {
-    // Mismo espacio de la barra: unidades de diseño, no píxeles de pantalla.
-    static readonly Vector2 Ancla = new(-45f, 239f);
-    static readonly Vector2 Tamano = new(232f, 112f);
-    static readonly Color Marco = new Color32(131,99,63,255);
-    static readonly Color MarcoFoco = new Color32(221,171,104,255);
-    static readonly Color Placa = new Color32(43,32,23,255);
-    static readonly Color PlacaFoco = new Color32(58,42,28,255);
+    internal const float Margen=174, CentroY=92, Diametro=168;
     static readonly Color Marfil = new Color32(247,226,189,255);
-
-    TMP_Text reloj;
-    Tarjeta reposo, viaje, combate, descanso;
+    RectTransform viaje, combate, descanso;
+    TMP_Text dia,hora,nombre;
+    RawImage icono,marco,halo;
+    UnityEngine.UI.Outline contorno;
+    RelojDeMarcha arco;
     Animator giroArena;
     RectTransform arena;
     float velocidadArena;
     bool reduccion;
-    string ultimaFecha;
-    int idioma = -1;
+    int idioma=-1,ultimoDia=-1,minuto=-1;
+    enum Estado { Ninguno, Campamento, Batalla, Villa, Viaje, Entrar }
+    Estado anterior=(Estado)(-1);
 
     internal static void Instalar(Transform canvas)
     {
@@ -41,123 +38,200 @@ internal sealed class ViajeAscuaCampania : MonoBehaviour
             if (grupo) { grupo.alpha=0; grupo.interactable=grupo.blocksRaycasts=false; }
         }
         if (!relojBase || !hora.transform.IsChildOf(relojBase)) hora.enabled=false;
-        panel.gameObject.AddComponent<ViajeAscuaCampania>().Crear(hora,a,b,c);
+        panel.gameObject.AddComponent<ViajeAscuaCampania>().Crear(a,b,c);
     }
 
-    void Crear(TMP_Text hora,RectTransform a,RectTransform b,RectTransform c)
+    void Crear(RectTransform a,RectTransform b,RectTransform c)
     {
-        reloj=hora;
+        viaje=a;combate=b;descanso=c;
+        // También antes del primer layout y en partidas con tutorial clásico.
+        var panel=(RectTransform)transform;
+        Vector2 centro=new Vector2(-Margen,CentroY)-panel.anchoredPosition;
         arena=a.Find("Reloj") as RectTransform;
         giroArena=arena ? arena.GetComponent<Animator>() : null;
         velocidadArena=giroArena ? giroArena.speed : 1f;
-        reposo=CrearTarjeta(Nueva(transform,"Hora sin acción"),0,new Color32(194,167,110,255),null);
-        viaje=CrearTarjeta(a,1,new Color32(204,176,123,255),arena);
-        combate=CrearTarjeta(b,2,new Color32(237,168,122,255),null);
-        descanso=CrearTarjeta(c,3,new Color32(234,211,151,255),null);
-        // El tutorial y los atajos retienen exactamente las instancias y eventos ya registrados.
-        if (b.TryGetComponent<TutorialTarget>(out var marca)) marca.rectTransform=b;
-        if (c.TryGetComponent<TutorialTarget>(out var marcaCamp)) marcaCamp.rectTransform=c;
+        foreach(var r in new[]{a,b,c}){
+            foreach(var g in r.GetComponentsInChildren<Graphic>(true)){
+                g.enabled=false;g.raycastTarget=false;
+            }
+            r.localRotation=Quaternion.identity;
+            r.localScale=Vector3.one;
+            Pos(r,centro.x,centro.y,Diametro,Diametro);
+            if(r.TryGetComponent<TutorialTarget>(out var objetivo))objetivo.rectTransform=r;
+            if(!r.TryGetComponent<Button>(out var boton))continue;
+            if(r==a){boton.enabled=false;continue;}
+            var zona=r.GetComponent<Image>() ?? r.gameObject.AddComponent<Image>();
+            zona.enabled=zona.raycastTarget=true;
+            zona.color=Color.clear;zona.raycastPadding=Vector4.zero;
+            boton.transition=Selectable.Transition.None;
+            boton.targetGraphic=zona;
+            r.gameObject.AddComponent<ViajeAscuaFoco>().Preparar(boton,this);
+        }
+        var esfera=Nueva(transform,"Esfera de marcha");
+        Pos(esfera,centro.x,centro.y,Diametro,Diametro);
+        // La zona del amanecer recibe el hover por delante de los botones de escena.
+        // El resto de la esfera deja pasar los eventos hasta la acción del nodo.
+        Construir(esfera);
+        a.SetAsLastSibling();
+        if(arena){
+            Pos(arena,0,10,39,39);
+            arena.localScale=Vector3.one;
+            var silueta=Nueva(arena,"Arena");
+            Pos(silueta,0,0,39,39);
+            var g=silueta.gameObject.AddComponent<IconoViajeAscua>();
+            g.color=Marfil;g.raycastTarget=false;
+        }
         Actualizar();
     }
 
-    Tarjeta CrearTarjeta(RectTransform rect,int tipo,Color acento,RectTransform giratorio)
-    {
-        var boton=rect.GetComponent<Button>();
-        var zona=rect.GetComponent<Image>();
-        if (!zona) zona=rect.gameObject.AddComponent<Image>();
-        zona.enabled=true; zona.sprite=null; zona.overrideSprite=null;
-        zona.type=Image.Type.Simple; zona.color=Color.clear;
-        zona.raycastPadding=Vector4.zero;
-        zona.raycastTarget=tipo==2 || tipo==3;
-        if (boton)
-        {
-            boton.transition=Selectable.Transition.None;
-            boton.targetGraphic=zona;
-            if(tipo==1) boton.enabled=false;
-        }
-        foreach(var actual in rect.GetComponentsInChildren<Graphic>(true))
-            if(actual!=zona) { actual.enabled=false; actual.raycastTarget=false; }
-
-        rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
-        rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;
-        rect.anchoredPosition=Ancla;rect.sizeDelta=Tamano;
-        var borde=Plano(rect,"Marco",0,0,Tamano.x,Tamano.y,Marco);
-        var placa=Plano(rect,"Placa",0,0,Tamano.x-4,Tamano.y-4,Placa);
-        var remache=Plano(rect,"Remache",-75,55,8,8,Marco);
-        remache.rectTransform.localRotation=Quaternion.Euler(0,0,45);
-
-        var tar=new Tarjeta { rect=rect };
-        if (tipo==0)
-        {
-            tar.hora=Texto(rect,"Día y hora",0,0,195,39,26,true);
-            tar.hora.alignment=TextAlignmentOptions.Center;
-            return tar;
-        }
-
-        RectTransform columna=rect;
-        if(tipo==2)
-        {
-            // Limitar solo el arte a la columna entre placa y filete; no recortar el boton.
-            const float limiteDerecho=33f-130f*.5f;
-            float limiteIzquierdo=-Tamano.x*.5f+4f;
-            columna=Nueva(rect,"Columna insignia de batalla");
-            Pos(columna,(limiteDerecho+limiteIzquierdo)*.5f,0,limiteDerecho-limiteIzquierdo,Tamano.y-8f);
-            columna.gameObject.AddComponent<RectMask2D>();
-        }
-        var disco=Nueva(columna,"Insignia");
-        Pos(disco,tipo==2?0:-75,0,60,60);
-        var selloBatalla=tipo==2?Resources.Load<Texture2D>("Imagenes/ResolverCombate"):null;
-        Graphic orla,icono;
-        if(selloBatalla){
-            // Conservar las espadas texturadas originales en la columna recortada.
-            var sello=Nueva(disco,"Sello texturado de combate");
-            Pos(sello,0,0,56,56);
-            var imagen=sello.gameObject.AddComponent<RawImage>();
-            imagen.texture=selloBatalla;
+    void Construir(RectTransform esfera){
+        RawImage Arte(string recurso,float y,float w,float h){
+            var r=Nueva(esfera,recurso);Pos(r,0,y,w,h);
+            var imagen=r.gameObject.AddComponent<RawImage>();
+            imagen.texture=Resources.Load<Texture2D>("Imagenes/"+recurso);
             imagen.raycastTarget=false;
-            orla=icono=imagen;
-        }else{
-            var aro=disco.gameObject.AddComponent<IconoViajeAscua>();
-            aro.raycastTarget=false;aro.Tipo=0;aro.color=acento;aro.RectLocal=tipo==2;
-            var raiz=giratorio ? giratorio : Nueva(disco,"Icono");
-            if(giratorio) raiz.SetParent(disco,false);
-            raiz.localRotation=Quaternion.identity;raiz.localScale=Vector3.one;
-            Pos(raiz,0,0,39,39);
-            var trazo=Nueva(raiz,"Silueta");
-            Pos(trazo,0,0,39,39);
-            var silueta=trazo.gameObject.AddComponent<IconoViajeAscua>();
-            silueta.raycastTarget=false;silueta.Tipo=tipo;silueta.color=acento;silueta.RectLocal=tipo==2;
-            orla=aro;icono=silueta;
+            return imagen;
         }
-
-        tar.hora=Texto(rect,"Día y hora",33,23,132,24,19,true);
-        tar.nombre=Texto(rect,"Acción o estado",33,-20,132,38,27,false);
-        Plano(rect,"Filete",33,5,130,1.2f,new Color32(143,116,82,170));
-        if(zona.raycastTarget && boton)
-            rect.gameObject.AddComponent<ViajeAscuaFoco>().Preparar(boton,borde,placa,remache,orla,icono,selloBatalla?Color.white:acento);
-        return tar;
+        marco=Arte("EsferaMarcha",-3,352,176);
+        var anillo=Nueva(esfera,"Horas transcurridas");
+        Pos(anillo,0,0,154,154);
+        arco=anillo.gameObject.AddComponent<RelojDeMarcha>();
+        arco.raycastTarget=false;
+        arco.esferaCampania=true;
+        CrearMarcaAmanecer(esfera);
+        halo=CrearLuz(esfera,0,11,91,69,Color.clear);
+        dia=Texto(esfera,"Día",0,43,77,21,17,true);
+        icono=Arte("IconosMarcha",11,58,58);
+        contorno=icono.gameObject.AddComponent<UnityEngine.UI.Outline>();
+        contorno.effectDistance=new Vector2(1.25f,-1.25f);
+        contorno.enabled=false;
+        hora=Texto(esfera,"Hora",0,-23,90,29,27,false);
+        nombre=Texto(esfera,"Acción",0,-61,72,23,18,false);
     }
 
-    void LateUpdate() => Actualizar();
+    static RawImage CrearLuz(RectTransform padre,float x,float y,float w,float h,Color color){
+        var luz=Nueva(padre,"Resplandor");
+        Pos(luz,x,y,w,h);
+        var imagen=luz.gameObject.AddComponent<RawImage>();
+        imagen.texture=Resources.Load<Texture2D>("Ascua/Luz");
+        imagen.raycastTarget=false;
+        imagen.color=color;
+        return imagen;
+    }
 
-    void Actualizar()
-    {
-        if(!reloj)return;
-        bool enViaje=viaje.rect.gameObject.activeSelf;
-        bool activa=enViaje || combate.rect.gameObject.activeSelf || descanso.rect.gameObject.activeSelf;
-        if(reposo.rect.gameObject.activeSelf==activa)reposo.rect.gameObject.SetActive(!activa);
-        if(ultimaFecha!=reloj.text)
-        {
-            ultimaFecha=reloj.text;
-            reposo.hora.text=viaje.hora.text=combate.hora.text=descanso.hora.text=ultimaFecha;
+    static string ConsumoAlAmanecer(){
+        var cm=CampaignManager.Instance;
+        if(!cm)return string.Empty;
+        int n=cm.DebugIgnorarCombatesActivo?0:Mathf.Min(Mathf.Max(0,cm.GetSuministrosActuales()),(int)cm.ObtenerConsumoDiarioSuministros());
+        return BitacoraTextos.T(
+            n==1?"Se consumirá 1 suministro al amanecer.":$"Se consumirán {n} suministros al amanecer.",
+            n==1?"1 supply will be consumed at dawn.":$"{n} supplies will be consumed at dawn.",
+            n==1?"1 suprimento será consumido ao amanhecer.":$"{n} suprimentos serão consumidos ao amanhecer.",
+            $"黎明时将消耗 {n} 份补给。");
+    }
+
+    static void CrearMarcaAmanecer(RectTransform esfera){
+        var direccion=RelojDeMarcha.Direccion(CampaignManager.HoraFinNoche);
+        var marca=Nueva(esfera,"Consumo diario al amanecer");
+        Pos(marca,direccion.x*87,direccion.y*87,66,36);
+        var zona=marca.gameObject.AddComponent<Image>();
+        zona.color=Color.clear;
+        zona.raycastTarget=true;
+        var ayuda=LibroUI.Toque(marca.gameObject);
+        ayuda.contenido=ConsumoAlAmanecer;
+        ayuda.anclaSuperior=esfera;
+
+        // Filete oscuro para que la señal se distinga también sobre el arco lleno.
+        void Trazo(float x,float w,float h,Color color,bool rombo=false){
+            var r=Nueva(marca,rombo?"Rombo":"Marca");
+            Pos(r,x,0,w,h);
+            if(rombo)r.localRotation=Quaternion.Euler(0,0,45);
+            var im=r.gameObject.AddComponent<Image>();
+            im.raycastTarget=false;
+            im.color=color;
         }
-        int actual=BitacoraTextos.Idioma;
-        if(idioma!=actual)
-        {
-            idioma=actual;
-            viaje.nombre.text=BitacoraTextos.T("Viajando","Traveling","Viajando","行进中");
-            combate.nombre.text=BitacoraTextos.T("Combatir","Battle","Combater","战斗");
-            descanso.nombre.text=BitacoraTextos.T("Acampar","Camp","Acampar","扎营");
+        Color tinta=new Color32(55,28,9,255);
+        Trazo(-21,23,5,tinta);
+        Trazo(-15,9,9,tinta,true);
+        Trazo(-21,21,2.5f,new Color32(255,221,143,255));
+        Trazo(-15,6,6,new Color32(255,237,177,255),true);
+        CrearLuz(marca,16,0,42,39,new Color(1,.65f,.22f,.37f));
+        var caja=Nueva(marca,"Suministros");
+        Pos(caja,16,0,30,30);
+        var imagen=caja.gameObject.AddComponent<Image>();
+        imagen.sprite=Resources.Load<Sprite>("Imagenes/RecursosSprites/suministros");
+        imagen.preserveAspect=true;
+        imagen.raycastTarget=false;
+        imagen.canvasRenderer.SetColor(new Color(1.35f,1.28f,1.19f));
+    }
+
+    internal void Realzar(float foco,float presion,bool quieto){
+        halo.color=new Color(1,.55f,.12f,.42f*foco);
+        contorno.enabled=foco>0;
+        if(contorno.enabled)contorno.effectColor=new Color(1,.68f,.21f,.96f*foco);
+        icono.canvasRenderer.SetColor(Color.Lerp(Color.white,new Color(1.28f,1.2f,1.12f),foco));
+        marco.color=Color.Lerp(Color.white,new Color(1.3f,1.21f,1.09f),foco);
+        nombre.color=Color.Lerp(Marfil,Color.white,foco);
+        icono.rectTransform.localScale=Vector3.one*(quieto?1:1+.07f*foco-.05f*presion);
+    }
+
+    internal void AgregarAcceso(RectTransform modal,UnityEngine.Events.UnityAction entrar){
+        var acceso=Nueva(modal,"EntrarVilla");
+        var imagen=acceso.gameObject.AddComponent<Image>();
+        imagen.color=Color.clear;
+        var boton=acceso.gameObject.AddComponent<Button>();
+        boton.targetGraphic=imagen;
+        boton.onClick.AddListener(entrar);
+        acceso.gameObject.AddComponent<ViajeAscuaFoco>().Preparar(boton,this);
+        accesoVilla=acceso;
+        AlinearAcceso();
+    }
+    RectTransform accesoVilla;
+    void AlinearAcceso(){
+        if(!accesoVilla)return;
+        var esfera=marco.rectTransform.parent;
+        accesoVilla.position=esfera.position;
+        accesoVilla.sizeDelta=Vector2.one*(Diametro*esfera.lossyScale.x/accesoVilla.parent.lossyScale.x);
+    }
+    void LateUpdate(){Actualizar();AlinearAcceso();}
+    void Actualizar(){
+        var cm=CampaignManager.Instance;
+        if(!cm)return;
+        bool enViaje=viaje && viaje.gameObject.activeSelf;
+        var estado=enViaje?Estado.Viaje:combate && combate.gameObject.activeSelf?Estado.Batalla:
+            descanso && descanso.gameObject.activeSelf?Estado.Campamento:
+            cm.scMapaManager && cm.scMapaManager.nodoActual && cm.scMapaManager.nodoActual.tipoNodo==4?Estado.Villa:Estado.Ninguno;
+        var actual=BitacoraTextos.Idioma;
+        int hoy=cm.ObtenerDiaCalendario();
+        if(ultimoDia!=hoy || idioma!=actual){
+            dia.text=BitacoraTextos.T("Día","Day","Dia","第")+" "+hoy;
+            ultimoDia=hoy;
+        }
+        float h=cm.ObtenerHoraActual();
+        int m=Mathf.RoundToInt(h*60)%1440;
+        if(m!=minuto){
+            minuto=m;hora.text=cm.FormatearHoraCampania(h);
+            arco.Mostrar(0,m/60f);
+        }
+        if(estado==Estado.Villa && cm.ObtenerAsentamientoManager() is AsentamientoManager villa && villa.PuedeRetomarVisita)estado=Estado.Entrar;
+        if(estado!=anterior || idioma!=actual){
+            anterior=estado;idioma=actual;
+            Realzar(0,0,true);
+            icono.enabled=!enViaje;
+            icono.uvRect=estado switch{
+                Estado.Campamento=>new Rect(0,.5f,.5f,.5f),
+                Estado.Batalla=>new Rect(.5f,.5f,.5f,.5f),
+                Estado.Villa or Estado.Entrar=>new Rect(0,0,.5f,.5f),
+                _=>new Rect(.5f,0,.5f,.5f)
+            };
+            nombre.text=estado switch{
+                Estado.Campamento=>BitacoraTextos.T("Acampar","Camp","Acampar","扎营"),
+                Estado.Batalla=>BitacoraTextos.T("Combatir","Battle","Combater","战斗"),
+                Estado.Viaje=>BitacoraTextos.T("Viajando","Traveling","Viajando","行进中"),
+                Estado.Entrar=>BitacoraTextos.T("Entrar","Enter","Entrar","进入"),
+                Estado.Villa=>BitacoraTextos.T("Villa","Town","Vila","村庄"),
+                _=>BitacoraTextos.T("Mapa","Map","Mapa","地图")
+            };
         }
         bool reducir=AccessibilitySettings.ReduceCameraSway || AccessibilitySettings.ReduceShake;
         if(giroArena && reducir!=reduccion)
@@ -168,11 +242,6 @@ internal sealed class ViajeAscuaCampania : MonoBehaviour
         if(arena && reducir && enViaje) arena.localRotation=Quaternion.identity;
     }
 
-    sealed class Tarjeta
-    {
-        internal RectTransform rect;
-        internal TMP_Text hora,nombre;
-    }
     static RectTransform Nueva(Transform padre,string nombre)
     {
         var r=new GameObject(nombre,typeof(RectTransform)).GetComponent<RectTransform>();
@@ -185,26 +254,18 @@ internal sealed class ViajeAscuaCampania : MonoBehaviour
         r.anchorMin=r.anchorMax=r.pivot=Vector2.one*.5f;
         r.anchoredPosition=new Vector2(x,y);r.sizeDelta=new Vector2(w,h);
     }
-    static Image Plano(Transform padre,string nombre,float x,float y,float w,float h,Color tinta)
-    {
-        var r=Nueva(padre,nombre);Pos(r,x,y,w,h);
-        var i=r.gameObject.AddComponent<Image>();
-        i.color=tinta;i.raycastTarget=false;return i;
-    }
     static TMP_Text Texto(Transform padre,string nombre,float x,float y,float w,float h,float tam,bool numero)
     {
         var r=Nueva(padre,nombre);Pos(r,x,y,w,h);
         var t=r.gameObject.AddComponent<TextMeshProUGUI>();
         TipografiaInterfaz.Asignar(t,numero?TipografiaInterfaz.Datos:TipografiaInterfaz.Rotulo);
-        t.fontSize=tam;t.enableAutoSizing=true;t.fontSizeMax=tam;t.fontSizeMin=tam*.77f;
+        t.fontSize=tam;t.enableAutoSizing=true;t.fontSizeMax=tam;t.fontSizeMin=tam*.64f;
         t.overflowMode=TextOverflowModes.Ellipsis;t.textWrappingMode=TextWrappingModes.NoWrap;
-        t.alignment=TextAlignmentOptions.MidlineLeft;
+        t.alignment=TextAlignmentOptions.Midline;
         t.color=numero?new Color32(215,194,158,255):Marfil;t.richText=false;t.raycastTarget=false;
         return t;
     }
 
-    internal static Color TintaMarco(float f)=>Color.Lerp(Marco,MarcoFoco,f);
-    internal static Color TintaPlaca(float f)=>Color.Lerp(Placa,PlacaFoco,f);
 }
 
 /// <summary>El realce no cambia el rectángulo de entrada ni el punto del tutorial.</summary>
@@ -212,15 +273,10 @@ internal sealed class ViajeAscuaFoco : MonoBehaviour, IPointerEnterHandler, IPoi
     IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler, ISubmitHandler
 {
     Button boton;
-    Image marco,placa,remache;
-    Graphic orla,icono;
-    Color color;
+    ViajeAscuaCampania vista;
     bool dentro,foco,pulsado;
     float golpe,mezcla,retroceso;
-    internal void Preparar(Button b,Image m,Image p,Image r,Graphic a,Graphic i,Color c)
-    {
-        boton=b;marco=m;placa=p;remache=r;orla=a;icono=i;color=c;
-    }
+    internal void Preparar(Button b,ViajeAscuaCampania v){boton=b;vista=v;}
     public void OnPointerEnter(PointerEventData e)=>dentro=true;
     public void OnPointerExit(PointerEventData e){dentro=false;pulsado=false;}
     public void OnPointerDown(PointerEventData e)
@@ -228,7 +284,7 @@ internal sealed class ViajeAscuaFoco : MonoBehaviour, IPointerEnterHandler, IPoi
     public void OnPointerUp(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)pulsado=false;}
     public void OnSelect(BaseEventData e)
     {
-        foco=true;
+        foco=e is not PointerEventData;
         // Los eventos persistentes de ratón mantienen su audio. Foco de mando no los reproduce.
         if(e is not PointerEventData && !dentro && boton && boton.IsInteractable())LibroUI.Sonar("Roce");
     }
@@ -238,7 +294,7 @@ internal sealed class ViajeAscuaFoco : MonoBehaviour, IPointerEnterHandler, IPoi
     void OnDisable(){ dentro=foco=pulsado=false;golpe=mezcla=retroceso=0; }
     void Update()
     {
-        if(!boton || !icono)return;
+        if(!boton || !vista)return;
         bool habil=boton.IsInteractable();
         bool presiona=habil && (pulsado || Time.unscaledTime<golpe);
         float f=habil && (dentro||foco||presiona)?1f:0f;
@@ -248,19 +304,13 @@ internal sealed class ViajeAscuaFoco : MonoBehaviour, IPointerEnterHandler, IPoi
         mezcla=colorRapido?f:Mathf.MoveTowards(mezcla,f,Time.unscaledDeltaTime*7f);
         retroceso=colorRapido?q:Mathf.MoveTowards(retroceso,q,Time.unscaledDeltaTime*13f);
         float k=Mathf.SmoothStep(0,1,mezcla);
-        marco.color=ViajeAscuaCampania.TintaMarco(k);
-        placa.color=ViajeAscuaCampania.TintaPlaca(k*.85f+retroceso*.15f);
-        remache.color=marco.color;
-        orla.color=icono.color=Color.Lerp(color,new Color32(254,231,192,255),k*.58f);
-        icono.rectTransform.localScale=Vector3.one*(quieto?1f:1f+.058f*k-.045f*retroceso);
+        vista.Realzar(k,retroceso,quieto);
     }
 }
 
-/// <summary>Las tres siluetas del taller, dibujadas en un mismo cuerpo de 24 unidades.</summary>
+/// <summary>Reloj de arena animado durante el viaje.</summary>
 internal sealed class IconoViajeAscua : MaskableGraphic
 {
-    internal int Tipo;
-    internal bool RectLocal;
     static readonly Vector2[][] Arena =
     {
         new[]{new Vector2(5,3.5f),new Vector2(19,3.5f)},
@@ -270,47 +320,13 @@ internal sealed class IconoViajeAscua : MaskableGraphic
         new[]{new Vector2(16.8f,4),new Vector2(16.8f,7),new Vector2(15.3f,9.2f),new Vector2(12,12),
             new Vector2(15.3f,14.8f),new Vector2(16.8f,17),new Vector2(16.8f,20)}
     };
-    static readonly Vector2[][] Espadas =
-    {
-        new[]{new Vector2(3.4f,3.4f),new Vector2(6.3f,4.4f),new Vector2(17.5f,15.7f),new Vector2(15.7f,17.5f),new Vector2(4.4f,6.2f),new Vector2(3.4f,3.4f)},
-        new[]{new Vector2(20.6f,3.4f),new Vector2(17.7f,4.4f),new Vector2(12.7f,9.4f),new Vector2(14.5f,11.2f),new Vector2(19.6f,6.1f),new Vector2(20.6f,3.4f)},
-        new[]{new Vector2(10.8f,13.1f),new Vector2(6.5f,17.5f),new Vector2(4.7f,15.7f),new Vector2(8.9f,11.5f)},
-        new[]{new Vector2(4,15.4f),new Vector2(8.4f,19.8f)},
-        new[]{new Vector2(15.6f,19.8f),new Vector2(20,15.4f)},
-        new[]{new Vector2(17.8f,17.8f),new Vector2(20.7f,20.8f)},
-        new[]{new Vector2(3.3f,20.7f),new Vector2(6.2f,17.8f)}
-    };
-    static readonly Vector2[][] Fuego =
-    {
-        new[]{new Vector2(10.5f,17),new Vector2(8,16.1f),new Vector2(6.3f,13),new Vector2(7.2f,9.6f),
-            new Vector2(9.2f,12),new Vector2(9.3f,8.2f),new Vector2(11.8f,3.5f),new Vector2(15.7f,8.2f),
-            new Vector2(17.1f,12),new Vector2(15.8f,15.5f),new Vector2(13.1f,17.2f),new Vector2(14.1f,14.2f),
-            new Vector2(12.6f,12.3f),new Vector2(11.1f,14.5f),new Vector2(10.5f,17)},
-        new[]{new Vector2(5,21),new Vector2(19,18.8f)},
-        new[]{new Vector2(19,21),new Vector2(5,18.8f)}
-    };
-
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        Rect r=RectLocal?rectTransform.rect:GetPixelAdjustedRect();
+        Rect r=GetPixelAdjustedRect();
         float k=Mathf.Min(r.width,r.height)/24f;
-        if(Tipo==0)
-        {
-            for(int i=0;i<36;i++)
-            {
-                float a=i*Mathf.PI/18f,b=(i+1)*Mathf.PI/18f;
-                var e=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
-                var d=new Vector2(Mathf.Cos(b),Mathf.Sin(b));
-                // Disco mate detrás del símbolo para mantener contraste incluso con brillo reducido.
-                Tri(vh,r.center,r.center+e*(10.9f*k),r.center+d*(10.9f*k),new Color32(65,43,29,255));
-                Cuad(vh,r.center+e*(10.8f*k),r.center+e*(11.7f*k),r.center+d*(11.7f*k),r.center+d*(10.8f*k),color);
-            }
-            return;
-        }
         Vector2 Convertir(Vector2 p)=>r.center+new Vector2(p.x-12,12-p.y)*k;
-        var lineas=Tipo==1?Arena:Tipo==2?Espadas:Fuego;
-        foreach(var tramo in lineas)
+        foreach(var tramo in Arena)
         for(int j=1;j<tramo.Length;j++)
         {
             Vector2 a=Convertir(tramo[j-1]),b=Convertir(tramo[j]);
@@ -319,8 +335,7 @@ internal sealed class IconoViajeAscua : MaskableGraphic
             a-=v*(.22f*k);b+=v*(.22f*k);
             Cuad(vh,a-d,a+d,b+d,b-d,color);
         }
-        if(Tipo==1)
-            Tri(vh,Convertir(new Vector2(9.2f,17.6f)),Convertir(new Vector2(12,15)),Convertir(new Vector2(14.8f,17.6f)),color);
+        Tri(vh,Convertir(new Vector2(9.2f,17.6f)),Convertir(new Vector2(12,15)),Convertir(new Vector2(14.8f,17.6f)),color);
     }
     static void Tri(VertexHelper v,Vector2 a,Vector2 b,Vector2 c,Color32 t)
     {

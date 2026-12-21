@@ -19,6 +19,9 @@ public partial class EventosAdmin
     const int ProbabilidadArbolEnLlamas = 60;
     const int ProbabilidadRafagas = 50;
     const int ProbabilidadEjesGastados = 70;
+    const int CostoEjesGastados = 10;
+    const int PerdidaEjesReforzados = 25;
+    const int PerdidaEjesSinReforzar = 15;
 
     static string L(string es, string en, string pt, string zh)
     {
@@ -223,7 +226,7 @@ public partial class EventosAdmin
             (327, false) => L("Los aprendices se fueron a dormir.", "The trainees went to sleep.", "Os aprendizes foram dormir.", "学徒们睡下了。"),
             (328, true) => L("El trato se cerró junto a los carros.", "They sealed the deal by the wagons.", "Fecharam o negócio junto às carroças.", "双方在车旁完成了交易。"),
             (328, false) => L("Cada cual se llevó lo suyo.", "Each side kept its goods.", "Cada um ficou com o que era seu.", "双方各自带走了自己的货物。"),
-            (330, false) => L("Los ejes quedaron como estaban.", "The axles were left as they were.", "Os eixos ficaram como estavam.", "车轴保持原样。"),
+            (330, false) => L("Un eje cedió en el primer bache y varios sacos acabaron abiertos en el camino.", "An axle gave way at the first rut and several sacks split open on the road.", "Um eixo cedeu no primeiro buraco e vários sacos se abriram na estrada.", "车轮刚碾过第一道车辙，车轴就断了，几袋补给掉在路上摔破了。"),
             _ => L("La caravana retoma la marcha.", "The caravan moves on.", "A caravana segue viagem.", "车队继续前行。")
         };
         return cambios.Count == 0 ? relato : relato + "\n\n" + string.Join("   ·   ", cambios);
@@ -275,8 +278,9 @@ public partial class EventosAdmin
             case IdsEventoCampania.ManosVacias:
                 return manager.GetSuministrosActuales() >= 25;
             case IdsEventoCampania.Trueque:
-            case IdsEventoCampania.EjesGastados:
                 return manager.GetMaterialesActuales() >= 10;
+            case IdsEventoCampania.EjesGastados:
+                return manager.GetMaterialesActuales() >= CostoEjesGastados;
             default:
                 return true;
         }
@@ -721,18 +725,18 @@ public partial class EventosAdmin
                     "A wagoner warns that several axles are worn. With some timber he could reinforce them tonight, though he makes no promises they will hold.",
                     "Um carroceiro avisa que vários eixos estão gastos. Com um pouco de madeira poderia reforçá-los esta noite, mas não promete que vão aguentar.",
                     "一名车夫提醒说好几根车轴都磨损了。给他些木料，他今晚就能加固，只是不敢保证能撑住。") + "\n\n";
-                txtDescripcion.text += L("Las ruedas ya chirrían y los carros más pesados se tambalean en cada bache. Si un eje se parte en mitad del camino, la carga se pierde y la columna entera tiene que detenerse en terreno abierto.\n\n", "The wheels are already squealing and the heaviest wagons sway over every rut. If an axle snaps in the middle of the road, the cargo is lost and the whole column has to stop in open ground.\n\n", "As rodas já rangem e as carroças mais pesadas balançam a cada buraco. Se um eixo quebrar no meio do caminho, a carga se perde e a coluna inteira precisa parar em terreno aberto.\n\n", "车轮已经吱吱作响，最重的几辆车在每个坑洼处都摇摇晃晃。要是车轴在半路断了，货物就保不住了，整支队伍也得在开阔地停下来。\n\n");
+                txtDescripcion.text += L("Las ruedas chirrían y los carros más pesados se ladean en cada bache. Si un eje cede, parte de las provisiones caerá al camino.", "The wheels squeal and the heaviest wagons lean at every rut. If an axle gives way, some of the supplies will spill onto the road.", "As rodas rangem e as carroças mais pesadas pendem a cada buraco. Se um eixo ceder, parte dos suprimentos vai cair na estrada.", "车轮吱呀作响，最重的车一过车辙就往旁边倾。要是车轴断了，一部分补给就会撒在路上。") + "\n\n";
                 AgregarDescripcionTiradaPorcentual(ProbabilidadEjesGastados,
-                    "de que el arreglo aguante", "that the repair holds", "de o conserto aguentar",
-                    "-10 Materiales y Presteza en el próximo viaje.", "-10 Materials and Swiftness on the next journey.", "-10 Materiais e Presteza na próxima viagem.",
-                    "-10 Materiales sin resultado.", "-10 Materials for nothing.", "-10 Materiais sem resultado.",
+                    "de que el refuerzo aguante", "that the reinforcement holds", "de o reforco aguentar",
+                    $"-{CostoEjesGastados} Materiales. No se pierde carga.", $"-{CostoEjesGastados} Materials. No cargo lost.", $"-{CostoEjesGastados} Materiais. Nenhuma carga perdida.",
+                    $"-{CostoEjesGastados} Materiales y -{PerdidaEjesReforzados} Suministros.", $"-{CostoEjesGastados} Materials and -{PerdidaEjesReforzados} Supplies.", $"-{CostoEjesGastados} Materiais e -{PerdidaEjesReforzados} Suprimentos.",
                     ColorRiesgo, ColorPerjuicio, true,
                     null, null, null,
-                    "修理奏效",
-                    "-10 材料，下次旅程获得迅捷。",
-                    "-10 材料，白费功夫。",
+                    "\u52a0\u56fa\u6491\u4f4f",
+                    $"-{CostoEjesGastados} 材料；没有损失补给。",
+                    $"-{CostoEjesGastados} 材料，-{PerdidaEjesReforzados} 补给。",
                     null);
-                txtDescripcion.text += LineaEvento(ColorNeutral, L("Nada cambia.", "Nothing changes.", "Nada muda.", "一切照旧。"));
+                txtDescripcion.text += LineaEvento(ColorPerjuicio, L($"Sin repararlos: -{PerdidaEjesSinReforzar} Suministros.", $"Leaving them as they are: -{PerdidaEjesSinReforzar} Supplies.", $"Sem consertar: -{PerdidaEjesSinReforzar} Suprimentos.", $"不修理：-{PerdidaEjesSinReforzar} 补给。"));
                 textBotonA.text = L("Reforzarlos", "Reinforce them", "Reforçá-los", "加固");
                 textBotonB.text = L("Dejarlos así", "Leave them", "Deixar assim", "保持原样");
                 break;
@@ -1115,22 +1119,26 @@ public partial class EventosAdmin
             case IdsEventoCampania.EjesGastados:
                 if (opcionA)
                 {
-                    cm.CambiarMaterialesActuales(-10);
+                    cm.CambiarMaterialesActuales(-CostoEjesGastados);
                     int tirada = Random.Range(1, 101);
                     bool exito = tirada <= ProbabilidadEjesGastados;
-                    if (exito)
-                    {
-                        OtorgarEstadoCaravana(TipoEstadoCaravana.Presteza, null);
-                    }
+                    int suministrosAntes = cm.GetSuministrosActuales();
+                    if (!exito)
+                        cm.CambiarSuministrosActuales(-PerdidaEjesReforzados);
+                    int perdidaReal = suministrosAntes - cm.GetSuministrosActuales();
                     RegistrarTiradaPorcentual(tirada, ProbabilidadEjesGastados,
-                        "Se reforzaron los ejes con 10 Materiales", "The axles were reinforced with 10 Materials", "Os eixos foram reforçados com 10 Materiais",
-                        "de que el arreglo aguante", "that the repair holds", "de o conserto aguentar",
-                        exito ? "El arreglo aguantó. Presteza en el próximo viaje." : "Los ejes cedieron igual.",
-                        exito ? "The repair held. Swiftness on the next journey." : "The axles gave way anyway.",
-                        exito ? "O conserto aguentou. Presteza na próxima viagem." : "Os eixos cederam mesmo assim.",
-                        "用10份材料加固了车轴",
-                        "修理奏效",
-                        exito ? "修理奏效了。下次旅程获得迅捷。" : "车轴还是撑不住了。");
+                        $"Se reforzaron los ejes con {CostoEjesGastados} materiales", $"The axles were reinforced with {CostoEjesGastados} materials", $"Os eixos foram refor\u00e7ados com {CostoEjesGastados} materiais",
+                        "de que el refuerzo aguante", "that the reinforcement holds", "de o reforco aguentar",
+                        exito ? "El refuerzo aguantó. No se perdió carga." : $"El eje cedió pese al refuerzo. Se perdieron {perdidaReal} suministros.",
+                        exito ? "The reinforcement held. No cargo was lost." : $"The axle gave way despite the reinforcement. {perdidaReal} supplies were lost.",
+                        exito ? "O reforço aguentou. Nenhuma carga foi perdida." : $"O eixo cedeu apesar do reforço. Perderam-se {perdidaReal} suprimentos.",
+                        $"\u82b1\u8d39 {CostoEjesGastados} \u6750\u6599\u52a0\u56fa\u8f66\u8f74",
+                        "\u52a0\u56fa\u6491\u4f4f",
+                        exito ? "加固撑住了，补给没有损失。" : $"尽管加固过，车轴还是断了，损失了 {perdidaReal} 补给。");
+                }
+                else
+                {
+                    cm.CambiarSuministrosActuales(-PerdidaEjesSinReforzar);
                 }
                 break;
 

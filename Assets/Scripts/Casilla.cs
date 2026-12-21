@@ -162,6 +162,18 @@ public class Casilla : MonoBehaviour
     return unidadPresenteCache;
   }
 
+  // Enemigo escondido: la casilla no debe delatarlo (se dibuja como si estuviera vacía).
+  private static bool EsUnidadOcultaParaJugador(Unidad unidad)
+  {
+    return unidad != null && unidad.EstaOcultoVisualmenteParaJugador();
+  }
+
+  private Unidad ObtenerUnidadVisiblePresente()
+  {
+    Unidad unidad = ObtenerUnidadPresente();
+    return EsUnidadOcultaParaJugador(unidad) ? null : unidad;
+  }
+
   private Obstaculo ObtenerObstaculoPresente()
   {
     ActualizarCacheObjetoPresente();
@@ -227,7 +239,7 @@ public class Casilla : MonoBehaviour
       return;
     }
 
-    Unidad unidadPresente = ObtenerUnidadPresente();
+    Unidad unidadPresente = ObtenerUnidadVisiblePresente();
     bool mostrarRetrato = activa && unidadPresente != null && unidadPresente.uRetrato != null;
     Sprite retrato = mostrarRetrato ? unidadPresente.uRetrato : null;
 
@@ -405,7 +417,7 @@ public class Casilla : MonoBehaviour
 
   private void SetHoverVistaTactica(bool hover)
   {
-    Unidad unidadPresente = ObtenerUnidadPresente();
+    Unidad unidadPresente = ObtenerUnidadVisiblePresente();
     bool mostrarPulso = hover
       && BattleManager.Instance != null
       && BattleManager.Instance.VistaTacticaActiva
@@ -461,7 +473,7 @@ public class Casilla : MonoBehaviour
     return BattleManager.Instance != null
       && BattleManager.Instance.VistaTacticaActiva
       && Presente != null
-      && ObtenerUnidadPresente() != null
+      && ObtenerUnidadVisiblePresente() != null
       && !MouseSobreImagenVistaTactica();
   }
 
@@ -3136,6 +3148,7 @@ public class Casilla : MonoBehaviour
       && EsObjetivoPosibleHabilidadActiva();
 
     return unidadPresente != null
+      && !EsUnidadOcultaParaJugador(unidadPresente)
       && unidadEnTurno != null
       && unidadEnTurno == unidadPresente
       && unidadEnTurno.EsUnaDeSusCasillas(this)
@@ -3169,7 +3182,10 @@ public class Casilla : MonoBehaviour
     bool ocupadaPorUnidad = false;
     EstadoVisualCasilla estadoVisual;
 
-    if (Presente != null)
+    // Un enemigo escondido no ocupa la casilla a la vista: se dibuja igual que una casilla libre.
+    bool presenteVisible = Presente != null && !EsUnidadOcultaParaJugador(unidadPresenteCache);
+
+    if (presenteVisible)
     {
       if (obstaculoPresenteCache != null)
       {

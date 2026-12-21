@@ -40,7 +40,7 @@ public static class AlabarderoCampania
 
   public static int CalcularCostoBanquete(CampaignManager cm)
   {
-    return Mathf.Max(0, (int)(CalcularConsumoDescansoBase(cm) / 3f));
+    return 30;
   }
 
   static void ResolverBanquete(CampaignManager cm, Personaje pers)

@@ -61,14 +61,14 @@ internal static class ManualCaravana
         float fin = MejorasCaravanaBalance.HorasPorMaterialAntorchas(MenuCaravana.MaxTierMejoraCaravana);
         return new[]
         {
-            T("En Caravana, elegí la mejora y pulsá <b>Encargar</b>. Pagás los materiales en el momento. Podés encargar varias mejoras, un nivel de cada una.",
-              "In Caravan, select an upgrade and press <b>Order</b>. You pay for it immediately. You can order one level of each upgrade at a time.",
-              "Em Caravana, escolha uma melhoria e selecione <b>Encomendar</b>. Você paga os materiais na hora. Pode encomendar um nível de cada melhoria por vez.",
-              "在车队中选择升级并点击<b>委托</b>，立即扣除材料。可同时委托多个项目，每项一级。"),
-            T("Si cancelás antes de confirmar el descanso, recuperás todos los materiales de esa obra. Las mejoras se aplican al terminar el descanso.",
-              "Cancel before confirming rest to recover all the materials you paid for that upgrade. Upgrades take effect when rest ends.",
-              "Cancele antes de confirmar o descanso para recuperar todos os materiais pagos pela obra. As melhorias entram em vigor ao fim do descanso.",
-              "确认休整前取消委托可退回该项目的全部材料。休整结束时升级生效。"),
+            T("En Caravana, elegí la mejora y pulsá <b>Encargar</b>. No gastás materiales al encargar. Podés pedir un nivel de cada mejora.",
+              "In Caravan, select an upgrade and press <b>Order</b>. Ordering uses no materials. You can order one level of each upgrade.",
+              "Em Caravana, escolha a melhoria e selecione <b>Encomendar</b>. A encomenda não gasta materiais. Você pode pedir um nível de cada melhoria.",
+              "在车队中选择升级并点击<b>委托</b>。委托不消耗材料，每项可委托一级。"),
+            T("Las mejoras se pagan y se completan al terminar el descanso. Si faltan materiales, el encargo sigue pendiente hasta que lo canceles o se complete.",
+              "Upgrades are paid for and completed when rest ends. If materials run short, the order stays queued until cancelled or completed.",
+              "As melhorias são pagas e concluídas ao fim do descanso. Se faltarem materiais, a encomenda fica pendente até ser cancelada ou concluída.",
+              "休整结束时支付并完成升级。材料不足时，委托将保留，直到取消或完成。"),
             Obra(MenuCaravana.ObraAlmacen, T(
                 $"Desde el nivel II, cada nivel reduce el consumo diario un {ahorro}% y aumenta un {extra}% los suministros que reúnen los civiles al descansar.",
                 $"Each level from II reduces daily consumption by {ahorro}% and increases supplies gathered by civilians during rest by {extra}%.",
@@ -112,14 +112,14 @@ internal static class ManualCaravana
                 "尽可能将更多平民送至<b>塞里亚港</b>。幸存者会在此定居，帮助后来的车队。\n\n<b>补给</b>")+"\n\n"+Racion+"\n\n"+Escasez;
         if (!Dentro(manual.solapaRecursos)) return null;
         if (segundo)
-            return T("<b>Carga</b>\n\nCada buey aporta 25 de capacidad y cada nivel de Alforjas a partir del II suma 1 por buey. Un suministro pesa 1 y un material, 3.\n\nLa sobrecarga reduce la velocidad un 30% y cuesta 10 de Esperanza por tramo. Podés soltar 5 suministros por 1 de Esperanza o 2 materiales sin penalización. Sacrificar un buey da 20 suministros y cuesta 2 de Esperanza.",
-                "<b>Load</b>\n\nEach ox carries 25. Each Saddlebags upgrade from level II adds 1 per ox. Supplies weigh 1 each and materials weigh 3.\n\nOverloading slows travel by 30% and costs 10 Hope per leg. Discard 5 supplies for 1 Hope or 2 materials for free. Sacrificing an ox yields 20 supplies and costs 2 Hope.",
-                "<b>Carga</b>\n\nCada boi carrega 25. Cada melhoria de Alforjes a partir do nível II soma 1 por boi. Cada suprimento pesa 1 e cada material, 3.\n\nA sobrecarga reduz a velocidade em 30% e custa 10 de Esperança por trecho. Descarte 5 suprimentos por 1 de Esperança ou 2 materiais sem penalidade. Sacrificar um boi rende 20 suprimentos e custa 2 de Esperança.",
-                "<b>负重</b>\n\n每头牛提供 25 点载重。鞍袋从 II 级起每升一级，每头牛增加 1 点载重。每份补给重 1，每份材料重 3。\n\n超载时速度降低 30%，每段路失去 10 点希望。丢弃 5 份补给消耗 1 点希望，丢弃 2 份材料没有惩罚。牺牲一头牛可获得 20 份补给并失去 2 点希望。");
+            return T("<b>Carga</b>\n\nCada buey aporta 25 de capacidad y cada nivel de Alforjas a partir del II suma 1 por buey. Un suministro pesa 1 y un material, 3.\n\nLa velocidad baja un 1% por cada 1,5 puntos completos de sobrecarga. Al llegar se pierde 1 de Esperanza por cada 4,5 puntos completos de exceso. El castigo llega al máximo con 45 puntos de exceso: -30% de velocidad y -10 de Esperanza. Podés soltar 10 suministros por 1 de Esperanza o 2 materiales sin penalización. Sacrificar un buey da 10 suministros y cuesta 2 de Esperanza.",
+                "<b>Load</b>\n\nEach ox carries 25. Each Saddlebags upgrade from level II adds 1 per ox. Supplies weigh 1 each and materials weigh 3.\n\nTravel speed drops by 1% per full 1.5 points of overload. On arrival, lose 1 Hope per full 4.5 points of overload. Penalties cap at 45 points of overload: -30% speed and -10 Hope. Discard 10 supplies for 1 Hope or 2 materials for free. Sacrificing an ox yields 10 supplies and costs 2 Hope.",
+                "<b>Carga</b>\n\nCada boi carrega 25. Cada melhoria de Alforjes a partir do nível II soma 1 por boi. Cada suprimento pesa 1 e cada material, 3.\n\nA velocidade cai 1% a cada 1,5 ponto completo de excesso. Na chegada, perde-se 1 de Esperança a cada 4,5 pontos completos de excesso. O máximo é atingido com 45 pontos de excesso: -30% de velocidade e -10 de Esperança. Descarte 10 suprimentos por 1 de Esperança ou 2 materiais sem penalidade. Sacrificar um boi rende 10 suprimentos e custa 2 de Esperança.",
+                "<b>载重</b>\n\n每头牛提供 25 点载重。从 II 级起，每级鞍袋让每头牛多扛 1 点。每份补给重 1 点，每份材料重 3 点。\n\n每满 1.5 点超重，速度降低 1%。抵达时，每满 4.5 点超重失去 1 点希望。超重达到 45 点时惩罚封顶：速度降低 30%，希望减少 10 点。丢弃 10 份补给会失去 1 点希望；丢弃 2 份材料没有惩罚。宰杀一头牛可获得 10 份补给，但会失去 2 点希望。");
         return T("<b>Suministros</b>","<b>Supplies</b>","<b>Suprimentos</b>","<b>补给</b>")+"\n\n"+Racion+"\n\n"+Escasez+"\n\n"+BajasRaciones+"\n\n"+
-            T("La barra superior indica cuántos días completos quedan. Consultá el consumo en la bitácora.\n\n<b>Materiales</b>\n\nPagás las mejoras al encargarlas. Si cancelás antes de confirmar el descanso, recuperás lo pagado. Usá materiales para obras de caravana, antorchas y mejoras de séquitos. Tanto materiales como suministros se obtienen en nodos de recursos y con tareas civiles.\n\n<b>Oro</b>\n\nSirve para comprar y contratar. Conservás el sobrante en el Puerto de Serria.",
-            "The top bar shows how many full days remain. Check the log for consumption.\n\n<b>Materials</b>\n\nPay for upgrades when you order them. Cancel before confirming rest for a full refund. Use materials for caravan upgrades, torches and retinues. Resource nodes and civilian tasks provide both supplies and materials.\n\n<b>Gold</b>\n\nSpend it on goods and services. Keep any gold left at the Port of Serria.",
-            "A barra superior mostra quantos dias completos restam. Consulte o consumo no diário.\n\n<b>Materiais</b>\n\nVocê paga ao encomendar uma obra. Cancele antes de confirmar o descanso para recuperar tudo o que pagou. Use materiais para obras, tochas e melhorias de séquitos. Tarefas civis e pontos de recursos fornecem materiais e suprimentos.\n\n<b>Ouro</b>\n\nCompre e contrate pelo caminho. Guarde o restante no Porto de Serria.",
-            "顶部显示余粮可供完整天数，消耗记录见日志。\n\n<b>材料</b>\n\n委托工程时立即支付材料，确认休整前取消可全额退回。可用于车队升级、火把和随从升级。资源点和平民任务都可获得补给与材料。\n\n<b>金币</b>\n\n用于购物和雇佣。剩余金币可在塞里亚港使用。");
+            T("La barra superior indica cuántos días completos quedan. Consultá el consumo en la bitácora.\n\n<b>Materiales</b>\n\nPagás las mejoras al terminar el descanso, si tenés materiales suficientes. Usá materiales para obras de caravana, antorchas y mejoras de séquitos. Tanto materiales como suministros se obtienen en nodos de recursos y con tareas civiles.\n\n<b>Oro</b>\n\nSirve para comprar y contratar. Conservás el sobrante en el Puerto de Serria.",
+            "The top bar shows how many full days remain. Check the log for consumption.\n\n<b>Materials</b>\n\nPay for upgrades when rest ends, if you have enough materials. Use materials for caravan upgrades, torches and retinues. Resource nodes and civilian tasks provide both supplies and materials.\n\n<b>Gold</b>\n\nSpend it on goods and services. Keep any gold left at the Port of Serria.",
+            "A barra superior mostra quantos dias completos restam. Consulte o consumo no diário.\n\n<b>Materiais</b>\n\nVocê paga as melhorias ao fim do descanso, se tiver materiais suficientes. Use materiais para obras, tochas e melhorias de séquitos. Tarefas civis e pontos de recursos fornecem materiais e suprimentos.\n\n<b>Ouro</b>\n\nCompre e contrate pelo caminho. Guarde o restante no Porto de Serria.",
+            "顶部显示余粮可供完整天数，消耗记录见日志。\n\n<b>材料</b>\n\n休整结束时支付升级所需的材料，材料不足则保留委托。可用于车队升级、火把和随从升级。资源点和平民任务都可获得补给与材料。\n\n<b>金币</b>\n\n用于购物和雇佣。剩余金币可在塞里亚港使用。");
     }
 }

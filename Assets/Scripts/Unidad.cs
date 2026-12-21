@@ -350,7 +350,9 @@ public class Unidad : MonoBehaviour
   // Ataque con el que nace la unidad: las habilidades IA ya traen su bono propio,
   // asi que en sus tiradas solo cuenta lo que mod_Ataque haya cambiado desde aca.
   [System.NonSerialized] private float ataqueInicial;
-  public float ObtenerModificadorAtaqueIA() => mod_Ataque - ataqueInicial;
+  [SerializeField] private bool sumarAtaqueBaseEnIA;
+  public const int AtaqueBaseHadaCeniza = 3;
+  public float ObtenerModificadorAtaqueIA() => sumarAtaqueBaseEnIA ? mod_Ataque : mod_Ataque - ataqueInicial;
 
   public float mod_DanioPorcentaje; 
 
@@ -389,6 +391,7 @@ public class Unidad : MonoBehaviour
  public int estado_ardiendo;
  public int estado_congelado;
  public int estado_aturdido;
+  public int estado_silenciado;
  public int estado_evasion; //Cada uno aumenta en 1 la Defensa, se va al recibir daño.
  public int estado_inmovil;
  public int estado_armaduraModificador; //Es lo que le resta a la armadura por golpes que va recibiendo, debe ser psoitivo
@@ -955,6 +958,7 @@ public class Unidad : MonoBehaviour
     AudioNPC.Evento(this, "Esquiva", .56f, .16f);
     AudioClases.Evento(this, "Esquiva", .56f, .16f);
     SecuenciaNPC.De(this)?.Lanzar("Esquiva");
+    if (bGrande && TryGetComponent(out LamentosAspecto2D arbol)) arbol.Esquivar();
     if (this is ClaseDuelista) SecuenciaDuelista.Motor(this)?.AccionDuelista("Esquiva", .45f);
     if (this is ClaseCaballero) SecuenciaCaballero.Motor(this)?.ReaccionCaballero(true);
     if (SecuenciaExplorador.De(this) is SecuenciaExplorador arquero) arquero.rig.esquiva=1f;
@@ -2534,6 +2538,7 @@ void ActivarEfectosCustomBuffsInicioTurno()
     LlamarReacciones(5, this, false); //Reacciones al terminar turno
 
     ReducirDuracionBuffs(); //Se reduce duracion de buffs/debuffs al terminar el turno
+    Estados.ConsumirTurnoSilenciado(this);
 
     AlTerminarTurnoClase(fueManualConBotonTerminarTurno); //Hook de clase (Alabardero: Posicion Firme, enfriamiento de Paso al Costado)
 
@@ -2693,10 +2698,31 @@ public void SincronizarVisualEscondido()
   if (debeOcultarTotal)
   {
     AplicarOcultamientoVisualTotalPorEscondido();
+  }
+  else
+  {
+    RestaurarOcultamientoVisualTotalPorEscondido();
+  }
+
+  RefrescarVistaTacticaCasillasPorEscondido();
+}
+
+// Si la vista táctica está abierta, sus retratos deben aparecer/desaparecer al esconderse o revelarse.
+private void RefrescarVistaTacticaCasillasPorEscondido()
+{
+  BattleManager battleManager = BattleManager.Instance;
+  if (battleManager == null || !battleManager.VistaTacticaActiva || battleManager.lCasillasTotal == null)
+  {
     return;
   }
 
-  RestaurarOcultamientoVisualTotalPorEscondido();
+  foreach (Casilla casilla in battleManager.lCasillasTotal)
+  {
+    if (casilla != null && casilla.Presente == gameObject)
+    {
+      casilla.ActualizarVistaTactica(true);
+    }
+  }
 }
 
 private void AplicarOcultamientoVisualTotalPorEscondido()
@@ -3869,6 +3895,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       float hpAntesArma = HP_actual;
       HP_actual -= danioTotal;
       if (segundaOportunidadActivada) { HP_actual = 1f; }
+      RegistrarVidaMinimaDeCombate();
       if (hpAntesArma >= 1f && HP_actual < 1f) { danioSobranteAlCaer = Mathf.Max(0f, danioTotal - hpAntesArma); }
       MostrarBarraVidaTemporalmente();
       RuntimeAnalytics.TrackCombatDamage(danioTotal, tipoDanio, esCritico, uCausante, this);
@@ -4550,11 +4577,9 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     Color colorResist = (CasillaPosicion != null && CasillaPosicion.lado == 1)
       ? new Color(0.75f, 0f, 0f)
       : new Color(0f, 0.75f, 0f);
-    int idioma = TRADU.i != null ? TRADU.i.nIdioma : 1;
-    string abreviatura = idioma == 2 ? "MR" : (idioma == TRADU.IdiomaChinoSimplificado ? "魔抗" : "RM");
-    string textoResiste = (TRADU.i != null ? TRADU.i.Traducir("Resiste") : "Resiste") + " " + abreviatura;
-    GenerarTextoFlotante(textoResiste, colorResist, FloatingTextContext.Resist);
+    GenerarTextoFlotante(BitacoraTextos.ResMagica, colorResist, FloatingTextContext.Resist);
 
+    ArrowFlight.DisiparMagia(atacante, this);
     GetComponent<UnidadCombatFeedbackFx>()?.PlayMagicResist();
   }
 
@@ -4689,6 +4714,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       await BattleManager.DelayCombateAsync(150);
       float hpAntesElemental = HP_actual;
       HP_actual -= danioFinalInt;
+      RegistrarVidaMinimaDeCombate();
       if (hpAntesElemental >= 1f && HP_actual < 1f) { danioSobranteAlCaer = Mathf.Max(0f, danioFinalInt - hpAntesElemental); }
       MostrarBarraVidaTemporalmente();
       RuntimeAnalytics.TrackCombatDamage(danioFinalInt, tipoDanio, false, uCausante, this);
@@ -5490,6 +5516,12 @@ public virtual void AplicarDesesperanzado()
         basePosition = animator.GetInitialBasePosition();
       }
 
+      if (bGrande && TryGetComponent(out LamentosAspecto2D dosel) && dosel.Visible && rectTransform.parent)
+      {
+        Vector2 destino = rectTransform.parent.InverseTransformPoint(dosel.CentroTexto);
+        basePosition = rectTransform.anchoredPosition + destino - (Vector2)rectTransform.localPosition;
+      }
+
       if (apilarTextosFlotantes)
       {
         float lifetime = ObtenerDuracionTextoFlotante(animator, contexto);
@@ -5576,6 +5608,7 @@ public void RecibirCuracion(float curacion, bool magica)
  if(curaFinal > 0 && HP_actual < mod_maxHP)
  { 
   float vidaAntes = HP_actual;
+  RegistrarVidaMinimaDeCombate();
   HP_actual += (int)curaFinal;
  if(HP_actual > mod_maxHP){HP_actual = mod_maxHP; }
   if (HP_actual > vidaAntes)
@@ -5595,8 +5628,38 @@ public void RecibirCuracion(float curacion, bool magica)
 
 }
 
+  private float vidaMinimaPersistente = float.PositiveInfinity;
+
+  public void IniciarRegistroVidaCampania(float vidaDeEntrada)
+  {
+    vidaMinimaPersistente = Mathf.Min(vidaDeEntrada, VidaActualSinBonosDeCombate());
+  }
+
+  private float VidaActualSinBonosDeCombate()
+  {
+    return HP_actual - ObtenerBonusVidaPorFuerzaActual() - bonusVidaArmaduraAplicado;
+  }
+
+  private void RegistrarVidaMinimaDeCombate()
+  {
+    if (!float.IsPositiveInfinity(vidaMinimaPersistente))
+      vidaMinimaPersistente = Mathf.Min(vidaMinimaPersistente, VidaActualSinBonosDeCombate());
+  }
+
+  public float ObtenerVidaMinimaParaCampania()
+  {
+    return Mathf.Min(vidaMinimaPersistente, VidaActualSinBonosDeCombate());
+  }
+
+  public float ObtenerVidaPrestadaPorCuracion()
+  {
+    if (float.IsPositiveInfinity(vidaMinimaPersistente) || HP_actual < 1f) return 0f;
+    return Mathf.Clamp(VidaActualSinBonosDeCombate() - Mathf.Max(1f, vidaMinimaPersistente), 0f, HP_actual);
+  }
+
   public void ActualizarBarraVidaPropia()
   {
+    RegistrarVidaMinimaDeCombate();
     if (scUnidadCanvas != null && scUnidadCanvas.barraVida != null && mod_maxHP > 0f)
     {
       // float ratio = Mathf.Clamp01(HP_actual / mod_maxHP);

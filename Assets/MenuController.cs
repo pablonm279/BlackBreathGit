@@ -17,6 +17,8 @@ public class MenuController : MonoBehaviour
     [SerializeField] string escenaJuego = "ES-Campaña";
 
     [Header("UI")]
+    [SerializeField] private bool edicionDemo = true;
+    internal bool EdicionDemo => edicionDemo;
     [SerializeField] CanvasGroup fader;
     [SerializeField] float fadeTime = 0.4f;
     [SerializeField] float fadePrePartidaTime = 0.15f;

@@ -12,10 +12,13 @@ public sealed class PanelSendero : MonoBehaviour
     RectTransform filete;
     readonly List<MarcaSendero> marcas=new();
     readonly Dictionary<string,string[]> textos=new();
-    bool detalle,compacto;
+    bool detalle,compacto,mostrarGlifos;
+    AtajoBotonMando cerrarDetalle, plegarNota;
+    Transform focoTrasCambio;
     int ancho,alto;
     float escala;
     string idioma;
+    internal bool RedibujarDetalle => panel.gameObject.activeSelf && ancho==0;
     public string Clave {get;private set;}
     static Color tinta=new Color32(23,17,14,238), cobre=new Color32(226,154,84,255),
         oro=new Color32(246,202,135,255), hueso=new Color32(255,242,216,255);
@@ -66,13 +69,24 @@ public sealed class PanelSendero : MonoBehaviour
         v.frase.fontStyle=FontStyles.Italic;
         v.orden=v.Letra("Acción",TipografiaInterfaz.Datos,hueso);
         v.ayuda=v.Letra("Detalle",TipografiaInterfaz.Detalle,new Color32(224,211,192,255));
-        v.ampliar=v.Control("Pista",()=>{v.detalle=!v.detalle;v.ancho=0;});
-        v.plegar=v.Control("Plegar",()=>{v.detalle=false;cerrarNota();});
+        v.ampliar=v.Control("Pista",()=>{
+            v.detalle=!v.detalle;v.ancho=0;
+            if(EntradaMando.ModoMandoActivo)v.focoTrasCambio=v.ampliar.transform;
+        });
+        v.plegar=v.Control("Plegar",()=>{
+            v.detalle=false;cerrarNota();
+            if(EntradaMando.ModoMandoActivo)v.focoTrasCambio=v.plegar.transform;
+        });
         v.salir=v.Control("Terminar guía",finalizar);
+        v.cerrarDetalle=AtajoBotonMando.Volver(v.ampliar);
+        v.plegarNota=AtajoBotonMando.Volver(v.plegar);
+        v.cerrarDetalle.ZonaDelCursor=v.plegarNota.ZonaDelCursor=v.panel;
+        RespuestaSonoraUI.Vincular(v.salir.GetComponent<Button>(),"Cierre");
         v.Ocultar();return v;
     }
     internal void Ocultar()
     {
+        focoTrasCambio=null;
         if(panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
         foreach(var m in marcas)if(m.gameObject.activeSelf)m.gameObject.SetActive(false);
     }
@@ -103,6 +117,10 @@ public sealed class PanelSendero : MonoBehaviour
         string voz=compacto||f[3].Length==0?"":"«"+f[3]+"»";
         string aviso=compacto?ui[1]:f[1];
         bool final=!compacto&&Clave=="cierre", extra=detalle&&!compacto;
+        cerrarDetalle.enabled=extra&&!final;
+        plegarNota.enabled=!compacto&&!cerrarDetalle.enabled;
+        RespuestaSonoraUI.Vincular(ampliar.GetComponent<Button>(),extra?"Cierre":"Pulso");
+        RespuestaSonoraUI.Vincular(plegar.GetComponent<Button>(),compacto?"Pulso":"Cierre");
         ampliar.gameObject.SetActive(!compacto&&!final);
         salir.gameObject.SetActive(final||extra);
         ampliar.text=detalle?"×":"?";
@@ -111,7 +129,9 @@ public sealed class PanelSendero : MonoBehaviour
         ampliar.fontSize=plegar.fontSize=fs+2;salir.fontSize=fs;
         orden.fontSize=fs;frase.fontSize=fs+1;
         float natural=Mathf.Max(orden.GetPreferredValues(aviso).x,frase.GetPreferredValues(voz).x);
-        float controles=lado*(compacto||final?1:2);
+        // B se dibuja junto al botón dentro de la nota, lejos del HUD superior.
+        float huecoB=mostrarGlifos&&!compacto?Mathf.Max(32f,32*k):0f;
+        float controles=lado*(compacto||final?1:2)+huecoB;
         float w=compacto?orden.GetPreferredValues(aviso).x+pad*2+lado:
             Mathf.Clamp(extra?max:natural+2*pad+controles,min,max);
         float tx=w-2*pad-controles;
@@ -128,7 +148,7 @@ public sealed class PanelSendero : MonoBehaviour
         }
         float h=Mathf.Max(lado+4,y+pad*.75f);
         Lugar(plegar.rectTransform,w-lado,2,lado,lado);
-        Lugar(ampliar.rectTransform,w-2*lado,2,lado,lado);
+        Lugar(ampliar.rectTransform,w-2*lado-(extra?0:huecoB),2,lado,lado);
         Lugar(filete,0,0,Mathf.Max(2,2*k),h);
         panel.sizeDelta=new Vector2(Mathf.Ceil(w),Mathf.Ceil(h));
     }
@@ -139,10 +159,11 @@ public sealed class PanelSendero : MonoBehaviour
         bool nuevo=Clave!=clave;
         if(nuevo)detalle=false;
         float k=Mathf.Clamp(Mathf.Min(Screen.width/1536f,Screen.height/864f),.73f,2.4f);
-        if(nuevo||ancho!=Screen.width||alto!=Screen.height||compacto!=plegado||idioma!=codigo||escala!=EscaladoFuentesGlobal.EscalaDeDibujo)
+        if(nuevo||ancho!=Screen.width||alto!=Screen.height||compacto!=plegado||mostrarGlifos!=EntradaMando.MostrarGlifos||idioma!=codigo||escala!=EscaladoFuentesGlobal.EscalaDeDibujo)
         {
             if(idioma!=codigo)Idioma(codigo);
             ancho=Screen.width;alto=Screen.height;Clave=clave;compacto=plegado;escala=EscaladoFuentesGlobal.EscalaDeDibujo;
+            mostrarGlifos=EntradaMando.MostrarGlifos;
             Componer(k);
         }
         panel.gameObject.SetActive(true);
@@ -150,6 +171,11 @@ public sealed class PanelSendero : MonoBehaviour
         float margen=16*k;
         var pos=new Vector2(izq?margen:ancho-margen-panel.sizeDelta.x,combate?Mathf.Max(42*k,alto*.115f):alto*.102f);
         Lugar(panel,pos.x,pos.y,panel.sizeDelta.x,panel.sizeDelta.y);
+        if(focoTrasCambio)
+        {
+            AtajoBotonMando.Enfocar(focoTrasCambio);
+            focoTrasCambio=null;
+        }
         int usados=0;
         if(!compacto)
         {

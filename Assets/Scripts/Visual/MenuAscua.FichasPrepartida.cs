@@ -26,7 +26,7 @@ public sealed partial class MenuAscua
         Idiomas(etiqueta,"PRESAGIOS","OMENS","PRESSÁGIOS","预兆");
         var ayudaOriginal=panel.Find("ImPresagio").GetComponent<PrePartidaTooltip>();
         var b=Control(titulo,pulso);
-        b.onClick.AddListener(AbrirPresagios);
+        b.onClick.AddListener(()=>AbrirPresagios(titulo));
         VincularAyudaDeFoco(titulo,(origen,visible)=>
             MostrarAyuda(origen,visible,L("Presagios","Omens","Presságios","预兆"),"Destello",
                 ayudaOriginal.ObtenerTextoActual(),false));
@@ -41,7 +41,7 @@ public sealed partial class MenuAscua
             nombre.textWrappingMode=TextWrappingModes.NoWrap;
             nombre.overflowMode=TextOverflowModes.Ellipsis;
             nombresPresagio[i]=nombre;
-            Control(boton,pulso).onClick.AddListener(AbrirPresagios);
+            Control(boton,pulso).onClick.AddListener(()=>AbrirPresagios(boton));
             VincularAyudaDeFoco(boton,(origen,visible)=>
                 MostrarAyuda(origen,visible,nombre.text,"Destello",efectosPresagio[orden]??"",false));
         }
@@ -53,9 +53,9 @@ public sealed partial class MenuAscua
         destelloDerecho=Arte(bloquePresagios,"Destello",235,17,17,17,Oro).rectTransform;
     }
 
-    void AbrirPresagios()
+    void AbrirPresagios(Transform origen)
     {
-        AbrirHoja(L("Presagios del camino","Omens of the road","Presságios do caminho","路途预兆"),
+        AbrirHoja(origen,L("Presagios del camino","Omens of the road","Presságios do caminho","路途预兆"),
             (primero.text+"\n\n"+segundo.text).Trim());
     }
 

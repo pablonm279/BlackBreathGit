@@ -199,10 +199,12 @@ internal sealed class LibroToque:MonoBehaviour,IPointerEnterHandler,IPointerExit
         if(!subrayado)return;
         subrayado.CrossFadeAlpha(activo?1:0,AccessibilitySettings.ReduceFlashes?0:.12f,true);
     }
+    internal bool cierraVentana;
     internal bool actividadRapida;
     internal Habilidad habilidad;
     internal bool deActividad;
     bool taller;
+    internal RectTransform anclaSuperior;
     internal Func<string> contenido;
     internal void MostrarActividad(){actividadRapida=deActividad=true;Entrar();}
     Image fondo;
@@ -230,7 +232,7 @@ internal sealed class LibroToque:MonoBehaviour,IPointerEnterHandler,IPointerExit
             if(fija)Canvas.preWillRenderCanvases+=nota.RevisarArea;
             return;
         }
-        Sonar("Pulso",taller||GetComponentInParent<LibroCaravana>());Salir();click?.Invoke();
+        Sonar(cierraVentana?"Cierre":"Pulso",taller||GetComponentInParent<LibroCaravana>());Salir();click?.Invoke();
     }
     internal static void CerrarNota(){
         if(!dueno||!dueno.fija)return;
@@ -338,7 +340,8 @@ internal sealed class LibroToque:MonoBehaviour,IPointerEnterHandler,IPointerExit
         float arriba=r.rect.yMax-Mathf.Max(min.y,max.y),abajo=r.rect.yMax-Mathf.Min(min.y,max.y);
         const float margen=14;
         float x=(izq+der-ancho)*.5f,y=(arriba+abajo-alto)*.5f;
-        if(der+ancho+2*margen<=r.rect.width)x=der+margen;
+        if(anclaSuperior)y=r.rect.yMax-r.InverseTransformPoint(anclaSuperior.TransformPoint(anclaSuperior.rect.max)).y-alto-margen;
+        else if(der+ancho+2*margen<=r.rect.width)x=der+margen;
         else if(izq>=ancho+2*margen)x=izq-ancho-margen;
         else y=arriba>=alto+2*margen?arriba-alto-margen:abajo+margen;
         Lugar(ayuda,Mathf.Clamp(x,10,r.rect.width-ancho-10),Mathf.Clamp(y,10,r.rect.height-alto-10),ancho,alto);
@@ -362,6 +365,7 @@ internal sealed class NotaFichaLibro
     readonly GraphicRaycaster puntero;
     readonly TextMeshProUGUI texto;
     readonly Image placa;
+    TooltipFolioCombate folioHabilidad;
     float origenX, finX, origenY;
     bool deActividad, rapida, deHabilidad;
     Vector2 area;
@@ -396,6 +400,7 @@ internal sealed class NotaFichaLibro
         boton.targetGraphic=zona;
         boton.navigation=new Navigation{mode=Navigation.Mode.None};
         boton.onClick.AddListener(LibroToque.CerrarNota);
+        AtajoBotonMando.Asignar(zona.gameObject,GlifoMando.Este,new Vector2(0,.5f));
         var colores=boton.colors;
         zona.color=new Color(1,.74f,.4f,.14f);
         colores.normalColor=Color.clear;colores.highlightedColor=Color.white;
@@ -434,8 +439,16 @@ internal sealed class NotaFichaLibro
             ? original.Replace("\\n","\n").Replace("\n\n","\n<size=25%>\n</size>")
                 .Replace("<color=#0cca74>","<color=#E8BC80>").Replace("<color=#a8a8a8>","<color=#D2BA9A>")
             : original.Replace("<size=40%>\n</size>","").Replace("<size=15%>\n</size>","");
-        if(deHabilidad)TooltipFolioHabilidad.Aplicar(texto,placa.rectTransform,contenido);
-        else{TooltipFolioHabilidad.Retirar(texto,placa.rectTransform);texto.text=contenido;}
+        if(deHabilidad)
+        {
+            if(!folioHabilidad) folioHabilidad=placa.gameObject.AddComponent<TooltipFolioCombate>();
+            folioHabilidad.Preparar(texto,origen.habilidad,texto.spriteAsset,original,fija,true);
+        }
+        else
+        {
+            if(folioHabilidad) folioHabilidad.OcultarVista();
+            texto.text=contenido;
+        }
         if(!conservarLugar){
             var control=(RectTransform)origen.transform;
             var centro=raiz.InverseTransformPoint(control.TransformPoint(control.rect.center));
@@ -465,6 +478,15 @@ internal sealed class NotaFichaLibro
         // descripción extensa no entra en la altura disponible.
         float maxAlto=Mathf.Max(60,area.y-24);
         float maxAncho=Mathf.Min(deHabilidad?738:688,disponible);
+        if(deHabilidad && folioHabilidad)
+        {
+            float reserva=cierre.gameObject.activeSelf ? 28f : 0f;
+            while(ancho<maxAncho && folioHabilidad.Medir(ancho,Mathf.Infinity,false,reserva).y>maxAlto)
+                ancho=Mathf.Min(ancho+64,maxAncho);
+            alto=folioHabilidad.Medir(ancho,maxAlto,true,reserva).y;
+        }
+        else
+        {
         do{
             caja.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,ancho);
             float contenido=texto.GetPreferredValues(texto.text,ancho-(deActividad?30:47),Mathf.Infinity).y;
@@ -477,6 +499,7 @@ internal sealed class NotaFichaLibro
         caja.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,alto);
         texto.ForceMeshUpdate();
         alto=Mathf.Max(alto,Mathf.Ceil(texto.GetRenderedValues(false).y)+22);
+        }
         float escala=Mathf.Min(1,maxAlto/alto);
         float w=ancho*escala,h=alto*escala;
         bool derecha=rapida || origenX<w+24 && finX+w+24<=area.x;

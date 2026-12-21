@@ -42,9 +42,13 @@ public static class TextoMando
     R(@"Haz clic(?:k)? con el (?:<b>)?[Bb]ot[o\u00f3]n [Dd]erecho(?:</b>)?(?: del (?:mouse|rat[o\u00f3]n))?", "Presiona {Oeste}");
     R(@"Haga clic(?:k)? con el (?:<b>)?[Bb]ot[o\u00f3]n [Dd]erecho(?:</b>)?(?: del (?:mouse|rat[o\u00f3]n))?", "Presione {Oeste}");
     R(@"\b([Cc])on el (?:<b>)?[Bb]ot[o\u00f3]n [Dd]erecho(?:</b>)?(?: del (?:mouse|rat[o\u00f3]n))?", "$1on {Oeste}");
+    R(@"\bHacé clic(?:k)? derecho\b", "Pulsá {Oeste}");
+    R(@"\bhacé clic(?:k)? derecho\b", "pulsá {Oeste}");
     R(@"\b[Cc]lic(?:k)? derecho\b", "{Oeste}");
     R(@"Haz clic(?:k)? izquierdo\b", "Presiona {Sur}");
     R(@"Haga clic(?:k)? izquierdo\b", "Presione {Sur}");
+    R(@"\bHacé clic(?:k)?\b", "Pulsá {Sur}");
+    R(@"\bhacé clic(?:k)?\b", "pulsá {Sur}");
     R(@"\bHaz clic(?:k)?\b", "Presiona {Sur}");
     R(@"\bhaz clic(?:k)?\b", "presiona {Sur}");
     R(@"\bHaga clic(?:k)?\b", "Presione {Sur}");
@@ -74,6 +78,7 @@ public static class TextoMando
     R(@"\bby clicking(?:\s+on)?\b", "by pressing {Sur} on");
     R(@"\bclicking\b", "pressing {Sur}");
     R(@"\bClick to\b", "Press {Sur} to");
+    R(@"\bclick to\b", "press {Sur} to");
     R(@"\bclick again\b", "press {Sur} again");
     R(@"\b([Tt])he mouse\b", "$1he cursor");
     R(@"\bthe ""?Shift""? key\b", "{HombroIzq}");

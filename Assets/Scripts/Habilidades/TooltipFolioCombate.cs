@@ -35,6 +35,7 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
     static readonly Regex Introduccion = new(
         @"<indent=0\.7em>(?<text><color=#8fcaf0><i>[\s\S]*?</i></color>)</indent>",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    const string TeclaMarcada = "<mark=#63482EFF><color=#FFF1D0><b> Y </b></color></mark>";
     static readonly Regex PieModo = new(
         @"<align=right><size=70%><i><color=#8a928e>(?<text>[\s\S]*?)</color></i></size></align>\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -99,7 +100,7 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
         if (pie.Success)
         {
             d.pie = TeclaY.Replace(pie.Groups["text"].Value,
-                "<mark=#63482EFF><color=#FFF1D0><b> Y </b></color></mark>", 1);
+                TeclaMarcada, 1);
             cuerpo = cuerpo.Substring(0, pie.Index);
         }
 
@@ -170,18 +171,50 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
     string anterior;
     Datos datos;
     int idiomaAnterior = -1;
-    bool interactivo;
+    bool interactivo, usaMandoBatalla;
+    int versionPista = -1;
+    bool tutorialEnPista;
+
+    internal bool AlternarDetalle()
+    {
+        return usaMandoBatalla && controlador && controlador.TryGetComponent<TerminoHoverDetector>(out var detector)
+            && detector.AlternarDetalle();
+    }
+
+    void LateUpdate()
+    {
+        if (usaMandoBatalla && datos != null && (versionPista != TextoMando.Version || tutorialEnPista != Hotkeys.TutorialBattle))
+            PresentarPista(pie.spriteAsset);
+    }
+
+    void PresentarPista(TMP_SpriteAsset atlas)
+    {
+        versionPista = TextoMando.Version;
+        tutorialEnPista = Hotkeys.TutorialBattle;
+        string pista = datos.pie;
+        if (usaMandoBatalla && EntradaMando.MostrarGlifos)
+            pista = Hotkeys.TutorialBattle ? "" : pista.Replace(TeclaMarcada, GlifosTMP.Etiqueta(GlifoMando.StickDerClic));
+        Presentar(pie, pista, atlas, false);
+        rayaPie.gameObject.SetActive(pista.Length > 0);
+    }
+    Color? fondoAnterior;
 
     internal TextMeshProUGUI Controlador => controlador;
 
-    internal void Preparar(TextMeshProUGUI original, Habilidad habilidad, TMP_SpriteAsset atlas, string descripcion, bool glosario = true)
+    internal void Preparar(TextMeshProUGUI original, Habilidad habilidad, TMP_SpriteAsset atlas, string descripcion, bool glosario = true, bool iconoDeCampania = false, bool mandoBatalla = false)
     {
+        usaMandoBatalla = mandoBatalla;
         interactivo = glosario;
         controlador = original;
         controlador.text = descripcion;
         controlador.enabled = false; // la misma instancia conduce modo/Y; no pinta encima de la retícula
         if (!marco) Crear();
+        marco.gameObject.SetActive(true);
         if (TryGetComponent(out Image anteriorFondo))
+        {
+            if (!fondoAnterior.HasValue) fondoAnterior = anteriorFondo.color;
+        }
+        if (anteriorFondo != null)
             anteriorFondo.color = Color.clear; // conserva su raycast, no su decoración
         int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
         if (actual != habilidad || anterior != descripcion || idiomaAnterior != idioma || datos == null)
@@ -191,15 +224,14 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
             idiomaAnterior = idioma;
             datos = Leer(descripcion, idioma);
         }
-        icono.sprite = habilidad ? habilidad.imHab : null;
+        icono.sprite = habilidad ? (iconoDeCampania ? habilidad.ObtenerIconoUI() : habilidad.imHab) : null;
         marcoIcono.gameObject.SetActive(icono.sprite != null && datos.titulo.Length > 0);
         string nombreMate = Regex.Replace(datos.titulo, @"<color=#5dade2>", "<color=#C9AB7B>", RegexOptions.IgnoreCase);
         Presentar(titulo, nombreMate, atlas, true);
         Presentar(intro, datos.intro, atlas, true);
         if (datos.intro.Length > 0)
             intro.text = Regex.Replace(intro.text, @"<color=#[0-9a-fA-F]{6,8}>", "<color=#B7A99B>");
-        Presentar(pie, datos.pie, atlas, false);
-        rayaPie.gameObject.SetActive(datos.pie.Length > 0);
+        PresentarPista(atlas);
 
         for (int i = 0; i < datos.chips.Count; i++)
         {
@@ -264,6 +296,13 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
         }
     }
 
+    internal void OcultarVista()
+    {
+        if (marco) marco.gameObject.SetActive(false);
+        if (controlador) controlador.enabled = true;
+        if (fondoAnterior.HasValue && TryGetComponent(out Image fondo)) fondo.color = fondoAnterior.Value;
+    }
+
     void Crear()
     {
         marco = Imagen(transform, "Folio de Ascua • combate", Fondo).rectTransform;
@@ -315,10 +354,11 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
 
     // Maquetación con los tamaños de la malla de TMP. Si la ventana se achica se
     // gana ancho antes de ajustar la retícula: nunca se recortan campos ni el pie.
-    internal Vector2 Medir(float ancho, float limiteAlto, bool colocar)
+    internal Vector2 Medir(float ancho, float limiteAlto, bool colocar, float reservaCabecera = 0f)
     {
         ancho = Mathf.Max(140, ancho);
         float interior = ancho - 2 * Margen;
+        float interiorCabecera = interior - reservaCabecera;
         float x = Margen, y = 13;
         bool hayTitulo = datos.titulo.Length > 0;
         bool hayIcono = marcoIcono.gameObject.activeSelf;
@@ -328,21 +368,21 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
         {
             var chip = chips[i];
             float espacioIcono = EspacioIconoChip(i);
-            float anchoChip = AnchoChip(i, interior);
+            float anchoChip = AnchoChip(i, interiorCabecera);
             chipsW += anchoChip + (i == 0 ? 0 : 6f);
             chipsH = Mathf.Max(chipsH, Mathf.Max(Altura(chip.texto, anchoChip - 14f - espacioIcono),
                 espacioIcono > 0 ? LadoIconoPA : 0f) + 8f);
         }
         bool chipsEnOtraLinea = chipsW > 0 && (!hayTitulo ||
-            AnchoNatural(titulo) + anchoIcono + chipsW + 13 > interior);
-        float anchoTitulo = interior - anchoIcono - (chipsW > 0 && !chipsEnOtraLinea ? chipsW + 13 : 0);
+            AnchoNatural(titulo) + anchoIcono + chipsW + 13 > interiorCabecera);
+        float anchoTitulo = interiorCabecera - anchoIcono - (chipsW > 0 && !chipsEnOtraLinea ? chipsW + 13 : 0);
         float altoTitulo = hayTitulo ? Altura(titulo, anchoTitulo) : 0;
         float cabeceraH = Mathf.Max(hayIcono ? 30 : 0, Mathf.Max(altoTitulo, chipsEnOtraLinea ? 0 : chipsH));
         if (colocar && hayIcono) Ubicar(marcoIcono.rectTransform,x,y+(cabeceraH-30)/2,30,30);
         if (colocar && hayTitulo) Ubicar(titulo.rectTransform,x+anchoIcono,y+(cabeceraH-altoTitulo)/2,anchoTitulo,altoTitulo);
-        if (colocar) ColocarChips(x, y, interior, cabeceraH, chipsH, chipsEnOtraLinea);
+        if (colocar) ColocarChips(x, y, interiorCabecera, cabeceraH, chipsH, chipsEnOtraLinea);
         y += cabeceraH;
-        if (chipsEnOtraLinea) y += (cabeceraH > 0 ? 5 : 0) + AltoChipsEnLineas(interior, chipsH);
+        if (chipsEnOtraLinea) y += (cabeceraH > 0 ? 5 : 0) + AltoChipsEnLineas(interiorCabecera, chipsH);
         bool cabecera = y > 13;
         if (cabecera)
         {
@@ -385,7 +425,7 @@ internal sealed class TooltipFolioCombate : MonoBehaviour
                 datos.filas[i].etiqueta.Contains(EnlaceEsfuerzo);
             y += alto + (esfuerzoFinal ? 4f : 5f);
         }
-        if (datos.pie.Length != 0)
+        if (pie.gameObject.activeSelf)
         {
             bool esfuerzoFinal = datos.filas.Count > 0 &&
                 datos.filas[datos.filas.Count - 1].etiqueta.Contains(EnlaceEsfuerzo);

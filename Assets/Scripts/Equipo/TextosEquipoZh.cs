@@ -113,7 +113,7 @@ public static class TextosEquipoZh
         { "+{0}% damage on the first attack of each combat", "每场战斗的首次攻击伤害 +{0}%" },
         { "+{0}% damage on the first attack of each combat.", "每场战斗的首次攻击伤害 +{0}%。" },
         { "+{0}% damage per distinct negative status on the target", "目标每有一种不同的负面状态，伤害 +{0}%" },
-        { "+{0}% damage when using Effort to attack", "使用竭力攻击时伤害 +{0}%" },
+        { "+{0}% damage when exerting an attack", "使用竭力攻击时伤害 +{0}%" },
         { "+{0}% damage while an ally is down.", "有队友倒下时伤害 +{0}%。" },
         { "+{0}% elemental damage (any element).", "元素伤害 +{0}%（任意元素）。" },
         { "+{0}% healing received.", "受到的治疗 +{0}%。" },

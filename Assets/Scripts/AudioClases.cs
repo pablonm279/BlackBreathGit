@@ -49,7 +49,7 @@ internal static class AudioClases
             case CorteDaga _ when unidad is ClaseExplorador: Evento(unidad, nameof(CorteDaga), .65f, .15f); break;
             case CorteIncapacitante _ when unidad is ClaseAcechador: Evento(unidad, nameof(CorteIncapacitante), .65f, .15f); break;
             case DescargaDesintegradora _ when unidad is ClaseCanalizador: Magia(nameof(DescargaDesintegradora)); break;
-            case Distraer _ when unidad is ClaseAcechador: Evento(unidad, "DistraerAmague", .54f, .15f, 1); break;
+            case Distraer _ when unidad is ClaseAcechador: Evento(unidad, "DistraerAmague", .70f, .15f, 1); break;
             case Enmendar _ when unidad is ClasePurificadora: Magia(nameof(Enmendar)); break;
             case EscudoEnergetico _ when unidad is ClaseCanalizador: Magia(nameof(EscudoEnergetico)); break;
             case EscudodeFe _ when unidad is ClasePurificadora: Magia(nameof(EscudodeFe)); break;

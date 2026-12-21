@@ -82,6 +82,7 @@ public partial class MenuBatallas
         TMP_Text ayuda;
         Image fantasma;
         string indicacion, ruta, elegido;
+        string focoAlDibujar;
         int indicePagina, idioma;
         float indiceVisibleDisponibles;
         bool Defensa => menu.UIEmpezarBatallaACaravana.activeSelf;
@@ -271,6 +272,7 @@ public partial class MenuBatallas
         public void Dibujar()
         {
             idioma=menu.idiomaUIBatallaCache;
+            if(!pagina)focoAlDibujar=Slot(0);
             if(pagina){pagina.gameObject.SetActive(false);Destroy(pagina.gameObject);}
             pagina=Caja(plano,"Despliegue",0,0,1600,900);
             Region();
@@ -293,8 +295,19 @@ public partial class MenuBatallas
                 indicacion=BuscarPuesto(elegido)>=0?
                     T("Elegí otro puesto para intercambiar o repetí el clic para retirar.","Choose a slot to swap or click again to remove.","Escolha outra posição para trocar ou clique novamente para remover.","选择另一位置交换，或再次点击移除。"):
                     T("Elegí el puesto de destino.","Choose the destination slot.","Escolha a posição de destino.","选择目标位置。");
+                Lugar(ayuda.rectTransform,482,151,728,48);
+                var cancelar=Caja(pagina,"Cancelar selección",1260,151,264,48);
+                Marco(cancelar,Hilo);
+                Texto(cancelar,T("Cancelar selección","Cancel selection","Cancelar seleção","取消选择"),4,0,256,48,22,Marfil,Centro);
+                Control(cancelar,()=>{
+                    focoAlDibujar=elegido;
+                    elegido=null;
+                    Dibujar();
+                });
+                AtajoBotonMando.Volver(cancelar);
                 Aviso(null);
             }
+            focoAlDibujar=null;
         }
 
         void Cabecera()
@@ -440,25 +453,19 @@ public partial class MenuBatallas
                     "防守商队时负责警戒。此活动无法防止伏击时受到突袭。");
         }
 
-        void AyudaGuardia(Personaje p,RectTransform padre,float x,float y,float ancho)
-            => AyudaEstados(padre,x,y,ancho,TextoGuardia(p));
-
-        void AyudaEstados(RectTransform padre,float x,float y,float ancho,string texto)
+        void AyudaEstados(RectTransform padre,float x,float y,float ancho,float alto,string texto)
         {
-            var zona=Imagen(padre,"Ayuda de estado",x,y,ancho,32,null,Color.clear,true);
+            var zona=Imagen(padre,"Ayuda de estado",x,y,ancho,alto,null,Color.clear,true);
             zona.gameObject.AddComponent<AyudaGuardiaBatalla>().texto=texto;
         }
 
-        string Estados(Personaje p,RectTransform padre,float centro,float y,float ancho,bool titular)
+        string Estados(Personaje p,RectTransform padre,float centro,float y,float ancho,bool titular,float alto=52)
         {
-            var nombres=new List<string>();
+            var estados=new List<(string nombre,Sprite icono,Color tono)>();
             var explicaciones=new List<string>();
-            string icono=null;
-            Color tono=Suave;
             void Estado(string texto,string recurso,Color color,string ayudaEstado=null)
             {
-                if(nombres.Count==0){icono=recurso;tono=color;}
-                nombres.Add(texto);
+                estados.Add((texto,recurso==null?null:Resources.Load<Sprite>("Imagenes/"+recurso),color));
                 if(!string.IsNullOrEmpty(ayudaEstado))explicaciones.Add(ayudaEstado);
             }
             void Agregar(TEstado tipo,string recurso,bool bueno=false)
@@ -483,21 +490,87 @@ public partial class MenuBatallas
             if(Recibida && titular)
             {
                 bool inmune=menu.scAdministradorEscenas.EsActividadGuardiaBaseOCaballero(p)||!menu.scAdministradorEscenas.PuedeSerSorprendidoPorEmboscada(p);
-                Estado(inmune?T("Alerta","Alert","Alerta","警觉"):T("Sorprendido","Surprised","Surpreendido","措手不及"),null,inmune?Verde:Rojo,inmune
+                Estado(inmune?T("Alerta","Alert","Alerta","警觉"):T("Sorprendido","Surprised","Surpreendido","措手不及"),inmune?"nivelalerta":"iconoemboscadaataqueacaravananodo",inmune?Verde:Rojo,inmune
                     ? T("Este combatiente evita las penalizaciones de la emboscada.","This fighter avoids the ambush penalties.","Este combatente evita as penalidades da emboscada.","该战士不受伏击惩罚。")
                     : T("Este combatiente sufre las penalizaciones iniciales de la emboscada.","This fighter suffers the opening ambush penalties.","Este combatente sofre as penalidades iniciais da emboscada.","该战士会受到伏击开场惩罚。"));
             }
-            if(nombres.Count==0)Estado(T("Sin estados","No conditions","Sem estados","无状态"),null,Suave);
-            string visible=nombres[0]+(nombres.Count>1?"  +"+(nombres.Count-1):"");
-            var sprite=icono==null?null:Resources.Load<Sprite>("Imagenes/"+icono);
-            float offset=sprite?31:0;
-            var label=Texto(padre,visible,0,y,ancho-offset,32,titular?21:18,tono);
-            float w=Mathf.Min(ancho-offset,label.GetPreferredValues(visible).x+5);
-            float inicio=titular?centro-(w+offset)/2:centro-ancho/2;
-            Lugar(label.rectTransform,inicio+offset,y,w,32);
-            if(sprite)Imagen(padre,"Estado",inicio,y+3,26,26,sprite,Color.white).preserveAspect=true;
-            if(explicaciones.Count>0)AyudaEstados(padre,inicio,y,w+offset,string.Join("\n\n",explicaciones));
-            return btnPersonaje.ObtenerNombreClaseTraducido(p)+"   ·   "+Mathf.CeilToInt(p.fVidaActual)+" / "+Mathf.CeilToInt(p.fVidaMaxima)+"   ·   "+string.Join("   ·   ",nombres);
+            if(estados.Count==0)Estado(T("Sin estados","No conditions","Sem estados","无状态"),null,Suave);
+            DibujarEstados(padre,centro,y,ancho,titular?32:alto,titular,estados,explicaciones);
+            return btnPersonaje.ObtenerNombreClaseTraducido(p)+"   ·   "+Mathf.CeilToInt(p.fVidaActual)+" / "+Mathf.CeilToInt(p.fVidaMaxima)+"   ·   "+string.Join("   ·   ",estados.ConvertAll(e=>e.nombre));
+        }
+
+        void DibujarEstados(RectTransform padre,float centro,float y,float ancho,float alto,bool titular,
+            List<(string nombre,Sprite icono,Color tono)> estados,List<string> explicaciones)
+        {
+            // Nombres completos cuando caben; en combinaciones largas cada estado
+            // conserva un icono visible. Las reservas tienen espacio para dos filas.
+            const float hueco=6;
+            int cantidad=estados.Count,maxFilas=titular?1:2,filas=1;
+            float altoConTexto=titular?32:Mathf.Min(25,alto/maxFilas);
+            float[] anchosFila=new float[maxFilas];
+            float[] anchosEstado=new float[cantidad];
+            int[] filaEstado=new int[cantidad];
+            var etiquetas=new TMP_Text[cantidad];
+            bool conNombres=altoConTexto>=22 && cantidad<=4;
+            if(conNombres)
+            {
+                for(int i=0;i<cantidad;i++)
+                {
+                    var e=estados[i];
+                    etiquetas[i]=Texto(padre,e.nombre,0,y,ancho,altoConTexto,titular?21:18,e.tono);
+                    float huecoIcono=e.icono?altoConTexto-3:0;
+                    float anchoEstado=Mathf.Ceil(etiquetas[i].GetPreferredValues(e.nombre).x)+4+huecoIcono;
+                    int fila=filas-1;
+                    if(anchosFila[fila]>0 && anchosFila[fila]+hueco+anchoEstado>ancho)
+                    {
+                        if(filas==maxFilas){conNombres=false;break;}
+                        fila=filas++;
+                    }
+                    if(anchoEstado>ancho){conNombres=false;break;}
+                    if(anchosFila[fila]>0)anchosFila[fila]+=hueco;
+                    anchosFila[fila]+=anchoEstado;
+                    anchosEstado[i]=anchoEstado;filaEstado[i]=fila;
+                }
+            }
+            float altoFila=altoConTexto,lado=altoConTexto-7;
+            if(!conNombres)
+            {
+                foreach(var etiqueta in etiquetas)if(etiqueta)etiqueta.gameObject.SetActive(false);
+                Array.Clear(anchosFila,0,maxFilas);
+                int caben=Mathf.Max(1,Mathf.FloorToInt((ancho+hueco)/(22+hueco)));
+                filas=Mathf.Min(maxFilas,Mathf.CeilToInt((float)cantidad/caben));
+                int porFila=Mathf.CeilToInt((float)cantidad/filas);
+                altoFila=alto/filas;
+                lado=Mathf.Min(26,Mathf.Min(altoFila-4,(ancho+hueco)/porFila-hueco));
+                for(int i=0;i<cantidad;i++)
+                {
+                    int fila=i/porFila;
+                    filaEstado[i]=fila;anchosEstado[i]=lado;
+                    anchosFila[fila]+=lado+(i%porFila==0?0:hueco);
+                }
+            }
+            var cursores=new float[maxFilas];
+            for(int f=0;f<filas;f++)cursores[f]=centro-(titular?anchosFila[f]:ancho)/2;
+            for(int i=0;i<cantidad;i++)
+            {
+                var e=estados[i];
+                int f=filaEstado[i];
+                float x=cursores[f],tope=y+f*altoFila,centroY=tope+altoFila/2;
+                float huecoIcono=e.icono?altoConTexto-3:0;
+                if(e.icono)Imagen(padre,"Estado: "+e.nombre,x,centroY-lado/2,lado,lado,e.icono,Color.white).preserveAspect=true;
+                else if(!conNombres)
+                {
+                    Imagen(padre,"Marca: "+e.nombre,x,centroY-lado/2,lado,lado,null,Noche);
+                    Texto(padre,e.nombre.Substring(0,Mathf.Min(1,e.nombre.Length)),x,tope,lado,altoFila,16,e.tono,Centro);
+                }
+                if(conNombres)
+                    Lugar(etiquetas[i].rectTransform,x+huecoIcono,tope,anchosEstado[i]-huecoIcono,altoFila);
+                else
+                    Linea(padre,x+2,centroY+lado/2+1,lado-4,1,e.tono);
+                cursores[f]+=anchosEstado[i]+hueco;
+            }
+            if(explicaciones.Count>0)
+                AyudaEstados(padre,centro-ancho/2,y,ancho,altoFila*filas,string.Join("\n\n",explicaciones));
         }
 
         bool SoloTitular(RefuerzoAliadoCaravanaOrdenItem r)=>Defensa && r.EsPersonaje && EsGuardiaParaCaravana(r.personaje);
@@ -533,12 +606,14 @@ public partial class MenuBatallas
             if(desplazarDisponibles)
                 desplazamiento=CrearDesplazamientoDisponibles(disponibles.Count,out contenedorCartas);
 
-            void MoverDisponibles(float indice)
+            void MoverDisponibles(float indice,bool enfocar=false)
             {
                 if(!desplazamiento)return;
                 indiceVisibleDisponibles=Mathf.Clamp(indice,0,maxDesplazamiento);
                 desplazamiento.horizontalNormalizedPosition=indiceVisibleDisponibles/maxDesplazamiento;
                 ActualizarDisponiblesVisibles();
+                if(enfocar && botonesVisibles.Count>0)
+                    AtajoBotonMando.Enfocar(botonesVisibles[Mathf.RoundToInt(indiceVisibleDisponibles)].transform);
             }
 
             void ActualizarDisponiblesVisibles()
@@ -576,8 +651,9 @@ public partial class MenuBatallas
                 RectTransform Navegar(int delta)
                 {
                     var r=Caja(pagina,"Navegar disponibles",delta<0?686:858,580,54,42);
-                    Control(r,()=>MoverDisponibles(Mathf.RoundToInt(indiceVisibleDisponibles)+delta*PorPagina),
+                    Control(r,()=>MoverDisponibles(Mathf.RoundToInt(indiceVisibleDisponibles)+delta*PorPagina,true),
                         delta<0?T("Anteriores","Previous","Anteriores","上一组"):T("Siguientes","Next","Próximos","下一组"));
+                    VincularPagina(r,delta);
                     Texto(r,delta<0?"<":">",0,0,54,42,36,Oro,Centro);
                     return r;
                 }
@@ -591,7 +667,8 @@ public partial class MenuBatallas
                     int nueva=indicePagina+delta;
                     if(nueva<0||nueva>ultima)return;
                     var r=Caja(pagina,"Página",delta<0?686:858,580,54,42);
-                    Control(r,()=>{indicePagina=nueva;Dibujar();});
+                    Control(r,()=>{indicePagina=nueva;focoAlDibujar=disponibles[nueva*PorPagina].id;Dibujar();});
+                    VincularPagina(r,delta);
                     Texto(r,delta<0?"‹":"›",0,0,54,42,36,Oro,Centro);
                 }
                 Paginar(-1);Paginar(1);
@@ -652,9 +729,10 @@ public partial class MenuBatallas
                 string nota=null;
                 if(SoloTitular(item))
                 {
-                    nota=T("De guardia · Solo inicio","On guard · Starter only","De guarda · Só no início","警戒 · 仅首发");
-                    Texto(r,nota,123,58,ancho-135,32,18,Oro);
-                    AyudaGuardia(item.personaje,r,123,58,ancho-135);
+                    string solo=T("De guardia · Solo inicio","On guard · Starter only","De guarda · Só no início","警戒 · 仅首发");
+                    Texto(r,solo,123,57,ancho-135,20,16,Oro);
+                    AyudaEstados(r,123,57,ancho-135,20,TextoGuardia(item.personaje));
+                    nota=solo+"   ·   "+Estados(item.personaje,r,123+(ancho-158)/2,77,ancho-158,false,34);
                 }
                 else if(miliciano!=null)
                 {
@@ -724,9 +802,16 @@ public partial class MenuBatallas
             return scroll;
         }
 
+        static void VincularPagina(RectTransform control,int delta)
+        {
+            AtajoBotonMando.Asignar(control.gameObject,delta<0?GlifoMando.HombroIzq:GlifoMando.HombroDer,
+                new Vector2(delta<0?0:1,1));
+        }
+
         void Vincular(RectTransform r,string id,Sprite sprite,Image halo,string detalle,Action quitarConBotonDerecho=null)
         {
             var zona=Control(r,()=>Elegir(id),detalle);
+            if(focoAlDibujar==id)AtajoBotonMando.Enfocar(r);
             zona.destino=id;
             zona.quitarConBotonDerecho=quitarConBotonDerecho;
             var fondoCarta=r.GetComponent<Image>();
@@ -799,7 +884,7 @@ public partial class MenuBatallas
                     TutorialEvents.Emit("ui.pjpostbat1_presionado",menu.gameObject);
                 return;
             }
-            elegido=id;Dibujar();
+            elegido=id;focoAlDibujar=id;Dibujar();
         }
 
         void Intercambiar(string a,string b)
@@ -888,6 +973,7 @@ public partial class MenuBatallas
             Texto(iniciar.transform,accion,24,0,292,67,27,Marfil,Centro);
             Rombo(iniciar.transform,20,33,6,Oro);Rombo(iniciar.transform,320,33,6,Oro);
             var toque=Control(iniciar.rectTransform,menu.ComenzarBatalla);
+            AtajoBotonMando.Principal(toque);
             TutorialTarget.Vincular(iniciar.rectTransform,"tut_empezacombate2");
             var brillo=Imagen(iniciar.transform,"Brillo",0,0,340,67,null,new Color(1,.73f,.39f));
             brillo.canvasRenderer.SetAlpha(0);

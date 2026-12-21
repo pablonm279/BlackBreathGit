@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class silverlandlogomanager : MonoBehaviour
 {
@@ -91,6 +92,12 @@ public class silverlandlogomanager : MonoBehaviour
 
         if (tapadorFades != null)
         {
+            // El tapador compartía la imagen del logo, que ahora tiene fondo transparente.
+            if (tapadorFades.TryGetComponent(out Image fondo))
+            {
+                fondo.sprite = null;
+                fondo.preserveAspect = false;
+            }
             tapadorFades.SetActive(true);
         }
 
@@ -133,7 +140,7 @@ public class silverlandlogomanager : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         yield return new WaitForEndOfFrame();
 
-        yield return ReproducirPantalla(canvasGroup, duracionLogo);
+        yield return PresentarEstudio();
         OcultarLogo();
 
         skipSolicitado = false;
@@ -153,6 +160,78 @@ public class silverlandlogomanager : MonoBehaviour
 
         yield return CinematicaInicio.Reproducir();
         FinalizarIntro();
+    }
+
+    IEnumerator PresentarEstudio()
+    {
+        if (canvasGroup == null || duracionLogo <= 0f || !TryGetComponent(out Image logo))
+            yield break;
+
+        // Limitar por ambos ejes para conservar la proporción desde 4:3 hasta ultrawide.
+        RectTransform rect = logo.rectTransform;
+        rect.anchorMin = new Vector2(.36f, .31f);
+        rect.anchorMax = new Vector2(.64f, .69f);
+        rect.anchoredPosition = rect.sizeDelta = Vector2.zero;
+        logo.preserveAspect = true;
+
+        Shader efecto = AccessibilitySettings.ReduceCameraSway || AccessibilitySettings.ReduceFlashes
+            ? null : Resources.Load<Shader>("Silverland");
+        Material material = efecto && efecto.isSupported ? new Material(efecto) : null;
+        if (material) logo.material = material;
+
+        AudioClip firma = Resources.Load<AudioClip>("Sonidos/Silverland");
+        AudioSource sonido = null;
+        if (firma)
+        {
+            sonido = gameObject.AddComponent<AudioSource>();
+            sonido.playOnAwake = false;
+            sonido.clip = firma;
+            sonido.volume = AjustesAudio.EscalarVolumenSfx();
+            sonido.Play();
+        }
+
+        try
+        {
+            const float duracionFirma = 5f;
+            int fase = Shader.PropertyToID("_Fase");
+            float inicio = Time.unscaledTime;
+            while (Time.unscaledTime - inicio < duracionLogo)
+            {
+                float t = (Time.unscaledTime - inicio) * duracionFirma / duracionLogo;
+                if (material) material.SetFloat(fase, t);
+                canvasGroup.alpha = material ? 1f :
+                    Mathf.SmoothStep(0f, 1f, Mathf.Min(t, duracionFirma - t));
+                if (EntradaMando.SaltarLogoDown() ||
+                    (teclaSkip == KeyCode.Escape ? EntradaMando.EscapeDown() : Input.GetKeyDown(teclaSkip)))
+                {
+                    float alpha = canvasGroup.alpha;
+                    float volumen = sonido ? sonido.volume : 0f;
+                    for (float s = 0; s < .15f; s += Time.unscaledDeltaTime)
+                    {
+                        float salida = Mathf.SmoothStep(1f, 0f, s / .15f);
+                        canvasGroup.alpha = alpha * salida;
+                        if (sonido) sonido.volume = volumen * salida;
+                        yield return null;
+                    }
+                    break;
+                }
+                yield return null;
+            }
+        }
+        finally
+        {
+            if (canvasGroup) canvasGroup.alpha = 0f;
+            if (sonido)
+            {
+                sonido.Stop();
+                Destroy(sonido);
+            }
+            if (material)
+            {
+                logo.material = null;
+                Destroy(material);
+            }
+        }
     }
 
     IEnumerator ReproducirPantalla(

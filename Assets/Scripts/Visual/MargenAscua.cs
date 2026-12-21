@@ -30,7 +30,10 @@ public sealed partial class MargenAscua : MonoBehaviour
     readonly Dictionary<string,Sprite> recursos=new();
     float entrada,tiempoAyuda;
     int seccion,parte,pagina,idioma;
-    bool construir,renovar;
+    bool construir,renovar,mandoEnControles;
+    Transform accesoOpciones;
+    readonly List<Button> destinosMando=new();
+    FamiliaGlifosMando familiaEnControles;
     string ayudaActual;
     static float Curva(float f)=>1-Mathf.Pow(1-Mathf.Clamp01(f),3);
     bool Reducir=>AccessibilitySettings.ReduceCameraSway||AccessibilitySettings.ReduceFlashes;
@@ -43,6 +46,8 @@ public sealed partial class MargenAscua : MonoBehaviour
     public void Abrir(OpcionesCargarPlayerPrefsUI padre)
     {
         ui=padre;
+        if(CampaignManager.Instance && CampaignManager.Instance.scAdministradorEscenas)
+            accesoOpciones=CampaignManager.Instance.scAdministradorEscenas.CanvasCompartidoTransform?.Find("btnOpciones");
         lienzo=(RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
         // Mantener los paneles de lógica existentes y sus referencias serializadas.
         foreach(var g in GetComponents<Graphic>())g.enabled=false;
@@ -69,6 +74,8 @@ public sealed partial class MargenAscua : MonoBehaviour
         if(EventSystem.current && EventSystem.current.currentSelectedGameObject &&
            EventSystem.current.currentSelectedGameObject.transform.IsChildOf(transform))
             EventSystem.current.SetSelectedGameObject(null);
+        if(accesoOpciones)AtajoBotonMando.Enfocar(accesoOpciones);
+        accesoOpciones=null;
     }
     void Sonar(string id)=>SonidoInterfaz.Pedir(id);
     static CanvasGroup Grupo(Transform r)=>r.TryGetComponent<CanvasGroup>(out var g)?g:r.gameObject.AddComponent<CanvasGroup>();
@@ -123,7 +130,12 @@ public sealed partial class MargenAscua : MonoBehaviour
         hover.luz=luz;
         RespuestaSonoraUI.Vincular(b,sonido=="Cierre"?"Cierre":"Pulso");
         hover.entrar=()=>{if(b.interactable){Sonar("Roce");foco?.Invoke();}};
-        hover.pulsar=()=>{if(b.interactable){pulsar?.Invoke();}};
+        hover.pulsar=()=>{
+            if(!b.IsInteractable())return;
+            if(EventSystem.current && !EventSystem.current.alreadySelecting)
+                EventSystem.current.SetSelectedGameObject(b.gameObject);
+            pulsar?.Invoke();
+        };
         b.onClick.AddListener(()=>hover.pulsar?.Invoke());
         return b;
     }
@@ -184,6 +196,7 @@ public sealed partial class MargenAscua : MonoBehaviour
             Arte(marco,null,800,2779,12000,4000,C(0x100e0c));
         Arte(marco,null,800,779,1440,1,C(0xc7995f,.58f));
         var volver=Boton(marco,"Volver",166,829,184,58,Volver,null,"Cierre");
+        AtajoBotonMando.Volver(volver);
         Arte(volver.transform,"Navegacion",34,29,52,20,Claro).rectTransform.localScale=new Vector3(-1,1,1);
         Texto(volver.transform,T("Volver|Back|Voltar|返回"),133,29,100,48,22,Marfil,true);
         if(CampaignManager.Instance || BattleManager.Instance)
@@ -199,6 +212,7 @@ public sealed partial class MargenAscua : MonoBehaviour
             var guardar=Boton(marco,"Guardar",772,829,155,52,AbrirPartidas,null,"Ruta");
             var rotulo=Texto(guardar.transform,T("Guardar…|Save…|Salvar…|保存…"),77,26,150,42,20,Tenue,true);
             fijas.Add(dt=>{
+                guardar.gameObject.SetActive(seccion!=6 && manual && manual.gameObject.activeSelf);
                 guardar.interactable=manual && manual.isActiveAndEnabled && manual.interactable;
                 rotulo.alpha=guardar.interactable?1:.4f;
             });
@@ -207,6 +221,7 @@ public sealed partial class MargenAscua : MonoBehaviour
         Arte(restablecer.transform,"Margen/volver",18,30,24,24,Oro);
         Texto(restablecer.transform,T("Restablecer sección|Reset section|Redefinir seção|重置本页"),156,30,231,48,20,Marfil,true);
         aplicar=Boton(marco,"Aplicar",1345,829,350,73,Aplicar);
+        AtajoBotonMando.Asignar(aplicar.gameObject,GlifoMando.Norte,new Vector2(1,.5f));
         Arte(aplicar.transform,"Partir",175,36,350,70,Color.white);
         Texto(aplicar.transform,T("Aplicar cambios|Apply changes|Aplicar alterações|应用更改"),175,36,193,35,20,Claro,true);
         DibujarSeccion();
@@ -228,19 +243,85 @@ public sealed partial class MargenAscua : MonoBehaviour
             tinta.color=C(0xffffff,Mathf.MoveTowards(tinta.color.a,activo?.32f:hover.dentro?.14f:0,dt*2.8f));
         });
         Animar(t,i*.033f,fijas);
-        if(i==0||i==6)InsigniaGlifoMando.Asegurar(b.gameObject,i==0?GlifoMando.HombroIzq:GlifoMando.HombroDer,new Vector2(.96f,.5f));
+        var pista=InsigniaGlifoMando.Asegurar(b.gameObject,GlifoMando.HombroDer,new Vector2(1,1));
+        fijas.Add(dt=>{
+            pista.Glifo=modal||desplegable ? GlifoMando.Ninguno :
+                i==SeccionVecina(-1) ? GlifoMando.HombroIzq :
+                i==SeccionVecina(1) ? GlifoMando.HombroDer : GlifoMando.Ninguno;
+        });
     }
-    void Ir(int i){seccion=i;pagina=parte=0;DibujarSeccion();}
+    int SeccionVecina(int paso)
+    {
+        int i=(seccion+Iconos.Length+paso)%Iconos.Length;
+        return Disponible(i)?i:(i+Iconos.Length+paso)%Iconos.Length;
+    }
+    Transform FocoSeccion()=>seccion==6 ? FocoPartidas() : marco.Find(Iconos[seccion]);
+
+    void Ir(int i)
+    {
+        seccion=i;
+        pagina=parte=0;
+        if(construir || !marco)return;
+        DibujarSeccion();
+        AtajoBotonMando.Enfocar(FocoSeccion());
+    }
     internal void AbrirPartidas()=>Ir(6);
+    FocoMargen FocoDeCruceta(Transform capa)
+    {
+        var elegido=EventSystem.current?.currentSelectedGameObject;
+        if(!elegido || !elegido.activeInHierarchy || !elegido.transform.IsChildOf(capa) ||
+           !elegido.TryGetComponent<FocoMargen>(out var foco))return null;
+        return foco.dentro || Vector2.Distance(EntradaMando.PosicionCursor,AtajoBotonMando.CentroEnPantalla(elegido.transform))<4 ? foco : null;
+    }
+
+    void RecorrerConMando()
+    {
+        if(!EntradaMando.HayMando || EntradaTextoUI.BloquearAtajos || EntradaMando.ClicProgramado)return;
+        AtajosOpcionesMando.ReservarCruceta();
+        Vector2 eje;
+        if(EntradaMando.CrucetaDown(0))eje=Vector2.up;
+        else if(EntradaMando.CrucetaDown(2))eje=Vector2.down;
+        else if(EntradaMando.CrucetaDown(1))eje=Vector2.right;
+        else if(EntradaMando.CrucetaDown(3))eje=Vector2.left;
+        else return;
+
+        var capa=modal ? modal : desplegable ? desplegable : marco;
+        Vector2 origen=EntradaMando.PosicionCursor;
+        var actual=FocoDeCruceta(capa);
+        if(eje.x!=0 && actual && actual.barra && actual.barra.IsInteractable() && actual.GetComponent<Button>().IsInteractable())
+        {
+            actual.barra.value+=eje.x;
+            return;
+        }
+
+        capa.GetComponentsInChildren(false,destinosMando);
+        Button mejor=null;
+        float distancia=float.PositiveInfinity;
+        foreach(var b in destinosMando)
+        {
+            if(!b.IsInteractable() || !b.TryGetComponent<FocoMargen>(out var foco) || (foco.pulsar==null && !foco.lecturaMando) ||
+               (desplegable && b.transform.parent==desplegable))continue;
+            Vector2 delta=AtajoBotonMando.CentroEnPantalla(b.transform)-origen;
+            float avance=Vector2.Dot(delta,eje);
+            float lateral=Mathf.Abs(delta.x*eje.y-delta.y*eje.x);
+            if(avance<4 || avance<lateral*.5f)continue;
+            float costo=avance+3*lateral;
+            if(costo>=distancia || !AtajoBotonMando.RecibiriaClic(b.transform))continue;
+            mejor=b;
+            distancia=costo;
+        }
+        if(mejor)AtajoBotonMando.Enfocar(mejor.transform);
+    }
+
     void Update()
     {
-        if(!ui||construir)return;
+        if(!ui||construir||!marco)return;
         if(EntradaMando.EscapeDown())
         {
             Sonar("Cierre");
             escape=Time.frameCount;
             if(modal)CerrarModal();
-            else if(desplegable)Quitar(ref desplegable);
+            else if(desplegable)CerrarLista();
             else Volver();
             return;
         }
@@ -248,29 +329,41 @@ public sealed partial class MargenAscua : MonoBehaviour
         {
             var k=Hotkeys.PollPressedKey();
             if(k!=KeyCode.None)Asignar(k);
+            else RecorrerConMando();
             return;
         }
         if(!modal&&!desplegable&&EntradaMando.HayMando)
         {
             int d=EntradaMando.PaginaAnteriorDown()?-1:EntradaMando.PaginaSiguienteDown()?1:0;
             if(d!=0){
-                int siguiente=(seccion+7+d)%7;
-                if(!Disponible(siguiente))siguiente=(siguiente+7+d)%7;
-                Sonar("Ruta");Ir(siguiente);
+                EntradaMando.ReservarGlifo(d<0?GlifoMando.HombroIzq:GlifoMando.HombroDer);
+                Sonar("Ruta");Ir(SeccionVecina(d));return;
             }
         }
+        RecorrerConMando();
     }
     void LateUpdate()
     {
         if(!ui)return;
-        if(construir||renovar)
+        // Aplicar o descartar puede abrir otra confirmación en el mismo cuadro.
+        if(construir || (renovar && !modal && !desplegable))
         {
+            string ruta=null;
+            var foco=EventSystem.current?.currentSelectedGameObject?.transform;
+            if(!construir && marco && foco && foco.IsChildOf(marco))
+                for(var t=foco;t!=marco;t=t.parent)ruta=ruta==null?t.name:t.name+"/"+ruta;
             idioma=TRADU.i?TRADU.i.nIdioma:PlayerPrefs.GetInt("nIdioma",1);
             if(construir)Leer();
             construir=renovar=false;
             Construir();
+            var destino=ruta!=null ? marco.Find(ruta) : null;
+            if(!destino || !destino.gameObject.activeInHierarchy || !destino.TryGetComponent<Button>(out var b) || !b.IsInteractable())
+                destino=FocoSeccion();
+            AtajoBotonMando.Enfocar(destino);
         }
         if(!marco)return;
+        if(seccion==3 && !modal && !desplegable && (mandoEnControles!=EntradaMando.HayMando || familiaEnControles!=GlifosMando.Familia))
+            DibujarSeccion();
         Ajustar();
         float dt=Time.unscaledDeltaTime;
         grupo.alpha=Reducir?1:Curva((Time.unscaledTime-entrada)/.24f);
@@ -312,8 +405,9 @@ internal sealed class FocoMargen:MonoBehaviour,IPointerEnterHandler,IPointerExit
 {
     internal Action entrar,pulsar;
     internal Image luz;
+    internal Slider barra;
     bool seleccionado;
-    internal bool dentro;
+    internal bool dentro,lecturaMando;
     public void OnPointerEnter(PointerEventData e){dentro=true;entrar?.Invoke();}
     public void OnPointerExit(PointerEventData e){dentro=false;}
     public void OnSelect(BaseEventData e){seleccionado=true;if(!dentro)entrar?.Invoke();}

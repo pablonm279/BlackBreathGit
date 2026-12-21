@@ -175,6 +175,9 @@ internal sealed partial class LibroCaravana : LibroAbierto
                 Imagen(t,"Selección",0,84,347,3,null,Oro);
                 Rombo(t,168,80,12,Oro);
             }
+            var tab=tabs[i].gameObject;
+            AtajoBotonMando.Asignar(tab,GlifoMando.HombroIzq,new Vector2(0,1)).enabled=i==((int)vista+2)%3;
+            AtajoBotonMando.Asignar(tab,GlifoMando.HombroDer,new Vector2(1,1)).enabled=i==((int)vista+1)%3;
             var rotulo=tabs[i].GetComponentInChildren<TMP_Text>();
             rotulo.text=textos[i];rotulo.color=k==2?Cielo:k==1?Cobre:Marfil;
             var activo=(int)vista==k;
@@ -228,7 +231,7 @@ internal sealed partial class LibroCaravana : LibroAbierto
         Cabecera();
         if(vista!=Vista.Mejoras || !mostrandoTarjetas)Vaciar(izq);
         mostrandoTarjetas=vista==Vista.Mejoras;
-        if(!mostrandoTarjetas){detalleActual=null;Vaciar(der);}
+        if(!mostrandoTarjetas){atajoCerrar.enabled=true;detalleActual=null;Vaciar(der);}
         bool milicia=vista==Vista.Milicia;
         Lugar(izq,106,284,milicia?774:954,694);
         Lugar(der,milicia?918:1098,284,milicia?896:716,694);
@@ -258,6 +261,7 @@ internal sealed partial class LibroCaravana : LibroAbierto
         Enfocar(tarjetas[id]);
     }
     static void Enfocar(RectTransform destino){
+        AtajoBotonMando.Enfocar(destino);
         if(EventSystem.current && destino && !EventSystem.current.alreadySelecting)
             EventSystem.current.SetSelectedGameObject(destino.gameObject);
     }
@@ -323,7 +327,7 @@ internal sealed partial class LibroCaravana : LibroAbierto
     }
     // La tarjeta muestra el importe abonado aunque el precio de la mejora cambie.
     string EnObra=>T("En obra","Under construction","Em obra","建造中");
-    string Encargada=>T("Pagada","Paid","Paga","已支付");
+    string Encargada=>T("Encargada","Ordered","Encomendada","已委托");
     bool Inmediata=>LibroUI.TutorialClasico;
     void ResaltarDetalle(){
         if(!isActiveAndEnabled||AccessibilitySettings.ReduceCameraSway||AccessibilitySettings.ReduceFlashes)return;
@@ -346,10 +350,10 @@ internal sealed partial class LibroCaravana : LibroAbierto
         && cm.estadosCaravana.ObtenerStacks(TipoEstadoCaravana.Productivos) > 0;
     bool HayDescansoImproductivo => cm.estadosCaravana != null
         && cm.estadosCaravana.ObtenerStacks(TipoEstadoCaravana.Improductivos) > 0;
-    void PieObras(RectTransform p,bool pagada){
-        if ((!pagada && PuedeMostrarObraProductiva) || HayDescansoImproductivo)
+    void PieObras(RectTransform p,bool encargada){
+        if ((!encargada && PuedeMostrarObraProductiva) || HayDescansoImproductivo)
         {
-            var etiqueta = Texto(p, PuedeMostrarObraProductiva && !pagada
+            var etiqueta = Texto(p, PuedeMostrarObraProductiva && !encargada
                 ? EnlacesEstadoEvento.TextoEstado(TipoEstadoCaravana.Productivos)
                     + T(" · Pagás el costo habitual"," · Pay the normal cost"," · Pague o custo normal"," · 支付正常费用")
                 : EnlacesEstadoEvento.TextoEstado(TipoEstadoCaravana.Improductivos)
@@ -358,12 +362,10 @@ internal sealed partial class LibroCaravana : LibroAbierto
             EnlacesEstadoEvento.VincularFueraDeEvento(etiqueta);
             return;
         }
-        string resumen=pagada
-            ? T("Se completa al terminar el próximo descanso","Ready at the end of the next rest",
-                "Pronta ao fim do próximo descanso","下次休整结束时完工")
-            : T("Pagás ahora · Lista al terminar el descanso","Pay now · Ready at the end of rest",
-                "Pague agora · Pronta ao fim do descanso","立即支付 · 休整结束时完工");
-        Texto(p,resumen,43,639,630,38,26,Suave,Centro);
+        string resumen=T("Se paga y se completa al terminar el próximo descanso",
+            "Paid and completed at the end of the next rest.",
+            "Paga e concluída ao fim do próximo descanso.", "下次休整结束时支付并完成。");
+        Texto(p,resumen,43,639,630,38,23,Suave,Centro);
     }
     void Comparar(int nivel){
         nivelVista=nivel;Detalle();ResaltarDetalle();
@@ -403,9 +405,12 @@ internal sealed partial class LibroCaravana : LibroAbierto
             }
             Raya(p,43,y+47,629);
         }
-        if(nivelVista!=Mathf.Min(r+1,m.Tope)){
+        atajoCerrar.enabled=nivelVista==Mathf.Min(r+1,m.Tope);
+        if(!atajoCerrar.enabled){
             var volver=Boton(p,T("Volver a la mejora disponible","Back to available upgrade","Voltar à melhoria disponível","返回可用升级"),43,585,630,68,()=>Comparar(Mathf.Min(r+1,m.Tope)));
             volver.name="Volver a nivel disponible";
+            volver.GetComponent<LibroToque>().cierraVentana=true;
+            AtajoBotonMando.Volver(volver);
             RespuestaSonoraUI.Vincular(volver.GetComponent<Button>(),"Cierre");
         }else if(r==m.Tope)Texto(p,Maximo,43,580,630,72,30,Verde,Centro);
         else if(cm.ObraEnCurso(id))Texto(p,EnObra+"  ·  "+T("se termina al cerrar el descanso","finishes when the rest ends","termina ao fim do descanso","休整结束时完成"),43,580,630,72,26,Verde,Centro);
@@ -413,20 +418,21 @@ internal sealed partial class LibroCaravana : LibroAbierto
             int reembolso=cm.CostoPagadoObra(id);
             string cancelar=T($"Cancelar · +{reembolso} materiales",$"Cancel · +{reembolso} materials",
                 $"Cancelar · +{reembolso} materiais",$"取消委托 · 返还 {reembolso} 份材料");
+            if (reembolso == 0) cancelar=T("Cancelar encargo","Cancel order","Cancelar encomenda","取消委托");
             var b=Accion(p,cancelar,43,566,630,()=>Comprar(id,r,c),true);
             b.name="Cancelar encargo "+nombres[id];
             RespuestaSonoraUI.Vincular(b.GetComponent<Button>(),"Cierre");
             PieObras(p,true);
         }
         else{
-            var b=Accion(p,PuedeMostrarObraProductiva?T("Completar ahora","Finish now","Concluir agora","立即完成"):Inmediata?T("Mejorar","Upgrade","Melhorar","升级"):T("Encargar","Order","Encomendar","委托"),43,566,630,()=>Comprar(id,r,c),materiales>=c);
+            var b=Accion(p,PuedeMostrarObraProductiva?T("Completar ahora","Finish now","Concluir agora","立即完成"):Inmediata?T("Mejorar","Upgrade","Melhorar","升级"):T("Encargar","Order","Encomendar","委托"),43,566,630,()=>Comprar(id,r,c),materiales>=c || (!Inmediata && !PuedeMostrarObraProductiva));
             b.name="Mejorar "+nombres[id];
             if (id==1) TutorialTarget.Vincular(b,"tut_mejorabtnalforjas");
             var texto=b.GetComponentInChildren<TMP_Text>();
             Lugar(texto.rectTransform,100,0,259,72);texto.alignment=Derecha;
             IconoRecurso(b,"materiales",376,15,43);
             Texto(b,c.ToString(),427,0,115,72,27,Marfil);
-            if(materiales<c)Texto(p,T("Faltan materiales","Not enough materials","Faltam materiais","材料不足")+"  ·  "+(c-materiales),43,639,630,38,26,Rojo,Centro);
+            if(materiales<c && (Inmediata || PuedeMostrarObraProductiva))Texto(p,T("Faltan materiales","Not enough materials","Faltam materiais","材料不足")+"  ·  "+(c-materiales),43,639,630,38,26,Rojo,Centro);
             else if(!Inmediata)PieObras(p,false);
         }
     }
@@ -435,7 +441,7 @@ internal sealed partial class LibroCaravana : LibroAbierto
         ultima=Time.frameCount;
         m.ActualizarMejoras();
         bool cancelar=cm.ObraEncargada(id);
-        if(Rangos[id]==r&&m.Costes[id]==c&&!cm.ObraEnCurso(id)&&(cancelar||c<=cm.GetMaterialesActuales())){
+        if(Rangos[id]==r&&m.Costes[id]==c&&!cm.ObraEnCurso(id)&&(cancelar||(!Inmediata && !PuedeMostrarObraProductiva)||c<=cm.GetMaterialesActuales())){
             bool productiva = !cancelar && PuedeMostrarObraProductiva;
             bool cumplidaAlInstante = productiva && cm.TryCompletarObraProductiva(id);
             if (!productiva)

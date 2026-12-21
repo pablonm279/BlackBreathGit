@@ -46,6 +46,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
   [SerializeField] private Sprite spriteMalditoKaleTav; // si queda vacio usa Resources/Imagenes/camp_maldicion_kaletav, y si no, el de Baja Moral
   [SerializeField] private TipoEstadoCampania tipoEstado;
   [TextArea(2, 6)] [SerializeField] private string tooltipActual;
+  private static Sprite moralBajaCampania, moralAltaCampania;
   private Outline resplandorExterior;
   private Outline resplandorInterior;
 
@@ -56,7 +57,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
     AsegurarReferencias();
   }
 
-  public void Representar(TipoEstadoCampania tipo, Personaje personaje)
+  public void Representar(TipoEstadoCampania tipo, Personaje personaje, bool usarMoralCampania = true)
   {
     AsegurarReferencias();
     tipoEstado = tipo;
@@ -64,7 +65,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
 
     if (iconoEstado != null)
     {
-      Sprite sprite = ObtenerSprite(tipo);
+      Sprite sprite = ObtenerSprite(tipo, usarMoralCampania);
       iconoEstado.sprite = sprite;
       iconoEstado.color = sprite != null ? Color.white : new Color(1f, 1f, 1f, 0.2f);
       iconoEstado.preserveAspect = true;
@@ -167,21 +168,21 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
     {
       case TipoEstadoCampania.Herido:
         nombre = TextoPorIdioma("Herida Leve", "Light Wound", "Ferida Leve", "轻伤");
-        descripcion = TextoPorIdioma(
-          "-1 Atributos. Se cura con el tiempo, más rápido en camilla.",
-          "-1 Attributes. Heals over time, faster on a stretcher.",
-          "-1 Atributos. Sara com o tempo, mais rápido na maca.",
-          "-1 属性。会随时间痊愈，躺在担架上更快。");
+        descripcion = HeridasManualTexto.Efectos(GravedadHeridaCampania.Leve) + ". " + TextoPorIdioma(
+          "Se cura con el tiempo, m\u00e1s r\u00e1pido en camilla.",
+          "Heals over time, faster on a stretcher.",
+          "Sara com o tempo, mais r\u00e1pido na maca.",
+          "\u968f\u65f6\u95f4\u6062\u590d\uff0c\u4f7f\u7528\u62c5\u67b6\u65f6\u66f4\u5feb\u3002");
         detalle = ConstruirDetalleHerida(personaje);
         break;
 
       case TipoEstadoCampania.HeridaGrave:
         nombre = TextoPorIdioma("Herida Grave", "Severe Wound", "Ferida Grave", "重伤");
-        descripcion = TextoPorIdioma(
-          "-1 Atributos y Baja Moral. Se cura con el tiempo, más rápido en camilla.",
-          "-1 Attributes and Low Morale. Heals over time, faster on a stretcher.",
-          "-1 Atributos e Moral Baixa. Sara com o tempo, mais rápido na maca.",
-          "-1 属性并士气低落。会随时间痊愈，躺在担架上更快。");
+        descripcion = HeridasManualTexto.Efectos(GravedadHeridaCampania.Grave) + ". " + TextoPorIdioma(
+          "Se cura con el tiempo, m\u00e1s r\u00e1pido en camilla.",
+          "Heals over time, faster on a stretcher.",
+          "Sara com o tempo, mais r\u00e1pido na maca.",
+          "\u968f\u65f6\u95f4\u6062\u590d\uff0c\u4f7f\u7528\u62c5\u67b6\u65f6\u66f4\u5feb\u3002");
         detalle = ConstruirDetalleHerida(personaje);
         break;
 
@@ -408,7 +409,7 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
     return "\n" + TextoPorIdioma("Duración restante: ", "Remaining duration: ", "Duração restante: ", "剩余持续时间：") + duracion;
   }
 
-  private Sprite ObtenerSprite(TipoEstadoCampania tipo)
+  private Sprite ObtenerSprite(TipoEstadoCampania tipo, bool usarMoralCampania)
   {
     switch (tipo)
     {
@@ -420,8 +421,14 @@ public class UIEstadoPersonajeCamp : MonoBehaviour, IPointerEnterHandler, IPoint
       case TipoEstadoCampania.Corrupto: return spriteCorrupto;
       case TipoEstadoCampania.Enfermo: return spriteEnfermo;
       case TipoEstadoCampania.Resaca: return Resources.Load<Sprite>("Imagenes/Estadocamp_resaca");
-      case TipoEstadoCampania.BajaMoral: return spriteBajaMoral;
-      case TipoEstadoCampania.AltaMoral: return spriteAltaMoral;
+      case TipoEstadoCampania.BajaMoral:
+        if (!usarMoralCampania) return spriteBajaMoral;
+        if (!moralBajaCampania) moralBajaCampania = Resources.Load<Sprite>("Imagenes/camp_moral_baja_naranja");
+        return moralBajaCampania != null ? moralBajaCampania : spriteBajaMoral;
+      case TipoEstadoCampania.AltaMoral:
+        if (!usarMoralCampania) return spriteAltaMoral;
+        if (!moralAltaCampania) moralAltaCampania = Resources.Load<Sprite>("Imagenes/camp_moral_alta_celeste");
+        return moralAltaCampania != null ? moralAltaCampania : spriteAltaMoral;
       case TipoEstadoCampania.Fatigado: return spriteFatigado;
       case TipoEstadoCampania.Bendecido: return spriteBendecido;
       case TipoEstadoCampania.Avergonzado: return spriteAvergonzado;

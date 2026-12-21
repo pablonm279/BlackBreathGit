@@ -27,6 +27,7 @@ public static class SaveSlots
     public string Path;
     public bool Exists;
     public bool Corrupt;
+    public bool IncompatiblePorVersion;
     public string Error;
     public string DisplayName;
     public DateTime SavedLocal;
@@ -34,7 +35,7 @@ public static class SaveSlots
     public int PartySize;
     public bool HasPreview;
     public bool IsAuto { get { return Slot == AutoSlot; } }
-    public bool Loadable { get { return Exists && !Corrupt; } }
+    public bool Loadable { get { return Exists && !Corrupt && !IncompatiblePorVersion; } }
   }
 
   private struct CacheEntry
@@ -115,7 +116,7 @@ public static class SaveSlots
     }
 
     info.Exists = true;
-    if (SaveGameService.TryReadSaveFile(out SaveFileData save, out string error, path))
+    if (SaveGameService.TryReadSaveFile(out SaveFileData save, out string error, out bool incompatiblePorVersion, path))
     {
       info.DisplayName = save.displayName;
       info.SavedLocal = ParseLocal(save.savedAtUtc, lastWrite);
@@ -124,7 +125,8 @@ public static class SaveSlots
     }
     else
     {
-      info.Corrupt = true;
+      info.IncompatiblePorVersion = incompatiblePorVersion;
+      info.Corrupt = !incompatiblePorVersion;
       info.Error = error;
       info.SavedLocal = lastWrite.ToLocalTime();
     }

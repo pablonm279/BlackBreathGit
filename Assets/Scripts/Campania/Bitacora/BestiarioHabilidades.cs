@@ -155,7 +155,7 @@ public static class BestiarioHabilidades
 
         datos["HadaCeniza"] = new List<BestiarioHabilidadInfo>
         {
-            H(HadaCenizaTextos.Golpe, GolpeFeerico.CostoAP, 0, true, Fu, 0, GolpeFeerico.Dados,
+            H(HadaCenizaTextos.Golpe, GolpeFeerico.CostoAP, 0, true, Fu, Unidad.AtaqueBaseHadaCeniza, GolpeFeerico.Dados,
                 GolpeFeerico.Caras, GolpeFeerico.BonoDanio, 3,
                 Golpe(Unidad.TipoSalvacionMental, GolpeFeerico.DificultadMental,
                     "sufre Mala Suerte durante 2 turnos", "suffers Bad Luck for 2 turns",
@@ -351,6 +351,30 @@ public static class BestiarioHabilidades
         };
 
         // ---- Vengadores de Kadryn ----
+        datos["SilenciadorKadryn"] = new List<BestiarioHabilidadInfo>
+        {
+            H("Espada del Silenciador", 2, 1, true, Ni, 2, 2, 6, 4, 1, E(
+                "+2 a la tirada de Ataque y +2 de daño de espada si ataca Escondido.",
+                "+2 to the Attack roll and +2 sword damage while Hidden.",
+                "+2 na rolagem de Ataque e +2 de dano de espada enquanto Escondido.",
+                "隐藏时攻击检定+2，剑击伤害+2。")),
+            H("Juramento de Silencio", 3, 4, false, Ni, 0, 0, 0, 0, 0, E(
+                "Salvación Mental CD 13 o queda Silenciado durante 2 turnos.",
+                "Mental save DC 13 or becomes Silenced for 2 turns.",
+                "Teste Mental CD 13 ou fica Silenciado por 2 turnos.",
+                "进行难度13的精神豁免，失败则沉默2回合。"), enfriamiento: 4),
+            R(ReaccionRetiradaVelada.Nombre, () => ReaccionRetiradaVelada.Efecto() + " " + BitacoraTextos.T(
+                "Empieza Escondido salvo si lo embosca el jugador.",
+                "Starts Hidden unless the player ambushes him.",
+                "Começa Escondido, salvo se o jogador o emboscar.",
+                "除非遭玩家伏击，否则开战时处于隐藏状态。"))
+        };
+        datos["FanaticoKadryn"] = new List<BestiarioHabilidadInfo>
+        {
+            H(FanaticoKadrynTextos.Golpe, GolpeGarroteFanatico.CostoAP, 0, true, Ni, GolpeGarroteFanatico.AtaqueBase,
+                GolpeGarroteFanatico.Dados, GolpeGarroteFanatico.Caras, GolpeGarroteFanatico.Plano, GolpeGarroteFanatico.Contundente, null),
+            P(FanaticoKadrynTextos.Fervor, () => TRADU.i.Traducir(FanaticoKadrynTextos.DescripcionFervor))
+        };
         datos["Soldado Vengador"] = new List<BestiarioHabilidadInfo>
         {
             H("Golpe Mazo", 2, 0, true, Fu, -1, 2, 6, 3, 3, null),
@@ -398,7 +422,7 @@ public static class BestiarioHabilidades
                 "Ataque de área. Arrastra a la primera fila a quienes fallen la salvación de Fortaleza (CD 14).",
                 "Area attack. Pulls targets that fail a Fortitude save (DC 14) to the front row.",
                 "Ataque em área. Arrasta para a primeira fila os alvos que falharem no teste de Fortitude (CD 14).",
-                "范围攻击。未通过坚韧豁免（难度14）的目标会被拖到前排。")),
+                "范围攻击。未通过坚韧豁免（难度14）的目标会被拖到前排。"), factorDanioBase: 1.15f),
             H("Crecimiento Espinoso", 3, 6, false, Ni, 0, 1, 9, 2, 2, E(
                 "Cubre casillas enemigas de Enredadera Espinosa (5 turnos): daña al pisarla; Reflejos (CD 14) o queda Inmóvil.",
                 "Covers enemy tiles with Thorny Vines (5 turns): damages on contact; Reflexes (DC 14) or be Immobilized.",
@@ -733,10 +757,10 @@ public static class BestiarioHabilidades
 
         // ---- Pasivas ----
         Pas(datos, "Ladron", P("Emboscada", E(
-            "Empieza el combate escondido. Mientras lo está gana Al Acecho: +1 Ataque, +5% de probabilidad de crítico y +10% de daño.",
-            "Starts combat hidden. While hidden it gains Stalking: +1 Attack, +5% crit chance and +10% damage.",
-            "Começa o combate escondido. Enquanto estiver assim ganha À Espreita: +1 Ataque, +5% de chance de crítico e +10% de dano.",
-            "战斗开始时处于隐匿。隐匿期间获得「伺机而动」：攻击+1，暴击率+5%，伤害+10%。")));
+            "Empieza el combate escondido. Mientras lo está gana Al Acecho: +2 Ataque, +5% de probabilidad de crítico y +10% de daño.",
+            "Starts combat hidden. While hidden it gains Stalking: +2 Attack, +5% crit chance and +10% damage.",
+            "Começa o combate escondido. Enquanto estiver assim ganha À Espreita: +2 Ataque, +5% de chance de crítico e +10% de dano.",
+            "战斗开始时处于隐匿。隐匿期间获得「伺机而动」：攻击+2，暴击率+5%，伤害+10%。")));
         Pas(datos, "RufianEspadachin", P("Evasión inicial", E(
             "Entra al combate con 2 cargas de Evasión (+2 Defensa). Pierde ambas al recibir daño.",
             "Enters battle with 2 stacks of Evasion (+2 Defense). Loses both when taking damage.",

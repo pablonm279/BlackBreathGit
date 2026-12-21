@@ -307,7 +307,7 @@ public class Asesinar : Habilidad
         }
     }
 
-    private void IniciarPuestaEnEscena(List<object> objetivos)
+    private void IniciarPuestaEnEscena(List<object> objetivos, float preImpacto)
     {
         var batalla = BattleManager.Instance;
         if (tokenPuestaEnEscena == null || !scEstaUnidad || !batalla || objetivos == null || objetivos.Count != 1) return;
@@ -317,20 +317,23 @@ public class Asesinar : Habilidad
 
         List<Casilla> huella;
         GameObject blanco;
+        float frenteAcechador = Mathf.Sign(VfxKit.Frente(scEstaUnidad));
+        float frenteBlanco;
         if (objetivos[0] is Unidad unidad && unidad && unidad.HP_actual > 0f)
         {
             huella = unidad.ObtenerCasillasHuella();
             blanco = unidad.gameObject;
+            frenteBlanco = Mathf.Sign(VfxKit.Frente(unidad));
         }
         else if (objetivos[0] is Obstaculo obstaculo && obstaculo && obstaculo.CasillaPosicion && obstaculo.hpCurr > 0f)
         {
             huella = new List<Casilla> { obstaculo.CasillaPosicion };
             blanco = obstaculo.gameObject;
+            frenteBlanco = frenteAcechador; // Un obstaculo no tiene frente propio.
         }
         else return;
 
         float cas = VfxKit.Cas;
-        float frente = Mathf.Sign(VfxKit.Frente(scEstaUnidad));
         Vector3 pies = VfxKit.Pies(scEstaUnidad);
         float mejor = float.PositiveInfinity;
         float escala = 1f;
@@ -343,17 +346,17 @@ public class Asesinar : Habilidad
             foreach (var otra in huella)
             {
                 if (otra && otra != borde && otra.posY == borde.posY
-                    && (otra.transform.position.x - centro.x) * frente < -0.20f * cas)
+                    && (otra.transform.position.x - centro.x) * frenteBlanco < -0.20f * cas)
                 {
                     bordeInterior = true;
                     break;
                 }
             }
             if (bordeInterior) continue;
-            // Solo el lado que ya mira el Acechador, sin invertir ni reemplazar su clip.
+            // Borde trasero de la huella del objetivo, opuesto a su frente.
             foreach (float lateral in DesplazamientosPuestaEnEscena)
             {
-                var candidata = centro - Vector3.right * (frente * 0.59f * cas)
+                var candidata = centro - Vector3.right * (frenteBlanco * 0.59f * cas)
                     + Vector3.forward * (lateral * cas);
                 bool libre = true;
                 foreach (var celda in batalla.lCasillasTotal)
@@ -379,11 +382,12 @@ public class Asesinar : Habilidad
         // Si nada permite leer la silueta sin cubrir otro cuerpo, queda la puesta en escena original.
         if (float.IsPositiveInfinity(mejor) || (llegada - pies).sqrMagnitude < cas*cas*0.04f) return;
         motorPuestaEnEscena = motor;
-        motor.IniciarPuestaEnEscenaAsesinar(tokenPuestaEnEscena, pies, llegada, escala, batalla);
+        motor.IniciarPuestaEnEscenaAsesinar(tokenPuestaEnEscena, pies, llegada, escala,
+            frenteBlanco, preImpacto, batalla);
         HumoAsesinar(pies);
     }
 
-    private static readonly float[] DesplazamientosPuestaEnEscena = { 0f, -0.25f, 0.25f };
+    private static readonly float[] DesplazamientosPuestaEnEscena = { 0f, -0.25f, 0.25f, -0.40f, 0.40f };
 
     private static void HumoAsesinar(Vector3 pies)
     {
@@ -403,7 +407,7 @@ public class Asesinar : Habilidad
         }
 
         int ms = Mathf.RoundToInt(Mathf.Max(0.1f, delay * 0.5f) * 1000f);
-        IniciarPuestaEnEscena(objetivos);
+        IniciarPuestaEnEscena(objetivos, ms * 0.001f);
         return BattleManager.DelayCombateAsync(ms);
     }
 

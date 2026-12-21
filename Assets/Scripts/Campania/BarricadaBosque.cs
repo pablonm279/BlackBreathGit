@@ -33,8 +33,8 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
 
     internal static bool Corresponde(Nodo nodo, int codigo, AtributosZona zona)
     {
-        return zona != null && ZonaConModelos(zona.ID) && TieneEscenario(codigo) && nodo.revelado
-            && !nodo.ObtenerEstadoMisterioso();
+        if (zona == null || !ZonaConModelos(zona.ID) || !nodo.revelado || nodo.ObtenerEstadoMisterioso()) return false;
+        return TieneEscenario(codigo) || (zona.ID == 1 && codigo == CodigoJefe && nodo.posXNodo == 11);
     }
 
     internal static BarricadaBosque Crear(Transform padre)
@@ -120,7 +120,8 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
             bool helado = zona.ID == 2;
             codigoConstruido = codigo;
             efectos.sharedMaterial = codigo == CodigoAldea ? ambienteAldea : sombra;
-            GetComponent<MeshRenderer>().sharedMaterial = codigo == CodigoSantuario ? altar :
+            GetComponent<MeshRenderer>().sharedMaterial = codigo == CodigoJefe ? lamentos :
+                codigo == CodigoSantuario ? altar :
                 codigo == CodigoAldea ? aldea :
                 codigo == CodigoSalvamento ? salvamento :
                 codigo == CodigoEvento ? evento : codigo == CodigoComercio ? mercado : UsaVegetacion(codigo) ? descanso : madera;
@@ -522,7 +523,8 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
                 ConstruirAldea(malla,sueloMalla,zona);
                 return;
             }
-            if (codigo == CodigoSantuario) ConstruirSantuario();
+            if (codigo == CodigoJefe) ConstruirLamentos();
+            else if (codigo == CodigoSantuario) ConstruirSantuario();
             else if (codigo == CodigoEvento) ConstruirPoste();
             else if (codigo == CodigoSalvamento) { ConstruirMochila(); finFoco=puntos.Count; }
             else if (codigo == CodigoCampamento) ConstruirCampamento();
@@ -552,7 +554,7 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
             for (int j=0;j<=n;j++)
             for (int i=0;i<=n;i++)
             {
-                float x = (i-n*.5f)*.2f, z = (j-n*.5f)*.17f;
+                float x = (i-n*.5f)*.2f, z = (j-n*.5f)*.17f + (codigo == CodigoJefe ? 1.75f : 0f);
                 float opacidad = 0;
                 foreach (var m in manchas)
                 {
@@ -589,7 +591,7 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
                 else
                 {
                     float alfa=Mathf.Max(ceniza,opacidad*.94f);
-                    if(codigo==CodigoComercio || codigo==CodigoRecursos || codigo==CodigoEvento || codigo==CodigoSalvamento)
+                    if(codigo==CodigoComercio || codigo==CodigoRecursos || codigo==CodigoEvento || codigo==CodigoSalvamento || codigo==CodigoJefe)
                         alfa*=Mathf.SmoothStep(0,1,Mathf.Min(Mathf.Min(i,n-i),Mathf.Min(j,n-j))*.5f);
                     Punto(Pie(x,z)+Vector3.up*.014f,new Color(luz,luz*.76f,luz*.58f,alfa));
                 }
@@ -601,6 +603,191 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
             if (TieneEstandarte) HaloEstandarte();
             else if(finFoco>inicioFoco) HaloDestino(codigo);
             Guardar(sueloMalla,false);
+        }
+    }
+}
+
+// Escenario del jefe del Bosque de Lamentos (antes en BarricadaBosque.Lamentos.cs:
+// Unity no lo había importado y no entraba en la compilación).
+internal sealed partial class BarricadaBosque
+{
+    internal const int CodigoJefe = 10;
+    static Material lamentos;
+
+    internal static bool PrepararLamentos()
+    {
+        if (lamentos) return true;
+        var shader = Resources.Load<Shader>("LamentosBosque");
+        if (!shader || !shader.isSupported) return false;
+        lamentos = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        return true;
+    }
+
+    sealed partial class Modelo
+    {
+        static readonly Color albura = Tono(184,134,84), duramen = Tono(117,76,49),
+            hendidura = Tono(30,19,21), liquen = Tono(111,108,44);
+
+        // Misma unidad local que los otros escenarios. El fuste nace detrás del paso,
+        // las costillas siguen su torsión y se abren al tocar el terreno.
+        void ConstruirLamentos()
+        {
+            var baseArbol = Pie(.87f,1.94f);
+            Vector3 A(float x,float y,float z=0) => baseArbol+new Vector3(x,y,z);
+            Leño(1.01f,.60f,hendidura,A(0,-.23f),A(.1f,.68f),A(.26f,1.42f),A(.13f,2.3f),
+                 A(-.11f,3.13f),A(.15f,3.74f),A(.27f,4.32f));
+            manchas.Add(new Vector4(baseArbol.x,baseArbol.z,1.73f,1.25f));
+            for (int i=0; i<13; i++)
+            {
+                float ang = i*2*Mathf.PI/13f;
+                var d = new Vector3(Mathf.Cos(ang),0,Mathf.Sin(ang));
+                var lateral = Vector3.Cross(Vector3.up,d);
+                var fin = baseArbol+new Vector3(d.x*(d.x<0 ? R(1.74f,2.35f) : R(2.72f,3.85f)),0,d.z*R(1.1f,1.45f));
+                // No extender las puntas sobre una conexión curva ni sobre la salida ornamental.
+                for(int j=0;j<10 && (fin.z<.85f || distribucion.EnCamino(fin.x,fin.z));j++)
+                    fin=Vector3.Lerp(fin,baseArbol,.16f);
+                var codo=Vector3.Lerp(baseArbol,fin,.68f)+lateral*R(-.16f,.16f);
+                var talon=Pie(codo.x,codo.z);
+                var pie=Pie(fin.x,fin.z);
+                var veta=Color.Lerp(duramen,albura,R(.04f,.94f));
+                var raiz=A(.14f,.78f)+d*.84f;
+                Leño(.395f,.012f,veta,A(.21f,2.08f)+d*.56f-lateral*.39f,A(.35f,1.45f)+d*.76f,
+                    raiz,Vector3.Lerp(raiz,talon,.55f)+lateral*.15f,talon+Vector3.up*.18f,
+                    Vector3.Lerp(talon,pie,.48f)+Vector3.up*.145f,pie-Vector3.up*.074f);
+                manchas.Add(new Vector4(talon.x,talon.z,.45f,.44f));
+                Leño(.257f,.11f,veta,A(.19f,1.07f)+d*.74f,A(.36f,1.79f)+d*.71f-lateral*.34f,
+                    A(-.11f,2.74f)+d*.81f-lateral*.21f,A(-.04f,3.46f)+d*.79f+lateral*.19f,
+                    A(.29f,4.22f)+d*.54f,A(.22f,4.53f)+d*.84f);
+            }
+            // Espolones de raíz sobre la orilla del camino. Dejar el centro del aro libre.
+            var punta=Pie(.12f,.87f);
+            Leño(.26f,.008f,albura,A(-.32f,1.27f,-.61f),A(-.4f,.61f,-.73f),
+                A(-.61f,.33f,-.95f),punta+new Vector3(.08f,.14f,.05f),punta-Vector3.up*.043f);
+            manchas.Add(new Vector4(punta.x,punta.z,.58f,.4f));
+            for(int j=0;j<19;j++)
+            {
+                var p=Pie(R(-.28f,2.5f),R(.93f,1.69f));
+                if (distribucion.EnCamino(p.x,p.z)) continue;
+                float r=R(.1f,.24f);
+                Bulto(p,new Vector3(r,r*.68f,r*.74f),carbon*R(.64f,1.05f),Quaternion.Euler(0,R(0,170),17),6);
+                manchas.Add(new Vector4(p.x,p.z,r*1.8f,r*1.65f));
+            }
+            // La copa se abre hacia la salida. Mantener libre la proyección de los accesos del norte.
+            void Brazo(int lado, float h, float largo, float z, float sesgo)
+            {
+                Vector3 P(float x,float y,float f) => A(lado*x*largo,h+y,z*f);
+                var a=P(.16f,-.23f,.22f);
+                var b=P(.38f,.31f,.49f);
+                var c=P(.62f,.08f,.68f);
+                var e=P(.79f,.28f,.82f);
+                var fin=P(1,sesgo,1);
+                Leño(.47f,.025f,duramen,A(.16f,h-.72f),a,b,c,e,fin,fin+new Vector3(.29f*lado,-.35f,.08f));
+                Leño(.23f,.018f,albura,a+Vector3.back*.25f,b+new Vector3(0,.025f,-.21f),
+                    c+new Vector3(0,.14f,-.18f),e+Vector3.up*.095f,fin);
+                Leño(.126f,.008f,duramen,c,P(.71f,-.24f,.73f),P(.82f,-.36f,.74f),P(.89f,-.76f,.69f));
+                Leño(.14f,.009f,albura,e,P(.82f,.73f,.89f),P(.94f,.85f,.8f),P(.98f,1.14f,.92f));
+                for(int i=0;i<6;i++)
+                {
+                    var p=Vector3.Lerp(c,e,R(.12f,.91f))+Vector3.back*R(0,.11f);
+                    float l=R(.31f,1.09f);
+                    Leño(.063f,.003f,liquen,p,p+new Vector3(-.078f,-l*.4f,-.095f),p+new Vector3(-.05f,-l,-.12f));
+                }
+                Penacho(b+Vector3.up*.33f,.81f,lado<0);
+                Penacho(c+Vector3.up*.24f,.67f,lado>0);
+                Penacho(e+Vector3.up*.31f,.74f,lado<0);
+                Penacho(fin+Vector3.up*.15f,.55f,lado>0);
+            }
+            Brazo(-1,4.28f,1.76f,.37f,.35f);
+            Brazo(1,3.99f,5.19f,-.45f,-.12f);
+            Brazo(-1,4.65f,1.93f,1.48f,.76f);
+            Brazo(1,4.77f,3.37f,1.57f,.51f);
+            // Horquillas de madera desnuda y puntas secas por encima y debajo del follaje.
+            Leño(.23f,.012f,duramen,A(.32f,3.33f),A(1.49f,3.41f,-.22f),A(2.27f,3.13f,-.3f),
+                A(2.77f,3.27f,-.28f),A(3.37f,2.83f,-.31f),A(3.86f,2.87f,-.28f),A(4.14f,2.39f,-.34f));
+            Leño(.11f,.009f,albura,A(2.14f,3.14f,-.3f),A(2.66f,2.89f,-.35f),A(2.75f,2.49f,-.28f),A(3.14f,2.16f,-.34f));
+            Leño(.16f,.008f,albura,A(1.78f,4.61f),A(2.57f,5.14f),A(2.8f,5.83f,.2f),
+                A(3.35f,6.06f,.44f),A(3.63f,6.55f,.38f));
+            Leño(.093f,.012f,duramen,A(2.64f,5.53f,.17f),A(2.58f,6.13f,.14f),A(2.92f,6.62f,-.05f));
+            for (int lado=-1;lado<=1;lado+=2)
+            {
+                var bifurcacion=A(.66f*lado,5.25f,.48f);
+                Leño(.26f,.012f,albura,A(0,3.78f),A(.27f*lado,4.74f),bifurcacion,
+                    A(.56f*lado,5.62f,.33f),A(.93f*lado,6.28f,.47f),A(.86f*lado,6.72f,.37f));
+                Leño(.124f,.006f,duramen,bifurcacion,A(1.04f*lado,5.47f,.47f),
+                    A(1.31f*lado,5.41f,.51f),A(1.67f*lado,6.09f,.39f),A(2.19f*lado,6.32f,.34f));
+            }
+            Penacho(A(.14f,4.94f,.41f),.98f,true);
+            Penacho(A(.58f,4.69f,-.47f),.74f,false);
+            // El corte de la madera mira ligeramente hacia arriba, a la cámara oblicua del mapa.
+            inicioFoco=puntos.Count;
+            Mascaron(A(-.22f,2.84f,-.89f),1.14f,19,26);
+            finFoco=puntos.Count;
+            Mascaron(A(1.03f,1.55f,-.56f),.45f,-24,30);
+            Mascaron(A(.86f,3.58f,-.48f),.37f,-29,21);
+        }
+
+        // Las hojas plegadas se agrupan en abanicos de cobre y verde seco.
+        void Penacho(Vector3 p,float tam,bool cobre)
+        {
+            var tono=cobre ? Tono(182,83,29) : Tono(125,121,51);
+            for(int i=0;i<41;i++)
+            {
+                float a=i*2.4f;
+                var d=new Vector3(Mathf.Cos(a),R(-.41f,.69f),Mathf.Sin(a));
+                var w=new Vector3(-d.z,0,d.x)*tam*R(.086f,.193f);
+                var n=p+d*tam*R(.12f,.47f);
+                var m=n+d*(.37f*tam)+Vector3.up*.09f;
+                var punta=m+d*(.31f*tam)-Vector3.up*.16f;
+                var c=tono*R(.64f,1.28f)*Mathf.Clamp(.8f+d.y,.36f,1.22f);
+                int k=puntos.Count;
+                Punto(p,c*.19f,0,0,3);
+                Punto(m-w,c*.73f,0,1,3);
+                Punto(m+Vector3.up*.083f,c*1.19f,.5f,1,3);
+                Punto(m+w,c*.86f,1,1,3);
+                Punto(punta,c,.5f,1,3);
+                Tri(k,k+1,k+2); Tri(k,k+2,k+3);
+                Tri(k+1,k+4,k+2); Tri(k+2,k+4,k+3);
+            }
+        }
+
+        void Mascaron(Vector3 centro,float tam,float giro,float inclinacion)
+        {
+            var rot=Quaternion.Euler(inclinacion,giro,0);
+            Vector3 P(float x,float y,float profundidad) => centro+rot*new Vector3(x,y,-profundidad)*tam;
+            void Nudo(float x,float y,float z,float ancho,float alto,float fondo,Color tono,float angulo=0)
+            {
+                Bulto(P(x,y,z),new Vector3(ancho,alto,fondo)*tam,tono,rot*Quaternion.Euler(0,0,angulo),12);
+            }
+            var hueso=Tono(231,187,118);
+            var vacio=Tono(13,6,9);
+            Nudo(0,0,-.06f,.88f,1.05f,.44f,duramen);
+            Nudo(0,-.39f,.23f,.48f,.61f,.26f,vacio);
+            for(int lado=-1;lado<=1;lado+=2)
+            {
+                Vector3 L(float x,float y,float z) => P(lado*x,y,z);
+                Leño(.172f*tam,.046f*tam,albura,L(.31f,-.96f,.19f),L(.47f,-.46f,.29f),L(.42f,-.05f,.38f),
+                    L(.68f,.16f,.24f),L(.93f,.43f,-.21f),L(.75f,1.14f,-.48f));
+                Nudo(.37f*lado,.31f,.31f,.371f,.213f,.147f,vacio,lado*18);
+                // Amígdala hundida bajo la ceja. Sólo el interior tiene luz propia.
+                int k=puntos.Count;
+                var luz=Tono(193,255,218);
+                Punto(L(.132f,.26f,.549f),luz,0,0,2);
+                Punto(L(.37f,.186f,.562f),luz,0,0,2);
+                Punto(L(.635f,.437f,.475f),luz,0,0,2);
+                Punto(L(.34f,.411f,.543f),luz,0,0,2);
+                Tri(k,k+1,k+2); Tri(k,k+2,k+3);
+                Leño(.159f*tam,.035f*tam,hueso,L(.015f,.37f,.47f),L(.28f,.515f,.45f),L(.60f,.605f,.29f),
+                    L(.83f,.87f,.021f),L(.96f,1.33f,-.28f));
+                Leño(.083f*tam,.019f*tam,albura,L(0,.68f,.26f),L(.29f,.82f,.25f),L(.4f,1.14f,-.04f),L(.24f,1.41f,-.15f));
+                for(int i=0;i<3;i++)
+                {
+                    float x=.063f+.132f*i;
+                    float y=.098f-.22f*i*i/4f;
+                    Leño(.081f*tam,.005f*tam,hueso,L(x,y,.434f),L(x,y-.087f,.50f),L(.81f*x,y-.159f-i*.054f,.524f));
+                    Leño(.063f*tam,.003f*tam,albura,L(x,-.896f+.061f*i,.32f),L(x,-.78f+.065f*i,.427f),L(x*.89f,-.724f+.115f*i,.48f));
+                }
+            }
+            Leño(.15f*tam,.035f*tam,albura,P(0,.52f,.35f),P(-.04f,.19f,.51f),P(0,.04f,.61f));
         }
     }
 }

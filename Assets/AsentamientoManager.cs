@@ -17,6 +17,27 @@ public partial class AsentamientoManager : MonoBehaviour
         Marcharse = 5
     }
 
+    internal static int SortearServicioQuemado(int semilla, int x, int y)
+    {
+        // Mezcla estable por mapa y nodo, sin adelantar el azar de la campania.
+        uint mezcla = unchecked((uint)(semilla ^ (x * 73856093) ^ (y * 19349663)));
+        mezcla ^= mezcla >> 16;
+        mezcla = unchecked(mezcla * 0x7feb352du);
+        mezcla ^= mezcla >> 15;
+        return (mezcla % 3u) switch
+        {
+            0u => (int)AccionAsentamiento.PuestoComercial,
+            1u => (int)AccionAsentamiento.Taverna,
+            _ => (int)AccionAsentamiento.Posada
+        };
+    }
+
+    private int ServicioQuemado => CampaignManager.Instance?.scMapaManager?.nodoActual?.ServicioAsentamientoQuemado ?? 0;
+    private bool CerradoPorIncendio(AccionAsentamiento accion) =>
+        ServicioQuemado != 0 && ServicioQuemado == (int)accion;
+    private string TextoCierreIncendio => Loc("Cerrado por incendio", "Closed by fire", "Fechado por incêndio", "因火灾关闭");
+    private string DetalleCierreIncendio => Loc("El fuego dañó este lugar. No puede usarse.", "Fire damaged this place. It cannot be used.", "O fogo danificou este local, que não pode ser usado.", "这里被大火烧毁，无法使用。");
+
     private const int MaxAccionesBase = 3;
     private const int CostoTavernaBase = 50;
     private const int CostoPosadaBase = 100;
@@ -109,6 +130,7 @@ public partial class AsentamientoManager : MonoBehaviour
 
         if (campaign.scMapaManager != null && campaign.scMapaManager.nodoActual != null)
         {
+            FocosIncendioBosque.RevisarIncendioAsentamiento(campaign.scMapaManager.nodoActual);
             campaign.scMapaManager.nodoActual.nodoDespejado = true;
         }
 
@@ -171,6 +193,7 @@ public partial class AsentamientoManager : MonoBehaviour
         {
             return;
         }
+        FocosIncendioBosque.RevisarIncendioAsentamiento(campaign.scMapaManager.nodoActual);
         accionesRestantes = Mathf.Clamp(data.settlementActionsRemaining, 0, ObtenerMaxAcciones());
         destino = AccionAsentamiento.PuestoComercial;
         var previa = data.visita;
@@ -213,7 +236,7 @@ public partial class AsentamientoManager : MonoBehaviour
     private void ElegirDestino(AccionAsentamiento accion)
     {
         if (!asentamientoAbierto || accionEnCurso || asentamientoArrasadoPorAliento) return;
-        if (visita.fase != 0 || bloqueado) return;
+        if (visita.fase != 0 || bloqueado || CerradoPorIncendio(accion)) return;
         visita.resultado = 0;
         aviso = "";
         destino = accion;
@@ -236,6 +259,13 @@ public partial class AsentamientoManager : MonoBehaviour
         if (accion == AccionAsentamiento.Marcharse)
         {
             PreguntarSalida();
+            return;
+        }
+
+        if (CerradoPorIncendio(accion))
+        {
+            aviso = DetalleCierreIncendio;
+            ActualizarInterfaz();
             return;
         }
 

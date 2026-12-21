@@ -107,7 +107,7 @@ public class MenuDescanso : MonoBehaviour
         gruposDescansoAnterior.Add(hijo.gameObject.AddComponent<CanvasGroup>());
       vistaDescanso = new MenuDescansoVista((RectTransform)transform, SeleccionarActividadCivil, Descansar,
         () => gameObject.SetActive(false), AbrirObituarioDesdeDescanso, AlternarPanelAyudaNuevo,
-        AlternarSolicitudAyudaNueva, CerrarPanelAyudaNuevo);
+        AlternarSolicitudAyudaNueva, CerrarPanelAyudaNuevo, AbrirMejorasDesdeDescanso);
     }
 
     if (fondoDescansoAnterior != null)
@@ -131,6 +131,22 @@ public class MenuDescanso : MonoBehaviour
   internal static int DuracionTareaCivil(int tarea) => tarea == 5 ? 6 : tarea == 4 ? 10 : 8;
   // La Feria gasta un 20% de la racion diaria extra al terminar el descanso.
   const float ExtraRacionFeria = 0.2f;
+  internal const int EsperanzaBaseFeria = 15;
+
+  internal static string RelatoFeria() => VistaCampaniaUI.L(
+    "Los civiles organizan una feria para levantar el ánimo de la caravana.",
+    "The civilians hold a fair to lift the caravan’s spirits.",
+    "Os civis organizam uma feira para animar a caravana.",
+    "平民举办集市，为商队打气。");
+
+  private void AbrirMejorasDesdeDescanso()
+  {
+    var menu = CampaignManager.Instance ? CampaignManager.Instance.scMenuCaravana : null;
+    if (!menu) return;
+    if (!menu.MenuMejorasEstaAbierto()) menu.AbrirMenuMejoras();
+    // Si el tutorial impide abrir Mejoras, no cerrar el descanso ni saltar el paso.
+    if (menu.MenuMejorasEstaAbierto()) gameObject.SetActive(false);
+  }
 
   private void ActualizarVistaDescanso()
   {
@@ -199,6 +215,7 @@ public class MenuDescanso : MonoBehaviour
 
   // ---------- Homenajes a los caidos (ver ObituarioHomenajes) ----------
   private RectTransform widgetTributos;
+  internal Transform AccesoHomenajes => vistaDescansoActiva ? vistaDescanso?.AccesoHomenajes : widgetTributos?.Find("Abrir Obituario");
   private TextMeshProUGUI tituloTributos;
   private TextMeshProUGUI cantidadTributos;
   private ScrollRect tributosElegidos;
@@ -649,12 +666,8 @@ public class MenuDescanso : MonoBehaviour
       tareaCivilSeleccionada = n;
 
       tareaCivilDescripcion.text = TRADU.i.Traducir("<b><u>Feria</b></u>\n\n");
-      tareaCivilDescripcion.text += TRADU.i.Traducir("Los civiles organizan una feria con juegos y celebraciones.\n\n");
-      tareaCivilDescripcion.text += TRADU.i.Traducir("<color=#d8a205>• +10-15 Esperanza</color>\n");
-      tareaCivilDescripcion.text += "<color=#bb280d>• " + VistaCampaniaUI.L("Gasta un 20% extra de la ración diaria de Suministros",
-        "Uses an extra 20% of the daily Supplies ration", "Gasta 20% extra da ração diária de Suprimentos", "额外消耗每日补给口粮的 20%") + "</color>\n";
-      tareaCivilDescripcion.text += "<color=#bb280d>• " + VistaCampaniaUI.L("Riesgo base de emboscada +5 puntos",
-        "Base ambush risk +5 percentage points", "Risco base de emboscada +5 pontos", "基础伏击风险 +5 个百分点") + "</color>\n\n";
+      tareaCivilDescripcion.text += RelatoFeria() + "\n\n";
+      tareaCivilDescripcion.text += $"<color=#d8a205>+{EsperanzaBaseFeria} {TRADU.i.Traducir("Esperanza")}</color>\n";
 
       chancesAtaqueACaravana = 30 + CampaignManager.Instance.scAtributosZona.modChanceEmboscada;
       chancesExploracion = 60 + CampaignManager.Instance.scAtributosZona.modChanceExploracion;
@@ -723,7 +736,11 @@ public class MenuDescanso : MonoBehaviour
     CampaignManager campaignManager = CampaignManager.Instance;
     bool enTutorial = campaignManager != null && campaignManager.DebeUsarConfiguracionTutorial();
 
-    if (CampaignManager.Instance.intTipoClima == 3 || CampaignManager.Instance.intTipoClima == 4 || CampaignManager.Instance.intTipoClima == 5) //Lluvia, Nieve o Niebla
+    if (CampaignManager.Instance.intTipoClima == 3) // Lluvia
+    {
+      chancesAtaqueACaravana -= 10;
+    }
+    else if (CampaignManager.Instance.intTipoClima == 4 || CampaignManager.Instance.intTipoClima == 5) // Nieve o niebla
     {
       chancesAtaqueACaravana -= 20;
     }
@@ -1022,9 +1039,6 @@ public class MenuDescanso : MonoBehaviour
       horasHastaEmboscada,
       tiradaEmboscadaDescanso);
 
-    // El descanso guardado fija si las obras ya pagadas pueden comenzar.
-    campaignManager.IniciarObrasEncargadas();
-
     // Audio: al presionar Descansar, cortar másica con fade, reproducir SFX y reanudar.
     IniciarAudioDescansoSimple();
     if (CampaignManager.Instance.logDeCampania != null)
@@ -1032,12 +1046,10 @@ public class MenuDescanso : MonoBehaviour
       CampaignManager.Instance.logDeCampania.RegistrarDescanso();
     }
 
-    CampaignManager.Instance.scSequitoMercaderes.GenerarItemsVendidos();
-
     gameObject.SetActive(false);
 
     BanterCampaignDirector.NotificarDescansoIniciado();
-    await TranscurrirHorasDescanso(horasHastaEmboscada, multiplicadorAliento, multiplicadorCuracion, true);
+    await TranscurrirHorasDescanso(horasHastaEmboscada, multiplicadorAliento, multiplicadorCuracion, true, duracionDescansoHoras);
     if (emboscadaProgramada && !campaignManager.DebugIgnorarCombatesActivo)
     {
       if (campamentoVisual) campamentoVisual.Terminar(true);
@@ -1046,7 +1058,8 @@ public class MenuDescanso : MonoBehaviour
       campaignManager.CapturarHoraCombatePendiente(campaignManager.ObtenerHoraActual());
       campaignManager.BATALLA_EnCurso = 11;
       campaignManager.EMBOSCADA_EnCurso = 3;
-      campaignManager.EscribirLog(TRADU.i.Traducir("-La Caravana ha sufrido un Ataque durante el descanso. Probabilidades ") + chancesAtaqueACaravana + TRADU.i.Traducir("% - Tirada: 1d100 = ") + tiradaEmboscadaDescanso);
+      campaignManager.EscribirLog(TRADU.i.Traducir("-La Caravana ha sufrido un Ataque durante el descanso. Probabilidades ") + chancesAtaqueACaravana + TRADU.i.Traducir("% - Tirada: 1d100 = ") + tiradaEmboscadaDescanso,
+        textoFlotante: CampaignManager.TextoFlotanteAtaqueDescanso());
       campaignManager.TryAutosaveCampania("descanso_interrumpido", out _);
       TutorialTooltipManager.TryShow(TooltipEmboscadaNormalId);
       // Homenaje interrumpido: toda la caravana pelea Furiosa (AdministradorEscenas) y abre con banters de furia.
@@ -1076,7 +1089,6 @@ public class MenuDescanso : MonoBehaviour
     campaignManager.FinalizarContinuacionDescanso();
     }
     IntentarEncontrarAtajoSuperficieTrasDescanso();
-    campaignManager.CompletarObrasEnCurso();
 
     if (tareaCivilSeleccionada == 1)
     {
@@ -1095,15 +1107,20 @@ public class MenuDescanso : MonoBehaviour
 
     } //Recoleccion Materiales
 
+    // La recolección de este descanso puede cubrir una mejora que faltaba pagar.
+    campaignManager.ResolverObrasEncargadas();
+    campaignManager.CompletarObrasEnCurso();
+    campaignManager.ResolverMejorasSequitosEncargadas();
+    // Reponer una sola vez, con el nivel de Mercaderes ya actualizado.
+    campaignManager.scSequitoMercaderes.GenerarItemsVendidos();
+
     // Consumo diario (2026-12-15): la racion se come al amanecer (CampaignManager.ConsumirRacionDiaria).
     // Aca solo queda el extra de la Feria: un 20% de la racion diaria.
     float consumo = 0f;
     if (tareaCivilSeleccionada == 3)
     {
       consumo = CampaignManager.Instance.ObtenerConsumoDiarioSuministros() * ExtraRacionFeria;
-      int random = UnityEngine.Random.Range(0, 6);
-      CampaignManager.Instance.CambiarEsperanzaActual(10 + random);
-
+      CampaignManager.Instance.CambiarEsperanzaActual(EsperanzaBaseFeria);
     } //Fiesta
 
     //Modificadores de Climas
@@ -1244,7 +1261,7 @@ public class MenuDescanso : MonoBehaviour
     gameObject.SetActive(false);
 
     int alcanceExploracion = Mathf.Max(1, CampaignManager.Instance.ObtenerDistanciaVisionEfectiva());
-    CampaignManager.Instance.scMapaManager.nodoActual.TiradaExploracion(chancesExploracion, true, "", false, alcanceExploracion);
+    CampaignManager.Instance.scMapaManager.nodoActual.TiradaExploracion(chancesExploracion, true, "", false, alcanceExploracion, pasiva: true);
 
     //Efectos Esperanza en Descanso - Se van Civiles
     if (CampaignManager.Instance.GetEsperanzaActual() < 20 && CampaignManager.Instance.GetEsperanzaActual() > 10)
@@ -1386,36 +1403,23 @@ public class MenuDescanso : MonoBehaviour
     }
   }
 
-    // Reloj independiente del panel, que ya se cerró cuando arranca la secuencia de campamento.
-    private TMPro.TextMeshProUGUI horaAcampada;
-    private void AbrirRelojCampamento()
-    {
-        var canvas = GetComponentInParent<Canvas>(true);
-        if (!canvas || LibroUI.TutorialClasico || CampaignManager.EsZonaSiempreNoche()) return;
-        var placa = LibroUI.Papel(canvas.rootCanvas.transform, "Consejo", 0, 0, 234, 65).rectTransform;
-        placa.anchorMin = placa.anchorMax = new Vector2(1, 0);
-        placa.anchoredPosition = new Vector2(-155, 211);
-        horaAcampada = LibroUI.Texto(placa,"",10,6,214,53,29,LibroUI.Oro,TMPro.TextAlignmentOptions.Center,true);
-    }
-
   internal async Task TranscurrirHorasDescanso(
     float horas,
     float multiplicadorAliento,
     float multiplicadorCuracion,
-    bool actualizarContinuacionPendiente)
+    bool actualizarContinuacionPendiente,
+    float? horasPrevistas = null)
   {
     if (horas <= .0001f) return;
     campamentoVisual = CampamentoDescanso.Abrir(CampaignManager.Instance);
     try
     {
-      if (campamentoVisual) campamentoVisual.Iniciar();
-            AbrirRelojCampamento();
+      // Mostrar la duración prevista evita anticipar una emboscada.
+      if (campamentoVisual) campamentoVisual.Iniciar(horasPrevistas ?? horas);
       await AvanzarHorasDescanso(horas, multiplicadorAliento, multiplicadorCuracion, actualizarContinuacionPendiente);
     }
     finally
     {
-            if (horaAcampada) Destroy(horaAcampada.transform.parent.gameObject);
-            horaAcampada = null;
       if (campamentoVisual) campamentoVisual.Terminar();
     }
   }
@@ -1436,11 +1440,6 @@ public class MenuDescanso : MonoBehaviour
           multiplicadorCuracion,
           true);
         restantes -= delta;
-                if (horaAcampada)
-                {
-                    var reloj = CampaignManager.Instance;
-                    horaAcampada.text = reloj.FormatearHoraCampania(reloj.ObtenerHoraActual());
-                }
         if (actualizarContinuacionPendiente)
         {
           CampaignManager.Instance.AvanzarProgresoDescansoPendiente(delta);

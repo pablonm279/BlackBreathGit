@@ -140,10 +140,9 @@ public class SequitoMercaderes : MonoBehaviour
         return Mathf.Max(1, Mathf.RoundToInt(item.iPrecio * PorcentajeVenta()));
     }
 
-    public int CostoMejoraTiendas()
-    {
-        return 30 + NivelTiendas() * 12;
-    }
+    public int CostoMejoraTiendas() => CostoMejoraTiendas(NivelTiendas());
+
+    internal static int CostoMejoraTiendas(int nivel) => 30 + nivel * 12;
 
     public bool IntentarComprar(Item item)
     {
@@ -207,6 +206,14 @@ public class SequitoMercaderes : MonoBehaviour
 
     public void MejorarTiendas()
     {
+        var cm = CampaignManager.Instance;
+        if (!cm) return;
+        if (!LibroUI.TutorialClasico)
+        {
+            cm.AlternarMejoraSequito(CampaignManager.MejoraMercaderes);
+            Actualizar();
+            return;
+        }
         int costo = CostoMejoraTiendas();
         if (CampaignManager.Instance.GetMaterialesActuales() >= costo && CampaignManager.Instance.sequitoMercaderesTier < 3)
         {

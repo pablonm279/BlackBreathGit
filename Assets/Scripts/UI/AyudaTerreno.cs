@@ -134,8 +134,8 @@ internal sealed class AyudaTerreno
                       "Se falhar em Reflexos (CD 14), sofre 2d10 de dano de frio.", "反射豁免（难度14）失败则受到2d10点冰霜伤害。"), Tono.Riesgo);
             case TrampaEnredaderaEspinosa:
                 return (T("Enredadera espinosa", "Thorny vines", "Trepadeira espinhosa", "荆棘藤蔓"),
-                    T("3–6 de daño. Si fallas Reflejos (CD 14), puedes quedar inmóvil.", "3–6 damage. A failed Reflex save (DC 14) can immobilize you.",
-                      "3–6 de dano. Uma falha em Reflexos (CD 14) pode imobilizar você.", "受到3–6点伤害。反射豁免（难度14）失败可能导致定身。"), Tono.Riesgo);
+                    T("3–7 de daño. Si fallas Reflejos (CD 14), puedes quedar inmóvil.", "3–7 damage. A failed Reflex save (DC 14) can immobilize you.",
+                      "3–7 de dano. Uma falha em Reflexos (CD 14) pode imobilizar você.", "受到3–7点伤害。反射豁免（难度14）失败可能导致定身。"), Tono.Riesgo);
             case TrampaImprovisadaTribal:
                 return (T("Trampa improvisada", "Makeshift trap", "Armadilha improvisada", "简易陷阱"),
                     T("3–11 de daño. Si fallas Reflejos (CD 12), pierdes 3 de Defensa durante 3 turnos.",

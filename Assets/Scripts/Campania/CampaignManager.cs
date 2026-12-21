@@ -105,6 +105,7 @@ public partial class CampaignManager : MonoBehaviour
   internal bool VistaExploradoresActiva => enviandoExploradores ||
     (scMenuCaravana && scMenuCaravana.InformeExploradoresAbierto);
   private GameObject indicadorPasoTiempoRoot;
+  private AsentamientoManager.RelojPasoTiempo relojPasoTiempo;
   private CanvasGroup grupoIndicadorPasoTiempo;
   private Coroutine rutinaIndicadorPasoTiempo;
   private int solicitudesIndicadorPasoTiempo;
@@ -249,6 +250,7 @@ public partial class CampaignManager : MonoBehaviour
   public int numeroTurno => ObtenerDiaCalendario();
   [SerializeField] private bool antorchasEncendidas = true;
   private CaravanTorchLight[] lucesAntorchasCaravana;
+  private SolLuzSagradaCaravana solLuzSagradaCaravana;
   [SerializeField] private float progresoFatigaHoras;
   [SerializeField] private float acumuladorEfectosSequitosHoras;
   [SerializeField] private bool combateHoraCapturada;
@@ -276,7 +278,7 @@ public partial class CampaignManager : MonoBehaviour
   private bool continuacionDescansoGestionadaPorMenu;
   public const float HorasPorPasoMapa = 5f;
   private const float HoraInicioNoche = 21f;
-  private const float HoraFinNoche = 6f;
+  internal const float HoraFinNoche = 6f;
   private const string TEXTO_LOG_INICIO_CAMPANIA = "El viaje de la caravana ha comenzado.";
   private bool logInicioCampaniaEscrito;
   public bool MoviendoCaravana = false;
@@ -287,8 +289,9 @@ public partial class CampaignManager : MonoBehaviour
   private int zonaPrimeraFaccionCombate;
   private string primeraFaccionCombate = string.Empty;
   private int combatesRegistradosZona;
-  private const float MultiplicadorVelocidadSobrecarga = 0.70f;
-  private const float MultiplicadorDuracionAtajoSubterraneo = 0.50f;
+  internal const int ExcesoCargaCastigoMaximo = 45;
+  internal const int SuministrosPorSacrificarBuey = 10;
+  internal const float MultiplicadorDuracionAtajoSubterraneo = 0.50f;
   private float multiplicadorVelocidadVisualViajeActual = 1f;
   private bool estadoSobrecargaInicializado;
   private bool sobrecargaAnterior;
@@ -1422,7 +1425,6 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       RestaurarRecursosDesdeSave(savePendiente.campaign);
       RestaurarSeleccionBatallaDesdeSave(savePendiente.party);
       FinalizarCargaCampania(savePendiente);
-      MigrarEncargosSinPago(savePendiente.campaign);
       TutorialDirector.AplicarRestauracionPendienteSiCorresponde();
 
       debeEscribirLogInicioEnStart = false;
@@ -1513,8 +1515,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   {
     CambiarCivilesActuales(110);
     CambiarEsperanzaActual(60);
-    CambiarSuministrosActuales(300);
-    CambiarMaterialesActuales(50);
+    // Conservar la carga del tutorial y dejar margen para el botin inicial de una partida normal.
+    bool recursosGuiados = DebeUsarConfiguracionTutorial();
+    CambiarSuministrosActuales(recursosGuiados ? 300 : 200);
+    CambiarMaterialesActuales(recursosGuiados ? 50 : 35);
     CambiarBueyesActuales(22);
 
     if (scTutorialManager.tutorialActivo)
@@ -1526,7 +1530,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     CambiarOroActual(400);
-    CambiarValorAlientoNegroHoras(DebeUsarConfiguracionTutorial() ? 18f : 5f);
+    CambiarValorAlientoNegroHoras(DebeUsarConfiguracionTutorial() ? 12f : 5f);
     // Milicianos iniciales gratuitos: no descuentan civiles, oro ni esperanza.
     milicia ??= new MiliciaCaravana();
     milicia.InicializarNuevaCampania();
@@ -1551,6 +1555,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     InicializarPresagiosNuevaCampania(zonaInicial);
+    // GenerarZona incrementa la fase antes de construir la primera region.
+    scAtributosZona.FASE = 0;
     scAtributosZona.GenerarZona(zonaInicial);
     RegistrarZonaVisitada(scAtributosZona != null ? scAtributosZona.ID : zonaInicial);
     if (scAtributosZona != null)
@@ -1848,6 +1854,12 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         TRADU.IdiomaPortugues => $"-{personaje.sNombre} falha em Fortitude CD 10 e fica Doente por {horasEnfermo} h.",
         TRADU.IdiomaChinoSimplificado => $"-{personaje.sNombre} 未通过坚韧检定（难度10），获得患病，持续{horasEnfermo}小时。",
         _ => $"-{personaje.sNombre} falla Fortaleza DC 10 y obtiene Enfermo por {horasEnfermo} h."
+      }, textoFlotante: idioma switch
+      {
+        TRADU.IdiomaIngles => $"-{personaje.sNombre} becomes Sick for {horasEnfermo} h.",
+        TRADU.IdiomaPortugues => $"-{personaje.sNombre} fica Doente por {horasEnfermo} h.",
+        TRADU.IdiomaChinoSimplificado => $"-{personaje.sNombre} 患病，持续{horasEnfermo}小时。",
+        _ => $"-{personaje.sNombre} queda Enfermo por {horasEnfermo} h."
       });
     }
   }
@@ -1923,10 +1935,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       personaje.AplicarBendecidoHoras(96f);
       EncolarLogPresagioInicio(idioma switch
       {
-        TRADU.IdiomaIngles => $"-{personaje.sNombre} passes Mental DC 13 and becomes Blessed for 96 h.",
-        TRADU.IdiomaPortugues => $"-{personaje.sNombre} passa em Mental CD 13 e fica Abençoado por 96 h.",
-        TRADU.IdiomaChinoSimplificado => $"-{personaje.sNombre} 通过心智检定（难度13），获得祝福状态，持续96小时。",
-        _ => $"-{personaje.sNombre} supera Mental DC 13 y obtiene Bendecido por 96 h."
+        TRADU.IdiomaIngles => $"-{personaje.sNombre} becomes Blessed for 96 h.",
+        TRADU.IdiomaPortugues => $"-{personaje.sNombre} fica Abençoado por 96 h.",
+        TRADU.IdiomaChinoSimplificado => $"-{personaje.sNombre} 获得祝福状态，持续96小时。",
+        _ => $"-{personaje.sNombre} queda Bendecido por 96 h."
       });
     }
 
@@ -1937,15 +1949,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       EncolarLogPresagioInicio(idioma switch
       {
         TRADU.IdiomaIngles => singular
-          ? $"-Facing the region's Unbearable Corruption, {nombres} fails a DC 8 Fortitude check and becomes Corrupted."
-          : $"-Facing the region's Unbearable Corruption, {nombres} fail a DC 8 Fortitude check and become Corrupted.",
+          ? $"-{nombres} becomes Corrupted."
+          : $"-{nombres} become Corrupted.",
         TRADU.IdiomaPortugues => singular
-          ? $"-Diante da Corrupção Insuportável da região, {nombres} falha em um teste de Fortitude CD 8 e fica Corrompido."
-          : $"-Diante da Corrupção Insuportável da região, {nombres} falham em um teste de Fortitude CD 8 e ficam Corrompidos.",
-        TRADU.IdiomaChinoSimplificado => $"-面对该区域难耐的腐蚀，{nombres}未通过坚韧检定（难度8），陷入腐蚀状态。",
+          ? $"-{nombres} fica Corrompido."
+          : $"-{nombres} ficam Corrompidos.",
+        TRADU.IdiomaChinoSimplificado => $"-{nombres}陷入腐蚀状态。",
         _ => singular
-          ? $"-Ante la Corrupción Insoportable de la región, {nombres} falla una prueba de Fortaleza DC 8 y queda Corrupto."
-          : $"-Ante la Corrupción Insoportable de la región, {nombres} fallan una prueba de Fortaleza DC 8 y quedan Corruptos."
+          ? $"-{nombres} queda Corrupto."
+          : $"-{nombres} quedan Corruptos."
       });
     }
 
@@ -3096,6 +3108,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return;
     }
 
+    if (LuzSagrada && (!solLuzSagradaCaravana || solLuzSagradaCaravana.transform.parent != scMapaManager.goCaravana.transform))
+    {
+      if (solLuzSagradaCaravana) Destroy(solLuzSagradaCaravana.gameObject);
+      var sol = new GameObject("Sol de Luz Sagrada");
+      sol.layer = scMapaManager.goCaravana.layer;
+      sol.transform.SetParent(scMapaManager.goCaravana.transform, false);
+      solLuzSagradaCaravana = sol.AddComponent<SolLuzSagradaCaravana>();
+      solLuzSagradaCaravana.Configurar(this);
+    }
+
     if (lucesAntorchasCaravana == null || lucesAntorchasCaravana.Length == 0)
     {
       lucesAntorchasCaravana = scMapaManager.goCaravana.GetComponentsInChildren<CaravanTorchLight>(true);
@@ -3188,6 +3210,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     int diaAnterior = ObtenerDiaCalendario();
     bool eraNoche = EsNocheActual();
     float horaInicioTramo = ObtenerHoraActual();
+    if (!EsZonaSiempreNoche() && ObtenerSiguienteHoraAbsoluta(horasTotales, HoraInicioNoche) <= horasTotales + horas)
+      EncolarVineta(TipoVineta.Noche);
     horasTotales = Math.Max(0d, horasTotales + horas);
     // Los efectos del tramo ya se fechan con el reloj nuevo. Su cabecera va primero.
     RegistrarAperturaDiaEnBitacora(diaAnterior);
@@ -3215,7 +3239,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       avanceAliento -= prevenido;
       if (avanceAliento > 0f)
       {
-        CambiarValorAlientoNegroHoras(avanceAliento);
+        CambiarValorAlientoNegroHoras(avanceAliento,
+          tipo == TipoAvanceTiempoCampania.Viaje || tipo == TipoAvanceTiempoCampania.Descanso);
       }
     }
 
@@ -3253,31 +3278,25 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       yield break;
     }
 
-    bool mostrarIndicador = tipo == TipoAvanceTiempoCampania.Posada
-      || tipo == TipoAvanceTiempoCampania.Asentamiento;
-    if (mostrarIndicador)
+    bool mostrarIndicador = tipo != TipoAvanceTiempoCampania.Exploradores && tipo != TipoAvanceTiempoCampania.Viaje;
+    if (mostrarIndicador) MostrarIndicadorPasoTiempo(horas, mostrarCuentaAtrasCenizas);
+    try
     {
-      MostrarIndicadorPasoTiempo();
-    }
-    var textoCuenta = mostrarCuentaAtrasCenizas && indicadorPasoTiempoRoot
-      ? indicadorPasoTiempoRoot.GetComponentInChildren<TextMeshProUGUI>() : null;
-    while (restantes > 0.0001f)
-    {
-      if (textoCuenta)
-        textoCuenta.text = BitacoraTextos.T("El tiempo pasa\u2026", "Time passes\u2026", "O tempo passa\u2026", "\u65f6\u95f4\u6d41\u901d\u2026") + "  " + Mathf.CeilToInt(restantes) + " h";
-      float delta = Mathf.Min(restantes, Mathf.Max(0f, Time.deltaTime));
-      if (delta <= 0f)
+      while (restantes > 0.0001f)
       {
+        float delta = Mathf.Min(restantes, Mathf.Max(0f, Time.deltaTime));
+        if (delta > 0f)
+        {
+          AvanzarTiempoCampania(delta, tipo, multiplicadorAliento, multiplicadorCuracion, progresarActividades);
+          restantes -= delta;
+          if (mostrarIndicador) relojPasoTiempo.Actualizar();
+        }
         yield return null;
-        continue;
       }
-      AvanzarTiempoCampania(delta, tipo, multiplicadorAliento, multiplicadorCuracion, progresarActividades);
-      restantes -= delta;
-      yield return null;
     }
-    if (mostrarIndicador)
+    finally
     {
-      OcultarIndicadorPasoTiempo();
+      if (mostrarIndicador) OcultarIndicadorPasoTiempo();
     }
   }
 
@@ -3324,18 +3343,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     NotificarCenizasTutorialContinuadas();
   }
 
-  public void MostrarIndicadorPasoTiempo()
+  private void MostrarIndicadorPasoTiempo(float horas, bool cenizas)
   {
-    solicitudesIndicadorPasoTiempo++;
     AsegurarIndicadorPasoTiempo();
-    if (indicadorPasoTiempoRoot == null || grupoIndicadorPasoTiempo == null)
-    {
-      return;
-    }
-
+    solicitudesIndicadorPasoTiempo++;
+    relojPasoTiempo.Iniciar(this, horas,
+      cenizas ? TRADU.i.Traducir("Cenizas en el Camino")
+              : BitacoraTextos.T("Caravana", "Caravan", "Caravana", "车队"),
+      BitacoraTextos.T("El tiempo pasa…", "Time passes…", "O tempo passa…", "时间流逝…"), cenizas);
     indicadorPasoTiempoRoot.SetActive(true);
-    if (indicadorPasoTiempoRoot.GetComponentInChildren<TextMeshProUGUI>() is TextMeshProUGUI etiqueta)
-      etiqueta.text = "Time Passes...";
     AnimarIndicadorPasoTiempo(1f, false);
   }
 
@@ -3381,30 +3397,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     grupoIndicadorPasoTiempo.interactable = false;
     grupoIndicadorPasoTiempo.blocksRaycasts = false;
 
-    GameObject textoGo = new GameObject(
-      "Texto",
-      typeof(RectTransform),
-      typeof(CanvasRenderer),
-      typeof(TextMeshProUGUI));
-    textoGo.transform.SetParent(indicadorPasoTiempoRoot.transform, false);
-
-    RectTransform textoRect = textoGo.GetComponent<RectTransform>();
-    textoRect.anchorMin = new Vector2(0.5f, 0f);
-    textoRect.anchorMax = new Vector2(0.5f, 0f);
-    textoRect.pivot = new Vector2(0.5f, 0f);
-    textoRect.anchoredPosition = new Vector2(0f, 48f);
-    textoRect.sizeDelta = new Vector2(760f, 52f);
-
-    TextMeshProUGUI texto = textoGo.GetComponent<TextMeshProUGUI>();
-    texto.text = "Time Passes...";
-    texto.font = Resources.Load<TMP_FontAsset>("Fuentes/Cinzel/CinzelDecorative-Regular SDF");
-    texto.fontSize = 25f;
-    texto.characterSpacing = 1.5f;
-    texto.alignment = TextAlignmentOptions.Center;
-    texto.color = new Color(0.88f, 0.86f, 0.80f, 0.72f);
-    texto.textWrappingMode = TextWrappingModes.NoWrap;
-    texto.raycastTarget = false;
-
+    relojPasoTiempo = AsentamientoManager.RelojPasoTiempo.EnPantalla(this, (RectTransform)indicadorPasoTiempoRoot.transform);
     indicadorPasoTiempoRoot.SetActive(false);
   }
 
@@ -3445,7 +3438,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   {
     if (scAlientoNegroVFX != null)
     {
-      scAlientoNegroVFX.AvanzarAlientoNegro(0);
+      scAlientoNegroVFX.FinalizarSeguimientoTiempoCampania();
     }
     creditoPrevencionAlientoHoras = 0f;
     RefrescarBarraPersonajesCampania(true);
@@ -4653,7 +4646,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       || (!string.IsNullOrEmpty(pasoAntes.targetId) && pasoAntes.targetId.StartsWith("tuto_nodoclaromist"));
   }
 
-  void RevelarNodoPorExploradores(Nodo nodo, bool revelarFaccionCombate, ResultadoExploradoresCampania resultado)
+  void RevelarNodoPorExploradores(Nodo nodo, bool exitoCritico, ResultadoExploradoresCampania resultado)
   {
     if (nodo == null)
     {
@@ -4675,13 +4668,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
             "-Revelar o destino concede 1 acúmulo de Vigilante que reduz Descuidado.", "-侦察揭示了目的地，获得的1层警戒抵消了1层疏于防备。"));
     }
 
-    if (revelarFaccionCombate && EsTipoNodoDeCombateConScout(nodo.tipoNodo) && scMenuBatallas != null)
+    if (nodo.EsBatallaNormalOElite() || (exitoCritico && (nodo.tipoNodo == 11 || nodo.tipoNodo == 15)))
     {
-      if (scMenuBatallas.TryGenerarFaccionScout(nodo, out string factionId, out string factionName))
-      {
-        nodo.RegistrarFaccionScoutRevelada(factionId, factionName);
-        resultado.faccionReveladaNombre = factionName;
-      }
+      RevelarFaccionScout(nodo);
+      resultado.faccionReveladaNombre = nodo.ObtenerFaccionScoutReveladaNombre();
     }
 
     if (scMapaManager != null)
@@ -4690,9 +4680,13 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
   }
 
-  bool EsTipoNodoDeCombateConScout(int tipoNodo)
+  internal void RevelarFaccionScout(Nodo nodo)
   {
-    return tipoNodo == 1 || tipoNodo == 8 || tipoNodo == 11 || tipoNodo == 15;
+    if (nodo.EstaReveladoParaExploradores() && !nodo.TieneFaccionScoutRevelada() && scMenuBatallas != null
+        && scMenuBatallas.TryGenerarFaccionScout(nodo, out string factionId, out string factionName))
+    {
+      nodo.RegistrarFaccionScoutRevelada(factionId, factionName);
+    }
   }
 
   void EscribirLogResultadoExploradores(ResultadoExploradoresCampania resultado)
@@ -5302,6 +5296,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       nodoData.revelado = nodo.revelado;
       nodoData.yatiroConexiones = nodo.yatiroConexiones;
       nodoData.nodoIncendiado = nodo.nodoIncendiado;
+      nodoData.servicioAsentamientoQuemado = nodo.ServicioAsentamientoQuemado;
       nodoData.nodoRitual = nodo.nodoRitual;
       nodoData.marcaRitualKaleTav = nodo.marcaRitualKaleTav;
       nodoData.tipoNodoOriginalRitual = nodo.tipoNodoOriginalRitual;
@@ -5439,6 +5434,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.actividadSeleccionada = personaje.PuedeRealizarActividades() ? personaje.ActividadSeleccionada : 0;
     data.actividadFijada = personaje.ActividadFijada;
     data.libroMejoras = LibroFicha.Guardar(personaje);
+    data.diarioOrigenAmpliado = DiarioPersonal.UsaOrigenAmpliado(personaje);
     data.nivelPuntoAtributo = personaje.NivelPuntoAtributo;
     data.nivelPuntoTS = personaje.NivelPuntoTS;
     data.nivelPuntoHabilidad = personaje.NivelPuntoHabilidad;
@@ -6412,6 +6408,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     personaje.ActividadSeleccionada = data.actividadSeleccionada;
     personaje.ActividadFijada = data.actividadFijada;
     LibroFicha.Leer(personaje, data.libroMejoras);
+    DiarioPersonal.CargarVersionOrigen(personaje, data.diarioOrigenAmpliado);
     personaje.NivelPuntoAtributo = data.nivelPuntoAtributo;
     personaje.NivelPuntoTS = data.nivelPuntoTS;
     personaje.NivelPuntoHabilidad = data.nivelPuntoHabilidad;
@@ -8274,7 +8271,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         EscribirLog(TRADU.i.Traducir("-La Caravana ha sufrido un Ataque durante el descanso. Probabilidades ")
           + chanceEmboscada
           + TRADU.i.Traducir("% - Tirada: 1d100 = ")
-          + tiradaEmboscada);
+          + tiradaEmboscada, textoFlotante: TextoFlotanteAtaqueDescanso());
         TryAutosaveCampania("descanso_interrumpido_reanudado", out _);
         scMenuBatallas.EventoBatallaCaravana(0, 3);
 
@@ -8328,7 +8325,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     var vista = CampamentoDescanso.Abrir(this);
     try
     {
-      if (vista) vista.Iniciar();
+      if (vista) vista.Iniciar(descansoHorasRestantes);
       yield return AvanzarHorasDescansoCargado(horas, multiplicadorAliento, multiplicadorCuracion);
     }
     finally
@@ -8472,7 +8469,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (emboscadaEnemiga)
     {
-      EscribirLog(FormatearLogTiradaEmboscada(true, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada));
+      EscribirLog(FormatearLogTiradaEmboscada(true, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada),
+        textoFlotante: TextoFlotanteEmboscada(true));
       return 1;
     }
 
@@ -8485,7 +8483,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         randomEmboscada);
       if (anunciarEmboscadaAliada)
       {
-        EscribirLog(logEmboscadaAliada);
+        EscribirLog(logEmboscadaAliada, textoFlotante: TextoFlotanteEmboscada(false));
       }
       else
       {
@@ -8526,7 +8524,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
     else if (!string.IsNullOrEmpty(logEmboscadaViajePendiente))
     {
-      EscribirLog(logEmboscadaViajePendiente, tipo: TipoEntradaViaje.Batalla);
+      EscribirLog(logEmboscadaViajePendiente, tipo: TipoEntradaViaje.Batalla,
+        textoFlotante: TextoFlotanteEmboscada(false));
       logEmboscadaViajePendiente = null;
     }
 
@@ -8687,10 +8686,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     multiplicadorVelocidadVisualViajeActual = efectosViajeCaravana.multiplicadorVelocidadVisual <= 0f
       ? 1f
       : efectosViajeCaravana.multiplicadorVelocidadVisual;
-    if (SeLlevaDemasiadaCarga())
-    {
-      multiplicadorVelocidadVisualViajeActual *= MultiplicadorVelocidadSobrecarga;
-    }
+    multiplicadorVelocidadVisualViajeActual *= MultiplicadorVelocidadPorSobrecarga(ObtenerExcesoCargaActual());
     animCaravana.speed = multiplicadorVelocidadVisualViajeActual;
 
     // Inicia sonido de caravana en movimiento
@@ -9006,7 +9002,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
       if (emboscadaEnemiga)
       {
-        EscribirLog(FormatearLogTiradaEmboscada(true, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada));
+        EscribirLog(FormatearLogTiradaEmboscada(true, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada),
+          textoFlotante: TextoFlotanteEmboscada(true));
         scMenuBatallas.EventoBatallaNormal(0, 1); //Emboscada
 
       }
@@ -9014,7 +9011,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       {
         if (emboscadaAliada)
         {
-          EscribirLog(FormatearLogTiradaEmboscada(false, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada));
+          EscribirLog(FormatearLogTiradaEmboscada(false, chanceEmboscadaEnemiga, chanceEmboscadaAliada, randomEmboscada),
+            textoFlotante: TextoFlotanteEmboscada(false));
           scMenuBatallas.EventoBatallaNormal(0, 2); //Emboscada a favor de la caravana
         }
         else
@@ -9268,6 +9266,34 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
   }
 
+  // Aviso flotante de emboscada: solo lo ocurrido (la bitácora conserva la tirada).
+  internal static string TextoFlotanteEmboscada(bool emboscadaEnemiga)
+  {
+    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+    string color = emboscadaEnemiga ? "#ff9a9a" : "#8ad8ff";
+    string texto = idioma switch
+    {
+      TRADU.IdiomaIngles => emboscadaEnemiga ? "-The caravan was ambushed." : "-You ambushed the enemies.",
+      TRADU.IdiomaPortugues => emboscadaEnemiga ? "-A caravana sofreu uma emboscada." : "-Você emboscou os inimigos.",
+      TRADU.IdiomaChinoSimplificado => emboscadaEnemiga ? "-车队遭到了伏击。" : "-你伏击了敌人。",
+      _ => emboscadaEnemiga ? "-La caravana ha sido emboscada." : "-Has emboscado a los enemigos."
+    };
+    return $"<color={color}>{texto}</color>";
+  }
+
+  // Aviso flotante del ataque durante el descanso, sin probabilidades ni tirada.
+  internal static string TextoFlotanteAtaqueDescanso()
+  {
+    int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
+    return idioma switch
+    {
+      TRADU.IdiomaIngles => "-The Caravan was attacked during the rest.",
+      TRADU.IdiomaPortugues => "-A Caravana foi atacada durante o descanso.",
+      TRADU.IdiomaChinoSimplificado => "-车队在休整时遭到袭击。",
+      _ => "-La Caravana ha sufrido un Ataque durante el descanso."
+    };
+  }
+
   string FormatearLogTiradaEmboscada(bool emboscadaEnemiga, int chanceEmboscadaEnemiga, int chanceEmboscadaAliada, int tirada)
   {
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
@@ -9415,7 +9441,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
 
 
-      LibroDocumento.Vincular(goUIVictoriaZona.transform,"Acta");
+      if (scAtributosZona.ID == PrePartidaManager.ZonaBosqueArdiente)
+        CierreDemoAscua.Preparar(goUIVictoriaZona);
+      else
+        LibroDocumento.Vincular(goUIVictoriaZona.transform,"Acta");
       goUIVictoriaZona.SetActive(true);
 
       CambiarSuministrosActuales(120);
@@ -10661,29 +10690,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
       if (pers.TieneRasgo(PersonajeTraitCatalog.TraitBeodo))
       {
-        CambiarFatigaActual(1);
+        pers.horasResaca = Mathf.Max(pers.horasResaca, 24f);
         CambiarOroActual(-10);
         string mensajeBeodo = idiomaTrait switch
         {
-          TRADU.IdiomaIngles => pers.sNombre + " drinks away the stop. Gains Fatigue and spends 10 Gold.",
-          TRADU.IdiomaPortugues => pers.sNombre + " bebe demais na parada. Recebe Fadiga e gasta 10 de Ouro.",
-          TRADU.IdiomaChinoSimplificado => pers.sNombre + " 在停留期间贪杯，获得疲劳并花费10金币。",
-          _ => pers.sNombre + " se entrega a la bebida en la parada. Obtiene Fatiga y gasta 10 Oro."
+          TRADU.IdiomaIngles => pers.sNombre + " drinks away the stop. Gains Hangover for 24 hours and spends 10 Gold.",
+          TRADU.IdiomaPortugues => pers.sNombre + " bebe demais na parada. Recebe Ressaca por 24 horas e gasta 10 de Ouro.",
+          TRADU.IdiomaChinoSimplificado => pers.sNombre + " 在停留时喝多了，宿醉持续 24 小时，花费 10 金币。",
+          _ => pers.sNombre + " se entrega a la bebida en la parada. Obtiene Resaca por 24 horas y gasta 10 Oro."
         };
         EscribirLog("-" + mensajeBeodo);
-      }
-
-      if (pers.TieneRasgo(PersonajeTraitCatalog.TraitConvincente))
-      {
-        CambiarCivilesActuales(5);
-        string mensajeConvincente = idiomaTrait switch
-        {
-          TRADU.IdiomaIngles => pers.sNombre + " wins over the locals. +5 Civilians.",
-          TRADU.IdiomaPortugues => pers.sNombre + " convence os moradores. +5 Civis.",
-          TRADU.IdiomaChinoSimplificado => pers.sNombre + " 说服了当地居民。+5 平民。",
-          _ => pers.sNombre + " convence a los lugareños. +5 Civiles."
-        };
-        EscribirLog("-" + mensajeConvincente);
       }
 
       if (pers.TieneRasgo(PersonajeTraitCatalog.TraitHermitano))
@@ -11330,9 +11346,9 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     float multiplicadorEstado = usarEstadoPendiente
       ? (estadosCaravana != null ? estadosCaravana.ObtenerMultiplicadorVelocidadViajePendiente() : 1f)
       : Mathf.Max(0.01f, multiplicadorVelocidadVisualViajeActual);
-    if (usarEstadoPendiente && SeLlevaDemasiadaCarga())
+    if (usarEstadoPendiente)
     {
-      multiplicadorEstado *= MultiplicadorVelocidadSobrecarga;
+      multiplicadorEstado *= MultiplicadorVelocidadPorSobrecarga(ObtenerExcesoCargaActual());
     }
     velocidad *= multiplicadorEstado;
 
@@ -11628,6 +11644,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   }
   public void CambiarValorAlientoNegroHoras(float horas)
   {
+    CambiarValorAlientoNegroHoras(horas, false);
+  }
+
+  private void CambiarValorAlientoNegroHoras(float horas, bool seguirTiempoVisual)
+  {
     if (Mathf.Approximately(horas, 0f) || (scAtributosZona != null && scAtributosZona.ID == 3))
     {
       return;
@@ -11636,7 +11657,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     EstadoAlientoNegro = Mathf.Max(0f, EstadoAlientoNegro + horas);
     ActualizarTierAlientoNegro();
     RefrescarTextoDistanciaAliento();
-    if (Mathf.Abs(horas) >= HorasPorPasoMapa)
+    if (seguirTiempoVisual)
+    {
+      scAlientoNegroVFX?.SeguirTiempoCampania();
+    }
+    else if (Mathf.Abs(horas) >= HorasPorPasoMapa)
     {
       AvanzarAlientoNegro(Mathf.RoundToInt(horas / HorasPorPasoMapa));
     }
@@ -12247,11 +12272,23 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     return cargaActual;
   }
 
-  public bool SeLlevaDemasiadaCarga()
+  internal int ObtenerExcesoCargaActual()
   {
-    // GetCargaLlevadaActual ya recalcula CargaMaxActual; evita repetir el cálculo de capacidad.
-    return GetCargaLlevadaActual() > CargaMaxActual;
+    int carga = GetCargaLlevadaActual(out int capacidad);
+    return Mathf.Max(0, carga - capacidad);
   }
+
+  public bool SeLlevaDemasiadaCarga() => ObtenerExcesoCargaActual() > 0;
+
+  internal static int PenalizacionVelocidadPorSobrecarga(int exceso)
+    // Cada umbral de peso es un 50% mayor; la escala de castigos no cambia.
+    => Mathf.Clamp(exceso, 0, ExcesoCargaCastigoMaximo) * 2 / 3;
+
+  internal static float MultiplicadorVelocidadPorSobrecarga(int exceso)
+    => 1f - PenalizacionVelocidadPorSobrecarga(exceso) / 100f;
+
+  internal static int PenalizacionEsperanzaPorSobrecarga(int exceso)
+    => PenalizacionVelocidadPorSobrecarga(exceso) / 3;
 
   private void ActualizarAdvertenciaSobrecarga()
   {
@@ -12281,10 +12318,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   private void EvaluarTooltipSobrepesoMateriales()
   {
-    if (GetCargaLlevadaActual() > GetCapacidadDeCargaActual())
-    {
-      TutorialTooltipManager.TryShow(TooltipPersonajePesoId);
-    }
+    // Al iniciar o cargar, los suministros y los bueyes se restauran por separado.
+    // La ayuda en cola solo debe salir si la carga ya estabilizada sigue excediendo la capacidad.
+    bool SigueSobrecargada() => this && GetCargaLlevadaActual(out int capacidad) > capacidad;
+    if (SigueSobrecargada())
+      ContextualTips.Request(TooltipPersonajePesoId, IndicadorPesoTutorial, valid: SigueSobrecargada);
   }
 
   public void EvaluarTooltipPersonajeDescansando()
@@ -12317,7 +12355,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (GetBueyesActual() > 0)
     {
       CambiarBueyesActuales(-1);
-      CambiarSuministrosActuales(20);
+      CambiarSuministrosActuales(SuministrosPorSacrificarBuey);
       CambiarEsperanzaActual(-2);
       EscribirLog(TRADU.i.Traducir("-El sacrificio de Bueyes para obtener Suministros ha provocado preocupación. -2 Esperanza"));
     }
@@ -12368,11 +12406,13 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
   public GameObject alertaEsperanza;
   public GameObject alertaCarga;
 
+  private const int SuministrosPorDescarte = 10;
+
   public void AbandonarSuministros()
   {
-    if (GetSuministrosActuales() > 4)
+    if (GetSuministrosActuales() >= SuministrosPorDescarte)
     {
-      CambiarSuministrosActuales(-5);
+      CambiarSuministrosActuales(-SuministrosPorDescarte);
       CambiarEsperanzaActual(-1);
     }
   }
@@ -12810,10 +12850,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       int pedido = CostoObrasEncargadas();
       string horas = HorasPorMaterialAntorchas.ToString("0.#");
       string texto = BitacoraTextos.T(
-        $"<b>{stock} materiales · Peso {stock * 3}</b>\n\nPagás las mejoras al encargarlas en Caravana. Si cancelás antes de confirmar el descanso, recuperás los materiales.\n\nAntorchas · {CostoEncenderAntorchas} al encender y 1 cada {horas} h de noche.",
-        $"<b>{stock} materials · Weight {stock * 3}</b>\n\nPay for upgrades when you order them in Caravan. Cancel before confirming rest for a full refund.\n\nTorches · {CostoEncenderAntorchas} to light, then 1 per {horas} night hours.",
-        $"<b>{stock} materiais · Peso {stock * 3}</b>\n\nVocê paga ao encomendar melhorias na Caravana. Cancele antes de confirmar o descanso para recuperar os materiais.\n\nTochas · {CostoEncenderAntorchas} para acender e 1 a cada {horas} h à noite.",
-        $"<b>{stock} 材料 · 重量 {stock * 3}</b>\n\n在车队中委托升级时立即支付材料。确认休整前取消可全额退回。\n\n火把 · 点燃消耗 {CostoEncenderAntorchas}，夜间每 {horas} 小时消耗 1。");
+        $"<b>{stock} materiales · Peso {stock * 3}</b>\n\nPagás las mejoras de la caravana al terminar el descanso, si tenés materiales suficientes.\n\nAntorchas · {CostoEncenderAntorchas} al encender y 1 cada {horas} h de noche.",
+        $"<b>{stock} materials · Weight {stock * 3}</b>\n\nPay for caravan upgrades when rest ends, if you have enough materials.\n\nTorches · {CostoEncenderAntorchas} to light, then 1 per {horas} night hours.",
+        $"<b>{stock} materiais · Peso {stock * 3}</b>\n\nVocê paga as melhorias da caravana ao fim do descanso, se tiver materiais suficientes.\n\nTochas · {CostoEncenderAntorchas} para acender e 1 a cada {horas} h à noite.",
+        $"<b>{stock} 材料 · 重量 {stock * 3}</b>\n\n休整结束时支付车队升级所需的材料，材料不足则保留委托。\n\n火把 · 点燃消耗 {CostoEncenderAntorchas}，夜间每 {horas} 小时消耗 1。");
       if (pedido > 0) texto += "\n" + BitacoraTextos.T($"Pagado en obras · {pedido}", $"Paid for orders · {pedido}", $"Pago em obras · {pedido}", $"工程已支付 · {pedido}");
       if (stock >= 2) texto += "\n\n<b>" + BitacoraTextos.T("Clic para descartar 2 materiales.", "Click to discard 2 materials.",
         "Clique para descartar 2 materiais.", "点击丢弃 2 份材料。") + "</b>";
@@ -12832,16 +12872,22 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         $"<b>Load · {peso}/{capacidad}</b>\n{comida} supplies × 1 · {materiales} materials × 3\n\n{bueyes} oxen × {porBuey} capacity with current saddlebags. Base upkeep per ox is 2 supplies a day.",
         $"<b>Carga · {peso}/{capacidad}</b>\n{comida} suprimentos × 1 · {materiales} materiais × 3\n\n{bueyes} bois × {porBuey} de capacidade com os alforjes atuais. Cada boi consome 2 suprimentos por dia na base.",
         $"<b>负重 · {peso}/{capacidad}</b>\n{comida} 补给 × 1 · {materiales} 材料 × 3\n\n{bueyes} 头牛，当前鞍袋每头可承重 {porBuey}。每头牛每天基础消耗 2 份补给。");
-      if (peso > capacidad) texto += "\n\n<color=#FF9B7C>" + BitacoraTextos.T(
-        $"Sobrecarga de {peso - capacidad} · -30% velocidad y -10 Esperanza por tramo.",
-        $"Overloaded by {peso - capacidad} · -30% speed and -10 Hope per leg.",
-        $"Excesso de {peso - capacidad} · -30% de velocidade e -10 de Esperança por trecho.",
-        $"超载 {peso - capacidad} · 速度 -30%，每段路程希望 -10。") + "</color>";
+      int exceso = peso - capacidad;
+      if (exceso > 0)
+      {
+        int velocidad = PenalizacionVelocidadPorSobrecarga(exceso);
+        int esperanza = PenalizacionEsperanzaPorSobrecarga(exceso);
+        texto += "\n\n<color=#FF9B7C>" + BitacoraTextos.T(
+          $"Sobrecarga de {exceso}: -{velocidad}% de velocidad y pérdida de {esperanza} de Esperanza al llegar.",
+          $"Overloaded by {exceso}: -{velocidad}% speed and {esperanza} Hope lost on arrival.",
+          $"Excesso de {exceso}: -{velocidad}% de velocidade e perda de {esperanza} de Esperança na chegada.",
+          $"超重 {exceso}：速度降低 {velocidad}%，抵达时失去 {esperanza} 点希望。") + "</color>";
+      }
       if (bueyes > 0) texto += "\n\n<b>" + BitacoraTextos.T(
-        $"Clic para sacrificar 1 buey. +20 suministros, -{porBuey} capacidad y -2 Esperanza.",
-        $"Click to sacrifice 1 ox. +20 supplies, -{porBuey} capacity and -2 Hope.",
-        $"Clique para sacrificar 1 boi. +20 suprimentos, -{porBuey} de capacidade e -2 de Esperança.",
-        $"点击牺牲 1 头牛。补给 +20，承重 -{porBuey}，希望 -2。") + "</b>";
+        $"Clic para sacrificar 1 buey. +{SuministrosPorSacrificarBuey} suministros, -{porBuey} capacidad y -2 Esperanza.",
+        $"Click to sacrifice 1 ox. +{SuministrosPorSacrificarBuey} supplies, -{porBuey} capacity and -2 Hope.",
+        $"Clique para sacrificar 1 boi. +{SuministrosPorSacrificarBuey} suprimentos, -{porBuey} capacidade e -2 Esperança.",
+        $"点击宰杀 1 头牛：补给 +{SuministrosPorSacrificarBuey}，载重上限 -{porBuey}，希望 -2。") + "</b>";
       tooltipGOBueyes.GetComponentInChildren<TMP_Text>(true).text = texto;
     }
     else if (n == 6) //Oro
@@ -13142,7 +13188,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       {
         case 1: textClimaTooltip.text = ClimaZonaCatalog.ObtenerTooltipCampania(ClimaZonaCatalog.ClimaSol); break;
         case 2: textClimaTooltip.text = TRADU.i.Traducir("Ola de Calor: +1 Fatiga. Día Libre da +5 Esperanza, otras Tareas Civiles dan -3."); break;
-        case 3: textClimaTooltip.text = TRADU.i.Traducir("Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada."); break;
+        case 3: textClimaTooltip.text = TRADU.i.Traducir("Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada."); break;
         case 4: break;
         case 5:
         {
@@ -13368,15 +13414,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     ActualizarAdvertenciaSobrecarga();
 
-    // Escribiendo (p. ej. Últimas palabras): ningun atajo de campania; Escape cierra la ventana de escritura.
-    if (EntradaTextoUI.BloquearAtajos)
-    {
-      if (EntradaMando.EscapeDown())
-      {
-        if (AvisoMuerteUI.Abierto) { AvisoMuerteUI.Cerrar(); }
-      }
-      return;
-    }
+    // El editor de epitafios gestiona la vuelta de cada nivel de edición.
+    if (EntradaTextoUI.BloquearAtajos) return;
 
     bool tutorialConfiguracionActiva = DebeUsarConfiguracionTutorial();
 
@@ -14072,7 +14111,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return;
     }
 
-    bool carga = EstaActiva(alertaCarga) && SeLlevaDemasiadaCarga();
+    int excesoCarga = ObtenerExcesoCargaActual();
+    bool carga = excesoCarga > 0;
     bool cansancio = EstaActiva(alertaFatiga) && FatigaActual > 2;
     if (!carga && !cansancio)
     {
@@ -14082,7 +14122,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (!notaCursorViaje && !CrearNotaCursorViaje()) return;
     string mensaje = carga ? BitacoraTextos.T("Sobrecarga: ", "Overloaded: ", "Sobrecarga: ", "超载：") +
-      VelocidadNotaCursor(MultiplicadorVelocidadSobrecarga) : "";
+      VelocidadNotaCursor(MultiplicadorVelocidadPorSobrecarga(excesoCarga)) : "";
     if (cansancio)
     {
       string fatiga = BitacoraTextos.T("Fatiga: ", "Fatigue: ", "Fadiga: ", "疲劳：") +
@@ -14245,11 +14285,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     finally { profundidadDesenlaceEvento--; }
   }
 
-  public void EscribirLog(string log, bool forzarAunqueNumeroTurno1 = false, TipoEntradaViaje tipo = TipoEntradaViaje.Legada)
+  // textoFlotante: versión corta para el aviso flotante de la derecha (sin tiradas ni
+  // probabilidades). null = el mismo texto de la bitácora; vacío = sin aviso flotante.
+  public void EscribirLog(string log, bool forzarAunqueNumeroTurno1 = false, TipoEntradaViaje tipo = TipoEntradaViaje.Legada,
+    string textoFlotante = null)
   {
+    string flotante = textoFlotante ?? log;
     if (profundidadDesenlaceEvento > 0)
     {
-      EscribirLogSinBitacora(log, forzarAunqueNumeroTurno1);
+      if (!string.IsNullOrWhiteSpace(flotante))
+        EscribirLogSinBitacora(flotante, forzarAunqueNumeroTurno1);
       return;
     }
     if (logDeCampania == null) return;
@@ -14261,14 +14306,15 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     // Durante la intro se conserva la bitácora, pero no se crean mensajes
     // flotantes sobre el mapa. Al terminar la intro se habilitan también en el Día 1.
     if (!forzarAunqueNumeroTurno1 && IntroCampaniaActivaOPendiente) return;
+    if (string.IsNullOrWhiteSpace(flotante)) return;
 
     if (bloqueoTextosFlotantesCampania > 0)
     {
-      colaTextosSuspendidosCampania.Enqueue((log, Color.cyan));
+      colaTextosSuspendidosCampania.Enqueue((flotante, Color.cyan));
       return;
     }
 
-    GenerarTextoFlotanteCampaña(log, Color.cyan);
+    GenerarTextoFlotanteCampaña(flotante, Color.cyan);
 
 
   }
@@ -15442,7 +15488,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     pers1.iPoder = 0;
     pers1.InicializarEscaladoResElementalPorPoderSiHaceFalta();
 
-    pers1.iDefensa = 14;
+    pers1.iDefensa = 13;
     pers1.InicializarEscaladoDefensaPorAgilidadSiHaceFalta();
     pers1.iArmadura = 0; //lo da la armadura
     pers1.iApMax = 4;
@@ -15531,7 +15577,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   private List<string> nombresHombreDisponibles = new List<string>
   {
-    "Jonan", "Claude", "Riller", "Castallion", "Mark", "Pirrik", "Mance", "Avain", "Segrin", "Ballag",
+    "Jonan", "Riller", "Castallion", "Mark", "Pirrik", "Mance", "Avain", "Segrin", "Ballag",
     "Eldric", "Tharion", "Lucan", "Darian", "Garrick", "Bram", "Cedric", "Ulric", "Leoric", "Torin", "Aldric",
     "Bastian", "Cyrus", "Dorian", "Eamon", "Finnian", "Gideon", "Hector", "Isidore", "Jareth", "Kieran",
     "Varric", "Roland", "Baldric", "Edric", "Galen", "Harlan", "Jorund", "Kael", "Luther", "Magnus","Basel", "Nolan", "Orin", "Perrin", "Quentin", "Roderic", "Soren", "Tobias", "Uther", "Viktor",
@@ -16241,7 +16287,7 @@ public partial class CampaignManager
 {
     internal EstadoReliquia reliquia=new EstadoReliquia();
     internal bool LuzSagrada=>reliquia.luz>.0001f;
-    internal float RadioSagrado=>1.5f*Mathf.Max(AlcanceVisionMinimoPasos,AlcanceVisionCatalejosPorTier[0]*.9f*MultiplicadorAlcanceVisionAntorchas*ObtenerMultiplicadorClimaVision());
+    internal float RadioSagrado=>1.35f*Mathf.Max(AlcanceVisionMinimoPasos,AlcanceVisionCatalejosPorTier[0]*.9f*MultiplicadorAlcanceVisionAntorchas*ObtenerMultiplicadorClimaVision());
     internal bool rezandoEnSantuario;
     PanelRelicario ventanaReliquia;
     GameObject accesoReliquia;

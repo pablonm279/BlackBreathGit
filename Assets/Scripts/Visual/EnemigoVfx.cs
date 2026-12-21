@@ -47,6 +47,13 @@ public static class EnemigoVfx
   {
     if (objetivo == null) { return; }
 
+    if (estilo == Estilo.Mordida && atacante &&
+        (atacante.TryGetComponent(out IAMordidaVagranilo _) || atacante.TryGetComponent(out IAMordidaVagraniloMayor _)))
+    {
+      VagraniloVfx.Morder(atacante, objetivo, resultado);
+      return;
+    }
+
     float cas = VfxKit.Cas;
     float esc = VfxKit.Esc(objetivo);
     float frente = VfxKit.Frente(atacante);
@@ -89,12 +96,6 @@ public static class EnemigoVfx
           VfxKit.Destello(pecho, Sangre, .06f, .36f * k, .19f, .42f, .055f);
           VfxKit.Rafaga(pecho, Sangre, SangreOscura, Mathf.RoundToInt(5 * k),
             new VfxKit.Particulas { radio = .06f, velMin = .35f, velMax = .95f, gravedad = 1.6f, vidaMin = .22f, vidaMax = .42f }, .055f);
-          break;
-        }
-        if(atacante!=null && (atacante.GetComponent<IAMordidaVagranilo>()!=null || atacante.GetComponent<IAMordidaVagraniloMayor>()!=null)){
-          bool mayor=atacante.GetComponent<IAMordidaVagraniloMayor>()!=null;
-          Mordida(pecho,frente,cas,esc,k*(mayor?1.2f:.9f),Hueso,Sangre,Chirrido_,mayor?5:3);
-          VfxKit.Destello(pecho,Chirrido_,.055f,.26f*k,.13f,.23f);
           break;
         }
         if(atacante!=null && atacante.GetComponent<IAMordidaPerroAdiestrado>()!=null)
@@ -437,47 +438,9 @@ public static class EnemigoVfx
   }
   // ------------------------------------------------------------------ habilidades sin tirada de ataque
 
-  private static readonly Color Chirrido_ = new Color(0.9f, 0.88f, 0.62f);
   private static readonly Color Tierra = new Color(0.55f, 0.42f, 0.3f);
   private static readonly Color Plumas = new Color(0.88f, 0.94f, 1f);
   private static readonly Color RojoOminoso = new Color(0.9f, 0.18f, 0.2f);
-
-  /// <summary>Carga del chirrido: ondas que se contraen hacia la boca durante la preparacion.</summary>
-  public static void ChirridoCarga(Unidad emisor)
-  {
-    if (emisor == null) { return; }
-
-    Vector3 boca = VfxKit.PuntoSalida(emisor);
-    VfxKit.AnilloVertical(boca, Chirrido_, 0.9f, 0.15f, 0.5f, 0.22f);
-    bool grande=emisor.GetComponent<IAChirridoMayor>()!=null;
-    float fin=grande?2f:1.3f;
-    VfxKit.AnilloVertical(boca,Chirrido_,grande?1.25f:.78f,.1f,.44f,.42f,fin-.44f);
-    VfxKit.Destello(boca,Hueso,.05f,grande?.46f:.29f,.13f,.29f,fin-.11f);
-    VfxKit.AnilloVertical(boca, Chirrido_, 0.9f, 0.15f, 0.5f, 0.16f, 0.22f);
-  }
-
-  /// <summary>Ondas de origen opcionales y un halo de recepcion, incluso si la salvacion tiene exito.</summary>
-  public static void Chirrido(Unidad emisor, Unidad objetivo, bool emitirBoca = true)
-  {
-    if (objetivo == null) { return; }
-
-    if (emitirBoca)
-    {
-      Vector3 boca = emisor != null ? VfxKit.PuntoSalida(emisor) : VfxKit.Pecho(objetivo, 0.5f);
-      for (int i = 0; i < 3; i++)
-      {
-        VfxKit.AnilloVertical(boca, Chirrido_, 0.2f, 0.9f + 0.2f * i, 0.45f, 0.24f - 0.05f * i, i * 0.1f);
-      }
-    }
-
-    Vector3 cabeza = VfxKit.Pecho(objetivo, 0.9f);
-    VfxKit.AnilloVertical(cabeza, Chirrido_, 0.15f, 0.7f, 0.4f, 0.26f, 0.25f);
-    VfxKit.Rafaga(cabeza, Chirrido_, Hueso, 4, new VfxKit.Particulas
-    {
-      forma = ParticleSystemShapeType.Circle, radio = 0.18f, velMin = 0.05f, velMax = 0.2f,
-      tamMin = 0.016f, tamMax = 0.032f, vidaMin = 0.6f, vidaMax = 0.9f, alphaPico = 0.6f, ascenso = 0.1f
-    }, 0.25f);
-  }
 
   /// <summary>Casilla contaminada: charco oscuro violeta-verdoso que burbujea.</summary>
   public static void Corrupcion(Casilla casilla, float retraso)

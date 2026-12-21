@@ -17,7 +17,7 @@ public sealed class IconoGlifoMando : MonoBehaviour
   private GlifoMando glifo = GlifoMando.Ninguno;
   private GlifoMando glifoAplicado = GlifoMando.Ninguno;
   private FamiliaGlifosMando familiaAplicada;
-  private bool textoOcultoPorEsteComponente;
+  private bool textoOcultoPorEsteComponente, ocultarSinAtajo;
   private float tamanoAplicado = -1f;
   private HorizontalAlignmentOptions alineacionAplicada;
 
@@ -28,19 +28,20 @@ public sealed class IconoGlifoMando : MonoBehaviour
   }
 
   // Agrega (o reutiliza) el componente en el objeto del texto y le asigna el glifo.
-  public static IconoGlifoMando Asignar(TMP_Text texto, GlifoMando glifo)
+  public static IconoGlifoMando Asignar(TMP_Text texto, GlifoMando glifo, bool ocultarSinAtajo = false)
   {
     if (texto == null) { return null; }
 
     IconoGlifoMando icono = texto.GetComponent<IconoGlifoMando>();
     if (icono == null)
     {
-      if (glifo == GlifoMando.Ninguno) { return null; }
+      if (glifo == GlifoMando.Ninguno && !ocultarSinAtajo) { return null; }
       icono = texto.gameObject.AddComponent<IconoGlifoMando>();
     }
 
     icono.texto = texto;
     icono.glifo = glifo;
+    icono.ocultarSinAtajo = ocultarSinAtajo;
     icono.Refrescar();
     return icono;
   }
@@ -97,6 +98,11 @@ public sealed class IconoGlifoMando : MonoBehaviour
     }
 
     if (imagen != null && imagen.enabled) { imagen.enabled = false; }
+    if (ocultarSinAtajo && glifo == GlifoMando.Ninguno && EntradaMando.MostrarGlifos)
+    {
+      if (texto.enabled) { texto.enabled = false; textoOcultoPorEsteComponente = true; }
+      return;
+    }
     RestaurarTexto();
   }
 

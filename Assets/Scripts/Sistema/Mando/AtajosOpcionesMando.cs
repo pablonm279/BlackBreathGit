@@ -85,10 +85,10 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
     if (!EntradaMando.HayMando) { return; }
 
     ObtenerVisibles();
+    ActualizarInsignias();
     if (visibles.Count == 0) { return; }
 
     ReservarCruceta();
-    ActualizarInsignias();
 
     // Con otra ventana encima (Opciones, escribir texto) no se elige nada aca.
     if (OpcionesCargarPlayerPrefsUI.HayAbierta || EntradaTextoUI.BloquearAtajos || EntradaMando.ClicProgramado) { return; }
@@ -97,7 +97,11 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
     {
       if (!EntradaMando.CrucetaDown(i)) { continue; }
 
-      EntradaMando.ProgramarClic(CentroEnPantalla(visibles[i]));
+      Button opcion = visibles[i];
+      if (UsaCruceta(opcion) && opcion.IsInteractable() && AtajoBotonMando.RecibiriaClic(opcion.transform))
+      {
+        EntradaMando.ProgramarClicUI(opcion.transform);
+      }
       break;
     }
   }
@@ -122,7 +126,7 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
     for (int i = 0; i < botones.Count; i++)
     {
       Button boton = botones[i];
-      if (boton != null && boton.gameObject.activeInHierarchy && boton.IsInteractable())
+      if (boton != null && boton.gameObject.activeInHierarchy)
       {
         visibles.Add(boton);
       }
@@ -132,12 +136,17 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
     {
       visibles.Sort((a, b) =>
       {
-        Vector2 pa = CentroEnPantalla(a);
-        Vector2 pb = CentroEnPantalla(b);
+        Vector2 pa = AtajoBotonMando.CentroEnPantalla(a.transform);
+        Vector2 pb = AtajoBotonMando.CentroEnPantalla(b.transform);
         if (Mathf.Abs(pa.y - pb.y) > 4f) { return pb.y.CompareTo(pa.y); }
         return pa.x.CompareTo(pb.x);
       });
     }
+  }
+
+  private static bool UsaCruceta(Button boton)
+  {
+    return !(boton is BotonEventoCampania evento) || evento.UsaCruceta;
   }
 
   private void ActualizarInsignias()
@@ -148,7 +157,7 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
       if (boton == null) { continue; }
 
       int orden = visibles.IndexOf(boton);
-      GlifoMando glifo = orden >= 0 && orden < GlifosCruceta.Length ? GlifosCruceta[orden] : GlifoMando.Ninguno;
+      GlifoMando glifo = orden >= 0 && orden < GlifosCruceta.Length && UsaCruceta(boton) && boton.IsInteractable() ? GlifosCruceta[orden] : GlifoMando.Ninguno;
 
       if (!insignias.TryGetValue(boton, out InsigniaGlifoMando insignia) || insignia == null)
       {
@@ -162,20 +171,4 @@ public sealed class AtajosOpcionesMando : MonoBehaviour
     }
   }
 
-  private static Vector2 CentroEnPantalla(Button boton)
-  {
-    RectTransform rect = (RectTransform)boton.transform;
-    Canvas canvas = boton.GetComponentInParent<Canvas>();
-    Camera camara = null;
-    if (canvas != null)
-    {
-      Canvas raiz = canvas.rootCanvas;
-      if (raiz.renderMode != RenderMode.ScreenSpaceOverlay)
-      {
-        camara = raiz.worldCamera != null ? raiz.worldCamera : Camera.main;
-      }
-    }
-
-    return RectTransformUtility.WorldToScreenPoint(camara, rect.TransformPoint(rect.rect.center));
-  }
 }

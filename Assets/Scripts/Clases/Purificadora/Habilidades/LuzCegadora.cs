@@ -7,6 +7,8 @@ using System;
 
 public class LuzCegadora : Habilidad
 {
+    private const int PorcentajeDanio = 80;
+    private static string FormulaDanioAjustada(string formula) => $"({formula}) × {PorcentajeDanio}%";
    
 
     [SerializeField] private GameObject VFXenObjetivo;
@@ -85,15 +87,15 @@ public class LuzCegadora : Habilidad
         string cegado = TerminoDescripcion(TerminoDescripcionId.Debuff, "Blinded", "Estado_debuff");
         string danioDivino = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "Divine damage", "dano_divino");
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valour");
-        string formulaDanio = agregaD6Divino
+        string formulaDanio = FormulaDanioAjustada(agregaD6Divino
           ? $"1d10 + 1 + 1d6 + {poder}"
-          : $"1d10 + 1 + {poder}";
+          : $"1d10 + 1 + {poder}");
         string proximaMejora = null;
         if (DebeMostrarProximaMejoraDescripcion())
         {
           if (NIVEL < 2) { proximaMejora = "+1 save DC."; }
-          else if (NIVEL == 2) { proximaMejora = "+1d6 Divine damage vs Undead/Ethereal."; }
-          else if (NIVEL == 3) { proximaMejora = $"Option A (-1 {valentia} cost) or Option B (33% damage to other enemies)."; }
+          else if (NIVEL == 2) { proximaMejora = "Adds 1d6 to the Divine damage roll against Undead/Ethereal, before the 80% multiplier."; }
+          else if (NIVEL == 3) { proximaMejora = $"Option A (-1 {valentia} cost) or Option B (one third of the adjusted damage to other enemies)."; }
         }
 
         var lineas = new List<LineaDescripcionNormalizada>
@@ -106,7 +108,7 @@ public class LuzCegadora : Habilidad
         };
         if (afectaOtrosEnemigos)
         {
-          lineas.Add(LineaDescripcion("Other enemies", "Suffer 33% of the rolled Divine damage.", 1));
+          lineas.Add(LineaDescripcion("Other enemies", "Suffer one third of the adjusted Divine damage.", 1));
         }
 
         txtDescripcion = ConstruirDescripcionNormalizadaIngles(
@@ -131,15 +133,15 @@ public class LuzCegadora : Habilidad
         string cegadoZh = TerminoDescripcion(TerminoDescripcionId.Debuff, "致盲", "Estado_debuff");
         string danioDivinoZh = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "神圣伤害", "dano_divino");
         string valentiaZh = TerminoDescripcion(TerminoDescripcionId.Valentia, "勇气");
-        string formulaDanioZh = agregaD6Divino
+        string formulaDanioZh = FormulaDanioAjustada(agregaD6Divino
           ? $"1d10 + 1 + 1d6 + {poderZh}"
-          : $"1d10 + 1 + {poderZh}";
+          : $"1d10 + 1 + {poderZh}");
         string proximaMejoraZh = null;
         if (DebeMostrarProximaMejoraDescripcion())
         {
           if (NIVEL < 2) { proximaMejoraZh = "豁免难度 +1。"; }
-          else if (NIVEL == 2) { proximaMejoraZh = "对不死者/虚灵目标的神圣伤害 +1d6。"; }
-          else if (NIVEL == 3) { proximaMejoraZh = $"选项A（{valentiaZh}消耗 -1）或选项B（对其他敌人造成 33% 伤害）。"; }
+          else if (NIVEL == 2) { proximaMejoraZh = "对不死族和虚体的神圣伤害掷骰增加 1d6，再乘以 80%。"; }
+          else if (NIVEL == 3) { proximaMejoraZh = $"分支A：{valentiaZh}消耗 -1。分支B：对其他敌人造成调整后神圣伤害的三分之一。"; }
         }
 
         var lineasZh = new List<LineaDescripcionNormalizada>
@@ -152,7 +154,7 @@ public class LuzCegadora : Habilidad
         };
         if (afectaOtrosEnemigos)
         {
-          lineasZh.Add(LineaDescripcion("其他敌人", "受到所掷神圣伤害的 33%。", 1));
+          lineasZh.Add(LineaDescripcion("其他敌人", "受到调整后神圣伤害的三分之一。", 1));
         }
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
@@ -171,15 +173,15 @@ public class LuzCegadora : Habilidad
         string cego = TerminoDescripcion(TerminoDescripcionId.Debuff, "Cego", "Estado_debuff");
         string danoDivino = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "dano Divino", "dano_divino");
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentia");
-        string formulaDanio = agregaD6Divino
+        string formulaDanio = FormulaDanioAjustada(agregaD6Divino
           ? $"1d10 + 1 + 1d6 + {poder}"
-          : $"1d10 + 1 + {poder}";
+          : $"1d10 + 1 + {poder}");
         string proximaMejora = null;
         if (DebeMostrarProximaMejoraDescripcion())
         {
           if (NIVEL < 2) { proximaMejora = "Próximo nível: +1 na DC da resistência."; }
-          else if (NIVEL == 2) { proximaMejora = "Próximo nível: +1d6 de dano Divino contra Mortos-vivos/Etéreos."; }
-          else if (NIVEL == 3) { proximaMejora = $"Próximo nível: Opção A (-1 de custo de {valentia}) ou Opção B (33% de dano a outros inimigos)."; }
+          else if (NIVEL == 2) { proximaMejora = "Próximo nível: +1d6 na rolagem de dano Divino contra Mortos-vivos/Etéreos, antes do multiplicador de 80%."; }
+          else if (NIVEL == 3) { proximaMejora = $"Próximo nível: Opção A (-1 de custo de {valentia}) ou Opção B (um terço do dano ajustado a outros inimigos)."; }
         }
 
         var lineas = new List<LineaDescripcionNormalizada>
@@ -192,7 +194,7 @@ public class LuzCegadora : Habilidad
         };
         if (afectaOtrosEnemigos)
         {
-          lineas.Add(LineaDescripcion("Outros inimigos", "Sofrem 33% do dano Divino rolado.", 1));
+          lineas.Add(LineaDescripcion("Outros inimigos", "Sofrem um terço do dano Divino ajustado.", 1));
         }
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
@@ -210,15 +212,15 @@ public class LuzCegadora : Habilidad
         string ciego = TerminoDescripcion(TerminoDescripcionId.Debuff, "Ciego", "Estado_debuff");
         string danioDivino = TerminoDescripcion(TerminoDescripcionId.DanioDivino, "daño Divino", "dano_divino");
         string valentia = TerminoDescripcion(TerminoDescripcionId.Valentia, "Valentía");
-        string formulaDanio = agregaD6Divino
+        string formulaDanio = FormulaDanioAjustada(agregaD6Divino
           ? $"1d10 + 1 + 1d6 + {poder}"
-          : $"1d10 + 1 + {poder}";
+          : $"1d10 + 1 + {poder}");
         string proximaMejora = null;
         if (DebeMostrarProximaMejoraDescripcion())
         {
           if (NIVEL < 2) { proximaMejora = "Próximo nivel: +1 a la DC de la salvación."; }
-          else if (NIVEL == 2) { proximaMejora = "Próximo nivel: +1d6 de daño Divino contra No muertos/Etéreos."; }
-          else if (NIVEL == 3) { proximaMejora = $"Próximo nivel: Opción A (-1 de costo de {valentia}) u Opción B (33% de daño a otros enemigos)."; }
+          else if (NIVEL == 2) { proximaMejora = "Próximo nivel: +1d6 a la tirada de daño Divino contra No muertos/Etéreos, antes del multiplicador del 80%."; }
+          else if (NIVEL == 3) { proximaMejora = $"Próximo nivel: Opción A (-1 de costo de {valentia}) u Opción B (un tercio del daño ajustado a otros enemigos)."; }
         }
 
         var lineas = new List<LineaDescripcionNormalizada>
@@ -231,7 +233,7 @@ public class LuzCegadora : Habilidad
         };
         if (afectaOtrosEnemigos)
         {
-          lineas.Add(LineaDescripcion("Otros enemigos", "Sufren el 33% del daño Divino obtenido.", 1));
+          lineas.Add(LineaDescripcion("Otros enemigos", "Sufren un tercio del daño Divino ajustado.", 1));
         }
 
         txtDescripcion = ConstruirDescripcionNormalizadaLocalizada(
@@ -246,14 +248,14 @@ public class LuzCegadora : Habilidad
       string lineaSalvacionEn = ConstruirLineaSalvacion(true, TipoSalvacionDescripcion.Reflejos, dcBase, "Poder", "Power", poderActual);
 
       string danioPrincipalEs = agregaD6Divino
-        ? $"{rangoDanioBaseEs} + {rangoDanioExtraEs} + <color=#ea0606>Pod ({poderActual})</color> | <b>Tipo:</b> Divino"
-        : $"{rangoDanioBaseEs} + <color=#ea0606>Pod ({poderActual})</color> | <b>Tipo:</b> Divino";
+        ? FormulaDanioAjustada($"{rangoDanioBaseEs} + {rangoDanioExtraEs} + <color=#ea0606>Pod ({poderActual})</color>") + " | <b>Tipo:</b> Divino"
+        : FormulaDanioAjustada($"{rangoDanioBaseEs} + <color=#ea0606>Pod ({poderActual})</color>") + " | <b>Tipo:</b> Divino";
       string danioPrincipalEn = agregaD6Divino
-        ? $"1d10 + 1 + 1d6 + <color=#ea0606>Power ({poderActual})</color> | <b>Type:</b> Divine"
-        : $"1d10 + 1 + <color=#ea0606>Power ({poderActual})</color> | <b>Type:</b> Divine";
+        ? FormulaDanioAjustada($"1d10 + 1 + 1d6 + <color=#ea0606>Power ({poderActual})</color>") + " | <b>Type:</b> Divine"
+        : FormulaDanioAjustada($"1d10 + 1 + <color=#ea0606>Power ({poderActual})</color>") + " | <b>Type:</b> Divine";
       string danioPrincipalPt = agregaD6Divino
-        ? $"1d10 + 1 + 1d6 + <color=#ea0606>Poder ({poderActual})</color> | <b>Tipo:</b> Divino"
-        : $"1d10 + 1 + <color=#ea0606>Poder ({poderActual})</color> | <b>Tipo:</b> Divino";
+        ? FormulaDanioAjustada($"1d10 + 1 + 1d6 + <color=#ea0606>Poder ({poderActual})</color>") + " | <b>Tipo:</b> Divino"
+        : FormulaDanioAjustada($"1d10 + 1 + <color=#ea0606>Poder ({poderActual})</color>") + " | <b>Tipo:</b> Divino";
 
       string cuerpo = "";
       if (esIngles)
@@ -265,7 +267,7 @@ public class LuzCegadora : Habilidad
         cuerpo += $"<b>Damage vs Undead/Ethereal:</b> {danioPrincipalEn}";
         if (afectaOtrosEnemigos)
         {
-          cuerpo += "\n<b>Other enemies:</b> receive 1/3 of the rolled Divine damage";
+          cuerpo += "\n<b>Other enemies:</b> receive one third of the adjusted Divine damage";
         }
       }
       else if (esPortugues)
@@ -277,7 +279,7 @@ public class LuzCegadora : Habilidad
         cuerpo += $"<b>Dano vs Morto-vivo/Etereo:</b> {danioPrincipalPt}";
         if (afectaOtrosEnemigos)
         {
-          cuerpo += "\n<b>Outros inimigos:</b> recebem 1/3 do dano Divino rolado";
+          cuerpo += "\n<b>Outros inimigos:</b> recebem um terço do dano Divino ajustado";
         }
       }
       else
@@ -289,7 +291,7 @@ public class LuzCegadora : Habilidad
         cuerpo += $"<b>Daño vs Nomuerto/Etéreo:</b> {danioPrincipalEs}";
         if (afectaOtrosEnemigos)
         {
-          cuerpo += "\n<b>Otros enemigos:</b> reciben 1/3 del daño Divino tirado";
+          cuerpo += "\n<b>Otros enemigos:</b> reciben un tercio del daño Divino ajustado";
         }
       }
 
@@ -325,9 +327,9 @@ public class LuzCegadora : Habilidad
         : esPortugues
           ? "Clarão frontal que cega inimigos e causa dano a alvos impuros."
           : "Destello frontal que ciega enemigos y dania objetivos impuros.";
-      string danioVsImpuro = agregaD6Divino
+      string danioVsImpuro = FormulaDanioAjustada(agregaD6Divino
         ? $"{rangoDanioBaseEs} + {rangoDanioExtraEs} + <color={colorPoder}>{(esIngles ? "Power" : esPortugues ? "Poder" : "Poder")} ({poderActual})</color>"
-        : $"{rangoDanioBaseEs} + <color={colorPoder}>{(esIngles ? "Power" : esPortugues ? "Poder" : "Poder")} ({poderActual})</color>";
+        : $"{rangoDanioBaseEs} + <color={colorPoder}>{(esIngles ? "Power" : esPortugues ? "Poder" : "Poder")} ({poderActual})</color>");
       string cuerpoNuevo = "";
       if (esIngles)
       {
@@ -336,7 +338,7 @@ public class LuzCegadora : Habilidad
         cuerpoNuevo += $"<color={colorEncabezado}><b>Save:</b></color> <color={colorValor}>Reflex vs DC {dcBase} + <color={colorPoder}>Power ({poderActual})</color></color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Failed save:</b></color> <color={colorValor}>{iconoDebuff} Blinded 2 turns: -3 Attack, -2 Defense, -1 Reflex</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Undead/Ethereal:</b></color> <color={colorValor}>{danioVsImpuro}. Type: Divine</color>";
-        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Other enemies:</b></color> <color={colorValor}>1/3 of rolled Divine damage.</color>"; }
+        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Other enemies:</b></color> <color={colorValor}>One third of adjusted Divine damage.</color>"; }
       }
       else if (esPortugues)
       {
@@ -345,7 +347,7 @@ public class LuzCegadora : Habilidad
         cuerpoNuevo += $"<color={colorEncabezado}><b>Resistencia:</b></color> <color={colorValor}>Reflexos vs DC {dcBase} + <color={colorPoder}>Poder ({poderActual})</color></color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Se falhar:</b></color> <color={colorValor}>{iconoDebuff} Cego 2 turnos: -3 Ataque, -2 Defesa, -1 Reflexos</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Morto-vivo/Etereo:</b></color> <color={colorValor}>{danioVsImpuro}. Tipo: Divino</color>";
-        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Outros inimigos:</b></color> <color={colorValor}>1/3 do dano Divino rolado.</color>"; }
+        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Outros inimigos:</b></color> <color={colorValor}>Um terço do dano Divino ajustado.</color>"; }
       }
       else
       {
@@ -354,7 +356,7 @@ public class LuzCegadora : Habilidad
         cuerpoNuevo += $"<color={colorEncabezado}><b>TS:</b></color> <color={colorValor}>Reflejos vs DC {dcBase} + <color={colorPoder}>Poder ({poderActual})</color></color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Si falla:</b></color> <color={colorValor}>{iconoDebuff} Ciego 2 turnos: -3 Ataque, -2 Defensa, -1 Reflejos</color>\n";
         cuerpoNuevo += $"<color={colorEncabezado}><b>Nomuerto/Etéreo:</b></color> <color={colorValor}>{danioVsImpuro}. Tipo: Divino</color>";
-        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Otros enemigos:</b></color> <color={colorValor}>1/3 del daño Divino tirado.</color>"; }
+        if (afectaOtrosEnemigos) { cuerpoNuevo += $"\n<color={colorEncabezado}><b>Otros enemigos:</b></color> <color={colorValor}>Un tercio del daño Divino ajustado.</color>"; }
       }
 
       txtDescripcion =
@@ -372,19 +374,19 @@ public class LuzCegadora : Habilidad
       if (esIngles)
       {
         if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1 save DC.</color>"; }
-        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: +1d6 Divine damage vs Undead/Ethereal.</color>"; }
+        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Adds 1d6 to the Divine damage roll against Undead/Ethereal, before the 80% multiplier.</color>"; }
         else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Next Level: Option A (-1 Valour Cost) or Option B (1/3 damage to other enemies).</color>"; }
       }
       else if (esPortugues)
       {
         if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 CD de resistencia.</color>"; }
-        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: +1d6 de dano Divino vs Morto-vivo/Etereo.</color>"; }
+        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: +1d6 na rolagem de dano Divino, antes do multiplicador de 80%.</color>"; }
         else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Proximo Nivel: Opcao A (-1 custo de Valentia) ou Opcao B (1/3 de dano para outros inimigos).</color>"; }
       }
       else
       {
         if (NIVEL < 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1 DC de salvación.</color>"; }
-        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1-6 de daño Divino vs Nomuerto/Etéreo.</color>"; }
+        else if (NIVEL == 2) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: +1d6 a la tirada de daño Divino, antes del multiplicador del 80%.</color>"; }
         else if (NIVEL == 3) { txtDescripcion += "\n\n<color=#dfea02>- Próximo Nivel: Opción A (-1 costo de Valentía) u Opción B (1/3 de daño a otros enemigos).</color>"; }
       }
     }
@@ -439,6 +441,7 @@ public class LuzCegadora : Habilidad
 
          float damDivino = UnityEngine.Random.Range(2, 12)+scEstaUnidad.mod_CarPoder;
          if(NIVEL > 2){damDivino += UnityEngine.Random.Range(1, 7);}
+         damDivino *= PorcentajeDanio / 100f;
 
         if(objetivo.TieneTag("Nomuerto") || objetivo.TieneTag("Etereo"))
         {

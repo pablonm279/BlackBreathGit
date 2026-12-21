@@ -299,6 +299,7 @@ public class BattleAmbientLife : MonoBehaviour
       case "Camino": return .51f;
       case "Santuario": return .593f;
       case "Frente": return .596f;
+      case "Lamentos": return .59f;
       case "Ciervo": return .585f;
       case "Corazon": return .609f;
       case "Puente": return .60f;
@@ -306,9 +307,9 @@ public class BattleAmbientLife : MonoBehaviour
       case "Glaciar": return .611f;
       case "Caravana": return .6f;
       case "Aurora": return .604f;
-      case "FondoSubterráneo1": return .354f;
-      case "FondoSubterráneo2": return .38f;
-      case "FondoSubterráneo3": return .34f;
+      case "FondoSubterráneo1": return .590f;
+      case "FondoSubterráneo2": return .572f;
+      case "FondoSubterráneo3": return .585f;
       default: return .61f; // Galerias de Nedukazal y fondos de reserva.
     }
   }

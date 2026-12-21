@@ -15,10 +15,16 @@ public sealed partial class MenuAscua
     UIManagerContZonas tiempo;
     Image sello, estrella, resplandor;
     TMP_Text titulo, fragmento, cronica, pronostico, detalle, alerta, bloqueo, primero, segundo;
-    RectTransform hoja, info, partida, confirmar;
+    RectTransform hoja, info, partida, confirmar, leyendaPreviewZona;
     TMP_Dropdown protector;
     RectTransform rotuloProtector, filaProtector, ayudaProtector;
     Button repetir;
+    Transform origenHoja;
+    bool eligiendoProtector,alinearProtector;
+    Vector2 cursorAlElegirProtector;
+    readonly List<(CanvasGroup grupo,bool anterior)> bloqueadosProtector=new();
+    readonly List<Button> botonesRegion=new();
+    readonly List<PrePartidaTooltip> ayudasRegion=new();
     CanvasGroup fichaAyuda;
     Image simboloAyuda;
     readonly List<(Image icono,PrePartidaTooltip foco)> dibujosClima=new();
@@ -85,7 +91,19 @@ public sealed partial class MenuAscua
         CrearBotonPartida();
         bloqueo=panel.Find("DisclaimerZona").GetComponent<TMP_Text>();
         Fila(bloqueo.transform,Eje,790,500,64);
-        Estilo(bloqueo,24,Tostado);
+        Estilo(bloqueo,23,Marfil,Relato);
+        bloqueo.raycastTarget=false;
+        // El aviso ocupa el lugar de Partir, pero no parece un botón deshabilitado.
+        leyendaPreviewZona=Fila(Nuevo(panel,"Placa vista previa de región"),Eje,790,422,65);
+        var placaPreview=Pintar(leyendaPreviewZona,null,Tinta(0x16110D,.91f));
+        placaPreview.raycastTarget=false;
+        Arte(leyendaPreviewZona,"Linea",0,31,378,1.2f,Alfa(Oro,.68f));
+        var tituloPreview=Texto(leyendaPreviewZona,"Tipo de acceso",0,-15,374,26,18,Oro,SC);
+        tituloPreview.characterSpacing=7;
+        tituloPreview.raycastTarget=false;
+        Idiomas(tituloPreview,"VISTA PREVIA","PREVIEW","PRÉVIA","区域预览");
+        leyendaPreviewZona.SetSiblingIndex(bloqueo.transform.GetSiblingIndex());
+        leyendaPreviewZona.gameObject.SetActive(false);
         CrearHoja();
         DecorarConfirmacion();
         CrearPanelEstandarte();
@@ -104,6 +122,7 @@ public sealed partial class MenuAscua
             Estilo(textoTooltip,21,Marfil,Relato,TextAlignmentOptions.Center,true);
         }
         CrearFichaAyuda();
+        CrearGuiaRegion();
         info.SetAsLastSibling();
         hoja.SetAsLastSibling();
         confirmar.SetAsLastSibling();
@@ -457,9 +476,15 @@ public sealed partial class MenuAscua
         // el puntero el medallón elegido, que conserva su posición en el centro.
         animaciones.Add(dt=>{
             bool visible=lider.gameObject.activeInHierarchy && !hoja.gameObject.activeSelf && !confirmar.gameObject.activeSelf;
-            bool abrir=visible && (fila.dentro || fila.foco);
+            bool abrir=visible && (eligiendoProtector || (!EntradaMando.ModoMandoActivo && (fila.dentro || fila.foco)));
             superficie.raycastTarget=abrir;
             float siguiente=visible?Mathf.MoveTowards(avance,abrir?1:0,dt/(abrir?.22f:.18f)):0;
+            if(alinearProtector && (siguiente==(eligiendoProtector?1f:0f)))
+            {
+                alinearProtector=false;
+                if(visible && (EntradaMando.PosicionCursor-cursorAlElegirProtector).sqrMagnitude<=4)
+                    AtajoBotonMando.Enfocar(filaProtector.Find("Protector "+protector.value));
+            }
             if(siguiente==avance && ultimaEleccion==protector.value)return;
             avance=siguiente;
             apertura=Mathf.SmoothStep(0,1,avance);
@@ -507,10 +532,38 @@ public sealed partial class MenuAscua
                 sobre=Mathf.InverseLerp(.86f,1,v);
                 Actualizar();
             };
-            b.onClick.AddListener(()=>protector.value=id);
+            b.onClick.AddListener(()=>{
+                if(EntradaMando.ModoMandoActivo && !eligiendoProtector)
+                {
+                    foreach(Transform h in panel)
+                    {
+                        if(h==filaProtector || h.name=="Cerrar")continue;
+                        var grupo=Grupo(h);
+                        bloqueadosProtector.Add((grupo,grupo.interactable));
+                        grupo.interactable=false;
+                    }
+                    eligiendoProtector=true;
+                    alinearProtector=true;
+                    cursorAlElegirProtector=EntradaMando.PosicionCursor;
+                    return;
+                }
+                protector.value=id;
+                CerrarProtector();
+            });
             medallones[i]=Actualizar;
             Actualizar();
         }
+    }
+
+    internal bool CerrarProtector()
+    {
+        if(!eligiendoProtector)return false;
+        eligiendoProtector=false;
+        foreach(var (grupo,anterior) in bloqueadosProtector)if(grupo)grupo.interactable=anterior;
+        bloqueadosProtector.Clear();
+        alinearProtector=true;
+        cursorAlElegirProtector=EntradaMando.PosicionCursor;
+        return true;
     }
 
     void DecorarConfirmacion()
@@ -548,15 +601,15 @@ public sealed partial class MenuAscua
         }
     }
 
-    void Borde(RectTransform rect)
+    static void Borde(RectTransform rect)
     {
         // El borde acompaña el tamaño de la confirmación, con un margen fijo de 8.
         foreach(int i in new[]{0,1})
         {
             float margen=i==0?8:-8;
-            var h=Arte(rect,null,0,-margen,-16,1.4f,Alfa(Oro,.68f)).rectTransform;
+            var h=Plano(rect,0,-margen,-16,1.4f,Alfa(Oro,.68f)).rectTransform;
             h.anchorMin=new Vector2(0,i); h.anchorMax=new Vector2(1,i);
-            var v=Arte(rect,null,margen,0,1.4f,-16,Alfa(Oro,.68f)).rectTransform;
+            var v=Plano(rect,margen,0,1.4f,-16,Alfa(Oro,.68f)).rectTransform;
             v.anchorMin=new Vector2(i,0); v.anchorMax=new Vector2(i,1);
         }
     }
@@ -580,13 +633,15 @@ public sealed partial class MenuAscua
         hoja.gameObject.SetActive(false);
     }
 
-    void AbrirHoja(string nombre,string cuerpo)
+    void AbrirHoja(Transform origen,string nombre,string cuerpo)
     {
         if(string.IsNullOrEmpty(cuerpo))return;
         hoja.Find("Lectura/Título").GetComponent<TMP_Text>().text=nombre;
         detalle.text=cuerpo;
+        origenHoja=origen;
         hoja.gameObject.SetActive(true);
         Aislar(true);
+        EnfocarMenu(hoja.Find("Cerrar"));
     }
 
     void Aislar(bool activa)
@@ -601,6 +656,8 @@ public sealed partial class MenuAscua
         if(!hoja || !hoja.gameObject.activeSelf)return false;
         hoja.gameObject.SetActive(false);
         Aislar(false);
+        EnfocarMenu(origenHoja);
+        origenHoja=null;
         return true;
     }
 
@@ -646,7 +703,11 @@ public sealed partial class MenuAscua
         ActualizarMecanica();
         pronostico.gameObject.SetActive(idZona!=0);
         // El bloque derecho no depende de la altura de los datos de región.
-        bloqueo.color=Tostado;
+        bool soloVistaPrevia=(idZona is PrePartidaManager.ZonaPasoVientoHelado or PrePartidaManager.ZonaNedukazal)
+            && !partida.gameObject.activeSelf;
+        leyendaPreviewZona.gameObject.SetActive(soloVistaPrevia);
+        Fila(bloqueo.transform,Eje,soloVistaPrevia?803:790,394,36);
+        bloqueo.color=soloVistaPrevia?Marfil:Tostado;
         var meta=previa.MetaprogresionActual;
         alerta.text=idZona switch
         {
@@ -682,10 +743,78 @@ public sealed partial class MenuAscua
         }
     }
 
+    void CrearGuiaRegion()
+    {
+        var guia=Texto(panel,"Navegación de preparación",Eje,402,535,39,23,Marfil,Relato,ancla:Izquierda);
+        var focoMecanica=info.GetComponent<FocoAscua>();
+        int lengua=-1;
+        FamiliaGlifosMando? familia=null;
+        string elegir=null,recorrer=null,proteccion=null;
+        animaciones.Add(dt=>{
+            bool mostrar=panel.gameObject.activeInHierarchy && mostrando && EntradaMando.MostrarGlifos &&
+                !CinematicaInicio.EnCurso && !hoja.gameObject.activeSelf && !confirmar.gameObject.activeSelf && !EditandoEstandarte;
+            guia.enabled=mostrar;
+            if(!mostrar)return;
+            if(lengua!=Idioma || familia!=GlifosMando.Familia)
+            {
+                lengua=Idioma;familia=GlifosMando.Familia;
+                string aceptar=GlifosTMP.Etiqueta(GlifoMando.Sur)+" "+L("Elegir","Select","Escolher","选择");
+                recorrer=GlifosTMP.Etiqueta(GlifoMando.Cruceta)+" "+L("Recorrer","Navigate","Navegar","导航");
+                elegir=recorrer+"     "+aceptar;
+                proteccion=GlifosTMP.Etiqueta(GlifoMando.CrucetaIzquierda)+" "+GlifosTMP.Etiqueta(GlifoMando.CrucetaDerecha)
+                    +" "+L("Protector","Protector","Protetor","护卫")+"     "+aceptar;
+            }
+            bool lectura=focoMecanica.Dentro || (ayudaActiva && !ayudaActiva.GetComponent<Button>());
+            guia.text=eligiendoProtector?proteccion:lectura?recorrer:elegir;
+        });
+    }
+
+    void RecorrerRegion()
+    {
+        if(EntradaMando.ClicProgramado)return;
+        Vector2 eje;
+        if(EntradaMando.CrucetaDown(0))eje=Vector2.up;
+        else if(EntradaMando.CrucetaDown(1))eje=Vector2.right;
+        else if(EntradaMando.CrucetaDown(2))eje=Vector2.down;
+        else if(EntradaMando.CrucetaDown(3))eje=Vector2.left;
+        else return;
+
+        Transform raiz=eligiendoProtector?filaProtector:panel;
+        Vector2 origen=EntradaMando.ModoMandoActivo?EntradaMando.PosicionCursor:(Vector2)Input.mousePosition;
+        Transform mejor=null;
+        bool soloLectura=false;
+        float minimo=float.PositiveInfinity;
+        void Considerar(Transform destino,bool lectura)
+        {
+            Vector2 delta=AtajoBotonMando.CentroEnPantalla(destino)-origen;
+            float avance=Vector2.Dot(delta,eje);
+            float lateral=Mathf.Abs(delta.x*eje.y-delta.y*eje.x);
+            if(avance<4 || avance<lateral*.5f)return;
+            float costo=avance+lateral*3;
+            if(costo>=minimo || !AtajoBotonMando.Alcanzable(destino,lectura))return;
+            mejor=destino;minimo=costo;soloLectura=lectura;
+        }
+
+        raiz.GetComponentsInChildren(false,botonesRegion);
+        foreach(var b in botonesRegion)if(b.IsInteractable())Considerar(b.transform,false);
+        if(!eligiendoProtector)
+        {
+            raiz.GetComponentsInChildren(false,ayudasRegion);
+            foreach(var ayuda in ayudasRegion)
+                if(ayuda.isActiveAndEnabled && !ayuda.TryGetComponent<Button>(out _))Considerar(ayuda.transform,true);
+        }
+        if(mejor)AtajoBotonMando.Enfocar(mejor,soloLectura);
+    }
+
     void AnimarRegion(float t)
     {
-        TickEstandarte();
-        if(!CinematicaInicio.EnCurso&&!confirmar.gameObject.activeSelf&&!hoja.gameObject.activeSelf&&!EditandoEstandarte&&mostrando)
+        if(mostrando && !CinematicaInicio.EnCurso)
+        {
+            if(EditandoEstandarte)TickEstandarte();
+            else if(confirmar.gameObject.activeSelf)RecorrerDecision(confirmar.Find("bt_no"),confirmar.Find("bt_si"));
+            else if(!hoja.gameObject.activeSelf)RecorrerRegion();
+        }
+        if(!CinematicaInicio.EnCurso&&!confirmar.gameObject.activeSelf&&!hoja.gameObject.activeSelf&&!EditandoEstandarte&&!eligiendoProtector&&mostrando)
         {
             if(Hotkeys.Down(HotkeyAction.CameraLeft))previa.GirarCarruselIzquierda();
             else if(Hotkeys.Down(HotkeyAction.CameraRight))previa.GirarCarruselDerecha();

@@ -300,6 +300,8 @@ internal sealed class EstelaCortaEmboscada : MonoBehaviour
 // del blanco y nunca dibuja una trayectoria desde el lanzador ni un golpe.
 internal sealed class AmagueDistraerFx : MonoBehaviour
 {
+  static readonly Color CentroChispa=new Color(.94f,.83f,.62f);
+  static readonly Color BordeChispa=new Color(.76f,.57f,.30f);
   static readonly Color Tiza=new Color(.72f,.66f,.53f);
   static readonly Color Pizarra=new Color(.51f,.49f,.45f);
   readonly SpriteRenderer[] marcas=new SpriteRenderer[4];
@@ -311,7 +313,7 @@ internal sealed class AmagueDistraerFx : MonoBehaviour
   {
     blanco=objetivo; aplicado=exito;
     lado=-VfxKit.Frente(blanco);
-    for(int i=0;i<(aplicado?4:2);i++)
+    for(int i=0;i<(aplicado?4:3);i++)
     {
       var go=new GameObject(i<2?"Trazo alto":"Trazo bajo");
       go.transform.SetParent(transform,false);
@@ -343,15 +345,15 @@ internal sealed class AmagueDistraerFx : MonoBehaviour
     transform.position=oreja;
     if (!aplicado)
     {
-      for (int i=0;i<2;i++)
-      {
-        float t=(reloj-i*.035f)/.215f;
-        float pulso=t<=0f || t>=1f ? 0f : Mathf.SmoothStep(0f,1f,t/.18f)*(1f-Mathf.SmoothStep(.22f,1f,t));
-        float paso=reducido?.52f:Mathf.Clamp01(t);
-        Vector2 inicio=new Vector2(lado*(.22f-.14f*paso+i*.027f),.13f-.071f*i-.082f*paso);
-        Vector2 fin=inicio+new Vector2(lado*.052f,.022f);
-        Trazo(i,inicio,fin,cas,.03f,i==0?Tiza:Pizarra,.77f*pulso);
-      }
+      // Chispa breve de tres trazos dentro de la huella del amague previo.
+      float t=Mathf.Clamp01(reloj/.22f);
+      float pulso=Mathf.SmoothStep(0f,1f,t/.14f)*(1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.26f,1f,t)));
+      if (AccessibilitySettings.ReduceFlashes) pulso*=.67f;
+      float paso=reducido?.52f:t;
+      Vector2 centro=new Vector2(lado*(.198f-.11f*paso),.082f-.049f*paso);
+      Trazo(0,centro,centro+new Vector2(lado*.058f,.057f),cas,.024f,CentroChispa,pulso);
+      Trazo(1,centro+new Vector2(lado*.012f,-.008f),centro+new Vector2(lado*.074f,-.017f),cas,.019f,BordeChispa,.94f*pulso);
+      Trazo(2,centro+new Vector2(lado*.006f,-.021f),centro+new Vector2(lado*.03f,-.058f),cas,.016f,BordeChispa,.77f*pulso);
       return;
     }
     // Entrada tras el gesto común. Dos pliegues desplazados, no un icono fijo.

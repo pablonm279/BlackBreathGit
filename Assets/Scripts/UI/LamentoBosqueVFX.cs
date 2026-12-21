@@ -10,6 +10,9 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
   private const float Duracion = 1.8f;
   private const int CantidadBrumas = 7;
   private const string RutaSfx = "Sonidos/Efectos/lamentodelbosque";
+  private const string RutaBramido = "Sonidos/Efectos/LamentoBosque_BramidoAprobado";
+  private const float RetrasoSfx = .05f;
+  private const float VolumenSfx = .841f;
 
   private RectTransform raiz;
   private CanvasGroup grupoCanvas;
@@ -29,9 +32,26 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
   private static Texture2D texturaTrazo;
   private static Texture2D texturaAro;
 
-  public static void Crear(GameObject objetivo, bool soloAudio = false)
+  internal static bool ReproducirBramido(Transform origen)
   {
-    if (objetivo == null)
+    AudioClip clip = Resources.Load<AudioClip>(RutaBramido);
+    if (!clip) return false;
+
+    var objeto = new GameObject("Audio_LamentoBosque_Bramido", typeof(AudioSource));
+    if (origen) objeto.transform.position = origen.position;
+    var audio = objeto.GetComponent<AudioSource>();
+    audio.playOnAwake = false;
+    audio.spatialBlend = 0f;
+    AjustesAudio.AplicarVolumenSfx(audio, VolumenSfx);
+    audio.clip = clip;
+    audio.PlayDelayed(RetrasoSfx);
+    Destroy(objeto, clip.length + RetrasoSfx + .1f);
+    return true;
+  }
+
+  public static void Crear(GameObject objetivo, bool soloAudio = false, bool reproducirAudio = true)
+  {
+    if (objetivo == null || (soloAudio && !reproducirAudio))
     {
       return;
     }
@@ -47,7 +67,7 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
       return;
     }
 
-    GameObject go = new GameObject("VFX_LamentoBosque_Tenebroso", typeof(RectTransform), typeof(CanvasGroup), typeof(AudioSource), typeof(LamentoBosqueVFX));
+    GameObject go = new GameObject("VFX_LamentoBosque_Tenebroso", typeof(RectTransform), typeof(CanvasGroup), typeof(LamentoBosqueVFX));
     RectTransform rect = go.GetComponent<RectTransform>();
     rect.SetParent(padre, false);
     rect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -65,24 +85,24 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
       rect.SetSiblingIndex(Mathf.Min(imagenUnidad.GetSiblingIndex() + 3, padre.childCount - 1));
     }
 
-    go.GetComponent<LamentoBosqueVFX>().Inicializar(soloAudio);
+    go.GetComponent<LamentoBosqueVFX>().Inicializar(soloAudio, reproducirAudio);
   }
 
-  private void Inicializar(bool soloAudio)
+  private void Inicializar(bool soloAudio, bool reproducirAudio)
   {
     raiz = GetComponent<RectTransform>();
     grupoCanvas = GetComponent<CanvasGroup>();
     grupoCanvas.interactable = false;
     grupoCanvas.blocksRaycasts = false;
 
-    AudioSource audio = GetComponent<AudioSource>();
-    audio.playOnAwake = false;
-    AjustesAudio.AplicarVolumenSfx(audio, 0.841f);
-    AudioClip clip = Resources.Load<AudioClip>(RutaSfx);
+    AudioClip clip = reproducirAudio ? Resources.Load<AudioClip>(RutaSfx) : null;
     if (clip != null)
     {
+      var audio = gameObject.AddComponent<AudioSource>();
+      audio.playOnAwake = false;
+      AjustesAudio.AplicarVolumenSfx(audio, VolumenSfx);
       audio.clip = clip;
-      audio.PlayDelayed(0.05f);
+      audio.PlayDelayed(RetrasoSfx);
     }
     if (soloAudio)
     {

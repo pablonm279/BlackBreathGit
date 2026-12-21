@@ -210,6 +210,7 @@ public class CampaignSaveData
   public List<string> libroObras = new List<string>();
   // El coste se guarda por encargo y en el mismo orden para devolver el importe original.
   public List<int> obrasCaravanaEncargadas = new List<int>();
+  public List<int> mejorasSequitosEncargadas = new List<int>();
   public List<int> obrasCaravanaPagadas = new List<int>();
   public List<int> obrasCaravanaEnCurso = new List<int>();
   public List<int> obrasCaravanaCostoEnCurso = new List<int>();
@@ -329,6 +330,7 @@ public class NodeSaveData
   public bool revelado;
   public bool yatiroConexiones;
   public bool nodoIncendiado;
+  public int servicioAsentamientoQuemado;
   public bool nodoRitual;
   public bool marcaRitualKaleTav;
   public int tipoNodoOriginalRitual;
@@ -414,6 +416,7 @@ public class CharacterSaveData
   public int actividadSeleccionada;
   public bool actividadFijada;
   public List<string> libroMejoras = new List<string>();
+  public bool diarioOrigenAmpliado;
 
   public int nivelPuntoAtributo;
   public int nivelPuntoTS;

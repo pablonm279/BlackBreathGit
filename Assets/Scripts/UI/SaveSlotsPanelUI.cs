@@ -10,11 +10,12 @@ using UnityEngine.UI;
 // Se resuelven aca para no depender de claves nuevas en TRADU.
 public static class SaveSlotsLoc
 {
-  public static string T(string es, string en, string pt)
+  public static string T(string es, string en, string pt, string zh = null)
   {
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
     if (idioma == TRADU.IdiomaPortugues) { return pt; }
-    if (idioma == TRADU.IdiomaIngles || idioma == TRADU.IdiomaChinoSimplificado) { return en; }
+    if (idioma == TRADU.IdiomaChinoSimplificado) { return zh ?? en; }
+    if (idioma == TRADU.IdiomaIngles) { return en; }
     return es;
   }
 }
@@ -43,7 +44,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
   private static readonly Color ErrorColor = new Color(1f, 0.45f, 0.4f, 1f);
   private static readonly Color OkColor = new Color(0.55f, 0.9f, 0.7f, 1f);
 
-  private enum Accion { Guardar, Cargar, Borrar }
+  internal enum Accion { Guardar, Cargar, Borrar }
 
   internal sealed class Fila
   {
@@ -52,6 +53,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
     public RawImage preview;
     public TextMeshProUGUI textoSinPreview;
     public TextMeshProUGUI info;
+    public string resumen, detalle;
     public Button botonGuardar;
     public TextMeshProUGUI textoGuardar;
     public Button botonCargar;
@@ -72,6 +74,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
   private readonly List<Fila> filas = new List<Fila>();
   internal IReadOnlyList<Fila> FilasMargen => filas;
   internal TMP_Text EstadoMargen => textoEstado;
+  internal bool EstadoDeAyuda { get; private set; }
   private TextMeshProUGUI textoEstado;
 
   // Geometria de las filas: se calcula a partir del marco real del menu (ver CalcularGeometria).
@@ -366,6 +369,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
     {
       Desarmar();
       ActualizarEtiquetasBotones();
+      MostrarAyuda();
     }
   }
 
@@ -404,18 +408,22 @@ public class SaveSlotsPanelUI : MonoBehaviour
       Fila fila = filas[i];
       SaveSlots.SlotInfo info = SaveSlots.GetInfo(fila.slot);
       ActualizarVistaPrevia(fila, info);
-      fila.info.text = ConstruirTextoInfo(info, !soloCargar && fila.slot == activo);
+      fila.info.text = ConstruirTextoInfo(info, !soloCargar && fila.slot == activo, out fila.resumen, out fila.detalle);
       fila.fondo.color = (!soloCargar && fila.slot == activo) ? RowActiveColor : RowColor;
 
       bool esAuto = info.IsAuto;
       fila.botonGuardar.gameObject.SetActive(!soloCargar && !esAuto);
-      fila.botonGuardar.interactable = puedeGuardar;
+      fila.botonGuardar.interactable = puedeGuardar && !info.IncompatiblePorVersion;
       fila.botonCargar.interactable = info.Loadable && puedeCargar;
       fila.botonBorrar.interactable = info.Exists;
     }
 
     ActualizarEtiquetasBotones();
+    MostrarAyuda();
+  }
 
+  private void MostrarAyuda()
+  {
     if (!soloCargar && !puedeGuardar && !string.IsNullOrEmpty(motivoNoGuardar))
     {
       MostrarEstado(motivoNoGuardar, DimTextHex);
@@ -423,12 +431,14 @@ public class SaveSlotsPanelUI : MonoBehaviour
     else if (soloCargar)
     {
       MostrarEstado(string.Empty, DimTextHex);
+      EstadoDeAyuda = true;
     }
     else
     {
-      MostrarEstado(SaveSlotsLoc.T("Guardado rápido: F5 (slot activo)  ·  Cargar último: F9",
-        "Quick save: F5 (active slot)  ·  Load latest: F9",
-        "Salvar rápido: F5 (slot ativo)  ·  Carregar último: F9"), DimTextHex);
+      string formato = SaveSlotsLoc.T("Guardado rápido {0}  ·  Cargar último {1}", "Quick save {0}  ·  Load latest {1}",
+        "Salvar rápido {0}  ·  Carregar último {1}", "快速保存 {0}  ·  载入最近存档 {1}");
+      MostrarEstado(string.Format(formato, Hotkeys.ShortName(HotkeyAction.CampQuickSave), Hotkeys.ShortName(HotkeyAction.CampQuickLoad)), DimTextHex);
+      EstadoDeAyuda = true;
     }
   }
 
@@ -465,7 +475,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
     {
       fila.textoSinPreview.text = string.Empty;
     }
-    else if (info.Corrupt)
+    else if (info.Corrupt || info.IncompatiblePorVersion)
     {
       fila.textoSinPreview.text = "!";
     }
@@ -491,12 +501,13 @@ public class SaveSlotsPanelUI : MonoBehaviour
   private static string NombreSlot(SaveSlots.SlotInfo info)
   {
     return info.IsAuto
-      ? SaveSlotsLoc.T("Autoguardado", "Autosave", "Salvamento automático")
-      : SaveSlotsLoc.T("Slot ", "Slot ", "Slot ") + info.Slot;
+      ? SaveSlotsLoc.T("Autoguardado", "Autosave", "Salvamento automático", "自动存档")
+      : SaveSlotsLoc.T("Partida ", "Save ", "Partida ", "存档 ") + info.Slot;
   }
 
-  private string ConstruirTextoInfo(SaveSlots.SlotInfo info, bool activo)
+  private string ConstruirTextoInfo(SaveSlots.SlotInfo info, bool activo, out string resumen, out string datos)
   {
+    resumen = datos = null;
     string nombre = NombreSlot(info);
     if (activo)
     {
@@ -505,7 +516,14 @@ public class SaveSlotsPanelUI : MonoBehaviour
 
     if (!info.Exists)
     {
-      return "<b>" + nombre + "</b>\n<color=#8A8A8A>" + SaveSlotsLoc.T("Vacío", "Empty", "Vazio") + "</color>";
+      return "<b>" + nombre + "</b>\n<color=#8A8A8A>" + SaveSlotsLoc.T("Vacío", "Empty", "Vazio", "空") + "</color>";
+    }
+
+    if (info.IncompatiblePorVersion)
+    {
+      return "<b>" + nombre + "</b>\n<color=#FF7366>"
+        + SaveSlotsLoc.T("Guardado de una versión más nueva.", "Save from a newer version.", "Salvamento de uma versão mais recente.", "此存档来自较新的游戏版本。")
+        + "</color>";
     }
 
     if (info.Corrupt)
@@ -518,10 +536,12 @@ public class SaveSlotsPanelUI : MonoBehaviour
     int dia = (int)Math.Floor(Math.Max(0d, info.HorasTotales) / 24d) + 1;
     string fecha = info.SavedLocal.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
     string detalle = fecha
-      + "  ·  " + SaveSlotsLoc.T("Día ", "Day ", "Dia ") + dia
-      + "  ·  " + info.PartySize + " " + SaveSlotsLoc.T("personajes", "characters", "personagens");
+      + "  ·  " + SaveSlotsLoc.T("Día ", "Day ", "Dia ", "天数 ") + dia
+      + "  ·  " + info.PartySize + " " + SaveSlotsLoc.T("personajes", "characters", "personagens", "名角色");
 
-    return "<b>" + nombre + "</b>\n" + info.DisplayName + "\n<color=#9A9A9A>" + detalle + "</color>";
+    resumen = "<b>" + nombre + "</b>\n" + info.DisplayName;
+    datos = detalle;
+    return resumen + "\n<color=#9A9A9A>" + detalle + "</color>";
   }
 
   private void ActualizarEtiquetasBotones()
@@ -550,7 +570,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
     }
   }
 
-  private bool NecesitaConfirmacion(int slot, Accion accion)
+  internal bool NecesitaConfirmacion(int slot, Accion accion)
   {
     switch (accion)
     {
@@ -602,6 +622,16 @@ public class SaveSlotsPanelUI : MonoBehaviour
     }
   }
 
+  internal void EjecutarDesdeMargen(int slot, Accion accion)
+  {
+    if (!isActiveAndEnabled || slot < 0 || slot >= filas.Count) { return; }
+    Fila fila = filas[slot];
+    Button boton = accion == Accion.Guardar ? fila.botonGuardar : accion == Accion.Cargar ? fila.botonCargar : fila.botonBorrar;
+    if (!boton.gameObject.activeSelf || !boton.interactable) { return; }
+    Desarmar();
+    Ejecutar(slot, accion);
+  }
+
   private void Ejecutar(int slot, Accion accion)
   {
     switch (accion)
@@ -627,8 +657,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
       Refrescar();
       MostrarEstado(SaveSlotsLoc.T("Partida guardada en el slot ", "Game saved to slot ", "Partida salva no slot ") + slot + ".", OkColor);
       // La captura de pantalla se escribe un par de frames despues del guardado.
-      StopAllCoroutines();
-      StartCoroutine(RefrescarVistaPreviaTrasGuardar());
+      StartCoroutine(RefrescarVistaPreviaTrasGuardar(slot));
     }
     else
     {
@@ -636,16 +665,12 @@ public class SaveSlotsPanelUI : MonoBehaviour
     }
   }
 
-  private IEnumerator RefrescarVistaPreviaTrasGuardar()
+  private IEnumerator RefrescarVistaPreviaTrasGuardar(int slot)
   {
-    string estado = textoEstado.text;
-    Color color = textoEstado.color;
     yield return new WaitForSecondsRealtime(0.35f);
-    Refrescar();
-    MostrarEstado(estado, color);
+    ActualizarVistaPrevia(filas[slot], SaveSlots.GetInfo(slot));
     yield return new WaitForSecondsRealtime(0.8f);
-    Refrescar();
-    MostrarEstado(estado, color);
+    ActualizarVistaPrevia(filas[slot], SaveSlots.GetInfo(slot));
   }
 
   private void EjecutarCargar(int slot)
@@ -697,6 +722,7 @@ public class SaveSlotsPanelUI : MonoBehaviour
   private void MostrarEstado(string mensaje, Color color)
   {
     if (textoEstado == null) { return; }
+    EstadoDeAyuda = false;
     textoEstado.text = mensaje;
     textoEstado.color = color;
   }

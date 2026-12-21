@@ -26,6 +26,7 @@ public sealed partial class MenuAscua : MonoBehaviour
     readonly List<Action> traducciones = new();
     readonly List<Action<float>> animaciones = new();
     readonly List<CanvasGroup> portada = new();
+    readonly List<PortadaEstertor> estertores = new(2);
     readonly Button[] botones = new Button[6];
     readonly TMP_Text[] rotulos = new TMP_Text[6];
     readonly float[] filas = {365,427,489,593,639,685};
@@ -35,10 +36,17 @@ public sealed partial class MenuAscua : MonoBehaviour
     readonly CanvasGroup[] gruposFila=new CanvasGroup[6];
     CanvasGroup luzGrupo, trazoGrupo;
     bool primerViaje;
+    TMP_Text pistaPortada;
+    readonly Button[] comunidad=new Button[3];
+    bool portadaConMando;
+    int idiomaPista=-1;
+    FamiliaGlifosMando familiaPista;
     MenuController menu;
     PrePartidaManager previa;
     CanvasGroup fader;
-    GameObject permiso;
+    GameObject permiso,creditos;
+    RectTransform cintaDemo;
+    int volverAPortada=-1;
     Image lumbre;
     const string roce="Roce", pulso="Pulso", ruta="Ruta", cierre="Cierre";
     int foco = -1, idioma = -1;
@@ -67,13 +75,24 @@ public sealed partial class MenuAscua : MonoBehaviour
     void Construir()
     {
         permiso=canvas.Find("FondoDisclaimer")?.gameObject;
+        creditos=canvas.Find("Creditos")?.gameObject;
         lista=R(canvas.Find("Botonera"));
         panel=R(previa.transform.Find("Panelfondo"));
         CrearPortada();
-        AjustarAviso();
+        bool mostrarAviso=permiso && menu.EdicionDemo && !disclaimerManager.DisclaimerCerradoEstaSesion;
+        if(mostrarAviso) CrearAvisoDemo();
         CrearDecision();
         CrearRegiones();
         Traducir();
+        if(mostrarAviso)
+        {
+            var grupo=Grupo(permiso.transform);
+            grupo.alpha=0;
+            permiso.SetActive(true);
+            StartCoroutine(RevelarAviso(grupo));
+            var rechazar=permiso.transform.Find("DataNo");
+            EnfocarMenu(rechazar);
+        }
         TRADU.IdiomaActualizado+=TrasTraducir;
         listo=true;
     }
@@ -148,7 +167,7 @@ public sealed partial class MenuAscua : MonoBehaviour
 
     static CanvasGroup Grupo(Transform t) => t.TryGetComponent<CanvasGroup>(out var g)?g:t.gameObject.AddComponent<CanvasGroup>();
 
-    TMP_Text Texto(Transform padre,string nombre,float x,float y,float w,float h,float tam,Color color,
+    static TMP_Text Texto(Transform padre,string nombre,float x,float y,float w,float h,float tam,Color color,
         TMP_FontAsset fuente=null,TextAlignmentOptions alineacion=TextAlignmentOptions.Center,Vector2? ancla=null)
     {
         var r=Caja(Nuevo(padre,nombre),x,y,w,h,ancla);
@@ -227,52 +246,169 @@ public sealed partial class MenuAscua : MonoBehaviour
         foreach(Transform hijo in padre) hijo.gameObject.SetActive(false);
     }
 
-    // La traducción de la escena conserva su contenido. El título se alinea
-    // al dibujar y ya no depende de los espacios escritos para una fuente concreta.
-    sealed class FormatoAviso : ITextPreprocessor
+    void CrearAvisoDemo()
     {
-        readonly ITextPreprocessor anterior;
-        public FormatoAviso(ITextPreprocessor previo) => anterior=previo;
-        public string PreprocessText(string texto)
+        var raiz=R(permiso.transform);
+        var panelAviso=raiz.Find("Disclaimer");
+        var copia=panelAviso.GetComponentInChildren<TraduccionRapida>(true);
+        copia.gameObject.SetActive(false);
+        raiz.Find("Separador").gameObject.SetActive(false);
+        Extender(raiz);
+        Pintar(raiz,null,Tinta(0x080D0E,.60f),true);
+        var hoja=FolioDemo(panelAviso,704,416);
+        var titulo=Texto(hoja,"Título",0,-178,620,39,29,Tinta(0xDDCFB7));
+        Arte(hoja,"Separador",0,-154,185,14,Tinta(0xA99573));
+        var relato=Texto(hoja,"Alcance de la demo",0,-55,650,185,28,Marfil,Relato,TextAlignmentOptions.Left);
+        relato.textWrappingMode=TextWrappingModes.Normal;
+        relato.paragraphSpacing=14;
+        var franja=Plano(hoja,0,83,652,77,Tinta(0x121717,.36f)).rectTransform;
+        var datos=Texto(franja,"Telemetría",0,0,628,69,19,Tinta(0xB6B1A7),Datos,TextAlignmentOptions.Left);
+        datos.textWrappingMode=TextWrappingModes.Normal;
+        traducciones.Add(()=>{
+            var parrafos=copia.TextoEnIdioma(Idioma).Trim().Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+            titulo.text=parrafos[0].Trim().Replace("<b>","").Replace("</b>","");
+            relato.text=string.Join("\n",parrafos,1,parrafos.Length-2).Replace("#D6A84B","#D3BC95");
+            datos.text=parrafos[parrafos.Length-1].Replace("#A0A0A0","#B6B1A7").Replace("#B8B8B8","#CFC6B6");
+        });
+
+        var no=BotonDemo(raiz.Find("DataNo"),-82,162,148,out _,alto:40);
+        var si=BotonDemo(raiz.Find("DataSi"),82,162,148,out _,alto:40);
+        no.navigation=new Navigation { mode=Navigation.Mode.Explicit,selectOnRight=si };
+        si.navigation=new Navigation { mode=Navigation.Mode.Explicit,selectOnLeft=no };
+        var recorrerAviso=Texto(hoja,"Navegación",-249,162,164,38,22,Marfil,Relato);
+        var elegirAviso=Texto(hoja,"Elección",249,162,164,38,22,Marfil,Relato);
+        int idiomaAviso=-1;
+        FamiliaGlifosMando? familiaAviso=null;
+        var botonesAviso=new[]{no,si};
+        var focos=new FocoAscua[2];
+        var realcesAviso=new CanvasGroup[2];
+        for(int i=0;i<botonesAviso.Length;i++)
         {
-            string s=(anterior?.PreprocessText(texto) ?? texto ?? "").Trim();
-            s=System.Text.RegularExpressions.Regex.Replace(s,@"[\r\n]+[ \t]*","\n");
-            s=s.Replace("#A0A0A0","#D9CFBD").Replace("#B8B8B8","#FFE1A1");
-            int fin=s.IndexOf('\n');
-            if(fin<0)return s;
-            return "<align=center><size=128%><color=#FFE1A1>"+s.Substring(0,fin)+
-                "</color></size>\n</align>"+s.Substring(fin+1);
+            var boton=botonesAviso[i];
+            boton.GetComponent<Image>().color=Tinta(0x8E806B,.66f);
+            var colores=boton.colors;
+            colores.normalColor=colores.highlightedColor=colores.selectedColor=Tinta(0x292A27);
+            colores.pressedColor=Tinta(0x554735);
+            boton.colors=colores;
+            focos[i]=boton.gameObject.AddComponent<FocoAscua>();
+            focos[i].boton=boton;
+            var pincelAviso=Arte(boton.transform,"Pincel",0,0,144,36,Tinta(0xD8B886,.7f));
+            pincelAviso.transform.SetSiblingIndex(1);
+            Plano(pincelAviso.transform,0,16,60,1.4f,Tinta(0xD5BB92));
+            realcesAviso[i]=Grupo(pincelAviso.transform);
+            realcesAviso[i].alpha=0;
         }
+        animaciones.Add(dt=>{
+            if(!permiso.activeInHierarchy)return;
+            recorrerAviso.enabled=elegirAviso.enabled=EntradaMando.MostrarGlifos;
+            if(recorrerAviso.enabled && (idiomaAviso!=Idioma || familiaAviso!=GlifosMando.Familia))
+            {
+                idiomaAviso=Idioma;familiaAviso=GlifosMando.Familia;
+                recorrerAviso.text=GlifosTMP.Etiqueta(GlifoMando.Cruceta)+" "+L("Recorrer","Navigate","Navegar","导航");
+                elegirAviso.text=GlifosTMP.Etiqueta(GlifoMando.Sur)+" "+L("Elegir","Select","Escolher","选择");
+                AtajoBotonMando.Enfocar(EventSystem.current?.currentSelectedGameObject==si.gameObject?si.transform:no.transform);
+            }
+            RecorrerDecision(no.transform,si.transform);
+            var elegido=EventSystem.current?EventSystem.current.currentSelectedGameObject:null;
+            bool hayHover=focos[0].Dentro||focos[1].Dentro;
+            for(int i=0;i<botonesAviso.Length;i++)
+            {
+                float destino=elegido==botonesAviso[i].gameObject ? .65f : 0f;
+                if(hayHover)destino=focos[i].Dentro ? 1f : 0f;
+                realcesAviso[i].alpha=Mathf.MoveTowards(realcesAviso[i].alpha,destino,dt/.14f);
+            }
+        });
     }
 
-    void AjustarAviso()
+    static System.Collections.IEnumerator RevelarAviso(CanvasGroup grupo)
     {
-        if(!permiso)return;
-        var marco=permiso.transform.Find("Disclaimer");
-        var cuerpo=marco?marco.GetComponentInChildren<TextMeshProUGUI>(true):null;
-        if(!cuerpo)return;
-        // El separador anterior atravesaba la primera línea al recomponer el texto.
-        permiso.transform.Find("Separador")?.gameObject.SetActive(false);
-        Extender(R(permiso.transform));
-        // Compensar el borde transparente del pergamino de 800 × 524.
-        const float ancho=660, alto=412;
-        float dx=ancho*9/800, dy=alto*22.5f/524;
-        Caja(marco,dx,dy,ancho,alto);
-        Caja(cuerpo.transform,-dx,-dy-32,602,260);
-        cuerpo.textPreprocessor=new FormatoAviso(cuerpo.textPreprocessor);
-        Estilo(cuerpo,25,Marfil,Relato,TextAlignmentOptions.MidlineLeft,true);
-        cuerpo.lineSpacing=-5;
-        cuerpo.paragraphSpacing=25;
-        foreach(var id in new[]{"DataNo","DataSi"})
+        // El primer cuadro ya tiene la disposición definitiva, bajo el fundido.
+        yield return null;
+        for(float t=0;t<1 && grupo.gameObject.activeInHierarchy;t+=Mathf.Min(Time.unscaledDeltaTime,.05f)/.34f)
         {
-            var boton=permiso.transform.Find(id);
-            if(!boton)continue;
-            Caja(boton,id=="DataNo"?-129:129,136,196,54);
-            var texto=boton.GetComponentInChildren<TextMeshProUGUI>(true);
-            if(!texto)continue;
-            Caja(texto.transform,0,0,174,43);
-            Estilo(texto,26,Claro,Relato);
+            grupo.alpha=Mathf.SmoothStep(0,1,t);
+            yield return null;
         }
+        grupo.alpha=1;
+    }
+
+    static Image Plano(Transform padre,float x,float y,float ancho,float alto,Color color)
+        => Pintar(Caja(Nuevo(padre,"Tinta"),x,y,ancho,alto),null,color);
+
+    static RectTransform FolioDemo(Transform marco,float ancho,float alto)
+    {
+        var hoja=Caja(marco,0,0,ancho,alto);
+        Pintar(hoja,null,Tinta(0x211F1D),true);
+        var folio=LibroDocumento.Placa("Folio");
+        if(folio)
+        {
+            var lienzo=Nuevo(hoja,"Grano del folio");
+            Extender(lienzo);
+            lienzo.SetAsFirstSibling();
+            var grano=lienzo.gameObject.AddComponent<RawImage>();
+            grano.texture=folio.texture;
+            grano.uvRect=new Rect(.3f,.3f,.4f,.4f);
+            grano.color=Tinta(0x91A3AA);
+            grano.raycastTarget=false;
+        }
+        float x=ancho/2-8, y=alto/2-8;
+        var filete=Tinta(0x9B896A,.47f);
+        var bronce=Tinta(0xAF9978,.84f);
+        foreach(int signo in new[]{-1,1})
+        {
+            Plano(hoja,0,signo*y,2*x,1,filete);
+            Plano(hoja,signo*x,0,1,2*y,filete);
+            foreach(int lado in new[]{-1,1})
+            {
+                Plano(hoja,lado*(x-12),signo*y,24,1.3f,bronce);
+                Plano(hoja,lado*x,signo*(y-7),1.3f,14,bronce);
+                Plano(hoja,lado*(x-5),signo*(y-5),3,3,bronce).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            }
+        }
+        return hoja;
+    }
+
+    internal static (TMP_Text titulo,TMP_Text relato,TMP_Text nota) PanelFinalDemo(RectTransform raiz,Transform marco)
+    {
+        Extender(raiz);
+        Pintar(raiz,null,Tinta(0x080706,.83f),true);
+        var panel=FolioDemo(marco,748,480);
+        var titulo=Texto(panel,"Título",0,-186,660,60,43,Brasa);
+        var separador=Caja(Nuevo(panel,"Separador"),0,-148,296,23);
+        Pintar(separador,Resources.Load<Sprite>("Ascua/Separador"),Oro);
+        var relato=Texto(panel,"Desenlace",0,-76,654,124,25,Marfil,Relato,TextAlignmentOptions.Left);
+        relato.textWrappingMode=TextWrappingModes.Normal;
+        relato.paragraphSpacing=24;
+        const float altoNota=66;
+        var franja=Plano(panel,0,30,678,altoNota,Tinta(0x262019)).rectTransform;
+        Plano(franja,-338,0,2,altoNota,Alfa(Oro,.82f));
+        var nota=Texto(franja,"Comentarios",0,0,634,altoNota-16,23,Marfil,Datos,TextAlignmentOptions.Left);
+        nota.textWrappingMode=TextWrappingModes.Normal;
+        return (titulo,relato,nota);
+    }
+
+    internal static Button BotonDemo(Transform control,float x,float y,float ancho,out TMP_Text etiqueta,string sonido=pulso,float alto=54)
+    {
+        var rect=Caja(control,x,y,ancho,alto);
+        var boton=rect.GetComponent<Button>();
+        Pintar(rect,null,Alfa(Oro,.62f),true);
+        var fondo=Plano(rect,0,0,ancho-3,alto-3,Color.white);
+        fondo.transform.SetAsFirstSibling();
+        etiqueta=rect.Find("Text (TMP)").GetComponent<TextMeshProUGUI>();
+        Caja(etiqueta.transform,0,0,ancho-24,alto-6);
+        Estilo(etiqueta,alto<54?23:27,alto<54?Marfil:Claro,Relato);
+        boton.targetGraphic=fondo;
+        var colores=ColorBlock.defaultColorBlock;
+        colores.normalColor=Tinta(0x30251B);
+        colores.highlightedColor=colores.selectedColor=Tinta(0x674622);
+        colores.pressedColor=Tinta(0x805329);
+        colores.fadeDuration=.12f;
+        boton.colors=colores;
+        boton.transition=Selectable.Transition.ColorTint;
+        Silenciar(boton.onClick);
+        SilenciarEntrada(rect);
+        RespuestaSonoraUI.Vincular(boton,sonido);
+        return boton;
     }
 
     void CrearPortada()
@@ -297,6 +433,9 @@ public sealed partial class MenuAscua : MonoBehaviour
                 if(!hijo.TryGetComponent<Image>(out var img)) continue;
                 if(hijo.name!="Logo") { img.enabled=false;continue; }
                 float ancho=go==menu.logoEspaniol ? 535 : go==menu.logoChino ? 352 : 465;
+                string estertor = go==menu.logoEspaniol ? "ES" : go==menu.logoIngles ? "EN" : null;
+                if (estertor!=null && PortadaEstertor.Install(img,estertor) is PortadaEstertor efecto)
+                    estertores.Add(efecto);
                 if(!img.sprite) continue;
                 var tam=img.sprite.rect.size;
                 Caja(hijo,0,0,ancho,ancho*tam.y/tam.x);
@@ -323,6 +462,8 @@ public sealed partial class MenuAscua : MonoBehaviour
             var r=Fila(lista.Find(nombres[i]),286,filas[i],356,i<3?62:46);
             OcultarHijos(r);
             botones[i]=Control(r,pulso,()=>Elegir(indice));
+            if(i==3)AtajoBotonMando.Asignar(r.gameObject,GlifoMando.Menu,new Vector2(1,.5f));
+            if(i==5)AtajoBotonMando.Volver(botones[i]);
             cursores[i]=r.GetComponent<FocoAscua>();
             gruposFila[i]=Grupo(r);
             rotulos[i]=Texto(r,"Rótulo Ascua",36,-2,272,i<3?60:44,i<3?36:27,Marfil,SC,TextAlignmentOptions.Left);
@@ -339,17 +480,39 @@ public sealed partial class MenuAscua : MonoBehaviour
         Idiomas(rotulos[3],"Opciones","Options","Opções","选项");
         Idiomas(rotulos[4],"Créditos","Credits","Créditos","制作人员");
         Idiomas(rotulos[5],"Salir","Quit","Sair","退出");
+        var guia=Fila(Nuevo(lista,"Ayuda de mando"),292,750,392,40);
+        pistaPortada=Texto(guia,"Navegación",0,0,386,40,23,Marfil,Relato);
+        guia.gameObject.SetActive(false);
         var pie=Caja(Nuevo(lista,"Comunidad"),304,-48,528,52,Vector2.zero);
         var version=Texto(lista,"Versión", -231,-48,364,46,24,Marfil,Datos,TextAlignmentOptions.Right,Vector2.right);
-        traducciones.Add(()=>version.text=L("Prueba jugable","Playable demo","Demonstração","试玩版")+"    ·    v"+Application.version);
+        version.text="v"+Application.version;
+        if(menu.EdicionDemo)
+        {
+            cintaDemo=Caja(Nuevo(lista,"Cinta DEMO"),-71,71,300,42,Superior);
+            cintaDemo.localRotation=Quaternion.Euler(0,0,-45);
+            Pintar(cintaDemo,null,Tinta(0x38271E));
+            foreach(float y in new[]{-18f,18f})
+                Arte(cintaDemo,null,0,y,300,1.4f,Oro);
+            var demo=Texto(cintaDemo,"Edición",0,0,130,38,26,Claro);
+            demo.characterSpacing=9;
+            demo.text="DEMO";
+            foreach(float x in new[]{-53f,53f})
+                Arte(cintaDemo,null,x,0,4,4,Oro).transform.localRotation=Quaternion.Euler(0,0,45);
+            portada.Add(Grupo(cintaDemo));
+            cintaDemo.gameObject.SetActive(false);
+        }
         foreach(var nombre in new[]{"Wishlist","Discord","Feedback"})
         {
             var b=canvas.Find(nombre);
             b.SetParent(pie,false);
             OcultarHijos(b);Control(b,pulso);
             int i=nombre=="Wishlist"?0:nombre=="Discord"?1:2;
+            comunidad[i]=b.GetComponent<Button>();
             Caja(b,new[]{-170,0,163}[i],0,new[]{180,122,166}[i],52);
             var label=Texto(b,"Enlace",0,0,new[]{176,118,162}[i],46,26,Marfil,Relato);
+            var focoComunidad=b.GetComponent<FocoAscua>();
+            focoComunidad.realceComunidad=true;
+            focoComunidad.cambiar+=valor=>label.color=Color.Lerp(Marfil,Brasa,Mathf.InverseLerp(.86f,1f,valor));
             if(i==0) Idiomas(label,"Lista de deseos","Wishlist","Lista de desejos","愿望单");
             else if(i==1)label.text="Discord";
             else Idiomas(label,"Comentarios","Feedback","Comentários","反馈");
@@ -375,6 +538,22 @@ public sealed partial class MenuAscua : MonoBehaviour
         Estilo(cuerpo,26,Marfil,Relato,TextAlignmentOptions.Center,true);
         var atras=Control(Caja(Nuevo(decision,"bt_no"),-120,0,220,60),cierre);
         var aceptar=Control(Caja(Nuevo(decision,"bt_si"),120,0,220,60),pulso);
+        var acciones=new[]{atras,aceptar};
+        var subrayados=new Image[acciones.Length];
+        for(int i=0;i<acciones.Length;i++)
+            subrayados[i]=Arte(acciones[i].transform,null,0,19,134,3,Brasa);
+        animaciones.Add(dt=>{
+            if(!decision.gameObject.activeInHierarchy)return;
+            int activo=acciones[1].GetComponent<FocoAscua>().Dentro?1:
+                acciones[0].GetComponent<FocoAscua>().Dentro?0:
+                EventSystem.current && EventSystem.current.currentSelectedGameObject==aceptar.gameObject?1:0;
+            for(int i=0;i<acciones.Length;i++)
+            {
+                subrayados[i].enabled=activo==i;
+                acciones[i].image.color=activo==i?Tinta(0x76502A,.65f):Color.clear;
+            }
+            RecorrerDecision(atras.transform,aceptar.transform);
+        });
         var no=Texto(atras.transform,"Cancelar",0,0,215,56,26,Marfil);
         var si=Texto(aceptar.transform,"Aceptar",0,0,215,56,26,Brasa);
         atras.onClick.AddListener(CerrarDecision);
@@ -411,7 +590,7 @@ public sealed partial class MenuAscua : MonoBehaviour
                 insignia.sprite=Pieza(primerViaje?"Glain":"Ascua");
                 decision.gameObject.SetActive(true);
                 Grupo(lista).interactable=false;
-                if(EventSystem.current) EventSystem.current.SetSelectedGameObject(atras.gameObject);
+                EnfocarMenu(atras.transform);
             });
         }
         decision.gameObject.SetActive(false);
@@ -422,7 +601,8 @@ public sealed partial class MenuAscua : MonoBehaviour
     {
         decision.gameObject.SetActive(false);
         Grupo(lista).interactable=true;
-        if(EventSystem.current)EventSystem.current.SetSelectedGameObject(botones[primerViaje?2:5].gameObject);
+        var origen=botones[primerViaje?2:5];
+        EnfocarMenu(origen.transform);
     }
 
     void AnimarVentana(RectTransform ventana)
@@ -470,6 +650,69 @@ public sealed partial class MenuAscua : MonoBehaviour
         else {inicioFoco-=1; realces[i]=.55f;}
     }
 
+    internal static void EnfocarMenu(Transform control)
+    {
+        if(!control || !control.gameObject.activeInHierarchy)return;
+        if(EventSystem.current && !EventSystem.current.alreadySelecting)EventSystem.current.SetSelectedGameObject(control.gameObject);
+        AtajoBotonMando.Enfocar(control);
+    }
+
+    static void RecorrerDecision(Transform izquierda,Transform derecha)
+    {
+        if(EntradaMando.ClicProgramado)return;
+        var destino=EntradaMando.CrucetaDown(3)?izquierda:EntradaMando.CrucetaDown(1)?derecha:null;
+        if(destino && AtajoBotonMando.RecibiriaClic(destino))AtajoBotonMando.Enfocar(destino);
+    }
+
+    void NavegarPortada(bool visible)
+    {
+        bool enOpciones=menu.Opciones && menu.Opciones.activeInHierarchy;
+        bool enCreditos=creditos && creditos.activeInHierarchy;
+        if(enCreditos && volverAPortada!=4)AtajoBotonMando.Enfocar(creditos.transform.Find("Button"));
+        if(enOpciones || enCreditos)volverAPortada=enOpciones?3:4;
+
+        bool mostrar=visible && EntradaMando.MostrarGlifos && !decision.gameObject.activeSelf
+            && !enOpciones && !enCreditos;
+        var guia=pistaPortada.transform.parent.gameObject;
+        if(guia.activeSelf!=mostrar)guia.SetActive(mostrar);
+        if(!mostrar){portadaConMando=false;return;}
+        if(volverAPortada>=0 || !portadaConMando)
+        {
+            int i=volverAPortada>=0?volverAPortada:foco;
+            if(i>=0 && botones[i].IsInteractable())AtajoBotonMando.Enfocar(botones[i].transform);
+            volverAPortada=-1;
+        }
+        portadaConMando=true;
+        var familia=GlifosMando.Familia;
+        if(idiomaPista!=Idioma || familiaPista!=familia)
+        {
+            idiomaPista=Idioma;familiaPista=familia;
+            pistaPortada.text=GlifosTMP.Etiqueta(GlifoMando.Cruceta)+" "+L("Recorrer","Navigate","Navegar","导航")
+                +"     "+GlifosTMP.Etiqueta(GlifoMando.Sur)+" "+L("Elegir","Select","Escolher","选择");
+        }
+        if(EntradaMando.ClicProgramado)return;
+        int paso=EntradaMando.CrucetaDown(0)?-1:EntradaMando.CrucetaDown(2)?1:0;
+        int lado=EntradaMando.CrucetaDown(3)?-1:EntradaMando.CrucetaDown(1)?1:0;
+        if(paso==0 && lado==0)return;
+        int enlace=System.Array.FindIndex(comunidad,b=>b.GetComponent<FocoAscua>().Dentro);
+        if(enlace>=0 && lado!=0)
+        {
+            AtajoBotonMando.Enfocar(comunidad[(enlace+lado+comunidad.Length)%comunidad.Length].transform);
+            return;
+        }
+        if(paso==0)return;
+        int filasTotales=botones.Length+1;
+        int fila=enlace>=0?botones.Length:Mathf.Max(0,foco);
+        for(int k=1;k<=filasTotales;k++)
+        {
+            int i=(fila+filasTotales+k*paso)%filasTotales;
+            Button b=i==botones.Length?comunidad[0]:botones[i];
+            if(!b.isActiveAndEnabled || !b.IsInteractable() || !AtajoBotonMando.RecibiriaClic(b.transform))continue;
+            AtajoBotonMando.Enfocar(b.transform);
+            break;
+        }
+    }
+
     void AnimarMenu(float t,float dt)
     {
         if(foco<0||!botones[foco].interactable)
@@ -480,7 +723,9 @@ public sealed partial class MenuAscua : MonoBehaviour
         float y=Mathf.Lerp(desdeFoco,(450-filas[foco])*U,k);
         riel.anchoredPosition=new Vector2(132*U,y);
         pincel.anchoredPosition=new Vector2(272*U,y);
-        trazoGrupo.alpha=quieto?1:Curva(t/.24f);
+        bool enComunidad=false;
+        foreach(var enlace in comunidad)if(enlace.GetComponent<FocoAscua>().Dentro){enComunidad=true;break;}
+        trazoGrupo.alpha=decision.gameObject.activeSelf||enComunidad?0:quieto?1:Curva(t/.24f);
         lumbre.color=Tinta(0xED8037,quieto?.43f:.43f+.07f*Mathf.Sin(t*2.0944f));
         float alfa=quieto?1:Curva(t/.24f);
         foreach(var g in portada)g.alpha=alfa;
@@ -490,7 +735,7 @@ public sealed partial class MenuAscua : MonoBehaviour
             var b=botones[i];
             float a=quieto?1:Curva((t-.024f*i)/.24f);
             gruposFila[i].alpha=a*(b.interactable?1:.39f);
-            float destino=i!=foco || !b.IsInteractable() ? 0 : cursores[i].Dentro ? 1 : .55f;
+            float destino=enComunidad || i!=foco || !b.IsInteractable() ? 0 : cursores[i].Dentro ? 1 : .55f;
             float f=realces[i]=quieto?destino:Mathf.MoveTowards(realces[i],destino,dt*8f);
             rotulos[i].color=Color.Lerp(i<3?Marfil:Secundario,Claro,f);
             rotulos[i].rectTransform.anchoredPosition=new Vector2(36+4*Curva(f)-14*(1-a),2)*U;
@@ -508,15 +753,31 @@ public sealed partial class MenuAscua : MonoBehaviour
         {
             entrada=Time.unscaledTime;
             enZonas=zonas;
-            if(zonas) idiomaZona=-1;
+            if(zonas)
+            {
+                idiomaZona=-1;
+                volverAPortada=1;
+                AtajoBotonMando.Enfocar(panel.Find("Ruta/Destino "+previa.ZonaSeleccionada));
+            }
             else { CerrarHoja(); CerrarEstandarte(false); }
         }
         mostrando=visible;
+        bool mostrarEstertor = visible && !zonas && lista.gameObject.activeInHierarchy && (!menu.Opciones || !menu.Opciones.activeInHierarchy);
+        if(cintaDemo)
+        {
+            bool verCinta=mostrarEstertor && !decision.gameObject.activeSelf && (!creditos || !creditos.activeInHierarchy);
+            if(cintaDemo.gameObject.activeSelf!=verCinta)cintaDemo.gameObject.SetActive(verCinta);
+        }
+        foreach (var estertor in estertores) estertor.Present(mostrarEstertor);
         float t=visible ? Time.unscaledTime-entrada : 0;
         float dt=Time.unscaledDeltaTime;
         foreach(var tarea in animaciones)tarea(dt);
         if(zonas) AnimarRegion(t);
-        else if(lista.gameObject.activeInHierarchy) AnimarMenu(t,dt);
+        else
+        {
+            if(lista.gameObject.activeInHierarchy)AnimarMenu(t,dt);
+            NavegarPortada(visible && lista.gameObject.activeInHierarchy);
+        }
         if(menu.Opciones && menu.Opciones.activeInHierarchy)
         {
             Grupo(lista).alpha=0;
@@ -532,13 +793,18 @@ internal sealed class FocoAscua : MonoBehaviour,IPointerEnterHandler,IPointerExi
     internal Button boton;
     internal Action entrar;
     internal Action<float> cambiar;
+    internal bool realceComunidad;
     float actual;
     bool dentro, seleccionado;
     internal bool Dentro => dentro;
     void Activar() { if(boton.IsInteractable()) entrar?.Invoke(); }
     public void OnPointerEnter(PointerEventData e) { dentro=true; Activar(); }
     public void OnPointerExit(PointerEventData e) { dentro=false; }
-    public void OnSelect(BaseEventData e) { seleccionado=true; if(!dentro)Activar(); }
+    public void OnSelect(BaseEventData e)
+    {
+        seleccionado=!realceComunidad||!(e is PointerEventData);
+        if(seleccionado&&!dentro)Activar();
+    }
     public void OnDeselect(BaseEventData e) { seleccionado=false; }
     void OnDisable() { dentro=seleccionado=false; }
     internal void Animar(float dt)
@@ -546,7 +812,8 @@ internal sealed class FocoAscua : MonoBehaviour,IPointerEnterHandler,IPointerExi
         if(!isActiveAndEnabled)return;
         float destino=(dentro||seleccionado)&&boton.IsInteractable()?1:0;
         if(actual==destino)return;
-        actual=Mathf.MoveTowards(actual,destino,dt*6);
+        bool inmediato=realceComunidad&&(AccessibilitySettings.ReduceFlashes||AccessibilitySettings.ReduceCameraSway);
+        actual=inmediato?destino:Mathf.MoveTowards(actual,destino,dt*(realceComunidad?10:6));
         cambiar(.86f+.14f*actual);
     }
 }

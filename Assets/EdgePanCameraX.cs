@@ -260,10 +260,12 @@ public class EdgePanCameraZ : MonoBehaviour
             panXObjetivo,
             startLocalX - Mathf.Max(0f, maxLeftOffsetX) * ForwardPanMarginMultiplier,
             startLocalX + Mathf.Max(0f, maxRightOffsetX) * GeneralPanMarginMultiplier);
+        float limiteTeclado = nodoEncuadre ? startLocalZ :
+            startLocalZ + Mathf.Max(0f, maxForwardOffsetZ) * GeneralPanMarginMultiplier;
         panZReposoObjetivo = Mathf.Clamp(
             panZReposoObjetivo,
             startLocalZ - Mathf.Max(0f, maxBackwardOffsetZ) * GeneralPanMarginMultiplier,
-            startLocalZ + Mathf.Max(0f, maxForwardOffsetZ) * GeneralPanMarginMultiplier);
+            limiteTeclado);
 
         float smoothTime = Mathf.Max(0.01f, keyboardPanSmoothTime);
         panXActual = Mathf.SmoothDamp(panXActual, panXObjetivo, ref panXVelocidad, smoothTime);
@@ -276,7 +278,7 @@ public class EdgePanCameraZ : MonoBehaviour
         panZReposoActual = Mathf.Clamp(
             panZReposoActual,
             startLocalZ - Mathf.Max(0f, maxBackwardOffsetZ) * GeneralPanMarginMultiplier,
-            startLocalZ + Mathf.Max(0f, maxForwardOffsetZ) * GeneralPanMarginMultiplier);
+            limiteTeclado);
         panZActual = Mathf.Clamp(panZActual, panZReposoActual, forwardLimitLocalZ);
     }
 
@@ -359,6 +361,8 @@ public class EdgePanCameraZ : MonoBehaviour
         }
         EncuadrarDestinoTutorial();
         if (carrosSequito) carrosSequito.Encuadrar(cam);
+        // Los raycasts de Update deben usar el mismo encuadre que se dibuja en LateUpdate.
+        if (nodoEncuadre) LimitarSalidaBosque();
     }
 
     private Vector3 desplazamientoTutorial;
@@ -416,6 +420,18 @@ public class EdgePanCameraZ : MonoBehaviour
 
     private void RecalcularTopeAdelanteLocal()
     {
+        ActualizarEncuadreBosque();
+        if (nodoEncuadre)
+        {
+            // Anular también el paneo acumulado antes de llegar al límite.
+            forwardLimitLocalZ = startLocalZ;
+            panZActual = Mathf.Min(panZActual, startLocalZ);
+            panZReposoObjetivo = Mathf.Min(panZReposoObjetivo, startLocalZ);
+            panZReposoActual = Mathf.Min(panZReposoActual, startLocalZ);
+            panZReposoVelocidad = Mathf.Min(panZReposoVelocidad, 0f);
+            return;
+        }
+
         float worldWidth = CalcularAnchoVisibleMundo();
         float offsetForwardWorld = worldWidth * Mathf.Clamp01(maxForwardOffsetPercent * GeneralPanMarginMultiplier);
 
@@ -471,9 +487,65 @@ public class EdgePanCameraZ : MonoBehaviour
         return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
-#if UNITY_EDITOR
+    private const int ColumnaTopeBosque = 9;
+    private Nodo nodoEncuadre;
+
+    private void ActualizarEncuadreBosque()
+    {
+        var campania = CampaignManager.Instance;
+        var mapa = campania ? campania.scMapaManager : null;
+        var actual = mapa ? mapa.nodoActual : null;
+        if (!actual || actual.posXNodo < ColumnaTopeBosque || !transform.parent || !campania.scAtributosZona
+            || campania.scAtributosZona.ID != 1 || campania.DebeUsarConfiguracionTutorial())
+        {
+            nodoEncuadre = null;
+            return;
+        }
+
+        if (actual.posXNodo == ColumnaTopeBosque)
+        {
+            nodoEncuadre = actual;
+            return;
+        }
+
+        // Al cargar en el 10 o en el jefe, recuperar la rama recorrida.
+        // Si hubo un atajo, usar la columna 9 más cercana al tramo de llegada.
+        if (nodoEncuadre || !mapa.scContenedordeNodos) return;
+        float distancia = float.PositiveInfinity;
+        foreach (var nodo in mapa.scContenedordeNodos.listTodosNodos)
+        {
+            if (!nodo || nodo.posXNodo != ColumnaTopeBosque || !nodo.gameObject.activeSelf) continue;
+            foreach (var camino in nodo.ConexionesSalientes)
+            {
+                if (camino != null && camino.recorridoPorCaravana)
+                {
+                    nodoEncuadre = nodo;
+                    return;
+                }
+            }
+            float dz = Mathf.Abs(nodo.transform.position.z - actual.transform.position.z);
+            if (dz >= distancia) continue;
+            distancia = dz;
+            nodoEncuadre = nodo;
+        }
+    }
+
+    private void LimitarSalidaBosque()
+    {
+        // La posición base excluye cualquier avance del mouse o teclado.
+        float tope = nodoEncuadre.transform.position.x + transform.parent.TransformVector(baseLocalPos).x;
+        var posicion = transform.position;
+        if (posicion.x <= tope) return;
+        posicion.x = tope;
+        transform.position = posicion;
+    }
+
     private void LateUpdate()
     {
+        // El convoy se desplaza después de Update, incluso en el fotograma de llegada.
+        ActualizarEncuadreBosque();
+        if (nodoEncuadre) LimitarSalidaBosque();
+#if UNITY_EDITOR
         bool moviendo = CampaignManager.Instance != null && CampaignManager.Instance.MoviendoCaravana;
         Vector3 posicionCamara = transform.position;
         Vector3 posicionCaravana = transform.parent != null ? transform.parent.position : Vector3.zero;
@@ -509,8 +581,8 @@ public class EdgePanCameraZ : MonoBehaviour
         {
             diagnosticoFramesRestantes = 0;
         }
-    }
 #endif
+    }
 
     public void RecentrarLocal()
     {

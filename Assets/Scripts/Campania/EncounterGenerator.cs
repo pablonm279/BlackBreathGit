@@ -106,7 +106,7 @@ public static partial class EncounterGenerator
       List<GameObject> candidatos = null;
       for (int tier = tierMinimo; tier <= Mathf.Min(5, tierMinimo + 2); tier++)
       {
-         candidatos = ObtenerPrefabsNoUnicos(faccion, tier);
+         candidatos = ObtenerPrefabsNoUnicos(faccion, tier, zoneType);
          if (candidatos.Count > 0)
          {
             break;
@@ -117,7 +117,7 @@ public static partial class EncounterGenerator
       {
          for (int tier = tierMinimo - 1; tier >= 1; tier--)
          {
-            candidatos = ObtenerPrefabsNoUnicos(faccion, tier);
+            candidatos = ObtenerPrefabsNoUnicos(faccion, tier, zoneType);
             if (candidatos.Count > 0)
             {
                break;
@@ -168,7 +168,12 @@ public static partial class EncounterGenerator
       }
    }
 
-   static List<GameObject> ObtenerPrefabsNoUnicos(EnemyFactionConfig faccion, int tier)
+   static bool EsRaizInicial(EncounterZoneType zona, GameObject prefab)
+   {
+      return zona == EncounterZoneType.BosqueAngustiante && ClaveNombreProc(prefab) == "RAIZMALDITA";
+   }
+
+   static List<GameObject> ObtenerPrefabsNoUnicos(EnemyFactionConfig faccion, int tier, EncounterZoneType zona)
    {
       List<GameObject> resultado = new List<GameObject>();
       List<GameObject> prefabs = GetTierList(faccion, tier);
@@ -180,7 +185,7 @@ public static partial class EncounterGenerator
       foreach (GameObject prefab in prefabs)
       {
          IAUnidad ia = prefab != null ? prefab.GetComponent<IAUnidad>() : null;
-         if (prefab != null && (ia == null || !ia.unicoEnCombate))
+         if (prefab != null && (ia == null || !ia.unicoEnCombate) && !EsRaizInicial(zona, prefab))
          {
             resultado.Add(prefab);
          }
@@ -217,7 +222,7 @@ public static partial class EncounterGenerator
       if (!excluirComposicionVariada && UsaComposicionVariada(atributosZona, zoneType, battleType))
       {
          return TryGenerarComposicionVariada(atributosZona, zoneType, battleType, fase, candidates,
-            factionFilter, budgetModifier, primeraNormalRegion && battleType == BattleEncounterType.Normal, out encounter);
+            factionFilter, budgetModifier, primeraNormalRegion && battleType == BattleEncounterType.Normal, fuentePool, out encounter);
       }
 
       if (candidates.Count == 0)
@@ -941,9 +946,17 @@ public static partial class EncounterGenerator
       int desiredInitialUnits = GetDesiredInitialUnits(definition.battleType, definition.fase, definition.units.Count, initialCap);
       desiredInitialUnits = Mathf.Clamp(desiredInitialUnits, 1, Mathf.Min(initialCap, definition.units.Count));
 
+      // Reservar sitio para las raíces antes de repartir el resto por tier.
+      bool[] mantenerInicial = new bool[definition.units.Count];
       List<int> indicesOrdenados = new List<int>();
       for (int i = 0; i < definition.units.Count; i++)
       {
+         if (EsRaizInicial(definition.zoneType, definition.units[i].prefab))
+         {
+            mantenerInicial[i] = true;
+            desiredInitialUnits--;
+            continue;
+         }
          indicesOrdenados.Add(i);
       }
 
@@ -962,7 +975,6 @@ public static partial class EncounterGenerator
          return string.CompareOrdinal(nombreA, nombreB);
       });
 
-      bool[] mantenerInicial = new bool[definition.units.Count];
       for (int i = 0; i < desiredInitialUnits && i < indicesOrdenados.Count; i++)
       {
          mantenerInicial[indicesOrdenados[i]] = true;
@@ -1039,6 +1051,11 @@ public static partial class EncounterGenerator
 
          slot.prefab = replacement;
          slot.tierCost = ObtenerTierDelPrefab(faction, replacement);
+         if (EsRaizInicial(definition.zoneType, originalPrefab))
+         {
+            // El reemplazo de una raíz sobrante ya no necesita un sitio inicial.
+            MarkReinforcements(definition, definition.initialCap);
+         }
       }
    }
 
@@ -1189,11 +1206,19 @@ public static partial class EncounterGenerator
       int index = 0;
       foreach (var prefab in forcedUnits)
       {
+         bool refuerzo = index >= MaxInitialUnits;
+         if (refuerzo && EsRaizInicial(zoneType, prefab))
+         {
+            var relevo = definition.units.FindLast(slot => !slot.spawnAsReinforcement && !EsRaizInicial(zoneType, slot.prefab));
+            if (relevo == null) continue;
+            relevo.spawnAsReinforcement = true;
+            refuerzo = false;
+         }
          definition.units.Add(new EncounterUnitSlot
          {
             prefab = prefab,
             tierCost = 0,
-            spawnAsReinforcement = index >= MaxInitialUnits
+            spawnAsReinforcement = refuerzo
          });
 
          index++;

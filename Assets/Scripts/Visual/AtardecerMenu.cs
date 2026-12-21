@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
 
 // Sólo existe mientras se muestra el menú. Los sprites y materiales de disco no se editan.
 public sealed class AtardecerMenu : MonoBehaviour
@@ -31,11 +30,10 @@ public sealed class AtardecerMenu : MonoBehaviour
     readonly List<Material> materiales = new List<Material>();
     readonly List<Image> originales = new List<Image>();
     readonly List<GameObject> creados = new List<GameObject>();
-    readonly List<(Button boton, Image halo)> focos = new List<(Button, Image)>();
     readonly List<Image> halos = new List<Image>();
     Shader shader;
     Texture2D ruido;
-    Material valle, humo, cielo, oro, suave, destellos;
+    Material valle, humo, cielo, oro, suave;
     readonly List<(RectTransform rect, Vector2 tam)> planos = new List<(RectTransform, Vector2)>();
     Image fondo;
     RectTransform camino, frente, velo, borde;
@@ -107,7 +105,7 @@ public sealed class AtardecerMenu : MonoBehaviour
         ruido = new Texture2D(128,128,TextureFormat.R8,false,true) { wrapMode=TextureWrapMode.Repeat };
         ruido.LoadRawTextureData(datos);
         ruido.Apply(false,true);
-        valle = Capa(0); humo = Capa(1); cielo = Capa(2); oro = Capa(3); suave = Capa(4); destellos = Capa(5);
+        valle = Capa(0); humo = Capa(1); cielo = Capa(2); oro = Capa(3); suave = Capa(4);
         var paisaje = Crear<Image>(transform,"Bruma y luz del valle");
         paisaje.material = valle;
         velo = paisaje.rectTransform;
@@ -133,12 +131,6 @@ public sealed class AtardecerMenu : MonoBehaviour
             fondo.rectTransform.anchorMin = fondo.rectTransform.anchorMax = new Vector2(1,0);
             fondo.rectTransform.anchoredPosition = new Vector2(-120,180);
             fondo.transform.SetSiblingIndex(lista.GetSiblingIndex());
-            foreach (var b in lista.GetComponentsInChildren<Button>(true))
-            {
-                var h = Halo(b.transform,new Vector2(186,42),new Color(.11f,.74f,.65f,0));
-                h.material=destellos;
-                focos.Add((b,h));
-            }
         }
         viento = gameObject.AddComponent<AudioSource>();
         eventos = gameObject.AddComponent<AudioSource>();
@@ -270,20 +262,7 @@ public sealed class AtardecerMenu : MonoBehaviour
         cielo.SetVector("_Luz",new Vector4(0,relampago*Mathf.Sin(destello*Mathf.PI)*Mathf.Exp(-destello*4),0,0));
         oro.SetFloat("_Reloj",t);
         oro.SetFloat("_Fuerza",titulo);
-        destellos.SetFloat("_Reloj",t);
         if(fondo) fondo.canvasRenderer.SetAlpha(botones);
         foreach(var h in halos) h.color=new Color(1,.56f,.2f,titulo*(.085f+.018f*Mathf.Sin(t))*Mathf.Clamp01(t/2));
-        var seleccionado=EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-        foreach(var (b,h) in focos)
-        {
-            if(!b || !h) continue;
-            var canvas=h.canvas;
-            var cam=canvas && canvas.renderMode!=RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-            bool activo=b.isActiveAndEnabled && b.IsInteractable() && (seleccionado==b.gameObject ||
-                RectTransformUtility.RectangleContainsScreenPoint((RectTransform)b.transform,cursor,cam));
-            var c=h.color;
-            c.a=Mathf.MoveTowards(c.a,activo ? .135f*botones : 0,dt*.8f);
-            h.color=c;
-        }
     }
 }

@@ -7,6 +7,7 @@ using static BitacoraTextos;
 
 // Una sola vista para la ruta, las lecciones tácticas y las ayudas contextuales.
 // Los eventos del juego siguen siendo la autoridad para completar una acción.
+[DefaultExecutionOrder(-9800)]
 internal sealed class TutorialAscua : MonoBehaviour
 {
     internal readonly struct Ficha
@@ -62,7 +63,10 @@ internal sealed class TutorialAscua : MonoBehaviour
     Action avance, secundaria, silenciar, reproducir;
     string otroTexto, relato;
     float escala;
-    bool compacto, mudo;
+    bool compacto, mudo, recorrerConMando;
+    string rotuloVuelta;
+    AtajoBotonMando confirmarMando, volverMando;
+    readonly List<Selectable> controles = new();
     int anchoAnterior, altoAnterior;
 
     static RectTransform Pieza(Transform padre, string nombre)
@@ -107,6 +111,8 @@ internal sealed class TutorialAscua : MonoBehaviour
         if (!lleno) b.color = new Color(0.32f, 0.19f, 0.08f, .25f);
         var control = b.gameObject.AddComponent<Button>();
         control.targetGraphic = b;
+        controles.Add(control);
+        RespuestaSonoraUI.Vincular(control,"Pulso");
         var colores = control.colors;
         colores.highlightedColor = colores.selectedColor = new Color(1, .84f, .55f);
         control.colors = colores;
@@ -146,6 +152,9 @@ internal sealed class TutorialAscua : MonoBehaviour
         v.punto = Letras(r,"Punto",TipografiaInterfaz.Datos,24,oro);
         v.orden = Letras(r, "Consigna", TipografiaInterfaz.Nombre, 23, oro);
         v.principal = v.Boton("AscuaContinuar", () => v.avance?.Invoke(), true);
+        v.confirmarMando = AtajoBotonMando.Principal(v.principal.transform.parent);
+        v.volverMando = AtajoBotonMando.Volver(v.principal.transform.parent);
+        v.volverMando.enabled = false;
         v.alterna = v.Boton("AscuaConsulta", () => v.secundaria?.Invoke());
         v.sonido = v.Boton("AscuaVoz", () => v.silenciar?.Invoke());
         v.repetir = v.Boton("AscuaRepetir", () => v.reproducir?.Invoke());
@@ -156,8 +165,14 @@ internal sealed class TutorialAscua : MonoBehaviour
     }
 
     internal void Mostrar(Ficha ficha, Action continuar, string opcion = null, Action otra = null,
-        string narracion = null, Action mute = null, Action replay = null, bool silenciado = false, bool breve = false, Action anterior = null)
+        string narracion = null, Action mute = null, Action replay = null, bool silenciado = false, bool breve = false, Action anterior = null,
+        string vuelta = null, bool navegar = false)
     {
+        rotuloVuelta = vuelta;
+        recorrerConMando = navegar || vuelta != null;
+        volverMando.enabled = vuelta != null;
+        confirmarMando.enabled = vuelta == null;
+        RespuestaSonoraUI.Vincular(principal.GetComponentInParent<Button>(), vuelta != null ? "Cierre" : "Pulso");
         repasar = anterior;
         plegado = false;
         datos = ficha;
@@ -171,6 +186,12 @@ internal sealed class TutorialAscua : MonoBehaviour
         mudo = silenciado;
         compacto = breve;
         Dibujar();
+        if (recorrerConMando && avance != null) AtajoBotonMando.Enfocar(principal.transform.parent);
+    }
+
+    internal void EnfocarConsulta(bool repaso)
+    {
+        AtajoBotonMando.Enfocar((repaso ? consulta : alterna).transform.parent);
     }
 
     // El ensayo del editor recorre idiomas sin cambiar las preferencias del jugador.
@@ -205,6 +226,20 @@ internal sealed class TutorialAscua : MonoBehaviour
         Lugar(r, x, y, w, h);
     }
 
+    static string QuitarComillasExteriores(string texto)
+    {
+        string cita = texto.Trim();
+        while (cita.Length >= 2)
+        {
+            char abrir = cita[0], cerrar = cita[cita.Length - 1];
+            if (!((abrir == '"' && cerrar == '"') || (abrir == '«' && cerrar == '»') ||
+                  (abrir == '“' && cerrar == '”') || (abrir == '「' && cerrar == '」') ||
+                  (abrir == '『' && cerrar == '』'))) break;
+            cita = cita.Substring(1, cita.Length - 2).Trim();
+        }
+        return cita;
+    }
+
     void Dibujar()
     {
         escala = EscaladoFuentesGlobal.EscalaDeDibujo;
@@ -228,7 +263,7 @@ internal sealed class TutorialAscua : MonoBehaviour
             Lugar(retrato.rectTransform, x-4, y-6, 58, 58);
             float cabecera=Escribir(autor, Rotulo("Contramaestre","Steward","Contramestre","领队"),x+65,y+4,interior-65-(silenciar!=null?280:48));
             y+=Mathf.Max(55,cabecera+10);
-            y+=Escribir(voz,"«"+relato+"»",x,y,interior);
+            y+=Escribir(voz,"«"+QuitarComillasExteriores(relato)+"»",x,y,interior);
             Lugar(separador.rectTransform,x,y+2,interior,12);
             y+=20;
         }
@@ -249,7 +284,7 @@ internal sealed class TutorialAscua : MonoBehaviour
             y+=alto+25;
         }
         if(avance!=null||secundaria!=null)y+=12;
-        Control(principal,avance!=null ? Rotulo("Continuar  ›","Continue  ›","Continuar  ›","继续  ›"):null,x,y,205,52);
+        Control(principal,avance!=null ? rotuloVuelta ?? Rotulo("Continuar  ›","Continue  ›","Continuar  ›","继续  ›"):null,x,y,205,52);
         Control(alterna,otroTexto,avance==null?x:x+218,y,avance==null?interior:interior-218,52);
         if(avance!=null||secundaria!=null)y+=52;
         y+=26;
@@ -272,6 +307,7 @@ internal sealed class TutorialAscua : MonoBehaviour
         Ajustar();
         var mitad = caja.rect.size * (.5f * Mathf.Abs(caja.lossyScale.x));
         float margen = Screen.height * .028f;
+        if (Id == "mov4") altura = .48f;
         float y = Mathf.Clamp(Screen.height * altura, mitad.y + margen, Screen.height - mitad.y - margen);
         if (Id != null && (Id.StartsWith("Paso",StringComparison.Ordinal) || Id.StartsWith("Espada",StringComparison.Ordinal) || Id.StartsWith("Distra",StringComparison.Ordinal) || Id.StartsWith("Terminar",StringComparison.Ordinal)))
             y = Mathf.Max(mitad.y + Screen.height * .145f, Screen.height * .265f);
@@ -281,6 +317,21 @@ internal sealed class TutorialAscua : MonoBehaviour
         if (evitar.HasValue && new Rect(new Vector2(x, y) - mitad, mitad * 2).Overlaps(evitar.Value))
             x = Screen.width - x;
         caja.position = new Vector3(x, y, caja.position.z);
+    }
+
+    void Update()
+    {
+        if (!recorrerConMando || OpcionesCargarPlayerPrefsUI.HayAbierta || EntradaTextoUI.BloquearAtajos ||
+            !AtajoBotonMando.RecibiriaClic(principal.transform.parent)) return;
+        if (rotuloVuelta != null && EntradaMando.EscapeDown())
+        {
+            EntradaMando.ConsumirEscape();
+            SonidoInterfaz.Pedir("Cierre");
+            avance?.Invoke();
+            return;
+        }
+        if (EntradaMando.HayMando) AtajosOpcionesMando.ReservarCruceta();
+        AtajoBotonMando.RecorrerPanel(controles);
     }
 
     void LateUpdate()

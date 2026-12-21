@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AccionPartida = SaveSlotsPanelUI.Accion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,6 +10,7 @@ public sealed partial class MargenAscua
 {
     string Cancelar=>T("Cancelar|Cancel|Cancelar|取消");
     bool capturando;
+    GameObject origenModal;
     HotkeyAction accion;
     int tecla;
     void Idiomas()
@@ -41,7 +43,7 @@ public sealed partial class MargenAscua
         int paginas=(cantidad+porPagina-1)/porPagina;
         if(paginas>1)
         {
-            var sig=Boton(contenido,"Página",1021,238,103,42,()=>{pagina=(pagina+1)%paginas;DibujarSeccion();});
+            var sig=Boton(contenido,"Página",1021,238,103,42,()=>{pagina=(pagina+1)%paginas;DibujarSeccion();AtajoBotonMando.Enfocar(contenido.Find("Página"));});
             Texto(sig.transform,(pagina+1)+" / "+paginas+"    ›",51,21,100,38,20,Oro);
         }
         int inicioFila=pagina*porPagina;
@@ -52,18 +54,19 @@ public sealed partial class MargenAscua
                 if(i<2){Opcion(i==0?"vibra":"cursor");if(i==0)Explicar("vibra");continue;}
                 var glifo=mando[i-2];
                 var etiqueta=HotkeysPanelUI.NombreControlMando(glifo);
-                void Ver()=>Mostrar(glifo.ToString(),etiqueta,T("Los botones del mando son fijos.|Gamepad buttons are fixed.|Os botões do controle são fixos.|手柄按键固定。"),"controles");
+                void Ver()=>Mostrar(glifo.ToString(),etiqueta,HotkeysPanelUI.DetalleControlMando(glifo),"controles");
                 var r=Fila(glifo.ToString(),etiqueta,56,Ver,null,529);
+                r.GetComponent<FocoMargen>().lecturaMando=true;
                 var imagen=Arte(r,null,598,28,43,43,Color.white);
                 imagen.sprite=GlifosMando.Obtener(glifo);imagen.preserveAspect=true;
                 imagen.enabled=imagen.sprite!=null;
-                if(!imagen.enabled)Texto(r,glifo.ToString(),583,28,104,38,18,Oro);
+                if(!imagen.enabled)Texto(r,GlifosTMP.NombreBoton(GlifosMando.Familia,glifo),598,28,104,38,18,Oro);
                 if(i==inicioFila)Ver();
                 continue;
             }
             var a=acciones[i];
             string n=HotkeysPanelUI.NombreAccion(a);
-            void Ayuda()=>Mostrar(a.ToString(),n,T("Podés asignar dos teclas por acción. Elegí una casilla y pulsá la nueva tecla. Esc cancela el cambio.|Select a slot and press a key. Each action accepts two keys. Esc cancels.|Escolha um espaço e pressione uma tecla. Cada ação aceita duas teclas. Esc cancela.|每个操作可设置两个按键。选择按键栏后按新键，Esc 取消。"),"controles");
+            void Ayuda()=>Mostrar(a.ToString(),n,T("Podés asignar dos teclas por acción. Elegí una casilla y pulsá la nueva tecla.|Select a slot and press a key. Each action accepts two keys.|Escolha um espaço e pressione uma tecla. Cada ação aceita duas teclas.|每个操作可设置两个按键。选择按键栏后按新键。"),"controles");
             var fila=Fila(a.ToString(),n,56,Ayuda,null,EntradaMando.HayMando?343:393);
             if(EntradaMando.HayMando)
             {
@@ -98,7 +101,49 @@ public sealed partial class MargenAscua
         }
         teclas[(accion,tecla)]=k;
         DibujarSeccion();
+        AtajoBotonMando.Enfocar(contenido.Find(accion+"/Tecla "+tecla));
     }
+    Transform FocoPartidas()
+    {
+        var panel=ui.PartidasMargen;
+        if(panel && contenido)
+        {
+            var preferida=CampaignManager.Instance ? SaveSlots.ActiveManualSlot : 0;
+            foreach(var fila in panel.FilasMargen)
+                if(fila.slot==preferida && fila.botonGuardar.gameObject.activeSelf && fila.botonGuardar.interactable)
+                    return contenido.Find("Slot"+fila.slot+"/bt_Guardar");
+            foreach(var fila in panel.FilasMargen)
+            {
+                if(fila.botonCargar.interactable)return contenido.Find("Slot"+fila.slot+"/bt_Cargar");
+                if(fila.botonGuardar.gameObject.activeSelf && fila.botonGuardar.interactable)
+                    return contenido.Find("Slot"+fila.slot+"/bt_Guardar");
+            }
+        }
+        return marco.Find("partidas");
+    }
+
+    void SolicitarPartida(SaveSlotsPanelUI panel,int slot,string nombre,AccionPartida accion,string verbo)
+    {
+        void Ejecutar()
+        {
+            panel.EjecutarDesdeMargen(slot,accion);
+            if(accion==AccionPartida.Borrar && panel && panel.isActiveAndEnabled && !panel.FilasMargen[slot].botonBorrar.interactable)
+                AtajoBotonMando.Enfocar(FocoPartidas());
+        }
+        void Continuar()
+        {
+            if(accion==AccionPartida.Cargar)Pendientes(Ejecutar);
+            else Ejecutar();
+        }
+        if(!panel.NecesitaConfirmacion(slot,accion)){Continuar();return;}
+        string aviso=accion switch {
+            AccionPartida.Guardar=>T("Se reemplazará la partida guardada en esta ranura.|The save in this slot will be overwritten.|A partida neste espaço será substituída.|此栏位中的存档将被覆盖。"),
+            AccionPartida.Cargar=>T("Se perderá el progreso que todavía no guardaste.|Unsaved progress will be lost.|O progresso ainda não salvo será perdido.|尚未保存的进度将丢失。"),
+            _=>T("Esta partida se borrará de forma permanente.|This save will be permanently deleted.|Esta partida será excluída permanentemente.|此存档将被永久删除。")
+        };
+        Dialogo(verbo+" · "+nombre,aviso,(Cancelar,null),(verbo,Continuar));
+    }
+
     void Partidas()
     {
         var panel=ui.PartidasMargen;
@@ -109,9 +154,9 @@ public sealed partial class MargenAscua
         {
             var id="Slot"+slot.slot;
             string nombre=slot.slot==0?T("Autoguardado|Autosave|Salvamento automático|自动存档"):T("Partida |Save |Partida |存档 ")+slot.slot;
-            void Info()=>Mostrar(id,nombre,slot.slot==0?
+            void Info()=>Mostrar(id,nombre,slot.detalle ?? (slot.slot==0?
                 T("El juego actualiza este espacio automáticamente.|The game updates this slot automatically.|Este espaço é atualizado automaticamente.|游戏自动更新这个存档。"):
-                T("Los espacios manuales permiten conservar distintos viajes.|Manual slots let you keep different journeys.|Os espaços manuais permitem manter jornadas diferentes.|手动存档可保留不同的旅程。"),"partidas");
+                T("Los espacios manuales permiten conservar distintos viajes.|Manual slots let you keep different journeys.|Os espaços manuais permitem manter jornadas diferentes.|手动存档可保留不同的旅程。")),"partidas");
             var r=Fila(id,"",74,Info);
             // La portada y el autoguardado sólo ofrecen cargar o borrar.
             bool guardar=slot.slot!=0 && CampaignManager.Instance!=null;
@@ -128,35 +173,45 @@ public sealed partial class MargenAscua
                 if(anterior!=slot.info.text)
                 {
                     anterior=slot.info.text;
-                    txt.text=anterior?.Replace("#8A8A8A","#D6C9B4").Replace("#9A9A9A","#E2D4BE");
+                    if(ayudaActual==id && !modal){ayudaActual=null;Info();}
+                    txt.text=(slot.resumen ?? anterior)?.Replace("#8A8A8A","#D6C9B4").Replace("#9A9A9A","#E2D4BE");
                 }
                 imagen.enabled=slot.preview && slot.preview.texture;
                 if(imagen.enabled){imagen.texture=slot.preview.texture;imagen.uvRect=slot.preview.uvRect;}
             });
-            void Accion(Button boton,TMP_Text etiqueta,float x,float w,bool cargar,bool borrar)
+            void Accion(Button boton,AccionPartida accion,string verbo,float x,float w)
             {
                 var b=Boton(r,boton.name,x,37,w,53,()=>{
-                    if(!boton.interactable)return;
-                    if(cargar&&Pendientes()){Pendientes(()=>boton.onClick.Invoke());return;}
-                    boton.onClick.Invoke();
+                    if(boton.interactable)SolicitarPartida(panel,slot.slot,nombre,accion,verbo);
                 },Info);
-                var t=Texto(b.transform,"",w/2,26,w-3,48,23,Claro,true);
+                Texto(b.transform,verbo,w/2,26,w-3,48,23,accion==AccionPartida.Borrar?C(0xe4ad90):Claro,true);
                 var g=Grupo(b.transform);
-                filas.Add(dt=>{
-                    if(!boton)return;
-                    g.alpha=!boton.gameObject.activeSelf?0:boton.interactable?1:.54f;
-                    b.interactable=boton.gameObject.activeSelf&&boton.interactable;
-                    t.text=borrar&&etiqueta.text=="X"?T("Borrar|Delete|Excluir|删除"):etiqueta.text;
-                    t.color=borrar?C(0xe4ad90):Claro;
-                });
+                void Actualizar(float dt)
+                {
+                    bool visible=boton.gameObject.activeSelf && (accion==AccionPartida.Guardar || slot.botonBorrar.interactable);
+                    if(b.gameObject.activeSelf!=visible)b.gameObject.SetActive(visible);
+                    b.interactable=boton.interactable;
+                    g.alpha=b.interactable?1:.54f;
+                }
+                Actualizar(0);
+                filas.Add(Actualizar);
             }
-            if(guardar)Accion(slot.botonGuardar,slot.textoGuardar,410,94,false,false);
-            Accion(slot.botonCargar,slot.textoCargar,guardar?503:471,guardar?90:108,true,false);
-            Accion(slot.botonBorrar,slot.textoBorrar,guardar?593:581,guardar?88:108,false,true);
+            if(guardar)Accion(slot.botonGuardar,AccionPartida.Guardar,T("Guardar|Save|Salvar|保存"),410,94);
+            Accion(slot.botonCargar,AccionPartida.Cargar,T("Cargar|Load|Carregar|载入"),guardar?503:471,guardar?90:108);
+            Accion(slot.botonBorrar,AccionPartida.Borrar,T("Borrar|Delete|Excluir|删除"),guardar?593:581,guardar?88:108);
             if(slot.slot==0)Info();
         }
         var estado=Texto(contenido,"",755,741,636,52,19,Tenue,false,TextAlignmentOptions.Center,true);
-        filas.Add(dt=>{if(panel && panel.EstadoMargen){estado.text=panel.EstadoMargen.text;estado.color=panel.EstadoMargen.color;}});
+        filas.Add(dt=>{
+            estado.enabled=!modal && !desplegable;
+            if(!estado.enabled || !panel || !panel.EstadoMargen)return;
+            if(panel.EstadoDeAyuda && EntradaMando.MostrarGlifos)
+            {
+                estado.text=GuiaMando();
+                estado.color=Marfil;
+            }
+            else {estado.text=panel.EstadoMargen.text;estado.color=panel.EstadoMargen.color;}
+        });
     }
     void Volver()=>Pendientes(()=>ui.cerrarOpciones());
     void Pendientes(Action seguir)
@@ -176,13 +231,21 @@ public sealed partial class MargenAscua
     void CerrarModal()
     {
         FinCaptura();
+        bool estabaAbierto=modal;
         Quitar(ref modal);
         if(contenido)Grupo(contenido).interactable=true;
         if(marco)foreach(Transform h in marco)if(h.TryGetComponent<Button>(out var b))Grupo(h).interactable=true;
+        if(estabaAbierto && origenModal && origenModal.activeInHierarchy && EventSystem.current)
+        {
+            EventSystem.current.SetSelectedGameObject(origenModal);
+            AtajoBotonMando.Enfocar(origenModal.transform);
+        }
+        origenModal=null;
     }
     void Dialogo(string titulo,string mensaje,params (string nombre,Action confirmar)[] acciones)
     {
         CerrarModal();Quitar(ref desplegable);
+        origenModal=EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
         Grupo(contenido).interactable=false;
         foreach(Transform h in marco)if(h.TryGetComponent<Button>(out var b))Grupo(h).interactable=false;
         modal=Caja(marco,"Confirmar",800,450,1600,900);
@@ -201,7 +264,12 @@ public sealed partial class MargenAscua
             var b=Boton(caja,"Acción "+j,326+197*(j-(acciones.Length-1)*.5f),239,179,55,()=>{CerrarModal();a.confirmar?.Invoke();},null,a.confirmar==null?"Cierre":"Pulso");
             b.image.color=C(0x493019,.65f);
             Texto(b.transform,a.nombre,89,27,171,46,21,Claro,true);
-            if(j==0 && EventSystem.current)EventSystem.current.SetSelectedGameObject(b.gameObject);
+            if(j==0)
+            {
+                AtajoBotonMando.Volver(b);
+                if(EventSystem.current)EventSystem.current.SetSelectedGameObject(b.gameObject);
+                AtajoBotonMando.Enfocar(b.transform);
+            }
         }
         Animar(caja,0,filas);
     }

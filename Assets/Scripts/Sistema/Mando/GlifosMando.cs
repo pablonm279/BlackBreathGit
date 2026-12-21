@@ -53,11 +53,10 @@ public static class GlifosMando
   {
     get
     {
-      if (PlataformaRuntime.EsSteamDeck) { return FamiliaGlifosMando.SteamDeck; }
 #if ENABLE_INPUT_SYSTEM
       if (Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad) { return FamiliaGlifosMando.PlayStation; }
 #endif
-      return FamiliaGlifosMando.Xbox;
+      return PlataformaRuntime.EsSteamDeck ? FamiliaGlifosMando.SteamDeck : FamiliaGlifosMando.Xbox;
     }
   }
 

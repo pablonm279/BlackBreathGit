@@ -11,7 +11,7 @@ public class Actividad_CostearBanquete : Actividad
 
   public override string ObtenerDescripcion(Personaje personaje = null)
   {
-    int costo = CampaignManager.Instance != null ? AlabarderoCampania.CalcularCostoBanquete(CampaignManager.Instance) : 0;
+    int costo = AlabarderoCampania.CalcularCostoBanquete(CampaignManager.Instance);
     return AplicarColorDescripcionSuperior(AlabarderoComun.L(
       $"<color=#0cca74><b>Costear Banquete: </b></color><color=#d3d3d3><i>Paga de su bolsillo un banquete que nadie olvidará.</color></i>\n\nCada 24 h activas: consume {costo} suministros, +1 Energía a la caravana y +{AlabarderoCampania.EsperanzaBanquete} Esperanza.",
       $"<color=#0cca74><b>Pay for a Banquet: </b></color><color=#d3d3d3><i>He pays for a banquet no one will forget.</color></i>\n\nEvery 24 active hours: consumes {costo} supplies, +1 Energy to the caravan and +{AlabarderoCampania.EsperanzaBanquete} Hope.",

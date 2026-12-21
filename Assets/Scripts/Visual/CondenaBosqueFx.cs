@@ -3,9 +3,9 @@ using UnityEngine;
 /// <summary>Exhalacion de la calavera, almas en vuelo e implosion de condena. Sin azar de combate.</summary>
 public sealed class CondenaBosqueFx : MonoBehaviour
 {
-  static readonly Color Ectoplasma = new Color(.36f, .94f, .82f);
-  static readonly Color Luz = new Color(.79f, 1f, .95f);
-  static readonly Color Velo = new Color(.24f, .16f, .47f);
+  static readonly Color Ectoplasma = new Color(.41f, .81f, .86f);
+  static readonly Color Luz = new Color(.83f, .89f, .98f);
+  static readonly Color Velo = new Color(.25f, .12f, .43f);
   const int Tramos = 32;
   const float VidaImpacto = 1.05f;
   static Material materialVaho;
@@ -33,7 +33,7 @@ public sealed class CondenaBosqueFx : MonoBehaviour
     if (emisor == null || victima == null) return null;
     var fx = CrearEfecto(emisor, victima);
     fx.llegada = Mathf.Max(.05f, demora);
-    fx.inicioVuelo = Mathf.Max(0f, fx.llegada - .25f);
+    fx.inicioVuelo = Mathf.Max(0f, fx.llegada - .29f);
     fx.CrearElementos();
     fx.Dibujar();
     return fx;

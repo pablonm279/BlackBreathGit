@@ -58,6 +58,8 @@ public static class EntradaMando
   private static int vibracion = -1;
   private static float finVibracion = -1f;
   private static bool clicPendiente;
+  private static Transform destinoClicUI;
+  private static bool clicEnControl;
   // Frame en que se reservo cada glifo (ver ReservarGlifo). -10: nunca.
   private static readonly int[] frameReservaGlifo = CrearReservas();
   private static int frameClicPendiente;
@@ -121,27 +123,30 @@ public static class EntradaMando
   public static bool BotonVirtualHeld(int boton)
   {
     Actualizar();
-    return boton == 0 ? izquierdoHeld : boton == 1 && derechoHeld;
+    return !TecladoPantallaSteamDeck.OcupaEntrada && (boton == 0 ? izquierdoHeld : boton == 1 && derechoHeld);
   }
 
   public static bool BotonVirtualDown(int boton)
   {
     Actualizar();
-    return boton == 0 ? izquierdoDown : boton == 1 && derechoDown;
+    return !TecladoPantallaSteamDeck.OcupaEntrada && (boton == 0 ? izquierdoDown : boton == 1 && derechoDown);
   }
 
   public static bool BotonVirtualUp(int boton)
   {
     Actualizar();
-    return boton == 0 ? izquierdoUp : boton == 1 && derechoUp;
+    return !TecladoPantallaSteamDeck.OcupaEntrada && (boton == 0 ? izquierdoUp : boton == 1 && derechoUp);
   }
 
   public static float ScrollVirtual { get { Actualizar(); return scrollFrame; } }
 
   // Escape del teclado o B / Start del mando.
+  private static int escapeAtendido = -1;
+  internal static void ConsumirEscape() => escapeAtendido = Time.frameCount;
+
   public static bool EscapeDown()
   {
-    if (MargenAscua.ReservoEscape) return false;
+    if (MargenAscua.ReservoEscape || escapeAtendido == Time.frameCount) return false;
     if (Input.GetKeyDown(KeyCode.Escape)) { return true; }
 #if ENABLE_INPUT_SYSTEM
     Gamepad g = Gamepad.current;
@@ -279,12 +284,29 @@ public static class EntradaMando
   public static bool ClicProgramado => clicPendiente;
 
   // Lleva el cursor a un punto y hace clic con A dos frames despues (para que el juego vea el hover antes del clic).
-  public static void ProgramarClic(Vector2 posicion)
+  private static System.Func<bool> validarClicCampo;
+
+  public static void ProgramarClic(Vector2 posicion) => ProgramarClic(posicion, null);
+
+  internal static void ProgramarClic(Vector2 posicion, System.Func<bool> validar)
   {
+    validarClicCampo = validar;
     MoverCursorA(posicion);
     if (!modoMando) { return; }
     clicPendiente = true;
+    clicEnControl = false;
+    destinoClicUI = null;
     frameClicPendiente = Time.frameCount + 2;
+  }
+
+  private static AtajoBotonMando atajoClicUI;
+
+  internal static void ProgramarClicUI(Transform objetivo, AtajoBotonMando atajo = null)
+  {
+    ProgramarClic(AtajoBotonMando.CentroEnPantalla(objetivo));
+    destinoClicUI = objetivo;
+    atajoClicUI = atajo;
+    clicEnControl = true;
   }
 
   // Pulso corto de vibracion (si el jugador no la apago). Intensidades de 0 a 1.
@@ -474,6 +496,7 @@ public static class EntradaMando
       glifosActivos = false;
       if (modoMando) { CambiarModo(false, posicionMouse); }
       clicPendiente = false;
+      validarClicCampo = null;
       LiberarBotones();
       return;
     }
@@ -513,6 +536,7 @@ public static class EntradaMando
     if (!modoMando)
     {
       clicPendiente = false;
+      validarClicCampo = null;
       LiberarBotones();
       tiempoStickPleno = 0f;
       return;
@@ -520,7 +544,27 @@ public static class EntradaMando
 
     MoverCursor(stick);
     bool clicForzado = clicPendiente && frame >= frameClicPendiente;
-    if (clicForzado) { clicPendiente = false; }
+    if (clicForzado)
+    {
+      clicPendiente = false;
+      if (validarClicCampo != null)
+      {
+        clicForzado = validarClicCampo();
+        validarClicCampo = null;
+      }
+      if (clicEnControl)
+      {
+        // La animación puede haber movido el botón o un modal puede cubrirlo desde el atajo.
+        clicForzado = destinoClicUI && destinoClicUI.gameObject.activeInHierarchy
+          && (ReferenceEquals(atajoClicUI, null) || (atajoClicUI && atajoClicUI.EsUsable()))
+          && (!destinoClicUI.TryGetComponent<UnityEngine.UI.Selectable>(out var control) || control.IsInteractable())
+          && AtajoBotonMando.RecibiriaClic(destinoClicUI);
+        if (clicForzado) { cursor = AtajoBotonMando.CentroEnPantalla(destinoClicUI); }
+        destinoClicUI = null;
+        atajoClicUI = null;
+        clicEnControl = false;
+      }
+    }
     ActualizarBoton(ref izquierdoHeld, ref izquierdoDown, ref izquierdoUp, g.buttonSouth.isPressed || clicForzado);
     ActualizarBoton(ref derechoHeld, ref derechoDown, ref derechoUp, g.buttonWest.isPressed);
 

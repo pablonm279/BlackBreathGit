@@ -283,28 +283,34 @@ public static class SequitoPanelVisual
             precio = Texto(placa, "Costo", "", 356, 92, 160, 29, 16, Bronce, TextAlignmentOptions.Center);
         }
 
-        internal void Actualizar(int actual, int maximo, int costo, int disponibles, string descripcion)
+        internal void Actualizar(int actual, int maximo, int costo, int disponibles, string descripcion, bool encargada)
         {
             bool completo = actual >= maximo;
             bool alcanza = disponibles >= costo;
             if(orden){
                 cabecera.text=nombreOrden+"  ·  "+actual+" / "+maximo;
                 beneficio.text=descripcion;
-                boton.interactable=!completo&&alcanza;
-                etiqueta.text=completo?T("Nivel máximo","Max tier","Nível máximo","已满级"):
-                    T("Mejorar","Upgrade","Melhorar","升级")+"  ·  "+costo+T(" materiales"," materials"," materiais"," 材料");
-                etiqueta.color=alcanza||completo?Marfil:Aviso;
+                boton.interactable=!completo;
+                etiqueta.text=completo ? T("Nivel máximo", "Max tier", "Nível máximo", "最高级")
+                    : encargada ? T("Cancelar encargo", "Cancel order", "Cancelar encomenda", "取消订单")
+                    : T("Encargar", "Order", "Encomendar", "下单") + " · " + costo + T(" materiales", " materials", " materiais", " 材料");
+                if (encargada)
+                    cabecera.text += "  ·  " + T("Pendiente", "Queued", "Pendente", "待完成");
+                etiqueta.color=Marfil;
                 return;
             }
             nivel.text = T("Nivel", "Tier", "Nível", "等级") + $"  {actual}/{maximo}";
             for (int i = 0; i < marcas.Length; i++)
                 marcas[i].color = i < actual ? Bronce : new Color32(84, 76, 60, 255);
             beneficio.text = descripcion;
-            boton.interactable = !completo && alcanza;
-            etiqueta.text = completo ? T("Nivel máximo", "Max tier", "Nível máximo", "已满级")
-                : T("Mejorar", "Upgrade", "Melhorar", "升级");
+            bool diferida = !LibroUI.TutorialClasico;
+            boton.interactable = !completo && (diferida || alcanza);
+            etiqueta.text = completo ? T("Nivel máximo", "Max tier", "Nível máximo", "最高级")
+                : !diferida ? T("Mejorar", "Upgrade", "Melhorar", "升级")
+                : encargada ? T("Cancelar encargo", "Cancel order", "Cancelar encomenda", "取消订单")
+                : T("Encargar", "Order", "Encomendar", "下单");
             precio.text = completo ? "" : costo + T(" materiales", " materials", " materiais", " 材料");
-            precio.color = alcanza ? Bronce : Aviso;
+            precio.color = alcanza || diferida ? Bronce : Aviso;
         }
     }
 

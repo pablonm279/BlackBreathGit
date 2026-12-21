@@ -61,12 +61,15 @@ public class TooltipAutoHeight : MonoBehaviour
         float anchoMaximo = Mathf.Min(anchoMaximoAdaptable, Screen.width / canvas.scaleFactor - 40f);
         if (alturaLibre <= minHeight) return Mathf.Max(fixedWidth, anchoMaximo);
 
+        var folio = background.GetComponent<TooltipFolioCombate>();
         float horizontal = GetHorizontalPadding();
         float vertical = GetVerticalPadding();
         text.ForceMeshUpdate();
         for (float ancho = fixedWidth; ancho < anchoMaximo; ancho += 20f)
         {
-            float alto = text.GetPreferredValues(text.text, ancho - horizontal, 0).y + vertical;
+            float alto = folio != null
+                ? folio.Medir(ancho, Mathf.Infinity, false).y
+                : text.GetPreferredValues(text.text, ancho - horizontal, 0).y + vertical;
             if (alto <= alturaLibre) return ancho;
         }
         return Mathf.Max(fixedWidth, anchoMaximo);
@@ -121,8 +124,18 @@ public class TooltipAutoHeight : MonoBehaviour
     {
         if (!background || !paddingRect || !text) return;
 
-        // Asegura ancho fijo del fondo (o el adaptable, si esta activo)
+        // El Folio estructurado conserva el anclaje y el fade de este cuadro.
         float anchoActual = anchoAdaptable ? ElegirAnchoAdaptable() : fixedWidth;
+        if (background.TryGetComponent(out TooltipFolioCombate folio))
+        {
+            var canvas = background.GetComponentInParent<Canvas>();
+            var raiz = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            float altoLibre = raiz ? Mathf.Max(minHeight, raiz.rect.height - 30f) : maxHeight;
+            background.sizeDelta = folio.Medir(anchoActual, altoLibre, true);
+            Canvas.ForceUpdateCanvases();
+            lastText = text.text;
+            return;
+        }
         var bgSize = background.sizeDelta;
         bgSize.x = anchoActual;
         background.sizeDelta = bgSize;

@@ -151,6 +151,14 @@ public class TooltipNodos : MonoBehaviour
         else if (codigo == Nodo.CodigoMarcadorEntradaSubterranea || codigo == Nodo.CodigoMarcadorSalidaSubterranea)
             codigo = nodo.revelado ? nodo.tipoNodo : 0;
         (titulo.text, leyenda.text) = ObtenerTextos(codigo);
+        if (codigo == nodo.tipoNodo && nodo.EsBatallaNormalOElite() && nodo.EstaReveladoParaExploradores())
+        {
+            string faccion = nodo.TieneFaccionScoutRevelada() ? nodo.ObtenerFaccionScoutReveladaNombre() : "";
+            titulo.text = string.IsNullOrWhiteSpace(faccion)
+                ? VistaCampaniaUI.L("Batalla", "Battle", "Batalha", "战斗")
+                : VistaCampaniaUI.L($"Batalla contra {faccion}", $"Battle against {faccion}",
+                    $"Batalha contra {faccion}", $"迎战{faccion}");
+        }
         icono.sprite = NodoVisualRework.ObtenerSpriteMarcadorCampania(codigo);
         icono.enabled = icono.sprite != null;
         incendio.text = VistaCampaniaUI.L("Incendiado", "Burning", "Em chamas", "燃烧中");
@@ -249,7 +257,8 @@ public class TooltipNodos : MonoBehaviour
 
     static string ObtenerDetalle(Nodo nodo, int codigo, CampaignManager campaña)
     {
-        string detalle = nodo.revelado && nodo.TieneFaccionScoutRevelada() ? nodo.ObtenerFaccionScoutReveladaNombre() : string.Empty;
+        string detalle = !nodo.EsBatallaNormalOElite() && nodo.EstaReveladoParaExploradores() && nodo.TieneFaccionScoutRevelada()
+            ? nodo.ObtenerFaccionScoutReveladaNombre() : string.Empty;
         if (nodo.EsDescubiertoRemoto())
         {
             if (detalle.Length > 0) detalle += "\n";

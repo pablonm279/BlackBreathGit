@@ -524,20 +524,21 @@ public sealed class NodoVisualRework : MonoBehaviour
     if (cueva) cueva.gameObject.SetActive(false);
   }
 
+  bool BocaVisible => !cruzando && acceso != null && cueva && cueva.gameObject.activeInHierarchy;
+  Vector3 CentroBoca => acceso.boca - acceso.frente*.15f + Vector3.up*.33f;
+  internal Vector3? CentroEntradaGuia => BocaVisible && !acceso.salida ? CentroBoca : null;
+
   internal static bool ObtenerBoca(Nodo nodo, out Vector3 boca)
   {
     boca = default;
-    if (!nodo || !nodo.TryGetComponent(out NodoVisualRework visual) || visual.cruzando
-        || visual.acceso == null || !visual.cueva || !visual.cueva.gameObject.activeInHierarchy) return false;
+    if (!nodo || !nodo.TryGetComponent(out NodoVisualRework visual) || !visual.BocaVisible) return false;
     boca = visual.acceso.boca;
     return true;
   }
 
   bool SobreBoca(Ray rayo)
   {
-    if (cruzando || acceso == null || !cueva || !cueva.gameObject.activeInHierarchy) return false;
-    var centro = acceso.boca - acceso.frente*.15f + Vector3.up*.33f;
-    return new Bounds(centro,new Vector3(1.31f,1.08f,1.08f)).IntersectRay(rayo);
+    return BocaVisible && new Bounds(CentroBoca,new Vector3(1.31f,1.08f,1.08f)).IntersectRay(rayo);
   }
 
   // El clic y el realce comparten la misma boca. El sendero y el pedestal quedan fuera.
@@ -977,6 +978,7 @@ public sealed class NodoVisualRework : MonoBehaviour
     var zona = campania != null ? campania.scAtributosZona : null;
     bool escenario = !soloIconos && BarricadaBosque.Corresponde(nodo, codigo, zona);
     bool mostrar = escenario && !rezagado;
+    if (mostrar && codigo == BarricadaBosque.CodigoJefe) mostrar = !nodo.EsDescubiertoRemoto() && BarricadaBosque.PrepararLamentos();
     if (mostrar && codigo == BarricadaBosque.CodigoSantuario) mostrar = BarricadaBosque.PrepararAltar();
     if (mostrar && codigo == BarricadaBosque.CodigoComercio) mostrar = BarricadaBosque.PrepararComercio();
     if (mostrar && codigo == BarricadaBosque.CodigoEvento) mostrar = BarricadaBosque.PrepararEvento();

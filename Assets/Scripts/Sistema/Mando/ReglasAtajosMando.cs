@@ -45,25 +45,21 @@ public static class ReglasAtajosMando
     B("CerrarFichaSerria", "PanelSerria");
 
     // ---- Menu principal
+    B("Button", "Creditos");
     Y("bt_Continuar", "Botonera");
     Y("bt_CargarPartida", "Botonera");
-    Opcion("DataSi", "FondoDisclaimer", GlifoMando.CrucetaArriba);
-    Opcion("DataNo", "FondoDisclaimer", GlifoMando.CrucetaDerecha);
-    // Eleccion de zona para una partida nueva: flechas con la cruceta, Y comienza, B vuelve.
-    R("FlechaZonaIizq", "Panelfondo", null, null, GlifoMando.CrucetaIzquierda, AlaIzquierda);
-    R("FlechaZonaDer", "Panelfondo", null, null, GlifoMando.CrucetaDerecha, AlaDerecha);
+    // Los hombros cambian de región. La cruceta recorre la preparación y las decisiones.
+    R("FlechaZonaIizq", "Panelfondo", null, null, GlifoMando.HombroIzq, AlaIzquierda);
+    R("FlechaZonaDer", "Panelfondo", null, null, GlifoMando.HombroDer, AlaDerecha);
     Y("btnNuevazona", "Panelfondo");
-    R("VerCinematicaZona", "Panelfondo", null, null, GlifoMando.CrucetaArriba, AlaIzquierda);
     B("Cerrar", "Panelfondo");
     B("Cerrar", "Crónica Ascua");
 
     // ---- Confirmaciones Si / No (sobrescribir partida, salir del juego)
     foreach (string confirmacion in new[] { "ConfirmarSobreescribir", "Confirmar" })
     {
-      Opcion("bt_si", confirmacion, GlifoMando.CrucetaArriba);
-      Opcion("bt_no", confirmacion, GlifoMando.CrucetaDerecha);
-      // El "No" tambien con B (en la otra punta, para no pisar el glifo de la cruceta).
-      R("bt_no", confirmacion, null, null, GlifoMando.Este, ArribaDerecha);
+      Y("bt_si", confirmacion);
+      B("bt_no", confirmacion);
     }
 
     // ---- Opciones (menu principal, campania y la copia del Manual)
@@ -86,8 +82,8 @@ public static class ReglasAtajosMando
     Y("Marcharse", "UIAsentamientoDestruido");
     Y("ContinuarAsentamientoArrasado", "VistaAsentamiento");
     Y("BtnVisitarAsentamiento", "Contenido");
-    Y("AceptarVilla", "DialogoVilla");
-    B("VolverVilla", "DialogoVilla");
+    R("AceptarVilla", null, "DialogoVilla", null, GlifoMando.Norte, ArribaDerecha);
+    R("VolverVilla", null, "DialogoVilla", null, GlifoMando.Este, AlaIzquierda);
     B("CerrarVilla", "DetalleDestino");
     Opcion("RespuestaVilla0", "Contenido", GlifoMando.CrucetaIzquierda);
     Opcion("RespuestaVilla1", "Contenido", GlifoMando.CrucetaDerecha);
@@ -104,7 +100,7 @@ public static class ReglasAtajosMando
     B("btnSalir", "UISantuario");
     // El primer barrido incluye el botón inactivo antes de moverlo a la cabecera.
     B("btnSalir", "UIPuestoComercial");
-    B("btnSalir", "PuestoCabecera");
+    B("SalirTaller", "PuestoCabecera");
     Y("ConfirmarTaller", "Tasación");
     R("PuestoRecursos", "PuestoCabecera", null, null, GlifoMando.HombroIzq, ArribaIzquierda);
     R("PuestoHerreria", "PuestoCabecera", null, null, GlifoMando.HombroDer, ArribaDerecha);
@@ -122,9 +118,6 @@ public static class ReglasAtajosMando
 
     // ---- Descanso (la ventana vieja de la escena y la que se arma por codigo)
     Y("Descansar", "V2-MenuDescanso");
-    Y("Confirmar descanso", null);
-    B("Cerrar", "Descanso - Panel");
-    B("Cerrar ayuda", null);
 
     // ---- Menus de la caravana: su X
     B("Cerrar", "V2Bitacora");
@@ -133,7 +126,6 @@ public static class ReglasAtajosMando
     B("Cerrar", "V2-PersonajesInfo");
     B("Cerrar (1)", "Panel");               // vista previa de la clase, dentro de Personajes
     B("Salir", "ContInventario");
-    R("Cerrar", null, null, typeof(BitacoraPestanas), GlifoMando.Este, AlaIzquierda);
     R("Cerrar", null, null, typeof(InventarioVentana), GlifoMando.Este, AlaIzquierda);
     B("HerrCerrar", null);
 
@@ -149,22 +141,9 @@ public static class ReglasAtajosMando
     R("Historia", null, null, typeof(PanelInformacionRegion), GlifoMando.HombroIzq, ArribaIzquierda);
     R("Mecánica", null, null, typeof(PanelInformacionRegion), GlifoMando.HombroDer, ArribaDerecha);
 
-    // ---- Ultimas palabras: Y graba el epitafio (el boton se llama como su texto, en cada idioma)
-    foreach (string grabar in new[] { "Grabar epitafio", "Engrave epitaph", "Gravar epitáfio", "刻下墓志铭" })
-    {
-      R(grabar, null, "AvisoMuerte", null, GlifoMando.Norte, ArribaDerecha);
-    }
-
-    // ---- Tutorial: Y = Siguiente (solo se ve en los pasos que avanzan a mano)
-    Y("AscuaContinuar", "PanelTutorial");
-    Y("AscuaContinuar", "PanelCombate");
-    Y("AscuaContinuar", "Paso*");
-    Y("AscuaContinuar", "TooltipChico");
-    Y("AscuaContinuar", "TooltipGrande");
+    // Paneles de tutorial de escena. Las fichas Ascua asignan el glifo según la acción visible.
     Y("btnSiguiente", "PanelTutorial");
     Y("Siguiente", "Paso*");
-    Y("ButtonContinuar", "TooltipChico");
-    Y("ButtonContinuar", "TooltipGrande");
   }
 
   private static void Y(string nombre, string padre) => R(nombre, padre, null, null, GlifoMando.Norte, ArribaDerecha);

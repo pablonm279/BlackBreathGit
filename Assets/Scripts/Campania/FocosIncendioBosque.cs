@@ -174,7 +174,13 @@ public static class FocosIncendioBosque
         if (cm == null || nodos == null) return;
         foreach (Nodo nodo in nodos)
         {
-            if (!NodoActivo(nodo) || nodo.nodoIncendiado || nodo.tipoNodo == 4 || nodo.tipoNodo == 16) continue;
+            if (!NodoActivo(nodo)) continue;
+            if (nodo.tipoNodo == 4)
+            {
+                RevisarIncendioAsentamiento(nodo);
+                continue;
+            }
+            if (nodo.nodoIncendiado || nodo.tipoNodo == 16) continue;
             if (!DentroDeAlgunFoco(nodo.transform.position, ContactoNodo)) continue;
             nodo.ActivarIncendio();
             if (!nodo.nodoIncendiado || nodo.posXNodo < cm.posicionCaravana) continue;
@@ -185,6 +191,15 @@ public static class FocosIncendioBosque
                 "-O fogo se espalhou até um nó: agora está em chamas.",
                 "-大火蔓延到一个地点：那里现在着火了。") + "</color>");
         }
+    }
+
+    internal static void RevisarIncendioAsentamiento(Nodo nodo)
+    {
+        if (!Activos || !NodoActivo(nodo) || nodo.tipoNodo != 4 || nodo.ServicioAsentamientoQuemado != 0)
+            return;
+        if (!DentroDeAlgunFoco(nodo.transform.position, ContactoNodo)) return;
+        nodo.MarcarServicioAsentamientoQuemado(
+            AsentamientoManager.SortearServicioQuemado(semillaMapa, nodo.posXNodo, nodo.posYNodo));
     }
 
     // Lluvia que llega: los focos se achican a la mitad y los muy chicos se apagan.
@@ -358,7 +373,10 @@ public static class FocosIncendioBosque
         string cabecera = L("-Reflejos CD ", "-Reflex DC ", "-Reflexos CD ", "-反射检定 难度") + CDReflejos;
         cm.EscribirLog("<color=#FF3D00>" + (resultados.Count == 0
             ? cabecera + L(": todos esquivan las llamas.", ": everyone dodges the flames.", ": todos se esquivam das chamas.", "：所有人都躲开了火焰。")
-            : cabecera + L(", quemados: ", ", burned: ", ", queimados: ", "，烧伤：") + string.Join(", ", resultados) + ".") + "</color>");
+            : cabecera + L(", quemados: ", ", burned: ", ", queimados: ", "，烧伤：") + string.Join(", ", resultados) + ".") + "</color>",
+            textoFlotante: "<color=#FF3D00>" + (resultados.Count == 0
+            ? L("-Todos esquivan las llamas.", "-Everyone dodges the flames.", "-Todos se esquivam das chamas.", "-所有人都躲开了火焰。")
+            : L("-Quemados por el incendio: ", "-Burned by the fire: ", "-Queimados pelo incêndio: ", "-被大火烧伤：") + string.Join(", ", resultados) + L(".", ".", ".", "。")) + "</color>");
     }
 
     static int TSReflejosTotal(Personaje pers)

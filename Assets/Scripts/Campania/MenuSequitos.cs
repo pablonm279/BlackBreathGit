@@ -702,6 +702,7 @@ public class MenuSequitos : MonoBehaviour
 
    public void RemoverSequito(int ID)
    {
+      CampaignManager.Instance?.CancelarMejoraSequito(ID);
       if (ID == 1)
       {
          lstSequitos.Remove(1);

@@ -70,7 +70,6 @@ public sealed class ObjetivosMandoBatalla : MonoBehaviour
 
     float lado = Mathf.Round(LadoReferencia1080p * (Screen.height / 1080f));
     bool conRB = EntradaMando.HombroDerechoHeld();
-    bool batallaBloqueada = EntradaTextoUI.BloquearAtajos;
     for (int i = 0; i < marcas.Length; i++)
     {
       Image marca = marcas[i];
@@ -86,15 +85,20 @@ public sealed class ObjetivosMandoBatalla : MonoBehaviour
       // El objetivo apuntado se resalta un poco.
       rect.localScale = unidad == apuntado ? Vector3.one * 1.2f : Vector3.one;
 
-      bool pulsado = EntradaMando.CrucetaDown(i % 4) && conRB == (i >= 4)
-        && !batallaBloqueada;
+      bool pulsado = EntradaMando.CrucetaDown(i % 4) && conRB == (i >= 4);
       if (!pulsado) { continue; }
 
       Vector2 punto = PuntoPantalla(unidad, 0.2f);
       if (EntradaMando.ClicProgramado) { break; }
       if (apuntado == unidad)
       {
-        EntradaMando.ProgramarClic(punto);
+        var batalla = BattleManager.Instance;
+        var habilidad = batalla.HabilidadActiva;
+        EntradaMando.ProgramarClic(punto, () => batalla && batalla.HabilidadActiva == habilidad
+          && PuedeApuntar(batalla) && unidad && unidad.uImage && unidad.uImage.isActiveAndEnabled
+          && !unidad.EstaOcultoVisualmenteParaJugador() && batalla.lUnidadesPosiblesHabilidadActiva.Contains(unidad)
+          && !EntradaMando.EscapeDown() && !batalla.EstaPunteroSobreUIExterna()
+          && (PuntoPantalla(unidad, .2f) - EntradaMando.PosicionCursor).sqrMagnitude < 16f);
       }
       else
       {
@@ -111,9 +115,10 @@ public sealed class ObjetivosMandoBatalla : MonoBehaviour
     if (!EntradaMando.HayMando || !EntradaMando.MostrarGlifos) { return false; }
 
     BattleManager batalla = BattleManager.Instance;
-    if (batalla == null || !batalla.isActiveAndEnabled || !batalla.SeleccionandoObjetivo || batalla.HabilidadActiva == null) { return false; }
-    if (batalla.EntradaBatallaBloqueadaPorUI || OpcionesCargarPlayerPrefsUI.HayAbierta) { return false; }
-    if (batalla.unidadActiva == null || batalla.unidadActiva.GetComponent<IAUnidad>() != null) { return false; }
+    if (batalla && !batalla.EntradaBatallaBloqueadaPorUI && batalla.SeleccionandoObjetivo
+        && (batalla.EsperaPorLecturaLogActiva || (batalla.scUIInfoChar && batalla.scUIInfoChar.unidadFijadaActual)))
+      AtajosOpcionesMando.ReservarCruceta();
+    if (!PuedeApuntar(batalla)) { return false; }
 
     List<Unidad> posibles = batalla.lUnidadesPosiblesHabilidadActiva;
     if (posibles == null) { return false; }
@@ -143,6 +148,15 @@ public sealed class ObjetivosMandoBatalla : MonoBehaviour
 
     if (apuntado != null && !objetivos.Contains(apuntado)) { apuntado = null; }
     return true;
+  }
+
+  private static bool PuedeApuntar(BattleManager batalla)
+  {
+    return batalla && batalla.isActiveAndEnabled && batalla.SeleccionandoObjetivo && batalla.HabilidadActiva
+      && batalla.unidadActiva && !batalla.unidadActiva.GetComponent<IAUnidad>()
+      && !batalla.EntradaBatallaBloqueadaPorUI && !batalla.EsperaPorLecturaLogActiva && !batalla.PausaCombateActiva
+      && (!batalla.scUIInfoChar || !batalla.scUIInfoChar.unidadFijadaActual)
+      && !EntradaTextoUI.BloquearAtajos && !Hotkeys.Capturing;
   }
 
   // Punto de la imagen de la unidad en pixeles de pantalla: altura 0 = pies, 1 = cabeza.
