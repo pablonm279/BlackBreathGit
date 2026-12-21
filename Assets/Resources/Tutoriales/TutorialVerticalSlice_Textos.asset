@@ -477,20 +477,9 @@ MonoBehaviour:
     en: Pack Oxen
     pt: Bois de Carga
   - key: tutorial.peso1.body
-    es: "Cada caravana posee un l\xEDmite de <b>Carga</b> determinado principalmente
-      por la cantidad de <b>Bueyes</b> disponibles. \n<color=#FFD54A><i>Podr\xE1s
-      verlo en el \xE1rea marcada.</color></i>\n\nViajar sobrecargado reducir\xE1
-      la <b>Esperanza</b> y puede provocar que muera alg\xFAno de los <b>Bueyes</b>.\n\n\n<color=#FFD54A>Presiona
-      la flecha para Continuar</color>"
-    en: "Each caravan has a <b>Load</b> limit, mainly determined by the number of
-      available <b>Oxen</b>. \n<color=#FFD54A><i>You can see it in the marked area.</color></i>\n\nTraveling
-      overloaded will reduce <b>Hope</b> and may cause one of the <b>Oxen</b> to
-      die.\n\n\n<color=#FFD54A>Press the arrow to Continue</color>"
-    pt: "Cada caravana possui um limite de <b>Carga</b>, determinado principalmente
-      pela quantidade de <b>Bois</b> dispon\xEDveis. \n<color=#FFD54A><i>Voc\xEA
-      poder\xE1 v\xEA-lo na \xE1rea marcada.</color></i>\n\nViajar sobrecarregado
-      reduzir\xE1 a <b>Esperan\xE7a</b> e pode fazer algum dos <b>Bois</b> morrer.\n\n\n<color=#FFD54A>Pressione
-      a seta para Continuar</color>"
+    es: "Los <b>Bueyes</b> determinan cu\u00e1nta <b>carga</b> puede llevar la caravana. Si super\u00e1s el l\u00edmite marcado, viaj\u00e1s m\u00e1s lento y perd\u00e9s <b>Esperanza</b> al llegar. Cuanto mayor sea el exceso, mayor ser\u00e1 el castigo.\n\n<color=#FFD54A><b>Presion\u00e1 la flecha para continuar.</b></color>"
+    en: "Your <b>Oxen</b> determine how much the caravan can <b>carry</b>. Going over the marked limit slows you down and costs <b>Hope</b> on arrival. The more you carry over the limit, the greater the penalty.\n\n<color=#FFD54A><b>Press the arrow to continue.</b></color>"
+    pt: "Os <b>Bois</b> determinam quanta <b>carga</b> a caravana pode levar. Ultrapassar o limite indicado reduz a velocidade e custa <b>Esperan\u00e7a</b> na chegada. Quanto maior o excesso, maior a penalidade.\n\n<color=#FFD54A><b>Pressione a seta para continuar.</b></color>"
   - key: tutorial.abrirmejoras.title
     es: '  '
     en: '  '
@@ -518,25 +507,9 @@ MonoBehaviour:
       enquanto, acho que os bois poderiam usar alguns alforjes. Com eles poderemos
       levar mais carga sem atrasar a marcha.\u201D"
   - key: tutorial.alforjas1.body
-    es: "Las <b>Mejoras de Caravana</b> permiten reforzar distintos aspectos del
-      viaje, otorgando beneficios permanentes para la expedici\xF3n.\n\nCada mejora
-      requiere <b>Materiales</b> para ser construida.\n\n\n<color=#FFD54A><b>Selecciona
-      la mejora de Alforjas para aumentar la capacidad de carga de la caravana.</b></color>"
-    en: '<b>Caravan Upgrades</b> let you reinforce different aspects of the journey,
-      granting permanent benefits to the expedition.
-
-
-      Each upgrade requires
-      <b>Materials</b> to build.
-
-
-
-      <color=#FFD54A><b>Select the Saddlebags
-      upgrade to increase the caravan''s load capacity.</b></color>'
-    pt: "As <b>Melhorias de Caravana</b> permitem refor\xE7ar diferentes aspectos
-      da viagem, concedendo benef\xEDcios permanentes \xE0 expedi\xE7\xE3o.\n\nCada
-      melhoria requer <b>Materiais</b> para ser constru\xEDda.\n\n\n<color=#FFD54A><b>Selecione
-      a melhoria de Alforjes para aumentar a capacidade de carga da caravana.</b></color>"
+    es: "Las <b>Alforjas</b> aumentan la capacidad de carga de la caravana.\n\n<color=#FFD54A><b>Encarg\u00e1 las Alforjas.</b></color>"
+    en: "<b>Saddlebags</b> increase the caravan\u2019s load capacity.\n\n<color=#FFD54A><b>Order the Saddlebags.</b></color>"
+    pt: "Os <b>Alforjes</b> aumentam a capacidade de carga da caravana.\n\n<color=#FFD54A><b>Encomende os Alforjes.</b></color>"
   - key: tutorial.alforjas2.title
     es: '  '
     en: '  '
@@ -546,18 +519,9 @@ MonoBehaviour:
     en: 
     pt: 
   - key: tutorial.alforjas2.body
-    es: 'La mejora ya fue implementada.
-
-
-      <color=#FFD54A><b>Presiona I para
-      cerrar el menu de Mejoras.</b></color>'
-    en: 'The upgrade has already been implemented.
-
-
-      <color=#FFD54A><b>Press
-      I to close the Upgrades menu.</b></color>'
-    pt: "A melhoria j\xE1 foi implementada.\n\n<color=#FFD54A><b>Pressione I para
-      fechar o menu de Melhorias.</b></color>"
+    es: "Alforjas encargadas. Los materiales se descuentan al terminar el descanso, cuando la mejora queda lista.\n\n<color=#FFD54A><b>Presion\u00e1 I para cerrar el men\u00fa.</b></color>"
+    en: "Saddlebags ordered. Materials are spent when the upgrade is completed at the end of rest.\n\n<color=#FFD54A><b>Press I to close the menu.</b></color>"
+    pt: "Alforjes encomendados. Os materiais s\u00e3o gastos ao fim do descanso, quando a melhoria fica pronta.\n\n<color=#FFD54A><b>Pressione I para fechar o menu.</b></color>"
   - key: tutorial.mov3.title
     es: El viaje sigue
     en: The Journey Continues
@@ -584,9 +548,9 @@ MonoBehaviour:
       de resultados favor\xE1veis.\n\n<color=#FFD54A><b>Clique no pr\xF3ximo n\xF3
       para continuar a viagem.</b></color>"
   - key: tutorial.mov3.narrator
-    es: "Ya encargamos las alforjas. Las tendremos al terminar el descanso. Por ahora, los carros van algo más ligeros."
-    en: "The saddlebags are on order and will be ready after we rest. In the meantime, we\u2019ve used enough materials to lighten the wagons. We can travel without slowing down."
-    pt: "Já encomendamos os alforjes. Ficarão prontos após o descanso. Por enquanto, os carros estão mais leves."
+    es: "Las alforjas ya est\u00e1n encargadas. Hasta que paremos a descansar, los carros seguir\u00e1n cargados. Cuando est\u00e9n listas, podremos llevar m\u00e1s."
+    en: "The saddlebags are on order. Until we stop to rest, the wagons will still be overloaded. Once the saddlebags are ready, we'll be able to carry more."
+    pt: "Os alforjes j\u00e1 foram encomendados. At\u00e9 pararmos para descansar, os carros continuar\u00e3o sobrecarregados. Quando os alforjes estiverem prontos, poderemos levar mais."
   - key: tutorial.exp1.narrator
     es: "\u201CMmm\u2026 el camino correcto aqu\xED es incierto.\nA lo lejos, nuestros
       exploradores han divisado que la ruta del este conduce directo a una

@@ -2,6 +2,7 @@ Shader "Campania/CaminoRegional"
 {
     Properties
     {
+        [HideInInspector] _Decorativo ("Senda fuera del grafo", Float) = 0
         _Color ("Transicion", Color) = (1,1,1,1)
         _MainTex ("Suelo local", 2D) = "gray" {}
         _Costra ("Costra, restos y humus", 2D) = "gray" {}
@@ -25,7 +26,10 @@ Shader "Campania/CaminoRegional"
             #include "Lighting.cginc"
 
             sampler2D _MainTex, _Piedra, _Costra;
+            float _Decorativo;
             float4 _Tramo, _Color, _CaminoVisionPantalla, _PasoPrecipitacion;
+            half4 _ClimaSenderoBosque;
+            half _NocheAldeaBosque;
             float _CaminoVisionActiva, _CaminoVisionDebug, _CaminoVisionSuavizado, _TroncoPiedra;
             float4 _PasoIluminacionCamino, _NedukazalIluminacionCamino;
 
@@ -103,6 +107,7 @@ Shader "Campania/CaminoRegional"
                 // Sólo el tramo físicamente recorrido queda legible fuera del alcance.
                 // Las ramas no recorridas siguen recortadas por la máscara.
                 if (pasado) vision = lerp(.86,1,vision);
+                if (_Decorativo > .5) vision = 1;
                 float unionY = _Tramo.w > .5 ? smoothstep(.02,.68,i.rama.x) : 1;
                 clip(vision*unionY*i.color.a-.001);
 
@@ -144,10 +149,10 @@ Shader "Campania/CaminoRegional"
                 else if (zona < 1.5)
                 {
                     // Ceniza compactada, dos rodadas y hombros de tierra quemada.
-                    half3 ceniza = lerp(half3(.046,.037,.031),half3(.308,.230,.16),grano);
-                    color = lerp(ceniza, costra*1.17, .21+.54*orilla);
-                    color *= (1-.31*orilla)*(1-.56*surco+.14*orla);
-                    color *= .81+.38*mancha;
+                    half3 ceniza = lerp(half3(.052,.044,.039),half3(.292,.222,.166),grano);
+                    color = lerp(ceniza, costra*1.13, .19+.59*orilla);
+                    color *= (1-.39*orilla)*(1-.62*surco+.17*orla);
+                    color *= .86+.29*mancha;
                     apoyo *= lerp(.56,1,saturate(grano + .16 + surco - orilla*.31));
                 }
                 else
@@ -212,7 +217,26 @@ Shader "Campania/CaminoRegional"
                 {
                     if (elegido) color = color*1.19 + half3(.029,.022,.011)*(1-orilla);
                     float sol = saturate(dot(_LightColor0.rgb,float3(.25,.65,.1))*.61 + .39);
-                    color *= lerp(.55,1,sol);
+                    // El centro pisado mantiene el contraste. Los bordes toman el tono del suelo húmedo o tiznado.
+                    half3 tinte = lerp(half3(1,.985,.975), half3(.83,.928,1.085), _NocheAldeaBosque);
+                    tinte += _ClimaSenderoBosque.x * half3(.12,.014,-.057)
+                        + _ClimaSenderoBosque.y * half3(-.144,-.067,.012)
+                        + _ClimaSenderoBosque.z * half3(-.027,.035,.065)
+                        + _ClimaSenderoBosque.w * half3(-.09,.052,.085);
+                    color *= lerp(.55,1,sol) * tinte;
+                    if (!piedra && !cascote)
+                    {
+                        color *= 1 - _ClimaSenderoBosque.y * (.24*orilla + .14*surco);
+                        // La grava pisada conserva su valor bajo el humo y el reflejo del agua.
+                        half veladura = dot(_ClimaSenderoBosque.xy, half2(.24,.34));
+                        color *= 1 + veladura * (1 - orilla) * (1 - .72 * _NocheAldeaBosque);
+                    }
+                }
+                if (_Decorativo > .5)
+                {
+                    float desgaste = saturate(borde + .32*(mancha-.52) + .29*(grano-.51));
+                    apoyo *= 1-smoothstep(.28,.87,desgaste);
+                    color = lerp(color,half3(.156,.122,.078)*(.54+.48*grano),.36*(1-_NocheAldeaBosque));
                 }
                 return half4(color*_Color.rgb,saturate(vision*apoyo*arte*peso*i.color.a*_Color.a*unionY));
             }

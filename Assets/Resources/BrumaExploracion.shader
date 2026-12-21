@@ -57,8 +57,9 @@ Shader "GDD/Campania/BrumaExploracion"
             {
                 float capa=i.uv.z;
                 float brillo=i.pulso.x;
-                // 20 % menos de brillo visible en la interrogación y su halo.
-                float brilloSigno=IsGammaSpace() ? .8 : .6121;
+                // Mantener legible el oro del signo, con un halo mucho mas tenue.
+                float brilloSigno=IsGammaSpace() ? .67 : .414;
+                float brilloHalo=IsGammaSpace() ? .31 : .076;
                 float presencia=1-smoothstep(.015,.29,_Apertura);
                 float llamada=.8*_DestinoDirecto*(.75-.25*cos(_Time.y*2.094395));
                 if(capa< -1.5)
@@ -68,9 +69,9 @@ Shader "GDD/Campania/BrumaExploracion"
                     float frente=saturate(dot(normal,float3(0,.5,-.866)));
                     float reflejo=pow(saturate(dot(normal,normalize(float3(-.38,.69,-.62)))),13);
                     float3 oro=lerp(float3(.24,.086,.014),float3(1.36,.81,.256),frente*frente);
-                    oro*=.72+.59*brillo;
-                    oro+=float3(1,.91,.66)*(.3*pow(frente,10)+reflejo*.84);
-                    oro+=llamada*float3(.69,.37,.056);
+                    oro*=.9+.19*brillo;
+                    oro+=float3(1,.91,.66)*(.11*pow(frente,10)+reflejo*.31);
+                    oro+=llamada*float3(.32,.17,.027);
                     return float4(oro*brilloSigno,presencia);
                 }
                 if(capa<0) return float4(.045,.034,.027,.91*(1-smoothstep(0,.47,_Apertura)));
@@ -99,7 +100,7 @@ Shader "GDD/Campania/BrumaExploracion"
                 color*=IsGammaSpace() ? .9 : .7931;
                 float2 d=float2(i.p.x,i.p.y-i.pulso.y+.7*(i.p.z+.11));
                 float halo=exp(-dot(d,d)*8.6);
-                color+=float3(1,.54,.14)*halo*(.12+.27*brillo+.79*llamada)*presencia*brilloSigno;
+                color+=float3(1,.54,.14)*halo*(.12+.27*brillo+.79*llamada)*presencia*brilloHalo;
                 if(capa>=5) densidad*=1-.78*halo*presencia;
                 return float4(color,densidad*(.22+.59*n)*abrir*(1-smoothstep(.63,1,_Apertura)));
             }

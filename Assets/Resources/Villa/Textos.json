@@ -468,10 +468,10 @@
     "每名饮酒者掷1d20加上强韧，每轮难度提高2点。失败后24小时内先攻−2、防御−1、精神豁免−3。净化者不饮酒。"
   ],
   "upgrade": [
-    "Encargar tiendas",
-    "Order tents",
-    "Encomendar tendas",
-    "委托升级帐篷"
+    "Mejorar tiendas",
+    "Upgrade tents",
+    "Melhorar tendas",
+    "升级帐篷"
   ],
   "mat": [
     "mat.",
@@ -486,10 +486,10 @@
     "没有空帐篷"
   ],
   "tent": [
-    "Tenés {1} materiales. Pagás {0} al encargar. La plaza se habilita al terminar el próximo descanso.",
-    "You have {1} materials. Pay {0} now. The new slot opens at the end of your next rest.",
-    "Você tem {1} materiais. Pague {0} ao encomendar. A vaga abre ao fim do próximo descanso.",
-    "现有 {1} 份材料。委托时立即支付 {0} 份，下次休整结束时增加空位。"
+    "Tenés {1} materiales. Gastás {0} y la plaza nueva queda libre ahora mismo.",
+    "You have {1} materials. Spend {0} and the new slot opens right away.",
+    "Você tem {1} materiais. Gaste {0} e a nova vaga abre na hora.",
+    "现有 {1} 份材料。花费 {0} 份，立即增加一个空位。"
   ],
   "needMat": [
     "Faltan materiales",
@@ -498,16 +498,16 @@
     "材料不足"
   ],
   "freeTent": [
-    "Tiendas encargadas",
-    "Tents ordered",
-    "Tendas encomendadas",
-    "已委托升级帐篷"
+    "Tiendas en obra",
+    "Tents in progress",
+    "Tendas em obra",
+    "帐篷施工中"
   ],
   "tentDue": [
-    "Tiendas pagadas. Podés cancelar en Caravana antes de descansar y recuperar los materiales.",
-    "Tents paid for. Cancel in Caravan before resting for a full refund.",
-    "Tendas pagas. Cancele em Caravana antes de descansar para recuperar os materiais.",
-    "帐篷已付款。休整前可在车队中取消委托并取回全部材料。"
+    "Tiendas mejoradas: hay una plaza libre para reclutar.",
+    "Tents upgraded: there is a free slot to recruit.",
+    "Tendas melhoradas: há uma vaga livre para recrutar.",
+    "帐篷已升级：有空位可以招募了。"
   ],
   "one": [
     "tienda libre",
@@ -696,10 +696,10 @@
     "唤起良知"
   ],
   "plea": [
-    "«Si nadie los ayuda, ¿qué será de quienes no pueden defenderse?»",
-    "“If no one helps them, what will become of those who cannot defend themselves?”",
-    "“Se ninguém os ajudar, o que será daqueles que não podem se defender?”",
-    "“若无人相助，那些无力自保的人该怎么办？”"
+    "Pídele que considere ayudar a quienes viajan en la caravana.",
+    "Ask them to consider helping the people traveling with the caravan.",
+    "Peça que considere ajudar quem viaja na caravana.",
+    "请对方考虑帮助随商队同行的人。"
   ],
   "ask": [
     "Apelar",
@@ -978,10 +978,10 @@
     "希望高于60"
   ],
   "req7": [
-    "2 victorias en la región",
-    "2 victories in the region",
-    "2 vitórias na região",
-    "本区域获胜2次"
+    "3 victorias en la región",
+    "3 victories in the region",
+    "3 vitórias na região",
+    "本区域获胜3次"
   ],
   "req8": [
     "+1 % cada 10 civiles · máx. 15 %",
@@ -1164,16 +1164,16 @@
     "一名身着文书长袍的男子上前。|只凭你们几句话，就要我们背井离乡。证据呢？"
   ],
   "answer10": [
-    "Nuestros cronistas han documentado todo cuanto hemos presenciado. Podéis leerlo vosotros mismos.",
-    "Our chroniclers have recorded all we witnessed. Read it for yourselves.",
-    "Nossos cronistas registraram tudo o que testemunhamos. Leiam com seus próprios olhos.",
-    "我们的编年史家记下了亲眼见到的一切。请各位亲自过目。"
+    "Los cronistas llevan un registro de lo que vimos. Comparen sus notas con lo que recuerdan del camino.",
+    "Our chroniclers keep a record of what we've seen. Compare their notes with what you remember of the road.",
+    "Nossos cronistas registram o que vimos. Comparem as anotações com o que vocês lembram da estrada.",
+    "随行的记录员记下了我们的所见。把他们的笔记和你们记得的路况比一比。"
   ],
   "answer11": [
-    "Escuchad a quienes ya lo han perdido todo. Ellos os contarán lo que han visto.",
-    "Listen to those who have already lost everything. They’ll tell you what they saw.",
-    "Ouçam quem já perdeu tudo. Eles contarão o que viram.",
-    "听听那些已经失去一切的人吧。他们会说出亲眼所见。"
+    "Pregunten por separado a quienes vienen con nosotros. Después decidan qué parte del relato se sostiene.",
+    "Question those who came with us separately. Then decide which parts of our story hold up.",
+    "Conversem em separado com quem veio conosco. Depois decidam quais partes do nosso relato se sustentam.",
+    "分开问问跟我们来的人，再自己判断哪些话站得住脚。"
   ],
   "q20": [
     "Una anciana aprieta entre sus manos un pequeño símbolo sagrado.|La Luz Purificadora jamás nos ha abandonado. ¿Por qué habríamos de abandonar nosotros sus templos?",
@@ -1344,10 +1344,10 @@
     "一名腰佩旧剑的青年站了出来。|若祖先看到我们像懦夫一样抛弃故土，他们会怎么想？"
   ],
   "answer70": [
-    "Hemos ganado nuestras propias batallas. Creednos cuando os decimos que este enemigo no puede ser derrotado por la espada.",
-    "We have won battles of our own. Believe us when we say no sword can defeat this enemy.",
-    "Também vencemos batalhas. Acreditem quando dizemos que nenhuma espada pode vencer este inimigo.",
-    "我们也曾赢得战斗。请相信我们，刀剑无法击败这个敌人。"
+    "Ganamos batallas en esta región. Sabemos que el valor no consiste en perder a su gente por defender un muro. Pónganse al frente y llévenla a salvo: sus antepasados también lucharon por ella.",
+    "We've won battles in this region. We know courage doesn't mean losing your people to hold a wall. Lead them to safety: your ancestors fought for them, too.",
+    "Vencemos batalhas nesta região. Sabemos que coragem não é perder seu povo para defender uma muralha. Levem sua gente a salvo: seus ancestrais também lutaram por ela.",
+    "我们在这片地方打过胜仗。勇气不是为了守一堵墙，让自己的人白白送命。带他们平安离开吧：你们的先辈守护的，也是这片土地上的人。"
   ],
   "answer71": [
     "Entonces venid con nosotros. Necesitamos hombres y mujeres con vuestro valor para proteger a quienes no pueden hacerlo.",
@@ -1482,22 +1482,22 @@
     "戟兵欣慰地发现车队尚未被黑息玷污。毕竟，像他这样身份的人总得谨慎挑选同伴。"
   ],
   "reply00": [
-    "No dejaré a esa gente sin defensa.",
-    "I won’t leave those people defenseless.",
-    "Não deixarei essa gente indefesa.",
-    "我不会丢下这些无力自保的人。"
+    "Vuestra gente merece que alguien la defienda. Lo tendré en cuenta.",
+    "Your people deserve someone to defend them. I'll bear that in mind.",
+    "O povo da caravana merece quem o defenda. Vou levar isso em conta.",
+    "你们商队的人理应有人保护。我会认真考虑的。"
   ],
   "reply01": [
-    "Mi deber me retiene aquí.",
-    "My duty keeps me here.",
-    "Meu dever me prende aqui.",
-    "职责所在，我得留下。"
+    "Entiendo lo que pedís, pero mi deber está aquí, con los vecinos.",
+    "I understand what you're asking, but my duty is here, with the townsfolk.",
+    "Entendo o que pedem, mas meu dever é aqui, com o povo da vila.",
+    "我明白你们的请求，但我的职责是守护这里的居民。"
   ],
   "reply10": [
-    "Conozco un sendero seguro. Os lo mostraré.",
-    "I know a safe path. I’ll show you.",
-    "Conheço uma trilha segura. Vou mostrar a vocês.",
-    "我知道一条安全的小路。我来带路。"
+    "Conozco un sendero seguro. Quizá os pueda ayudar.",
+    "I know a safe path. Perhaps I could help.",
+    "Conheço uma trilha segura. Talvez eu possa ajudar vocês.",
+    "我知道一条安全的小路，也许能帮上你们。"
   ],
   "reply11": [
     "No conocéis el camino que queréis tomar.",
@@ -1530,10 +1530,10 @@
     "愧疚填不满钱袋。"
   ],
   "reply40": [
-    "Tal vez mis estudios puedan salvarlos.",
-    "Perhaps my studies can save them.",
-    "Talvez meus estudos possam salvá-los.",
-    "也许我的研究能救他们。"
+    "Quizá mis estudios puedan ayudar a vuestra gente.",
+    "Perhaps my studies could help your people.",
+    "Talvez meus estudos possam ajudar o povo da caravana.",
+    "或许我的研究能帮到你们商队的人。"
   ],
   "reply41": [
     "No puedo abandonar mi investigación por una súplica.",
@@ -1554,10 +1554,10 @@
     "留着这出戏上台演吧。"
   ],
   "reply60": [
-    "Una empresa así merece mi presencia.",
-    "Such an undertaking deserves my presence.",
-    "Tal empreitada merece minha presença.",
-    "如此壮举，值得我亲自参与。"
+    "Vuestra causa merece respeto. Consideraré acompañaros.",
+    "Your cause deserves respect. I'll consider joining you.",
+    "A causa de vocês merece respeito. Vou considerar acompanhá-los.",
+    "你们的志向值得敬重。我会考虑与你们同行。"
   ],
   "reply61": [
     "No necesito lecciones de nobleza.",
@@ -1816,5 +1816,527 @@
     "It would be a shame to let the Black Breath carry it off before anyone beyond this valley had seen it. Bring it down. I yield you the place of honor at the head of the caravan. And when we reach the port, kindly introduce me to whoever embroidered those arms.",
     "Seria uma pena deixar que o Sopro Negro o levasse antes que alguém fora deste vale o conhecesse. Tragam o estandarte. Cedo a vocês o lugar de honra à frente da caravana. E quando chegarmos ao porto, façam a gentileza de me apresentar a quem bordou esse brasão.",
     "若是山谷外的人还没见过这面旗，就让黑息把它卷走，那可太可惜了。把它取下来吧。车队最前方的荣耀之位，我让给你们。等到了港口，还请诸位把绣这枚纹章的人引荐给我。"
+  ],
+  "speech14_0": [
+    "La llave del portón",
+    "The gate key",
+    "A chave do portão",
+    "城门的钥匙"
+  ],
+  "speech14_1": [
+    "El herrero me dio la llave del portón. Pensó que iba a pedirme que la usara para cerrar. Le pedí que me enseñara a abrir las dos hojas de golpe.",
+    "The smith gave me the gate key. He thought I meant to lock up. I asked him to show me how to swing both leaves open at once.",
+    "O ferreiro me deu a chave do portão. Achou que eu queria trancá-lo. Pedi que me ensinasse a abrir as duas folhas de uma vez.",
+    "铁匠把城门钥匙交给我，以为我要锁门。我却请他教我怎么一次打开两扇门。"
+  ],
+  "speech14_2": [
+    "Cuando asome el Aliento, nadie tendrá que agolparse bajo el arco. Formen de a dos desde la plaza. Yo sostendré el paso hasta que salga el último carro.",
+    "When the Breath shows itself, no one need crush against the arch. Form up in pairs from the square. I'll hold the passage until the last wagon is through.",
+    "Quando o Sopro aparecer, ninguém vai precisar se espremer sob o arco. Formem duplas desde a praça. Vou manter a passagem aberta até sair a última carroça.",
+    "黑息一露头，谁也不必挤在门洞下。请从广场开始两人一排。我会守住通道，直到最后一辆车过去。"
+  ],
+  "speech15_0": [
+    "El turno de los cansados",
+    "A watch for weary hands",
+    "O turno dos cansados",
+    "给疲惫的人轮班"
+  ],
+  "speech15_1": [
+    "Vi a su centinela doblar turno. Al relevarlo, me pidió que no despertara al siguiente: llevaba dos noches de guardia. Esa cuenta nunca termina bien.",
+    "I saw your sentry stand a double watch. When I relieved him, he asked me not to wake his replacement: two nights on duty already. That tally never ends well.",
+    "Vi o sentinela de vocês dobrar o turno. Quando o rendi, pediu que eu não acordasse o próximo: já eram duas noites de guarda. Essa conta nunca acaba bem.",
+    "我看见你们的哨兵连站了两班。我换他下来时，他请我别叫醒接班的人：那人已经守了两夜。这账算到最后，总有人撑不住。"
+  ],
+  "speech15_2": [
+    "Si salimos juntos, repartimos la guardia y nos queda gente despierta para cuidar el convoy. Nadie demuestra su valor cayéndose de sueño sobre la muralla.",
+    "If we leave together, we can share the watch and still have people awake to guard the wagons. Nobody proves their courage by falling asleep upright on a wall.",
+    "Se sairmos juntos, podemos dividir a guarda e ainda ter gente desperta para proteger o comboio. Ninguém prova coragem caindo de sono sobre a muralha.",
+    "一起走，守夜的人就能轮换，车队也始终有人清醒照看。在墙头困得站不住，并不能证明谁更勇敢。"
+  ],
+  "speech16_0": [
+    "Las piedras del arroyo",
+    "Stones in the stream",
+    "As pedras do riacho",
+    "溪中的石头"
+  ],
+  "speech16_1": [
+    "Puse una rama junto a la piedra más alta del arroyo al amanecer. Al volver, la piedra estaba seca y la rama seguía allí. El agua está bajando.",
+    "At dawn I laid a twig beside the tallest stone in the stream. When I came back, the stone was dry and the twig was still there. The water is falling.",
+    "Ao amanhecer, deixei um galho junto à pedra mais alta do riacho. Na volta, a pedra estava seca e o galho continuava lá. A água está baixando.",
+    "天亮时，我把一根树枝放在溪里最高的石头旁。回来时，石头已经干了，树枝还在原地。水位正在下降。"
+  ],
+  "speech16_2": [
+    "No voy a pedirles que sigan una línea en el mapa. Vengan a mirar el fondo desde la orilla. Si les parece firme, cruzamos antes de que la niebla se cierre.",
+    "I won't ask you to follow a line on a map. Come look at the streambed from the bank. If it looks sound to you, we'll cross before the mist closes in.",
+    "Não vou pedir que sigam uma linha no mapa. Venham olhar o leito da margem. Se acharem firme, atravessamos antes que a névoa feche.",
+    "我不会让你们只凭地图上的一条线跟我走。到岸边亲眼看看溪底吧。要是你们也觉得够结实，我们就在雾合上之前渡过去。"
+  ],
+  "speech17_0": [
+    "La voz del carretero",
+    "The wagoner's word",
+    "A palavra do carreteiro",
+    "车夫的话"
+  ],
+  "speech17_1": [
+    "En el camino alto encontré una rueda partida. El carretero me enseñó la marca del barranco: donde las piedras se ven blancas del lado de abajo, la tierra cede.",
+    "I found a split wheel on the high road. The wagoner showed me how to read the ravine: where the stones are white on the underside, the ground gives way.",
+    "Encontrei uma roda partida no caminho alto. O carreteiro me ensinou a ler o barranco: onde a parte de baixo das pedras está branca, o chão cede.",
+    "我在高处的路上看见一只裂开的车轮。车夫教我怎么辨认险处：石头底下露白的地方，地面会塌。"
+  ],
+  "speech17_2": [
+    "Traje la rueda, no una promesa. Que la vea el que mejor conozca sus carros. Si me acompaña al frente, entre los dos buscaremos sitio firme para pasar.",
+    "I brought back the wheel, not a promise. Let whoever knows your wagons best take a look. If they ride up front with me, we'll find solid ground together.",
+    "Trouxe a roda, não uma promessa. Quem conhece melhor as carroças de vocês pode examiná-la. Se vier na frente comigo, vamos procurar chão firme juntos.",
+    "我带回来的是车轮，不是一句保证。请最懂车的人来看看。愿意和我走在前头，我们就一起找能过车的实地。"
+  ],
+  "speech18_0": [
+    "Una oración sin techo",
+    "A prayer without a roof",
+    "Uma prece sem teto",
+    "没有屋顶的祷告"
+  ],
+  "speech18_1": [
+    "Encontré a dos hermanas rezando en la escalera del templo. No habían perdido la fe. Dentro hacía tanto frío que no podían sentir los dedos.",
+    "I found two sisters praying on the temple steps. They hadn't lost their faith. It was simply so cold inside they couldn't feel their fingers.",
+    "Encontrei duas irmãs rezando na escadaria do templo. Não tinham perdido a fé. Lá dentro fazia tanto frio que já não sentiam os dedos.",
+    "我在神殿台阶上遇见两位姐妹在祈祷。她们并没有失去信仰。只是殿里冷得连手指都没了知觉。"
+  ],
+  "speech18_2": [
+    "Nadie les pidió que volvieran adentro para que la Luz las oyera. Cuando alcancemos el camino, la primera oración la diremos donde el más cansado pueda sentarse.",
+    "Nobody asked them to go back inside so the Light could hear. Once we're on the road, we'll say our first prayer wherever the weariest among us can sit.",
+    "Ninguém pediu que voltassem para dentro para que a Luz as ouvisse. Na estrada, faremos a primeira prece onde a pessoa mais cansada puder se sentar.",
+    "没人说，非得回到殿里，净化之光才听得见。上路之后，我们就在最疲惫的人能坐下歇脚的地方做第一次祷告。"
+  ],
+  "speech19_0": [
+    "Las manos que quedan",
+    "The hands that remain",
+    "As mãos que ficam",
+    "还在的双手"
+  ],
+  "speech19_1": [
+    "En el santuario me mostraron un cuenco rajado. Con él lavaron las heridas de medio pueblo el invierno pasado. Me preguntaron si debían dejarlo en el altar.",
+    "In the shrine they showed me a cracked bowl. They washed half the village's wounds with it last winter. They asked if it ought to stay on the altar.",
+    "No santuário me mostraram uma tigela rachada. Com ela lavaram as feridas de metade do povoado no inverno passado. Perguntaram se deviam deixá-la no altar.",
+    "他们在圣所里让我看了一只裂碗。去年冬天，他们用它给半个村子的人清洗伤口。他们问我，该不该把碗留在祭坛上。"
+  ],
+  "speech19_2": [
+    "Que lo traigan. Si vuelven a necesitarlo, prefiero verlo pasar de mano en mano junto a un carro que hallarlo intacto en un santuario vacío.",
+    "Bring it. If it's needed again, I'd rather see it pass from hand to hand beside a wagon than find it intact in an empty shrine.",
+    "Que tragam a tigela. Se precisarem dela de novo, prefiro vê-la passar de mão em mão ao lado de uma carroça a encontrá-la intacta num santuário vazio.",
+    "把它带上吧。若有人还用得着，我宁愿看它在车旁一双手接一双手地传，也不愿看到它完好无损地摆在空荡荡的圣所里。"
+  ],
+  "speech20_0": [
+    "La segunda salida",
+    "The second way out",
+    "A segunda saída",
+    "第二条出路"
+  ],
+  "speech20_1": [
+    "Anoche caminé el muro sin que su guardia me viera. Ese no es un reproche. Buscaba saber si una familia podía salir por la puerta de los leñadores sin atravesar toda la plaza.",
+    "Last night I walked the wall without your watch seeing me. That's not a reproach. I wanted to know if a family could reach the woodcutters' gate without crossing the whole square.",
+    "Ontem à noite andei junto à muralha sem que a guarda me visse. Não é uma crítica. Queria saber se uma família podia chegar ao portão dos lenhadores sem atravessar toda a praça.",
+    "昨夜我沿墙走了一趟，你们的哨兵没看见我。我不是来挑错的。我想确认，一家人不用穿过整个广场，能不能到樵夫走的小门。"
+  ],
+  "speech20_2": [
+    "Se puede. Hay un peldaño roto, así que voy a esperar ahí con una cuerda. Si estas calles se llenan, que cada vecino conozca una segunda salida.",
+    "They can. One step is broken, so I'll wait there with a rope. If these streets fill up, every neighbor ought to know a second way out.",
+    "Dá, sim. Há um degrau quebrado, então vou esperar ali com uma corda. Se as ruas lotarem, que cada vizinho conheça uma segunda saída.",
+    "能。那里断了一阶，我会带着绳子守着。万一街上挤满了人，每户人家都该知道还有第二条出路。"
+  ],
+  "speech21_0": [
+    "La lista del panadero",
+    "The baker's list",
+    "A lista do padeiro",
+    "面包师的名单"
+  ],
+  "speech21_1": [
+    "El panadero dejó de hacer marcas junto a los nombres de quienes no venían a buscar su pan. Yo le pedí que me anotara a quiénes debía llamar antes de partir.",
+    "The baker stopped marking the names of people who hadn't fetched their bread. I asked him to write down whose doors I should knock on before we leave.",
+    "O padeiro parou de marcar os nomes de quem não vinha buscar pão. Pedi que anotasse em quais portas eu devia bater antes de partirmos.",
+    "面包师不再给那些没来领面包的人做记号了。我请他记下，出发之前我该去敲谁家的门。"
+  ],
+  "speech21_2": [
+    "No voy a deletrear esa lista en la plaza. Si conocen a alguien que se esconde por vergüenza o por miedo, señálenme su puerta. Sé llamar sin despertar al barrio.",
+    "I won't read that list out in the square. If you know someone hiding in shame or fear, point out their door. I know how to knock without waking the street.",
+    "Não vou ler essa lista em voz alta na praça. Se souberem de alguém escondido por vergonha ou medo, me mostrem a porta. Sei bater sem acordar a rua.",
+    "我不会在广场上念那张名单。要是知道有谁因为害怕或难堪躲着，就指给我看他家的门。我知道怎么敲门，不惊醒整条街。"
+  ],
+  "speech22_0": [
+    "El polvo del umbral",
+    "Dust on the sill",
+    "A poeira no batente",
+    "窗台上的灰"
+  ],
+  "speech22_1": [
+    "Dejé dos platos en la última casa del camino. Uno junto a la ventana; el otro, en un arcón cerrado. Solo el primero amaneció cubierto de polvo negro.",
+    "I left two plates in the last house on the road. One by the window; the other, inside a closed chest. By dawn only the first was coated in black dust.",
+    "Deixei dois pratos na última casa da estrada. Um junto à janela; o outro, dentro de um baú fechado. Ao amanhecer, só o primeiro estava coberto de poeira negra.",
+    "我在路尽头那户人家放了两只盘子，一只靠窗，一只搁进关着的箱子。到天亮，只有窗边那只落满了黑灰。"
+  ],
+  "speech22_2": [
+    "El arcón ganó unas horas. No es lo mismo que estar a salvo. Si quieren comprobarlo, traje los dos platos. Luego conviene usar el tiempo que todavía tenemos.",
+    "The chest bought a few hours. That's not the same as being safe. I brought both plates if you'd like to look. Then we'd best make use of the time we still have.",
+    "O baú ganhou algumas horas. Não é o mesmo que estar a salvo. Trouxe os dois pratos, se quiserem olhar. Depois, convém usar o tempo que ainda temos.",
+    "箱子争取到了几个时辰，可那不等于安全。想看的人请过来，两只盘子我都带了。看完之后，最好把剩下的时间用起来。"
+  ],
+  "speech23_0": [
+    "Una marca en la pared",
+    "A mark on the wall",
+    "Uma marca na parede",
+    "墙上的记号"
+  ],
+  "speech23_1": [
+    "Marqué con tiza la pared del puesto de guardia. Todos miraban hacia el camino, pero la marca se borró del lado del patio primero. La sombra venía por debajo de las tablas.",
+    "I chalked a mark on the guardhouse wall. Everyone watched the road, but it faded first on the yard side. The shadow was coming in under the boards.",
+    "Fiz uma marca de giz na parede da guarita. Todos olhavam a estrada, mas a marca sumiu primeiro do lado do pátio. A sombra vinha por baixo das tábuas.",
+    "我在岗亭墙上画了一道粉笔印。大家都盯着路，可粉笔印先从院子那一侧消失。黑影是沿着木板底下进来的。"
+  ],
+  "speech23_2": [
+    "No les pido que le tengan miedo a mi tiza. Les pido que dejemos de vigilar una sola puerta. Junten sus cargas en el centro y salgamos antes de perder la salida.",
+    "I don't ask you to fear a piece of chalk. I ask you to stop watching just one door. Bring your loads to the center, and let's leave while there's a way out.",
+    "Não peço que tenham medo de um giz. Peço que parem de vigiar uma só porta. Juntem a carga no centro e vamos sair antes de perder a saída.",
+    "我不是让你们怕一截粉笔。我是请你们别只盯着一道门。把行李集中到中间，趁还有出口，一起走。"
+  ],
+  "speech24_0": [
+    "La primera palabra",
+    "The first word",
+    "A primeira palavra",
+    "先开口的人"
+  ],
+  "speech24_1": [
+    "Ensayé este discurso con la tendera. Me dejó llegar a la mitad antes de decirme que prefería oír quién iba a empujar su carro cuesta arriba.",
+    "I tried this speech on the shopkeeper. She let me get halfway through before saying she'd rather hear who meant to push her wagon uphill.",
+    "Ensaiei este discurso com a comerciante. Ela me deixou chegar à metade antes de dizer que preferia saber quem empurraria a carroça dela ladeira acima.",
+    "我找店主试讲了这番话。她听到一半，说她更想知道，谁肯帮她把车推上坡。"
+  ],
+  "speech24_2": [
+    "Yo, si me deja el lado izquierdo. Tiene razón: para confiar en un desconocido no hace falta creer cada palabra suya. Basta con verlo empujar cuando llega la cuesta.",
+    "I will, if she gives me the left side. She's right: you needn't believe every word a stranger says to trust them. Watch whether they push when the hill comes.",
+    "Eu, se ela me deixar do lado esquerdo. Ela tem razão: não é preciso acreditar em cada palavra de um estranho para confiar nele. Basta ver se ele empurra quando chega a subida.",
+    "我来，左边留给我就行。她说得对：信一个陌生人，不必信他讲的每句话。坡到了，看他肯不肯推车就知道。"
+  ],
+  "speech25_0": [
+    "El sitio en el banco",
+    "Room on the bench",
+    "Lugar no banco",
+    "长凳上的空位"
+  ],
+  "speech25_1": [
+    "En esta plaza discutí con un vecino sobre quién tenía derecho a sentarse en el banco del pozo. Al final corrimos los dos un poco y cupo también su nieta.",
+    "In this square I argued with a neighbor over who had the right to sit on the well bench. In the end we both shifted a little and made room for his granddaughter too.",
+    "Nesta praça discuti com um vizinho sobre quem tinha direito de sentar no banco do poço. No fim, nós dois chegamos um pouco para o lado e também coube a neta dele.",
+    "我在广场上跟一位乡亲争过，谁有资格坐井边的长凳。到头来，两个人各挪了一点，他孙女也坐下了。"
+  ],
+  "speech25_2": [
+    "No tiene por qué gustarles nuestra gente, ni a la nuestra gustarle la de ustedes. Pero sí podemos corrernos un poco. Hay sitio en la caravana para conocernos andando.",
+    "You needn't like our people, nor ours yours. But all of us can shift a little. There's room in the caravan to get to know one another on the road.",
+    "Vocês não precisam gostar da nossa gente, nem a nossa da de vocês. Mas todo mundo pode chegar um pouco para o lado. Na caravana há espaço para nos conhecermos pelo caminho.",
+    "你们不必现在就喜欢我们，我们也一样。但大家都可以挪一点。车队里有地方，足够我们边走边认识彼此。"
+  ],
+  "speech26_0": [
+    "La guardia de la plaza",
+    "The square's watch",
+    "A guarda da praça",
+    "广场的守夜人"
+  ],
+  "speech26_1": [
+    "El vigía de esta plaza conoce el paso de cada vecino que vuelve tarde. Si dejan que marche solo, en el próximo pueblo no será más que un hombre con una lanza.",
+    "The watchman of this square knows the step of every neighbor who comes home late. If he leaves alone, in the next town he'll be nothing but a man with a spear.",
+    "O vigia desta praça conhece o passo de cada vizinho que volta tarde. Se partir sozinho, no próximo povoado será só um homem com uma lança.",
+    "这广场的守夜人，听脚步就认得每个晚归的乡亲。要是让他独自上路，到了下一个村子，他就只是一个拿矛的人。"
+  ],
+  "speech26_2": [
+    "Si marcha con ustedes, seguirá siendo su vigía. No abandonen la obligación más antigua de este lugar por defender sus piedras. Llévenla consigo y den la guardia por turnos.",
+    "If he travels with you, he'll still be your watchman. Don't abandon this place's oldest duty to defend its stones. Carry it with you and stand watch in turns.",
+    "Se viajar com vocês, continuará sendo seu vigia. Não abandonem o dever mais antigo deste lugar para defender suas pedras. Levem esse dever com vocês e se revezem na guarda.",
+    "若他和你们同行，他依旧是你们的守夜人。别为了守这里的石头，丢了这里最古老的责任。把它带上路，轮流守夜。"
+  ],
+  "speech27_0": [
+    "Una cuenta sin nombres",
+    "A roll without ranks",
+    "Uma chamada sem patentes",
+    "不论军衔的点名"
+  ],
+  "speech27_1": [
+    "Cuando pasamos lista después de una marcha, no se cuentan espadas ni galones. Se cuenta a quien cuidó la lumbre y a quien no pudo levantarse sin ayuda.",
+    "When we call the roll after a march, we don't count swords or stripes. We count the one who kept the fire and the one who couldn't rise without help.",
+    "Quando fazemos a chamada depois da marcha, não contamos espadas nem divisas. Contamos quem manteve o fogo aceso e quem não conseguiu se levantar sem ajuda.",
+    "行军之后点名，数的不是刀剑和军衔。照看篝火的人要数，没人搀扶就站不起来的人也要数。"
+  ],
+  "speech27_2": [
+    "Si hay quien se niegue a partir hasta tener a todos, que venga a contar conmigo. No diré que salvamos este pueblo hasta que pueda nombrar a sus vecinos.",
+    "If anyone refuses to leave before everyone is accounted for, come take the roll with me. I won't say we've saved this village until I can name its people.",
+    "Se alguém se recusa a partir antes de reunir todos, venha fazer a chamada comigo. Não direi que salvamos este povoado até poder dizer o nome de quem vive nele.",
+    "若有人不肯落下一个人，请来和我一起点名。只要还叫不出这里乡亲的名字，我就不会说我们救了这个村子。"
+  ],
+  "q03": [
+    "Un muchacho estruja una manta.|Mi hermana echa a correr cuando oye un trueno. ¿Y si se asusta y se aparta de los carros?",
+    "A boy wrings a blanket.|My sister runs when she hears thunder. What if she panics and strays from the wagons?",
+    "Um garoto aperta uma manta.|Minha irmã sai correndo quando ouve um trovão. E se ela se assustar e se afastar das carroças?",
+    "一个男孩攥着毯子。|我妹妹一听见打雷就跑。她要是吓得离开车队怎么办？"
+  ],
+  "q04": [
+    "Un hombre se mira las manos.|Desde que cerraron el camino no puedo salir ni al huerto sin que me tiemblen las piernas. ¿Cómo voy a caminar hasta el puerto?",
+    "A man looks down at his hands.|Since they shut the road I can't walk to my own garden without my knees shaking. How am I meant to reach the port?",
+    "Um homem olha para as próprias mãos.|Desde que fecharam a estrada, não consigo ir nem à horta sem as pernas tremerem. Como vou chegar ao porto?",
+    "一个男人低头看着自己的双手。|封路以后，我连走去菜园都腿抖。这样怎么走得到港口？"
+  ],
+  "q05": [
+    "Una mujer habla sin soltar su canasta.|El más pequeño no sabe dormir sin una luz. Si prendemos un farol, ¿no nos van a encontrar?",
+    "A woman speaks without setting down her basket.|My youngest can't sleep without a light. If we light a lantern, won't they find us?",
+    "Uma mulher fala sem largar a cesta.|Meu caçula não dorme sem luz. Se acendermos uma lanterna, não vão nos encontrar?",
+    "一个妇人没有放下篮子就开了口。|我家最小的孩子没灯睡不着。我们点了灯，不就会被发现吗？"
+  ],
+  "answer00_1": [
+    "No les pedimos que anden solos a oscuras. Quédense cerca de los carros: nuestros combatientes se repartirán la guardia.",
+    "We won't leave you to find your way alone in the dark. Stay by the wagons: our fighters will share the watch.",
+    "Não vamos deixar vocês sozinhos no escuro. Fiquem junto às carroças: nossos combatentes vão se revezar na guarda.",
+    "我们不会让你们独自在黑暗里摸路。待在车边，我们的人会轮流守夜。"
+  ],
+  "answer01_1": [
+    "No hace falta dejar de tener miedo para dar el primer paso. Denlo al lado de alguien que conozcan.",
+    "You don't have to stop being afraid to take the first step. Take it beside someone you know.",
+    "Não é preciso perder o medo para dar o primeiro passo. Deem esse passo ao lado de alguém conhecido.",
+    "不必等到不怕了才迈第一步。和一个熟悉的人并肩走就好。"
+  ],
+  "q13": [
+    "Una posadera sostiene un recibo arrugado.|La última caravana también dijo que saldríamos de aquí. Se quedaron con mi dinero. ¿Por qué les iba a creer a ustedes?",
+    "An innkeeper holds up a crumpled receipt.|The last caravan swore they'd get us out, too. They took my money. Why would I trust you?",
+    "Uma estalajadeira ergue um recibo amassado.|A última caravana também jurou que nos tiraria daqui. Ficaram com meu dinheiro. Por que eu acreditaria em vocês?",
+    "旅店老板娘举起一张皱巴巴的收据。|上一支车队也发誓能带我们出去，最后拿了我的钱就走。凭什么信你们？"
+  ],
+  "q14": [
+    "Un aprendiz se limpia la tinta del pulgar.|Lo que vieron puede haber sido humo de carbón. ¿Cómo saben que no les jugó una mala pasada la niebla?",
+    "An apprentice wipes ink off a thumb.|What you saw could've been coal smoke. How do you know the fog didn't play a trick on you?",
+    "Um aprendiz limpa a tinta do polegar.|O que vocês viram podia ser fumaça de carvão. Como sabem que a névoa não enganou vocês?",
+    "一个学徒擦去拇指上的墨水。|你们看见的没准是煤烟。怎么知道不是雾把你们骗了？"
+  ],
+  "q15": [
+    "Una mujer deja el cántaro junto al pozo.|Un viajero dice que el camino está libre. El siguiente dice que está perdido. ¿A quién se supone que debo creerle?",
+    "A woman sets her jug beside the well.|One traveler says the road is clear. The next says it's lost. Which of them am I meant to believe?",
+    "Uma mulher põe a bilha junto ao poço.|Um viajante diz que a estrada está livre. O seguinte diz que está perdida. Em qual dos dois devo acreditar?",
+    "一个妇人把水罐放在井边。|一个过路人说路通着，下一个又说走不通了。我该信谁？"
+  ],
+  "answer10_1": [
+    "No den nuestra palabra por cierta. Pídanles a los cronistas fechas y lugares; podrán juzgar lo que anotaron.",
+    "Don't take our word for it. Ask our chroniclers for dates and places, then judge what they wrote for yourselves.",
+    "Não acreditem só na nossa palavra. Peçam aos cronistas datas e lugares e julguem o que registraram.",
+    "不必信我们一句话。问问随行的记录员，到底是什么时候、什么地方；你们自己判断他们记下的事。"
+  ],
+  "answer11_1": [
+    "No pongan su confianza en un solo relato. Pregunten por separado a la gente que viaja con nosotros.",
+    "Don't trust a single account. Ask the people traveling with us one by one.",
+    "Não confiem num relato só. Perguntem separadamente a quem viaja conosco.",
+    "别只听一种说法。找随我们走的人，分开问问。"
+  ],
+  "q23": [
+    "La encargada del osario se recoge las mangas.|Si partimos sin nombrar a nuestros muertos en el templo, ¿quién va a recordarlos por nosotros?",
+    "The ossuary keeper rolls up her sleeves.|If we go without naming our dead in the temple, who's going to remember them for us?",
+    "A guardiã do ossuário arregaça as mangas.|Se partirmos sem dizer o nome dos nossos mortos no templo, quem vai se lembrar deles por nós?",
+    "管骨堂的老妇挽起袖子。|要是连在殿里念一遍亡者的名字都来不及，走了以后，还有谁替我们记住他们？"
+  ],
+  "q24": [
+    "Un muchacho enciende una vela apagada.|Mi maestro dice que la Luz no se lleva en los bolsillos. ¿De qué nos servirá rezar en el barro?",
+    "A boy relights a spent candle.|My teacher says we can't carry the Light in our pockets. What good will it do to pray in the mud?",
+    "Um garoto reacende uma vela apagada.|Meu mestre diz que a Luz não se carrega no bolso. De que adianta rezar na lama?",
+    "一个男孩重新点起熄灭的蜡烛。|师父说，光可不能揣进口袋。到了泥地里，祷告又有什么用？"
+  ],
+  "q25": [
+    "Un hombre deja una teja votiva al pie del púlpito.|Prometimos reparar el techo si este invierno salíamos vivos. ¿Quién va a cumplir la promesa si nos vamos?",
+    "A man sets a votive tile at the pulpit's foot.|We promised to mend the roof if we lived through the winter. Who'll keep that promise if we leave?",
+    "Um homem deixa uma telha votiva ao pé do púlpito.|Prometemos consertar o telhado se sobrevivêssemos ao inverno. Quem vai cumprir a promessa se partirmos?",
+    "一个男人把还愿的瓦片搁在布道台下。|我们许过愿，熬过这个冬天就修屋顶。要是走了，谁来还这个愿？"
+  ],
+  "answer20_1": [
+    "Preguntem a quienes sirven a la Luz en nuestra caravana qué parte de ese deber puede acompañarnos por el camino.",
+    "Ask those who serve the Light in our caravan how much of that duty we can carry down the road.",
+    "Perguntem a quem serve à Luz em nossa caravana que parte desse dever podemos levar pela estrada.",
+    "问问车队里侍奉净化之光的人，这份责任有多少能带着上路。"
+  ],
+  "answer21_1": [
+    "Lo sagrado acá no se vuelve menos sagrado porque lo cuiden en otro lugar. ¿Y si hoy el deber es cuidarse unos a otros?",
+    "What's sacred here isn't less sacred if you tend to it elsewhere. What if today's duty is to look after one another?",
+    "O que é sagrado aqui não deixa de ser sagrado se for cuidado em outro lugar. E se o dever de hoje for cuidar uns dos outros?",
+    "这里神圣的事，不会因为换了地方守护就不再神圣。也许今天该尽的责任，就是彼此照料。"
+  ],
+  "q33": [
+    "Una panadera enseña una artesa vacía.|Esta semana hice el pan con la mitad de la harina. Si salimos, ¿de dónde va a salir la otra mitad?",
+    "A baker shows an empty trough.|I made bread with half the flour this week. If we leave, where will the other half come from?",
+    "Uma padeira mostra uma masseira vazia.|Esta semana fiz pão com metade da farinha. Se partirmos, de onde vem a outra metade?",
+    "一个面包师指着空面槽。|这周做面包只用了平常一半的面粉。再上路，另一半去哪儿找？"
+  ],
+  "q34": [
+    "Un mozo recorre la fila con la mirada.|En el último reparto mi padre se quedó atrás y no comió. ¿Cómo van a servirle al último de la fila?",
+    "A young man looks down the line.|At the last distribution my father was too slow and went hungry. How will you feed the last person in line?",
+    "Um rapaz olha para o fim da fila.|Na última distribuição, meu pai ficou para trás e não comeu. Como vão alimentar quem estiver no fim da fila?",
+    "一个年轻人顺着队伍往后看。|上回分粮，我父亲走慢了，没领到。排最后的人，你们打算怎么让他吃上？"
+  ],
+  "q35": [
+    "Una mujer desenrolla un trapo con dos puñados de avena.|Es semilla, no cena. ¿Me van a pedir que la hierva cuando falte comida?",
+    "A woman unfolds a cloth with two handfuls of oats.|This is seed, not supper. Will you ask me to boil it when food runs short?",
+    "Uma mulher desembrulha um pano com dois punhados de aveia.|Isso é semente, não jantar. Vão me pedir que cozinhe tudo quando faltar comida?",
+    "一个妇人摊开布包，里面有两把燕麦。|这是留着下种的，不是晚饭。断粮的时候，你们会要我把它煮了吗？"
+  ],
+  "answer30_1": [
+    "Pongamos comida sobre esa mesa ahora. Midamos delante de todos lo que podemos repartir y a quién le toca.",
+    "Let's put food on that table now. Where everyone can see, we'll measure out what we can spare and see who gets it.",
+    "Vamos pôr comida nessa mesa agora. À vista de todos, vamos medir o que podemos repartir e para quem vai cada porção.",
+    "现在就把食物摆上桌吧。当着大家的面量一量，能分多少，分别送给谁。"
+  ],
+  "answer31_1": [
+    "No voy a prometer despensas llenas. Sí que podemos contar las raciones juntos y acordar el reparto antes de salir.",
+    "I won't promise a full larder. We can count the rations together and agree how to share before we leave.",
+    "Não vou prometer despensas cheias. Podemos contar as rações juntos e combinar a divisão antes de partir.",
+    "我不保证粮仓是满的。但出发以前，我们可以一起清点口粮，商量清楚怎么分。"
+  ],
+  "q43": [
+    "Un talabartero señala un arnés cortado.|Quien nos robó el buey no vino gritando. Cortó las correas mientras dormíamos. ¿Quién va a velar por los carros?",
+    "A saddler points to a severed harness.|Whoever stole our ox didn't come shouting. They cut the straps while we slept. Who'll keep watch over the wagons?",
+    "Um seleiro aponta para um arreio cortado.|Quem roubou nosso boi não veio gritando. Cortou as correias enquanto dormíamos. Quem vai vigiar as carroças?",
+    "一个鞍具匠指着被割断的套带。|偷走我们牛的人没喊没叫，趁我们睡着割断了皮带。谁会替车队守夜？"
+  ],
+  "q44": [
+    "Una guardia baja su escudo abollado.|Cuando atacaron el molino, la mitad salió corriendo y la otra mitad se quedó clavada. ¿Qué harían distinto ustedes?",
+    "A guard lowers her dented shield.|When the mill was attacked, half of us ran and the rest froze. What would you do differently?",
+    "Uma guarda baixa o escudo amassado.|Quando atacaram o moinho, metade correu e o resto ficou parado. O que vocês fariam diferente?",
+    "一个卫兵放下满是凹痕的盾。|磨坊遇袭时，一半人跑了，另一半动弹不得。换成你们会怎么办？"
+  ],
+  "q45": [
+    "Un arriero mira las manos vendadas de su hija.|La última vez le dieron una lanza a cualquiera. La mía jamás había agarrado una. ¿Van a improvisar igual?",
+    "A drover looks at his daughter's bandaged hands.|Last time they handed a spear to whoever was there. My girl had never held one. Will you make it up as you go, too?",
+    "Um tropeiro olha para as mãos enfaixadas da filha.|Da última vez deram uma lança a quem estava por perto. Minha filha nunca tinha segurado uma. Vocês também vão improvisar?",
+    "一个赶牲口的人看着女儿缠着布的手。|上回谁站得近，就往谁手里塞长矛。我闺女连碰都没碰过长矛。你们也要临时乱来？"
+  ],
+  "answer40_1": [
+    "Vengan a ver las postas de nuestra milicia: quién vigila, quién da la alarma y por dónde se retiran los que no pueden pelear.",
+    "Come see our militia's stations: who keeps watch, who sounds the alarm, and where those who can't fight should fall back.",
+    "Venham ver os postos da nossa milícia: quem vigia, quem dá o alarme e por onde recua quem não pode lutar.",
+    "来看看我们民兵的岗哨：谁守夜，谁报警，打不了仗的人该从哪儿撤。"
+  ],
+  "answer41_1": [
+    "Voy a apartar materiales para quienes puedan reforzar los carros o armar a los voluntarios. Pelear no será obligación de todos.",
+    "I'll set materials aside for those who can reinforce the wagons or arm the volunteers. Fighting won't be everyone's duty.",
+    "Vou separar materiais para quem puder reforçar as carroças ou armar os voluntários. Nem todo mundo será obrigado a lutar.",
+    "我会拨出些材料，给能加固车身、替志愿者备武器的人。不是人人都非得上阵。"
+  ],
+  "q53": [
+    "Una costurera saca una libreta de su delantal.|Hay treinta años de moldes ahí adentro. La gente me conoce por lo que hago. ¿A quién le van a importar mis manos en el puerto?",
+    "A seamstress pulls a notebook from her apron.|There are thirty years of patterns in here. People know me by my work. Who'll care what my hands can do at the port?",
+    "Uma costureira tira um caderno do avental.|Tem trinta anos de moldes aqui. As pessoas me conhecem pelo meu trabalho. No porto, quem vai se importar com o que minhas mãos sabem fazer?",
+    "一个裁缝从围裙里摸出本册子。|里头是三十年攒下的样子。大伙认识我，凭的是我的手艺。到了港口，谁会在意这双手会做什么？"
+  ],
+  "q54": [
+    "Un hombre sostiene la placa de una calle.|Mis hijos aprendieron sus primeras letras leyendo esto. ¿Cómo les voy a explicar que mañana nuestra calle ya no existe?",
+    "A man holds a street sign.|My children learned their first letters from this. How do I explain that tomorrow our street won't be there anymore?",
+    "Um homem segura a placa de uma rua.|Meus filhos aprenderam as primeiras letras com ela. Como explico que amanhã a nossa rua já não vai existir?",
+    "一个男人拿着街牌。|我孩子最早认的字就在这上面。该怎么跟他们说，明天咱们这条街就没了？"
+  ],
+  "q55": [
+    "Una hortelana se limpia la tierra de los dedos.|No puedo cargar el jardín de mi madre en la espalda. ¿Quién lo va a cuidar?",
+    "A gardener rubs dirt from her fingers.|I can't carry my mother's garden on my back. Who's going to tend it?",
+    "Uma horticultora limpa a terra dos dedos.|Não posso carregar o jardim da minha mãe nas costas. Quem vai cuidar dele?",
+    "一个种菜的妇人擦去指间的泥。|我背不走我妈的园子。以后谁来照看它？"
+  ],
+  "answer50_1": [
+    "No podemos cargar el pueblo entero. Voy a apartar materiales para proteger lo que sí puedan llevar: sus herramientas, sus semillas, sus recuerdos.",
+    "We can't load the whole village. I'll set materials aside to protect what you can bring: your tools, your seed, your keepsakes.",
+    "Não podemos carregar o povoado inteiro. Vou separar materiais para proteger o que puderem levar: ferramentas, sementes e lembranças.",
+    "村子装不上车，但能带走的东西，我会拨出材料好好护着：工具、种子，还有留念的物件。"
+  ],
+  "answer51_1": [
+    "No les pido que olviden el lugar. Les pido que no dejen atrás a las personas que todavía pueden recordar con ustedes.",
+    "I don't ask you to forget this place. I ask you not to leave behind the people who can still remember it with you.",
+    "Não peço que esqueçam este lugar. Peço que não deixem para trás quem ainda pode se lembrar dele com vocês.",
+    "我不是让你们忘了这个地方。我是请你们，别把还能和你们一起记住它的人留下。"
+  ],
+  "q63": [
+    "Una mujer apoya la escoba contra el pozo.|Ayer barrí ceniza tres veces. A la cuarta me senté. Ya no me salen fuerzas para empezar de nuevo.",
+    "A woman props her broom against the well.|Yesterday I swept away the ash three times. The fourth time I sat down. I haven't the strength to start over.",
+    "Uma mulher encosta a vassoura no poço.|Ontem varri as cinzas três vezes. Na quarta, sentei. Já não tenho forças para recomeçar.",
+    "一个妇人把扫帚靠在井边。|昨天我扫了三回灰。第四回，我就坐下了。我没力气再来一次。"
+  ],
+  "q64": [
+    "Un joven ata y desata su fardo.|Todos dicen que aguante un día más. ¿Qué tiene de distinto el de mañana?",
+    "A youth ties and unties his bundle.|Everyone tells me to hold on another day. What makes tomorrow any different?",
+    "Um rapaz amarra e desamarra sua trouxa.|Todo mundo diz para eu aguentar mais um dia. O que amanhã tem de diferente?",
+    "一个年轻人把包袱扎了又解。|人人都说再熬一天。明天凭什么就不一样？"
+  ],
+  "q65": [
+    "Un hombre se queda sentado cuando todos se ponen de pie.|Prometí sacar de acá a mi familia. Ya no me creen ni ellos. ¿De dónde se supone que voy a sacar esperanza?",
+    "A man stays seated when everyone else stands.|I promised to get my family out. Even they don't believe me now. Where am I supposed to find hope?",
+    "Um homem continua sentado quando os outros se levantam.|Prometi tirar minha família daqui. Agora nem eles acreditam em mim. Onde é que vou arranjar esperança?",
+    "大家都站了起来，一个男人还坐着。|我答应过带家人出去。现在连他们都不信我了。我还能去哪儿找盼头？"
+  ],
+  "answer60_1": [
+    "Miren cómo se prepara nuestra gente para mañana, incluso después de lo que dejó atrás. Vengan a hacer los preparativos con nosotros.",
+    "See how our people are making ready for tomorrow, even after all they've left behind. Come make ready with us.",
+    "Vejam como a nossa gente se prepara para o amanhã, mesmo depois de tudo o que deixou para trás. Venham se preparar conosco.",
+    "看看我们的人。哪怕把那么多东西留在身后，他们还在为明天做准备。来和我们一起准备吧。"
+  ],
+  "answer61_1": [
+    "No les voy a exigir esperanza para subir a un carro. Con que quieran probar un tramo más, alcanza.",
+    "I won't demand that you find hope before you climb aboard. Wanting to try for one more stretch is enough.",
+    "Não vou exigir esperança para subir numa carroça. Basta querer tentar por mais um trecho.",
+    "不用先有盼头才配上车。愿意再走一段，就够了。"
+  ],
+  "q73": [
+    "Una alfarera lleva el delantal de una antigua compañía.|Mis abuelos no soltaron el paso frente a un ejército. ¿Por qué tendríamos que cederlo nosotros?",
+    "A potter wears the apron of an old company.|My grandparents held the pass against an army. Why should we give it up?",
+    "Uma oleira usa o avental de uma antiga companhia.|Meus avós defenderam a passagem contra um exército. Por que nós deveríamos entregá-la?",
+    "一个陶匠系着老队伍留下的围裙。|祖父母在大军面前都守住了山口。凭什么到了我们手上就要让出去？"
+  ],
+  "q74": [
+    "Un guardia se quita el casco, pero no se arrodilla.|Nos hicieron jurar que nadie iba a salir arrancando mientras quedara otro sobre el muro. ¿Qué hacemos con el juramento?",
+    "A guard removes his helmet but doesn't kneel.|We swore no one would run while another held the wall. What are we to do with that oath?",
+    "Um guarda tira o elmo, mas não se ajoelha.|Juramos que ninguém fugiria enquanto houvesse alguém na muralha. O que fazemos com esse juramento?",
+    "一名卫兵摘下头盔，但没有跪下。|我们发过誓，只要墙上还有一个人，就不能有人掉头逃跑。这誓言怎么办？"
+  ],
+  "q75": [
+    "Una mujer endereza el estandarte torcido de la plaza.|No quiero que mis hijos recuerden que fui la primera en bajar nuestra bandera cuando vino el miedo.",
+    "A woman straightens the square's crooked banner.|I don't want my children to remember me as the first to lower our flag when fear came.",
+    "Uma mulher endireita o estandarte torto da praça.|Não quero que meus filhos se lembrem de mim como a primeira a baixar nossa bandeira quando o medo chegou.",
+    "一个妇人扶正广场上歪斜的旗。|我不想让孩子记得，恐惧一来，是我第一个把咱们的旗放了下来。"
+  ],
+  "answer70_1": [
+    "Ganamos batallas en esta región. El valor también está en cubrir una retirada. Lleven la bandera al frente y asegúrense de que nadie quede solo en el muro.",
+    "We've won battles in this region. There's courage in covering a withdrawal, too. Carry your banner at the front, and make sure no one is left alone on the wall.",
+    "Vencemos batalhas nesta região. Também há coragem em cobrir uma retirada. Levem a bandeira à frente e não deixem ninguém sozinho na muralha.",
+    "我们在这里打过胜仗。掩护撤离，也要有勇气。把旗举在队伍前头，别让一个人孤零零留在墙头。"
+  ],
+  "answer71_1": [
+    "No les pedimos que cedan por miedo. Les pedimos que hagan lo más difícil: salir juntos y que nadie tenga que mirar atrás buscando a los suyos.",
+    "We don't ask you to give way out of fear. We ask you to do the harder thing: leave together, so no one has to look back for their own.",
+    "Não pedimos que cedam por medo. Pedimos o mais difícil: saiam juntos, sem que ninguém precise olhar para trás procurando pelos seus.",
+    "我们不是劝你们因为害怕就退让，而是请你们做更难的事：一起走，别让任何人回头找自己的亲人。"
+  ],
+  "fallback_1": [
+    "No voy a llamar seguro a este camino. Podemos decidir juntos quién vigila y a quién cubrimos primero si hay problemas.",
+    "I won't call this road safe. We can decide together who keeps watch and whom we'll cover first if trouble comes.",
+    "Não vou dizer que a estrada é segura. Podemos decidir juntos quem vigia e quem protegemos primeiro se houver problemas.",
+    "我不会说这条路安全。但我们可以一起商量，谁来守望，万一出事先护谁。"
+  ],
+  "out0_1": [
+    "Abren las casas para buscar a quienes aún no oyeron el discurso. Cuando llega el primer carro, ya hay varias familias esperando en la plaza.",
+    "Doors open as neighbors fetch those who haven't heard the speech. When the first wagon arrives, several families are already waiting in the square.",
+    "As portas se abrem enquanto os vizinhos buscam quem ainda não ouviu o discurso. Quando a primeira carroça chega, várias famílias já esperam na praça.",
+    "各家打开门，去叫还没听见演说的邻居。第一辆车到时，广场上已经有好几家人在等。"
+  ],
+  "out1_1": [
+    "Algunos vuelven a casa por lo indispensable. Regresan con sus fardos y se ponen junto a los carros.",
+    "Some go home for the essentials. They return with their bundles and take their place beside the wagons.",
+    "Alguns voltam para casa para buscar o essencial. Voltam com suas trouxas e se colocam junto às carroças.",
+    "有些人回家拿必需的东西，又带着包袱回来，站到车边。"
+  ],
+  "out2_1": [
+    "La plaza se vacía por un rato. Luego unas pocas personas regresan por las calles laterales, listas para partir.",
+    "The square empties for a while. Then a few people return by the side streets, ready to leave.",
+    "A praça fica vazia por um tempo. Depois, algumas pessoas voltam pelas ruas laterais, prontas para partir.",
+    "广场空了一阵。后来有少数人从小路折回，已经准备好动身。"
+  ],
+  "out3_1": [
+    "Alguien vuelve a poner el banco junto al pozo. Casi todos retoman lo que estaban haciendo; apenas unos pocos se quedan cerca de los carros.",
+    "Someone puts the bench back by the well. Almost everyone returns to what they were doing; only a few linger by the wagons.",
+    "Alguém põe o banco de volta junto ao poço. Quase todos retomam o que faziam; pouquíssimos ficam perto das carroças.",
+    "有人把长凳放回井边。几乎所有人都回去做手头的事，只有寥寥几个人还留在车旁。"
   ]
 }

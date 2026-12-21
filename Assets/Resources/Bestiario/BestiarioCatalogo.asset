@@ -404,6 +404,70 @@ MonoBehaviour:
     fuerza: 3
     agilidad: 4
     poder: 2
+  - id: FanaticoKadryn
+    nombre: Fanático de Kadryn
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: 1643e5696205564faab20ed18ab2f504, type: 3}
+    ilustracion: {fileID: 21300000, guid: 7bd54ebcc1d353a39697045b13f676c7, type: 3}
+    vida: 24
+    tags:
+    - Humanoide
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 12
+    tsFortaleza: 2
+    tsReflejos: 1
+    tsMental: 1
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 0
+    agilidad: 0
+    poder: 0
+  - id: SilenciadorKadryn
+    nombre: Silenciador de Kadryn
+    categoria: Vengadores
+    retrato: {fileID: 21300000, guid: f08db8ca0ddb5096b1cffa6f64d948aa, type: 3}
+    ilustracion: {fileID: 21300000, guid: ec3b5aabadb45b638f799ea0c5bc1740, type: 3}
+    vida: 37
+    tags:
+    - Humanoide
+    iniciativa: 3
+    puntosAccion: 4
+    defensa: 14
+    tsFortaleza: 2
+    tsReflejos: 5
+    tsMental: 2
+    armadura: 0
+    resFuego: 0
+    resHielo: 0
+    resRayo: 0
+    resAcido: 0
+    resArcano: 0
+    resNecro: 0
+    resDivino: 0
+    resMagicaPct: 0
+    resEstadosPct: 0
+    volador: 0
+    etereo: 0
+    inmuneCeguera: 0
+    inmuneOscuridad: 0
+    inmuneTrampas: 0
+    fuerza: 0
+    agilidad: 0
+    poder: 0
   - id: Soldado Vengador
     nombre: Soldado Vengador de Kadryn
     categoria: Vengadores

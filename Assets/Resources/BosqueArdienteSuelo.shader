@@ -12,6 +12,7 @@ Shader "Campania/Bosque Ardiente/Suelo"
         [HideInInspector] _FisuraBosque ("Pizarra", 2D) = "black" {}
         [HideInInspector] _UsarFisura ("Pizarra disponible", Float) = 0
         [HideInInspector] _GrietaBosque ("Grieta espectral", Vector) = (0,0,0,0)
+        [HideInInspector] _SalidaBosque ("Salida del bosque", Vector) = (0,0,0,0)
         _OrigenTerreno ("Origen compartido del terreno", Vector) = (0,0,0,0)
         [HideInInspector] _LimiteHumoZ ("Corte visual tras el humo", Float) = 100000
         [HideInInspector] _PerfilCorteBosque ("Perfil de la pared en la izquierda", Vector) = (0,1,0,0)
@@ -34,7 +35,7 @@ Shader "Campania/Bosque Ardiente/Suelo"
         half _UsarTextura, _Dia;
         sampler2D _FisuraBosque;
         half _UsarFisura;
-        float4 _OrigenTerreno, _GrietaBosque;
+        float4 _SalidaBosque, _OrigenTerreno, _GrietaBosque;
         float _Reloj;
         float _LimiteHumoZ;
         float4 _PerfilCorteBosque;
@@ -99,7 +100,7 @@ Shader "Campania/Bosque Ardiente/Suelo"
             float banco = Ruido(p * .145 + 4.7);
             float2 viento = float2(p.x*.94 + p.y*.34, p.y*.94 - p.x*.34);
             float bolsas = Ruido(p*.63);
-            viento.y += banco * 1.65 + .33 * bolsas;
+            viento.y += banco * 1.65 + .52 * bolsas;
             float veta = Ruido(viento * float2(.46,1.06) + 19.2);
             float2 uvRoca = p * .195 + banco*.14;
             float2 uvCeniza = rotado * .47 + float2(.37, .71);
@@ -109,10 +110,11 @@ Shader "Campania/Bosque Ardiente/Suelo"
             half mineral = saturate(dot(piedra,half3(.22,.70,.08))*3);
             
             
-            float arrastre = Ruido(viento*float2(.89,5.7) + 7.1);
+            // Romper las vetas paralelas con el grano de la misma capa de ceniza.
+            float arrastre = Ruido(viento*float2(1.43,4.25) + 7.1 + .43*veta);
             half deposito = smoothstep(.34,.76,banco*.27+veta*.18+arrastre*.12+grano*.17+bolsas*.26)
                 * .82;
-            half3 escoria = lerp(half3(.003,.0032,.0037),half3(.029,.023,.021),mineral);
+            half3 escoria = lerp(half3(.0052,.0055,.0064),half3(.031,.026,.024),mineral);
             half3 polvo = lerp(half3(.014,.017,.018),half3(.052,.058,.064),grano);
             half3 albedo = lerp(escoria,polvo,deposito);
             // Estrías cortadas en la pizarra y un filo de polvo en el lado alto.
@@ -121,7 +123,7 @@ Shader "Campania/Bosque Ardiente/Suelo"
             half fisura = 1-smoothstep(.006,.023+filtro,abs(falla));
             half filo = 1-smoothstep(.004,.015+filtro,abs(falla-.044));
             half expuesto = (1-deposito)*saturate(1-filtro*4);
-            albedo *= (1 + expuesto*(filo*.41-fisura*.45)) * lerp(.64,1.17,arrastre) * lerp(.64,1.25,mineral);
+            albedo *= (1 + expuesto*(filo*.41-fisura*.45)) * lerp(.82,1.10,arrastre) * lerp(.79,1.22,mineral);
             albedo = lerp(albedo, tex2D(_MainTex, i.uv_MainTex).rgb * _Color.rgb, _UsarTextura);
             half2 relieveRoca = UnpackNormal(tex2D(_BumpMap, uvRoca)).xy;
             half2 relieveCeniza = UnpackNormal(tex2D(_BumpMap, uvCeniza)).xy;
@@ -136,32 +138,40 @@ Shader "Campania/Bosque Ardiente/Suelo"
                 + (banco-.5)*.55 + (bolsas-.5)*.33);
             musgo *= smoothstep(.42,.63,uvContacto.y) * step(.001,_AreaContactoBosque.z);
             o.Albedo *= lerp(half3(.86,.93,1.02),half3(.79,.90,.87),musgo);
-            o.Albedo *= 1 - .86 * tex2D(_ContactoBosque, (uvContacto+float2(.125,.05))/float2(1.15,1.10)).r;
+            half contacto = tex2D(_ContactoBosque, (uvContacto+float2(.125,.05))/float2(1.15,1.10)).r;
+            o.Albedo *= 1 - .81 * contacto;
             // Sombras frías entre bancos de ceniza, conservando el filo de la roca.
             half hollin = smoothstep(.28,.74,bolsas*.52+banco*.34+arrastre*.14);
-            o.Albedo *= lerp(half3(.32,.37,.43), half3(.62,.64,.67), hollin)
+            o.Albedo *= lerp(half3(.404,.451,.505), half3(.666,.691,.73), hollin)
                 + .12 * filo * expuesto;
             o.Specular = 0;
             o.Gloss = 0;
-            o.Emission = o.Albedo * lerp(.083,.015,_Dia);
+            // La ceniza recoge luz fría entre los troncos. Se conserva el carbón oscuro y el contacto.
+            half cenizaExpuesta = saturate(deposito*.78 + filo*expuesto*.45);
+            half luzSuelo = 1 - .73 * contacto;
             // El relieve, las rutas y los radios de incendio no cambian con esta iluminación.
             half4 clima=_ClimaBosque;
             half claro=smoothstep(.30,.73,banco*.56+bolsas*.26+veta*.18);
-            o.Albedo*=1+_SolBosque*_Dia*(claro*.56-.17)*half3(1,.85,.59);
+            o.Albedo*=1+_SolBosque*_Dia*(claro*.39-.11)*half3(1,.85,.59);
             o.Albedo*=1+clima.x*.9*half3(.61,.075,-.30)+clima.y*half3(-.44,-.31,-.12)
                 +clima.z*half3(-.18,-.07,.03)+clima.w*half3(-.30,.12,.23);
-            o.Emission+=clima.x*.9*half3(.108,.021,.002)*fisura*mineral*(.62+.38*sin(_Reloj*1.25+p.x+veta*5));
-            o.Emission+=clima.w*half3(.002,.023,.036)*claro*grano*(.64+.36*sin(_Reloj*.74+p.y*.89+banco*8));
+            o.Emission = o.Albedo * (lerp(.161,.024,_Dia)
+                + half3(.092,.139,.182)*(.42 + cenizaExpuesta)*lerp(.66,1,_Dia));
+            o.Emission+=luzSuelo*clima.x*half3(.077,.016,.002)*fisura*mineral*(.38+.62*expuesto)*(.62+.38*sin(_Reloj*1.25+p.x+veta*5));
+            o.Emission+=luzSuelo*clima.w*half3(.002,.029,.033)*claro*(.12+.88*grano)*(.64+.36*sin(_Reloj*.74+p.y*.89+banco*8));
             [branch] if(clima.y>.005)
             {
                 float2 c=rotado*1.83;
                 float azar=Ruido(floor(c)*2.17);
-                float edad=frac(_Reloj*1.59+azar*13);
-                float2 gota=frac(c)-.5+.14*float2(azar-.5,frac(azar*7)-.5);
-                half onda=1-smoothstep(.014,.067,abs(length(gota)-edad*.40));
+                float edad=frac(_Reloj*(1.28+.54*frac(azar*31))+azar*13);
+                float2 gota=frac(c)-.5+.32*float2(azar-.5,frac(azar*7)-.5);
+                // Filtrar la circunferencia según su tamaño en pantalla, con las coordenadas continuas de la celda.
+                float huella=max(fwidth(c.x),fwidth(c.y));
+                half onda=(1-smoothstep(.014,.067+.42*huella,abs(length(gota)-edad*(.225+.096*frac(azar*19)))))
+                    * (.067/(.067+.42*huella)) * (1-smoothstep(.085,.26,huella));
                 half charco=smoothstep(.37,.68,bolsas*.55+veta*.45);
-                o.Emission+=half3(.054,.082,.105)*clima.y*charco*
-                    (.16+onda*(1-edad)*step(.37,azar)+.19*filo)*lerp(.48,1,_Dia);
+                o.Emission+=luzSuelo*half3(.046,.071,.094)*clima.y*charco*
+                    (.14+onda*(1-edad)*smoothstep(.29,.55,azar)+.14*filo*expuesto)*lerp(.48,1,_Dia);
             }
             // Solo en la extensión de las crestas, lejos de los nodos.
             float profundidad = i.worldPos.z - (_LimiteHumoZ - 3.4);
@@ -182,7 +192,7 @@ Shader "Campania/Bosque Ardiente/Suelo"
                 half rugosidad=.34+.66*mineral+.28*arrastre;
                 half residuo=calor*smoothstep(.49,.88,calor);
                 half chispa=smoothstep(.73,.94,Ruido(rotado*float2(17.6,23.8)+float2(grano*1.3,mineral*.84)+5.11))*smoothstep(.21,.67,mineral);
-                half luz=calor*lerp(.83,.44,_Dia)*pulso;
+                half luz=calor*lerp(.96,.57,_Dia)*pulso;
                 o.Albedo*=1-.50*residuo;
                 o.Emission+=half3(.136,.030,.004)*rugosidad*luz
                     +half3(.79,.145,.013)*chispa*residuo*(.25+fisura)*pulso;
@@ -221,6 +231,29 @@ Shader "Campania/Bosque Ardiente/Suelo"
                 o.Emission+=half3(.003,.040,.049)*aura*lerp(.88,.39,_Dia);
             }
             // Tierra más quemada dentro de cada foco, con brasas que laten cerca del borde.
+            // Pradera en los mismos metros de mundo de ambas mallas. Los incendios
+            // de campaña se aplican después y siguen quemando también el pasto.
+            float2 campo = i.worldPos.xz - _SalidaBosque.xy;
+            [branch] if (_SalidaBosque.z > 0 && campo.x > 0)
+            {
+                float margen = campo.x - 1.35*sin(campo.y*.51+_SalidaBosque.w)
+                    + (bolsas-.5)*2.1 + (veta-.5)*1.2;
+                float prado = smoothstep(1.4,9.4,margen) * smoothstep(0,2,campo.x);
+                float manojos = Ruido(viento*float2(1.9,4.7)+bolsas*2);
+                float hebras = Ruido(viento*float2(12,28)+manojos);
+                float oro = smoothstep(.43,.8,veta*.37+manojos*.32+banco*.31);
+                half3 hojas = lerp(half3(.020,.029,.015),half3(.054,.050,.024),oro);
+                float racha = Ruido(campo*float2(.17,.34)+float2(_Reloj*.086,0));
+                hojas *= (.66+.30*hebras+.23*manojos+.27*grano)*(.86+.34*racha);
+                hojas *= lerp(half3(.47,.61,.84),half3(.95,1,.92),_Dia);
+                hojas *= 1 - .32*clima.y;
+                // Sol suave en los claros. Conserva el color nocturno y los días cubiertos.
+                hojas *= luzSuelo * (1 + _Dia*(1-.65*clima.y)*(.19+.29*racha));
+                o.Albedo = lerp(o.Albedo,hojas,prado);
+                o.Normal = normalize(lerp(o.Normal,half3(0,0,1),prado*.57));
+                half3 ambientePrado = lerp(half3(.09,.15,.24),half3(.30,.265,.20),_Dia);
+                o.Emission = lerp(o.Emission,hojas*ambientePrado,prado);
+            }
             float quemado = 0, frente = 0, chamuscado = 0;
             // Borde con tres octavas (dentado fino). Se calcula solo en los píxeles cerca de algún foco.
             float temblor = -1;

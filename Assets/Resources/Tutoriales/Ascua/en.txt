@@ -17,7 +17,7 @@ Alforjas1|Saddlebags|This upgrade increases the weight your caravan can carry sa
 Alforjas2|Increased capacity|The Saddlebags will be ready at the end of your next rest. Your carrying capacity will increase then.|Select Continue to close caravan upgrades.
 mov3|Road events|Something unexpected awaits at the next stop.|Travel to the marked location.
 Exploracion1|Enemy Territory|There’s an ambush to the east. Let’s take the other road, but send scouts first: we still don’t know what’s there.||I don’t like the silence among those trees.
-Exploracion2|Scouting|You can send scouts to find out what’s along that road. They’ll take three hours, and you don’t know what they’ll report back.|Right-click the marked location to scout.
+Exploracion2|Scouting|Scouts return in three hours and report what’s ahead.|Right-click the marked location to scout.
 mov4|The clearing|The scouts found a clearing. It looks like a good place for our first rest.|Travel to the marked clearing.
 Fatiga2|Camp|The caravan is tired. This is the perfect time to set up camp and rest.|Open Camp.
 Descanso1|Rest|Civilians can work while others rest. Check the benefit of each task.|Pick a civilian task and confirm rest.
@@ -41,24 +41,25 @@ Terminar|Ending a turn|The enemy acts next. Watch the turn order change.|Select 
 TerminarOculto|Ending a turn|You’re hidden. The crossbowman can’t see you.|End your turn.
 Paso9|Short Sword|Your AP have recovered. From the front, reach the nearest occupied enemy column in your row or the two adjacent rows.|Select Short Sword.
 EspadaObjetivo|Melee attack|The crossbowman is in reach.|Attack the marked crossbowman.
+EspadaEsfuerzo|Exertion|You have 2 AP left, but Short Sword costs 3. You can <i>Exert yourself</i> to borrow the missing AP from your next turn, temporarily lowering your Defense.<br><br>It’s worth it this time. You can finish off the crossbowman before he attacks again.|Attack again with Short Sword.
 EspadaLejos|Out of reach|The crossbowman is outside the marked tiles. Continue to choose another action and finish the fight on your own.
 Paso10|In command|On each turn, check your AP, ability range and who acts next.
 Paso11|Reinforcements|Watch the reinforcements indicator. More enemies will join the fight.
 Paso12|Fight Together|Each ally has their own turn and Action Points. Combine their abilities and use your front line to protect your ranged fighters.
-campania_personaje_herido|Wounded|A fighter has been wounded. The wound heals over time, but assigning them to a stretcher in the Healers’ Retinue speeds recovery.
-campania_personaje_fatigado_batalla_larga|Long battle|Long battles tire your fighters. Check fatigue before sending them to fight again.
-campania_personaje_corrupto|Corruption|A fighter has been Corrupted. If they fall again against corrupted enemies, they’ll die. A Purifiers’ Shrine can remove Corruption.
-campania_personaje_tiendas|No Free Tents|There’s no room for another fighter. Add tents in Caravan Upgrades before recruiting.
-campania_personaje_peso|Overloaded wagons|Compare load and capacity. Upgrade Saddlebags or reduce the load before leaving.
-campania_personaje_zonaExpuesta|Ambush Node|Taking this route triggers a caravan ambush battle. If you lose, the caravan is destroyed. Prepare carefully or take another route if you can.
+campania_personaje_herido|Wounded|Wounded fighters recover over time. You can speed up recovery by assigning them a stretcher in the Healers’ Retinue.
+campania_personaje_fatigado_batalla_larga|Long battle|Long battles tire your fighters. You can check their fatigue before deciding who fights again.
+campania_personaje_corrupto|Corruption|If a Corrupted fighter falls to corrupted enemies again, they die. You can remove Corruption at a Purifiers’ Shrine.
+campania_personaje_tiendas|No Free Tents|There’s no room for another fighter. You can add tents in Caravan Upgrades to make room for new recruits.
+campania_personaje_peso|Overloaded wagons|Your wagons are over capacity. You can lighten the load or spend materials to upgrade your Saddlebags before leaving.
+campania_personaje_zonaExpuesta|Ambush Node|If you take this route, the caravan will be ambushed. Losing the battle will destroy the caravan.
 campania_emboscada_normal|Ambushed|The enemy caught the caravan by surprise. Fighters assigned to Guard avoid the ambush penalties.
-campania_personaje_descansando|Rest activity|A character is assigned to Rest. If recovered, choose another activity on their sheet.
-campania_asentamiento|Settlement|The stone road leads to a settlement. Trade, rest in safety or recruit new members there.
-campania_atajo_sup|A shortcut|Scouts found another road. Check its destination and travel time before changing course.
-combate_esforzar|Exertion|Exert to use this ability now. You’ll have lower Defense until your next turn and borrow AP from that turn.
-combate_hostil_sin_objetivos|No targets in reach|Check the ability’s range. Move closer or choose a different attack.
-combate_obstaculo|Nearby obstacle|Use Destroy Obstacle next to a breakable obstacle. Doing so ends your turn.
-combate_escape|Escape Routes|Arrows mark escape tiles in your rear. Move a fighter onto one and use Escape.
-combate_pifia|Fumble|A poor roll cost you 1 AP. Your turn continues if you have points left.
-burning_route_first|Burning Route|Taking this route costs Hope and lives. Compare your options before traveling; you can’t rest at a burning node.
-caravan_status_first|Caravan Status|Banners show active caravan conditions. Inspect a banner to see what it affects and how long it lasts.
+campania_personaje_descansando|Rest activity|A character is resting. Once they’ve recovered, you can choose another activity on their character sheet.
+campania_asentamiento|Settlement|The stone road leads to a settlement. You can trade, rest in safety and recruit fighters there.
+campania_atajo_sup|A shortcut|Your scouts found a shortcut. You can compare its destination and travel time with those of your current route.
+combate_esforzar|Exertion|If you’re short on AP, you can exert yourself to use this ability now. You borrow AP from your next turn and your Defense drops until then.
+combate_hostil_sin_objetivos|No targets in reach|This ability can’t reach any targets from here. You can move closer or choose another attack.
+combate_obstaculo|Nearby obstacle|When you’re next to a breakable obstacle on your side, you can use Destroy Obstacle to clear the way. It costs 3 AP and ends your turn.
+combate_escape|Escape Routes|Escape tiles usually appear in your rear from round three onward. A fighter on one of these tiles can use Escape.
+combate_pifia|Fumble|A poor roll cost you 1 AP. You can keep acting if you have points left.
+burning_route_first|Burning Route|Taking this route costs Hope and lives. You also can’t rest at a burning node.
+caravan_status_first|Caravan Status|Each banner represents an active caravan condition. You can inspect it to see what it does and how long it lasts.

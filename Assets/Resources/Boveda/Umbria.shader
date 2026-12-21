@@ -56,7 +56,7 @@ Shader "Hidden/GDD/Campania/Nedukazal/Umbria"
             float _Opacity, _EdgeTime;
             float4 _EdgeWave;
             float4x4 _InverseViewProjection;
-            float _AlturaVision, _Masacre;
+            float _AlturaVision;
 
             v2f vert(appdata entrada)
             {
@@ -133,11 +133,6 @@ Shader "Hidden/GDD/Campania/Nedukazal/Umbria"
                 float nodo=tex2D(_MascaraSobreNiebla,uv).r*_CapasSobreNiebla;
                 float3 oscuro=lerp(escena.rgb,_FogColor.rgb,alpha);
                 float3 colorMapa=lerp(velado,oscuro,.83*(1-saturate(nodo)));
-                // Bruma anclada al mapa, sin cambiar el alcance de la caravana.
-                float deriva=sin(mundoXZ.x*.31+mundoXZ.y*.47+_EdgeTime*.21);
-                float brillo=.5+.5*sin(mundoXZ.y*.83+deriva*1.8-_EdgeTime*.32);
-                float bruma=_Masacre*(.52+.48*brillo)*(.52+.48*alpha)*(1-saturate(nodo));
-                colorMapa+=float3(.012,.00065,.00085)*bruma;
                 return fixed4(colorMapa,escena.a);
             }
             ENDCG

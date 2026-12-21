@@ -121,9 +121,9 @@ Shader "GDD/Aliento Negro Volumetrico"
                 float sorteoEspectro = frac(ciclo * 0.1031 + 0.58973);
                 sorteoEspectro *= sorteoEspectro + 33.33;
                 o.tipoEspectro = floor(frac(sorteoEspectro * (sorteoEspectro * 2.0)) * 3.0);
-                float tamano = lerp(0.60, 0.80, frac(azar * 11.37 + 0.31));
+                float tamano = lerp(0.30, 0.40, frac(azar * 11.37 + 0.31));
                 o.plano = float4(centro.xy * rayo.z - rayo.xy * centro.z, -rayo.z, tamano);
-                float fase = (_Time.y - ciclo * intervaloEspectro - 3.0 - 4.5 * azar) / 5.4;
+                float fase = (_Time.y - ciclo * intervaloEspectro - 3.0 - 4.5 * azar) / 7.2;
                 // Una inclinación estable por aparición, hasta 24 grados a cada lado.
                 float giro = (frac(azar * 5.73 + 0.13) - 0.5) * 0.838;
                 o.espectro = float4(1.6 * (frac(azar * 3.7) - 0.5) - 5.6,
@@ -425,7 +425,7 @@ Shader "GDD/Aliento Negro Volumetrico"
                     float seno, coseno;
                     sincos(i.espectro.w, seno, coseno);
                     float2 cara = mul(float2x2(coseno, seno, -seno, coseno), delta)
-                        / ((4.25 + 0.8 * fase) * i.plano.w * 0.90) + 0.5 + flujo * 0.065;
+                        / ((4.25 + 0.8 * fase) * i.plano.w * 0.90) + 0.5 + flujo * 0.042;
                     float mascara = sqrt(saturate(MascaraEspectral(cara, i.tipoEspectro)));
                     float2 margen = min(cara, 1.0 - cara);
                     float bordeCara = smoothstep(0.0, 0.045, min(margen.x, margen.y));
@@ -433,10 +433,9 @@ Shader "GDD/Aliento Negro Volumetrico"
                     float rasgos = smoothstep(0.075, 0.58, mascara) * gesto * bordeCara;
                     // Realzar los rasgos por contraste con la bruma, sin blanco ni
                     // depender del brillo superficial. No atraviesa bordes u oclusiones.
-                    bruma = lerp(bruma, max(bruma, _TintColor.rgb * 1.32)
-                        + _TintColor.rgb * 0.51, rasgos * 0.68);
+                    bruma = lerp(bruma, bruma * 1.24 + _TintColor.rgb * 0.085, rasgos * 0.46);
                     alpha += alpha * (1.0 - saturate(alpha))
-                        * (0.46 * rasgos * readability);
+                        * (0.16 * rasgos * readability);
                 }
                 if (_CentroBruma.w > 0.5) color = bruma;
                 fixed4 result = fixed4(color, alpha);

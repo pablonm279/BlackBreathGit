@@ -26,7 +26,9 @@ Shader "Campania/Bosque Ardiente/Bruma"
             Salida vert(Entrada v)
             {
                 Salida o;
-                if ((v.uv.w==3 && dot(_ClimaBosque,float4(1,1,1,0))<.005) ||
+                if ((v.uv.w==3 && (_ClimaBosque.x+_ClimaBosque.y)<.005) ||
+                    (v.uv.w==5 && _ClimaBosque.z<.005) ||
+                    (v.uv.w==6 && _SolBosque*_Dia<.005) ||
                     (v.uv.w==4 && (_SolBosque+_ClimaBosque.x)*_Dia<.005)) v.pos.xyz=0;
                 o.pos=UnityObjectToClipPos(v.pos);
                 o.uv=v.uv;
@@ -61,11 +63,34 @@ Shader "Campania/Bosque Ardiente/Bruma"
                     float luz=cuerpo*cuerpo*(.066+.29*exp2(-11*dot(p,p)));
                     return half4(half3(1,.203,.028)*luz*pulso*lerp(.32,1,contacto)*lerp(1,.66,_Dia),0);
                 }
+                if(i.uv.w>5.5)
+                {
+                    // La luz se abre al tocar el prado. El aire se mueve, la base permanece fija.
+                    float x = p.x*(1+.27*p.y) + .026*sin(fase+t*.24);
+                    float halo = exp2(-8*x*x);
+                    float haz = exp2(-47*x*x) + .51*exp2(-134*(x-.29)*(x-.29));
+                    float motas = ruido(float2(x*14+fase+t*.15,p.y*.54-t*.07));
+                    float velo = smoothstep(-1,-.58,p.y)*(1-smoothstep(.28,1,p.y));
+                    float luz = (.32*halo+.68*haz)*(.61+.39*motas)*velo*contacto;
+                    return half4(half3(1,.72,.37)*luz*_SolBosque*_Dia*.176,0);
+                }
+                if(i.uv.w>4.5)
+                {
+                    // Bancos solapados con poca variación de densidad.
+                    float2 deriva=float2(t*.065,-t*.038);
+                    float2 d=p*1.3+fase-deriva;
+                    float n=ruido(d);
+                    float cobertura=.68+.32*n;
+                    float borde=smoothstep(0,1,cuerpo);
+                    float alfa=borde*cobertura*_ClimaBosque.z*.027*smoothstep(0,1.05,fondo-i.pantalla.z);
+                    half3 tinte=lerp(half3(.092,.139,.168),half3(.302,.375,.38),_Dia);
+                    return half4(tinte*alfa,alfa);
+                }
                 if(i.uv.w>3.5)
                 {
                     half sol=_Dia*(_SolBosque+.522*_ClimaBosque.x);
-                    half franja=exp2(-6*p.x*p.x)*(.76+.24*sin(13*p.x+fase+t*.35));
-                    return half4(half3(1,.64,.28)*cuerpo*franja*contacto*sol*.048,0);
+                    half franja=exp2(-6*p.x*p.x)*(.83+.17*sin(13*p.x+fase+t*.35));
+                    return half4(half3(1,.64,.28)*cuerpo*franja*contacto*sol*.039,0);
                 }
                 bool banco=i.uv.w>2.5;
                 bool columna=i.uv.w>1.5 && !banco;
@@ -79,10 +104,10 @@ Shader "Campania/Bosque Ardiente/Bruma"
                 if(banco)
                 {
                     half4 clima=_ClimaBosque;
-                    half peso=dot(clima,half4(.19,.32,.81,0));
-                    half3 tinte=lerp(frio,half3(.49,.122,.014),clima.x);
-                    tinte=lerp(tinte,half3(.115,.15,.18),clima.z);
-                    half opacidad=cuerpo*masa*peso*contacto*.90;
+                    half peso=dot(clima,half4(.16,.278,0,0));
+                    half3 tinte=lerp(frio,half3(.406,.108,.024),clima.x);
+                    half borde=smoothstep(0,.68,cuerpo);
+                    half opacidad=borde*cuerpo*masa*peso*contacto*(.73+.23*i.uv.z);
                     return half4(tinte*opacidad,opacidad);
                 }
                 half3 humo=half3(.012,.009,.012)+half3(.19,.049,.008)*saturate(-p.y*1.7);

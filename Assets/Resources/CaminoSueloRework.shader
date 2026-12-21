@@ -77,6 +77,8 @@ Shader "GDD/Campania/CaminoSueloRework"
         half _SnowAmount;
         half _RoadStructure;
         half _PasoRusticRoad, _SettlementRoad, _BosqueCeniza;
+        half _NocheAldeaBosque;
+        half4 _ClimaSenderoBosque;
 
         // Valores globales actualizados por NieblaGuerraCaravana.
         float4 _CaminoVisionPantalla;
@@ -231,7 +233,7 @@ Shader "GDD/Campania/CaminoSueloRework"
                     {
                         // Foto de grava compactada: aporta piedritas, parte de su color y un relieve pintado
                         // (el camino casi no recibe luz de la escena, así que la normal se sombrea acá).
-                        float4 uvGrava = float4(entrada.worldPos.xz * .27, 0, -.6);
+                        float4 uvGrava = float4(entrada.worldPos.xz * .27, 0, -.25);
                         half3 foto = tex2Dbias(_MainTex, uvGrava).rgb;
                         half luzFoto = dot(foto, half3(.24,.68,.08));
                         half3 fotoApagada = lerp(foto, luzFoto.xxx, .42) * 1.85;
@@ -385,7 +387,14 @@ Shader "GDD/Campania/CaminoSueloRework"
         {
             // Conserva el grano del albedo cuando el terreno está en sombra.
             if (_BosqueCeniza > .5)
-                color.rgb = max(color.rgb * .66, superficie.Albedo * .92);
+            {
+                half3 rebote = lerp(half3(.88,.855,.82), half3(.56,.636,.76), _NocheAldeaBosque);
+                rebote += _ClimaSenderoBosque.x * half3(.09,.01,-.05)
+                    + _ClimaSenderoBosque.y * half3(-.12,-.06,.01)
+                    + _ClimaSenderoBosque.z * half3(-.02,.03,.05)
+                    + _ClimaSenderoBosque.w * half3(-.08,.04,.07);
+                color.rgb = max(color.rgb * .66, superficie.Albedo * rebote);
+            }
         }
         ENDCG
     }

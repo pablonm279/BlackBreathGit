@@ -6,6 +6,7 @@ Shader "BlackBreath/Caravana" {
         _Color ("Tinte", Color) = (1,1,1,1)
         _Cochero ("Paleta de cochero", Float) = 0
         _Pelaje ("Pelaje de caballo", Float) = 0
+        _Convoy ("Acabado de viaje", Float) = 0
         _SpecColor ("Reflejo", Color) = (.52,.50,.47,1)
         _Piel ("Modelo con UV", Float) = 0
     }
@@ -18,7 +19,7 @@ Shader "BlackBreath/Caravana" {
         sampler2D _MainTex;
         float4 _Color, _Altura;
         float _Visibilidad, _Desgaste;
-        float _Piel, _Cochero, _Pelaje;
+        float _Piel, _Cochero, _Pelaje, _Convoy;
         struct Input {
             float4 color : COLOR;
             float4 screenPos;
@@ -46,6 +47,29 @@ Shader "BlackBreath/Caravana" {
                         lerp(grano(i+float2(0,1)),grano(i+1),t.x),t.y);
         }
         void AcabadoMate(Input i, SurfaceOutput o, inout fixed4 color) {
+            if (_Convoy > .5) {
+                // El mapa suma direccionales y un relleno blanco que sigue al grupo.
+                // Limitar esas luces sin quitar el color local de antorchas e incendios.
+                half3 directa = max(color.rgb, 0);
+                half plano = smoothstep(.24h,.85h,abs(2*i.cielo-1));
+                half contraste = lerp(.64h,1.h,plano);
+                #ifdef UNITY_PASS_FORWARDADD
+                    half calida = saturate((_LightColor0.r - _LightColor0.b) / max(.01h, _LightColor0.r));
+                    half puntual = _WorldSpaceLightPos0.w * calida;
+                    directa *= lerp(.045h, .44h, puntual);
+                    half pico = max(directa.r, max(directa.g, directa.b));
+                    color.rgb = directa * lerp(contraste,1.h,puntual) / (1 + lerp(25.h, 8.h, puntual) * pico);
+                #else
+                    // Hay paños de doble cara. Evaluar la normal del lado visible.
+                    half cielo = saturate(.5h + (i.cielo-.5h) * (i.facing > 0 ? 1 : -1));
+                    half3 relleno = o.Albedo * half3(.17h,.205h,.265h) * lerp(.48h,1.35h,cielo);
+                    directa = max(directa - o.Emission, 0) * half3(.21h,.265h,.365h);
+                    // Comprimir la intensidad antes de que el sol borre la veta.
+                    half pico = max(directa.r, max(directa.g, directa.b));
+                    color.rgb = (directa / (1 + 2.65h * pico) + relleno) * contraste + o.Emission;
+                #endif
+                return;
+            }
             #ifdef UNITY_PASS_FORWARDADD
                 // La contribución de cada luz puntual cae con la distancia y queda acotada.
                 half3 luz = max(color.rgb, 0) * .32h;
@@ -95,6 +119,27 @@ Shader "BlackBreath/Caravana" {
             o.Specular = lerp(.19, .115, _Pelaje);
             o.Gloss = lerp(.055, .085, _Pelaje) * (1 - emite) * (1 - .65*barro);
             o.Albedo = lerp(base, gastado, _Desgaste * (1-emite));
+            if (_Convoy > .5 && emite < .5) {
+                // El lino, las tablas y el hierro se distinguen por su pigmento y cota.
+                float alto = smoothstep(2.2, 5.4, i.altura);
+                float claro = smoothstep(.16,.39, base.g);
+                float lino = claro * alto * (1-_Pelaje);
+                float hierro = (1-_Piel) * (1-smoothstep(.007,.026,abs(base.r-base.b))) * (1-claro);
+                float vetaLarga = ruido(p*float2(1.3,14) + mancha*.72);
+                float fibra = lerp(vetaLarga,.5,saturate(length(fwidth(p))*4));
+                float3 pigmento = lerp(gastado, base*(.54+.36*sombra+.13*fibra),.58*lino);
+                pigmento *= lerp(float3(.74,.76,.81),float3(.79,.92,1.13),lino);
+                float rojo = smoothstep(.05,.13,base.r-base.g*1.8) * (1-_Piel);
+                pigmento.gb *= 1-.36*rojo;
+                // Mantener legibles las tapas de barriles y arcones a escala de mapa.
+                float tapa = smoothstep(2.5,3.8,i.altura) * abs(2*i.cielo-1) * (1-_Piel) * (1-claro);
+                pigmento += tapa * float3(.037,.034,.031) * (.5+sombra);
+                pigmento *= 1 + (fibra-.5)*lerp(.34,.12,lino);
+                float bajo = lerp(.53,1,smoothstep(.22,3.65,i.altura));
+                o.Albedo = pigmento * lerp(bajo,1,_Pelaje*.5);
+                o.Specular = lerp(.13,.39,hierro);
+                o.Gloss = lerp(.016,.19,hierro)*(1-.85*barro);
+            }
             o.Normal = float3(0,0,i.facing > 0 ? 1 : -1);
             o.Emission = base * emite * .85;
         }

@@ -76,9 +76,11 @@ Shader "Campania/Nedukazal/Velo"
         return float4(carmin,m*f*latido*chispa);
     }
     if(d.x<3.5){
-        float3 niebla=lerp(float3(.12,.17,.2),float3(.173,.064,.066),m);
-        float jiron=.78+.22*sin(t*.54+i.uv.x*6+4*r);
-        return float4(niebla,a*(.064+r*.56)*(1+m*.36*jiron));
+        // Variación atmosférica sólo en los jirones de mundo ya existentes:
+        // granate apagado, sin añadir una capa de pantalla ni tocar la visibilidad.
+        float jiron=.70+.30*sin(t*.51+i.uv.x*6+4*r);
+        float3 niebla=lerp(float3(.12,.17,.20),float3(.168,.081,.096),m*.56);
+        return float4(niebla,a*(.064+r*.56)*(1+m*.09*jiron));
     }
     float pulso=.5+.5*sin(_Hora*2.4+_Suspension.w);
     float halo=a*a*(.31+.12*pulso);

@@ -4074,8 +4074,8 @@
       "value": "一名英雄可以试着在它彻底丢失之前把它抓住。\n\n"
     },
     {
-      "key": "Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.",
-      "value": "雨天：-5 希望。补给采集 -15%，伏击概率 -20%。"
+      "key": "Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.",
+      "value": "雨天：-5 希望。补给采集 -15%，伏击概率 -10%。"
     },
     {
       "key": "<color=#a0e812>-Si decides seguirlo, intentarás encontrar un Atajo.</color>\n\n",
@@ -9486,8 +9486,8 @@
       "value": "-低声的抱怨消磨了士气。下一场战斗中士气涣散。"
     },
     {
-      "key": ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -20% chances de Emboscada.",
-      "value": "：-雨天：-5 希望。补给采集 -15%，伏击概率 -20%。"
+      "key": ": -Lluvia: -5 Esperanza. -15% Recolección Suministros, -10% chances de Emboscada.",
+      "value": "：-雨天：-5 希望。补给采集 -15%，伏击概率 -10%。"
     },
     {
       "key": "Al Esforzarse se toma prestado AP del turno siguiente y la Defensa bajará por 1T.",

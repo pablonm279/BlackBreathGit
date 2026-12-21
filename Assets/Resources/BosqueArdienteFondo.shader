@@ -2,6 +2,7 @@ Shader "Campania/Bosque Ardiente/Fondo"
 {
     Properties
     {
+        [HideInInspector] _SalidaBosque ("Salida del bosque", Vector) = (0,0,0,0)
         _Horizonte ("Valle distante", 2D) = "black" {}
         _Copas ("Siluetas", 2D) = "black" {}
         _Panorama ("Valle ilustrado",Float) = 0
@@ -28,7 +29,7 @@ Shader "Campania/Bosque Ardiente/Fondo"
             float _Reloj, _Dia, _BaseY, _Deriva, _UsarNube;
             sampler2D _Nube, _Horizonte, _Copas;
             float _Panorama;
-            float4 _ClimaBosque;
+            float4 _ClimaBosque, _SalidaBosque;
             struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float4 pantalla:TEXCOORD1; float pie:TEXCOORD2; };
 
             v2f vert(appdata_base v)
@@ -138,7 +139,7 @@ Shader "Campania/Bosque Ardiente/Fondo"
                 float2 p=float2((x+cam*.023)*6.3-t*.045,y*3.7-t*.083);
                 float vapor=ruido(p+ruido(p*1.6+7.3)*1.6)*.65+ruido(p*3.5)*.35;
                 half fuego=smoothstep(.043,.34,fondo.r-fondo.b)*smoothstep(.18,.49,fondo.r);
-                half pulso=.86+.14*sin(t*3.1+u*170)+.18*ruido(float2(u*235,t*2));
+                half pulso=.88+.09*sin(t*3.1+u*170)+.12*ruido(float2(u*235,t*2));
                 half4 clima=_ClimaBosque;
                 half3 tinte=lerp(half3(.25,.36,.55),half3(1.03,1.02,1),_Dia);
                 tinte+=clima.x*.9*half3(.45,.075,-.12)+clima.w*half3(-.08,.14,.23);
@@ -151,14 +152,16 @@ Shader "Campania/Bosque Ardiente/Fondo"
                 half arde=smoothstep(.48,.71,ruido(float2((x+cam*.019)*11,5.2)));
                 half lumbre=exp2(-abs(d-.023-.039*lengua)*49)*arde*(.29+.71*jiron)
                     *(1-smoothstep(.064,.135,d));
-                color+=half3(.39,.067,.007)*lumbre*(.32+lengua*lengua*2.5)*pulso;
+                // En la cresta estrecha evitar destellos de un solo píxel.
+                half perfil = 1-smoothstep(.015,.065,fwidth(d));
+                color+=half3(.36,.064,.008)*lumbre*(.42+lerp(.48,lengua*lengua*2.1,perfil))*pulso*(1-.38*clima.y);
                 float tramo=(x+cam*.019)*26;
                 half ramas=max(bosqueLejano(tramo,d,.145),bosqueLejano(tramo*1.28+.45,d+.013,.115));
                 half sombra=max(ramas,1-smoothstep(-.015,.016,d));
                 color=lerp(color,half3(.009,.009,.013)+lumbre*half3(.071,.012,.003),sombra*.93);
                 half humo=smoothstep(.32,.78,vapor*.72+jiron*.28)*(1-smoothstep(.21,.73,y));
                 humo=saturate(humo+arde*smoothstep(.12,.36,d)*(1-smoothstep(.29,.61,d))*.34*vapor);
-                color=lerp(color,half3(.034,.029,.033)+lumbre*half3(.21,.044,.004),humo*.65);
+                color=lerp(color,lerp(half3(.022,.026,.037),half3(.043,.036,.038),_Dia)+lumbre*half3(.19,.042,.004),humo*.62);
                 color=lerp(color,half3(.081,.107,.128)*lerp(.48,1,_Dia),(.34*clima.y+.69*clima.z)*(.65+vapor*.39));
                 color*=1-(1-_Dia)*.64*smoothstep(.48,.64,y)*smoothstep(.09,.33,fondo.r);
                 return half4(color * .57, 1);
@@ -166,7 +169,30 @@ Shader "Campania/Bosque Ardiente/Fondo"
 
             half4 frag(v2f i) : SV_Target
             {
-                if(_Panorama>.5) return Valle(i);
+                if (_Panorama>.5)
+                {
+                    half4 fondoActual = Valle(i);
+                    float dx = i.world.x - _SalidaBosque.x;
+                    if (_SalidaBosque.z<=0 || dx<=0) return fondoActual;
+                    float h = i.world.y - _BaseY + 1.3;
+                    float cresta = .24*ruido(float2(dx*.82,8.2))+.11*ruido(float2(dx*2.73,4.1))
+                        + ruido(float2(dx*.095,_SalidaBosque.w))*1.5
+                        + ruido(float2(dx*.31,1.3))*.71;
+                    float nubes = ruido(float2(dx*.16-_Reloj*.026,h*.49));
+                    half3 cieloClaro = lerp(half3(.33,.235,.142),half3(.087,.119,.138),
+                        smoothstep(2,8,h+3*nubes));
+                    half3 cumbre = lerp(half3(.014,.021,.017),half3(.072,.083,.086),
+                        smoothstep(1.1,1.36,h-.72*cresta));
+                    float colina = ruido(float2(dx*.154,9.19))+.21*ruido(float2(dx*.61,2.55));
+                    float bruma = ruido(float2(dx*.24-_Reloj*.032,h*.65));
+                    cumbre *= .67+.42*bruma+.15*ruido(float2(dx*1.07,h));
+                    cumbre = lerp(half3(.013,.018,.014),cumbre,smoothstep(.58,1.53,h-colina));
+                    half3 aire = lerp(cumbre,cieloClaro,smoothstep(2.15,2.25,h-cresta));
+                    aire += half3(.048,.039,.025)*smoothstep(.39,.83,nubes)*smoothstep(.85,3.6,h);
+                    aire = lerp(aire,half3(.12,.14,.155),.48*_ClimaBosque.y+.65*_ClimaBosque.z);
+                    aire *= lerp(half3(.076,.16,.32),half3(1,1,1),_Dia);
+                    return half4(lerp(fondoActual.rgb,aire,smoothstep(1,16,dx)),1);
+                }
                 float x = i.world.x;
                 float xLocal = x - unity_ObjectToWorld._m03;
                 float altura = max(0, i.world.y - _BaseY);
