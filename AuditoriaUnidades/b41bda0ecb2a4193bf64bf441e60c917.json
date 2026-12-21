@@ -1,0 +1,41 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "Las puntas afinan el trazo desde el gancho a las ramificaciones sin duplicarse en el contacto. Conservan la línea fina terminal que se observa en la pluma de la Duelista 1.",
+    "sombras": "La oquedad entre las ramas y las bandas entre fibras del tronco giran juntas; se mantiene la separación de planos que dan los negros intercalados entre las placas del Caballero 1.",
+    "textura": "Vetas finas en los lomos iluminados, huecos en reposo bajo el arco. Como en la barba y capa del Caballero 2, el detalle se concentra en materiales diferenciados.",
+    "luces": "El borde ocre recorre el mismo lomo al tensarse, con cortes en las ramificaciones. Las luces interrumpidas separan planos como en los cantos del guante de Caballero 1.",
+    "definicion": "Original y candidato en los cuadros 8,18,22 y 40 a tamaño nativo y reducción 0,61. El contacto mantiene separadas las puntas y los surcos de madera. Desaparecen los cortes horizontales y la duplicación traslúcida del original.",
+    "conjunto": "El tronco en reposo mide 188 px nativos y 115 px en la comparación reducida. Con Duelista 1, Caballero 1 y Caballero 2, la jerarquía de perfiles finos, masas oscuras y bordes iluminados se conserva al girar el tronco. Se mantiene la apariencia A original."
+  },
+  "auditor": "auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/Duelista1.png, Caballero1.png, Caballero2.png; DuelistaV7/1 y /2 Estocada; RaizLamentosJefe/A; Raices-Latigo/antes.gif, candidato.gif, comparacion.png",
+  "observaciones": "APROBADO para el Látigo del atlas montado en simulación. Los otros siete clips son idénticos en píxeles, marcas y posiciones. La comprobación dentro del encuentro permanece PENDIENTE por falta de respuesta del editor.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/RaizLamentosJefe/A/clips.csv": "3b87568442f7243c00b356223cf67ae504aa7172",
+    "Assets/Resources/Enemigos48/RaizLamentosJefe/A/p1.png": "c3317399b2f0dd7a1814e2363e67fc82a942f96a"
+  },
+  "animacion": {
+    "unidad": "RaizLamentosJefe",
+    "apariencia": "A · corrección del látigo de las cinco raíces acompañantes",
+    "fuentes": "RaizLamentosJefe.prefab, RaizLamentosVisual.cs, SecuenciaNPC.cs, AtaqueRaiz.ActivarHabilidad; variante del encuentro del Árbol de los Lamentos. El único cambio animado es Latigo. Control de regresión independiente de los recortes decodificados, dimensiones, offset y marcas: 120 Idle, 96 Turno, 48 Brote, 20 Danio, 24 Esquiva, 46 Caida y 2 Dash idénticos. Estos casos conservan su estado anterior.",
+    "dictamen": "APROBADO",
+    "alcance": "Atlas montado para integración de prueba. Verificación dentro del encuentro pendiente.",
+    "previstos": [
+      "Ataque Raíz / Látigo"
+    ],
+    "casos": [
+      {
+        "caso": "Ataque Raíz / Látigo",
+        "movimiento": "Alza y recoge la corona de ramas antes de extenderla hacia el blanco. El tronco gira desde la parte superior del apoyo. Las puntas arrastran el giro y recuperan el arco de reposo.",
+        "duelista": "Comparadas ambas Estocadas de DuelistaV7: el extremo pasa de preparación a contacto mientras se mantiene un apoyo legible. La raíz pivota en la base y extiende la madera en vez de adelantar una pierna.",
+        "calidad": "Un solo contorno de madera en los 46 cuadros intermedios. La altura de la base varía como máximo 1 px. En 8, 18, 22 y 40 se distinguen puntas y vetas sin los escalones horizontales o traslucidez del original, tanto en el atlas nativo como a la reducción 0,61.",
+        "sincronia": "Marca de contacto 22 en el gesto de 48 cuadros. AtaqueRaiz solicita Latigo con 0,45 s de preparación antes de aplicar el efecto. La mayor extensión coincide con la fase de contacto. Sin medición del impacto en el encuentro aún.",
+        "transicion": "El inicio y el fin reutilizan el dibujo y el apoyo de Idle. La recuperación conserva el contorno mientras pierde extensión y vuelve a enrollarse. Las reacciones y las demás secuencias se decodificaron sin diferencias.",
+        "prueba": "Raices-Latigo/antes.gif, candidato.gif y comparacion.png. Contrastar clips.csv + p1.png con p0.png original. Control de alfa y offset de cada fotograma y contraste de los hitos 0, 8, 14, 18, 22, 28, 38 y 47 a escala común.",
+        "dictamen": "APROBADO"
+      }
+    ]
+  }
+}

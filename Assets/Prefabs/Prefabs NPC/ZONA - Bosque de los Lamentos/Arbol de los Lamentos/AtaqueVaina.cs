@@ -23,9 +23,10 @@ public class AtaqueVaina : IAHabilidad
       nombre = "Ataque Vaina";
       Usuario = this.gameObject;
       scEstaUnidad = Usuario.GetComponent<Unidad>();
-      if (scEstaUnidad && scEstaUnidad.uImage) arteOriginal = scEstaUnidad.uImage.sprite;
       hAncho = 3;
       esMelee = false;
+      // Mantener en el mismo plano el rostro del jefe y el objetivo al otro lado del tablero.
+      omitirFocoCamara = true;
       hAlcance = 5;
       hCooldownMax = 0;
       esHostil = true;
@@ -48,12 +49,11 @@ public class AtaqueVaina : IAHabilidad
     
    }
 
-    Sprite arteOriginal;
 
     void Start()
     {
       prioridad = pPrioridad;
-      LamentosAspecto2D.Instalar(scEstaUnidad, arteOriginal);
+      LamentosAspecto2D.Instalar(scEstaUnidad);
     }
 
   object Objetivo;
@@ -146,6 +146,7 @@ public class AtaqueVaina : IAHabilidad
      
    
 
+     if (aspectoVaina) aspectoVaina.ResultadoVaina(resultadoTirada);
      if(resultadoTirada == -1)
      {//PIFIA 
        print("Pifia");

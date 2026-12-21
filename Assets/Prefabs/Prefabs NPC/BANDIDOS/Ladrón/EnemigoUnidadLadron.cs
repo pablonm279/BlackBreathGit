@@ -27,7 +27,7 @@ public class EnemigoUnidadLadron : Unidad
         buff.buffNombre = "Al Acecho";
         buff.boolfDebufftBuff = true;
         buff.DuracionBuffRondas = -1;
-        buff.cantAtaque += 1;
+        buff.cantAtaque += 2;
         buff.cantCritDado += 1;
         buff.cantDanioPorcentaje += 10;
         buff.AplicarBuff(this);

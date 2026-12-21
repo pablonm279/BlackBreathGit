@@ -197,11 +197,14 @@ public sealed class MotorVFXDriadaQuemada : MonoBehaviour
 // La Dríada y el Treant comparten el agarre. Ardiendo conserva su propio efecto.
 public sealed class EnredaderaBosqueFx : GraficoBosqueFx
 {
-  public static GameObject Crear(Unidad unidad, GameObject prefab)
+  bool maderaLamentos;
+
+  public static GameObject Crear(Unidad unidad, GameObject prefab, bool maderaLamentos = false)
   {
     // La resistencia al estado se resuelve después de la tirada de salvación.
     if (!unidad || !unidad.gameObject.activeInHierarchy || unidad.estado_inmovil <= 0) return null;
     var fx = SobreUnidad<EnredaderaBosqueFx>(unidad.transform, unidad, 5);
+    fx.maderaLamentos = maderaLamentos;
     CopiarSonido(prefab, fx.canvas.gameObject);
     return fx.canvas.gameObject;
   }
@@ -270,7 +273,9 @@ public sealed class EnredaderaBosqueFx : GraficoBosqueFx
         float s = Mathf.Clamp01(longitud / 1.33f);
         float x = Mathf.Lerp(24f, 1230f, lado < 0 ? s : 1f - s);
         float luz = .79f + .15f * pulso + .06f * Mathf.Cos(u * 13f - tiempo * 2f);
-        Color tono = new Color(luz, luz, luz * .9f, 1f);
+        Color tono = maderaLamentos
+          ? new Color(luz, luz * .87f, luz * .69f, 1f)
+          : new Color(luz, luz, luz * .9f, 1f);
         int n = vh.currentVertCount;
         vh.AddVert(p - d, tono, UV(x, 1068));
         vh.AddVert(p + d, tono, UV(x, 858));

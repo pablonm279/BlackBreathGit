@@ -54,25 +54,23 @@ public class IAChirridoMayor : IAHabilidad
     }
 
 
-   public async override Task ActivarHabilidad()
-   {
-   
-    gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
+  protected override int PausaAntesVolverMs => 440;
+
+  public override async Task ActivarHabilidad()
+  {
+    object objetivo = EstablecerObjetivoPrioritario();
+    if (objetivo == null) return;
+    var zona = ObtenerUnidadesEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, objetivo));
+    scEstaUnidad.CambiarAPActual(-costoAP);
     hActualCooldown = hCooldownMax;
-    scEstaUnidad.ReproducirAnimacionAtaque();
-      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Chirrido", 2f);
-    EnemigoVfx.ChirridoCarga(scEstaUnidad);
+    await PrepararInicioAnimacionConImpactoAsync(zona, null, async () =>
+    {
+      await VagraniloVfx.ChirridoAsync(scEstaUnidad, zona.OfType<Unidad>().ToArray(), 2000, PuedeResolverAccionIA);
+      if (PuedeResolverAccionIA() && objetivo is Component blanco && blanco)
+        AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, objetivo));
+    });
+  }
 
-
-     object Objetivo = EstablecerObjetivoPrioritario(); //Esto es cuando el objetivo es uno solo,
-     List<object> unidadesEnZona = ObtenerUnidadesEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo));
-     PrepararInicioAnimacion(unidadesEnZona,null);//Despues de establecer objetivo
-
-    await BattleManager.DelayCombateAsync(2000);
-    
-    AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo)); //aca se determina la zona del Ataque relativo al objetivo
-     
-   }
     public List<object> ObtenerUnidadesEnZona(List<Casilla> casillas)
     {
       List<object> unidades = new List<object>();
@@ -81,7 +79,7 @@ public class IAChirridoMayor : IAHabilidad
         if (cas.Presente != null)
         {
           Unidad unidad = cas.Presente.GetComponent<Unidad>();
-          if (unidad != null)
+          if (unidad != null && unidad.HP_actual > 0 && !unidades.Contains(unidad))
           {
             unidades.Add(unidad);
           }
@@ -140,10 +138,13 @@ public class IAChirridoMayor : IAHabilidad
           }
 
           List<Casilla> casillasEnZona = new List<Casilla>();
+          if (casOrigen == null) return casillasEnZona;
           casillasEnZona.Add(casOrigen);
 
          foreach(Casilla cas in todasCasillas)
          {
+            // El centro ya está incluido. Una sola salvación por blanco.
+            if (cas == casOrigen) continue;
             if(esHostil)
             { 
               if(cas.lado != casOrigen.lado){continue;}
@@ -177,13 +178,11 @@ public class IAChirridoMayor : IAHabilidad
      if(objetivo is Unidad)
      {
        Unidad obj = (Unidad)objetivo;
+       bool afectado = obj.TiradaSalvacion(3, 12);
        if (receptoresVisualesChirrido == null || receptoresVisualesChirrido.Add(obj))
+          VagraniloVfx.Resonancia(obj, afectado);
+       if (afectado)
        {
-          EnemigoVfx.Chirrido(scEstaUnidad, obj,
-            emitirBoca: receptoresVisualesChirrido == null || receptoresVisualesChirrido.Count == 1);
-       }
-         if(obj.TiradaSalvacion(3, 12))
-          {
             /////////////////////////////////////////////
             //BUFF ---- As se aplica un buff/debuff
             Buff buff = new Buff();

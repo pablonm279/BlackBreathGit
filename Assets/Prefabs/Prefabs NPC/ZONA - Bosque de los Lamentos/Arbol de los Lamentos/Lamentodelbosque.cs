@@ -29,6 +29,8 @@ public class Lamentodelbosque : IAHabilidad
     scEstaUnidad = Usuario.GetComponent<Unidad>();
     hAncho = 5;
     esMelee = false;
+    // Mantener en el mismo plano el rostro del jefe y el objetivo al otro lado del tablero.
+    omitirFocoCamara = true;
     hAlcance = 8;
     hCooldownMax = 4;
     esHostil = true;
@@ -55,6 +57,7 @@ public class Lamentodelbosque : IAHabilidad
 
 
   LamentosAspecto2D aspectoLamento;
+  bool bramidoEnCurso;
 
   public async override Task ActivarHabilidad()
   {
@@ -85,7 +88,15 @@ public class Lamentodelbosque : IAHabilidad
     await BattleManager.DelayCombateAsync(2000);
     if (aspectoLamento) aspectoLamento.ResolvioLamento();
 
-    AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo)); //aca se determina la zona del Ataque relativo al objetivo
+    bramidoEnCurso = LamentoBosqueVFX.ReproducirBramido(scEstaUnidad.transform);
+    try
+    {
+      AplicarEfectosEnZona(ObtenerAfectadosZonaObjetivo(zonaX, zonaY, Objetivo)); //aca se determina la zona del Ataque relativo al objetivo
+    }
+    finally
+    {
+      bramidoEnCurso = false;
+    }
 
     // Intervalo antes de que el Arbol de los Lamentos pueda realizar su siguiente accion.
     await BattleManager.DelayCombateAsync(3000);
@@ -193,8 +204,9 @@ public class Lamentodelbosque : IAHabilidad
     if (objetivo is Unidad)
     {
       Unidad obj = (Unidad)objetivo;
-      VFXAplicar(obj.gameObject);
-      if (obj.TiradaSalvacion(3, 15))
+      bool miedo = obj.TiradaSalvacion(3, 15);
+      VFXAplicar(obj.gameObject, miedo);
+      if (miedo)
       {
         /////////////////////////////////////////////
         //BUFF ---- Así se aplica un buff/debuff
@@ -224,15 +236,15 @@ public class Lamentodelbosque : IAHabilidad
 
   }
 
-  void VFXAplicar(GameObject objetivo)
+  void VFXAplicar(GameObject objetivo, bool miedo)
   {
     if (aspectoLamento && aspectoLamento.PuntoCalavera)
     {
-      LamentoBosqueVFX.Crear(objetivo, soloAudio: true);
-      LamentosRitual2D.AlcanzadoPorLamento(aspectoLamento.PuntoCalavera.position, objetivo);
+      LamentoBosqueVFX.Crear(objetivo, soloAudio: true, reproducirAudio: !bramidoEnCurso);
+      LamentosRitual2D.AlcanzadoPorLamento(objetivo, miedo);
       return;
     }
-    LamentoBosqueVFX.Crear(objetivo);
+    LamentoBosqueVFX.Crear(objetivo, reproducirAudio: !bramidoEnCurso);
     ArbolLamentosVFX.CrearImpacto(objetivo, TipoVFXArbolLamentos.Lamento);
   }
 

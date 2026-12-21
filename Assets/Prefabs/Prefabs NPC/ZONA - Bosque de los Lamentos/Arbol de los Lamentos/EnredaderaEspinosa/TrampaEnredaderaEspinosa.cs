@@ -6,6 +6,7 @@ public class TrampaEnredaderaEspinosa : Trampa
 {
   
   public GameObject VFXEstadoPrefab;
+  LamentosRitual2D raices;
   
   public void Inicializar(GameObject vfxEstadoPrefab = null)
   {
@@ -17,17 +18,18 @@ public class TrampaEnredaderaEspinosa : Trampa
      VFXEstadoPrefab = vfxEstadoPrefab;
 
      ActivarVFXModeloTrampa();
-     LamentosRitual2D.Brotar(transform.position + Vector3.up * .028f);
+     if (!raices) LamentosRitual2D.Brotar(transform.position + Vector3.up * .028f);
 
   }
  
   public override void  AplicarEfectosTrampa(Unidad objetivo)
   {
     
-         int danio =UnityEngine.Random.Range(1,5)+2;
+         int danio = Mathf.RoundToInt((UnityEngine.Random.Range(1, 5) + 2) * 1.15f);
          AudioCombateVariado.Sonar("AudioNPC/Acciones/Enredar", .54f, .22f);
          objetivo.RecibirDanio(danio,2,false, null);
-         LamentosRitual2D.Brotar(VfxKit.Pies(objetivo) + Vector3.up * .025f, objetivo.gameObject);
+         if (raices) raices.Atrapar(false);
+         else LamentosRitual2D.Brotar(VfxKit.Pies(objetivo) + Vector3.up * .025f, objetivo.gameObject);
 
          if(objetivo.TiradaSalvacion(2, 14) && objetivo.estado_inmovil > -1 && objetivo.estado_inmovil < 1)
           {
@@ -42,27 +44,23 @@ public class TrampaEnredaderaEspinosa : Trampa
             buff.cantDefensa -= 2;
             buff.AplicarBuff(objetivo);
 
-            //Aplica VFX del estado
-            if (VFXEstadoPrefab != null)
-            {
-              GameObject goVFX = Instantiate(VFXEstadoPrefab, objetivo.transform);
-              goVFX.transform.localPosition = Vector3.zero;
-              goVFX.transform.localRotation = Quaternion.identity;
-              buff.goVFX = goVFX;
-
-              Canvas canvasObjeto = goVFX.GetComponentInChildren<Canvas>();
-              RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, objetivo.transform, 5);
-            }
-
             // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
             Buff buffComponent = ComponentCopier.CopyComponent(buff, objetivo.gameObject);
 
             Estados.Aplicar_Inmovil(objetivo, buff.DuracionBuffRondas);
+            // La misma animación que Enredar comprueba si realmente quedó inmóvil.
+            buffComponent.goVFX = EnredaderaBosqueFx.Crear(objetivo, VFXEstadoPrefab, maderaLamentos: true);
+            if (raices && objetivo.estado_inmovil > 0) raices.Atrapar(true);
           
 
           }
         
           ReducirUsos();
+  }
+
+  void OnDestroy()
+  {
+    if (raices) raices.RetirarTrampa();
   }
 
   void ActivarVFXModeloTrampa()
@@ -78,8 +76,9 @@ public class TrampaEnredaderaEspinosa : Trampa
     if (canvas != null)
     {
       canvas.overrideSorting = true;
-      float posY = gameObject.GetComponent<Casilla>().posY;
-      canvas.sortingOrder = 60 - Mathf.RoundToInt(10 * posY) + 2;
+      var casilla = GetComponent<Casilla>();
+      canvas.sortingOrder = 60 - 10 * casilla.posY + 2;
+      raices = LamentosRitual2D.Plantar(casilla, canvas);
     }
   }
 

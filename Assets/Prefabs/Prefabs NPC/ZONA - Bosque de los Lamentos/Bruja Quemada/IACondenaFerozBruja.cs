@@ -239,14 +239,20 @@ internal static class BrujaQuemadaVfx
     }
   }
 
-  internal static void LanzarLlamarada(Unidad origen, Unidad objetivo)
+  internal static LlamaBrujaFx CargarLlamarada(Unidad origen, Unidad objetivo, float duracion)
   {
-    var a=VfxKit.PuntoSalida(origen);
+    VfxKit.AnilloSuelo(VfxKit.Pies(origen),EnemigoSoporteVfx.ColorBrasa,.86f,.29f,duracion,.36f * LlamaBrujaFx.Intensidad);
+    return LlamaBrujaFx.Crear(origen, objetivo, duracion);
+  }
+
+  internal static void LanzarLlamarada(Unidad origen, Unidad objetivo, LlamaBrujaFx llama)
+  {
     var b=VfxKit.PuntoEntrada(objetivo);
-    Hebras(a,b,Ascua,.34f,.16f);
-    VfxKit.AnilloVertical(b,Ascua,.11f,.72f,.34f,.55f);
-    VfxKit.Destello(b,Hueso,.10f,.53f,.22f,.67f);
-    VfxKit.Humo(b,Tinta,2,.16f,.15f,.32f,.31f,.15f,.12f);
+    if (!llama) llama = LlamaBrujaFx.Crear(origen, objetivo, .45f);
+    llama.Impactar(b);
+    VfxKit.AnilloVertical(b,Ascua,.11f,.72f,.34f,.55f * LlamaBrujaFx.Intensidad);
+    VfxKit.Destello(b,Hueso,.10f,.53f,.22f,.67f * LlamaBrujaFx.Intensidad);
+    VfxKit.Humo(b,Tinta,2,.16f,.15f,.32f,.31f * LlamaBrujaFx.Intensidad,.15f,.12f);
   }
 
   internal static void TejerCondena(Unidad origen, Unidad aliado)
@@ -289,5 +295,188 @@ internal static class BrujaQuemadaVfx
   {
     // Cierre tenue, sin impacto: no confundir un salvado con daño.
     VfxKit.AnilloVertical(VfxKit.PuntoEntrada(objetivo),Liquen,.33f,.08f,.24f,.26f);
+  }
+}
+
+// Un solo dibujo dinámico para la brasa, el chorro y las chispas de contacto.
+// El reloj anticipa el recorrido. Solo el golpe confirmado enciende al blanco.
+internal sealed class LlamaBrujaFx : MonoBehaviour
+{
+  internal const float Intensidad = .85f;
+  static readonly Color Rojo = new Color(1f,.15f,.025f);
+  static readonly Color Oro = new Color(1f,.55f,.055f);
+  static readonly Color Nucleo = new Color(1f,.95f,.67f);
+  static Material material;
+  readonly List<Vector3> puntos = new List<Vector3>(1800);
+  readonly List<Color32> colores = new List<Color32>(1800);
+  readonly List<int> indices = new List<int>(9000);
+  Mesh malla;
+  Unidad origen, objetivo;
+  Vector3 contacto;
+  float carga, edad, casilla;
+  bool impacto;
+
+  internal static LlamaBrujaFx Crear(Unidad u, Unidad blanco, float espera)
+  {
+    var go = new GameObject("Bruja Quemada · Llamarada");
+    var fx = go.AddComponent<LlamaBrujaFx>();
+    fx.origen = u;
+    fx.objetivo = blanco;
+    fx.carga = espera;
+    fx.casilla = Mathf.Max(.001f,VfxKit.Cas);
+    fx.malla = new Mesh { name="Fuego del bastón" };
+    fx.malla.MarkDynamic();
+    go.AddComponent<MeshFilter>().sharedMesh = fx.malla;
+    if (!material) material = new Material(ShaderCache.Find("Sprites/Default") ?? ShaderCache.Find("UI/Default"))
+    {
+      name="Ascua de la Bruja", mainTexture=Texture2D.whiteTexture, hideFlags=HideFlags.HideAndDontSave
+    };
+    var r = go.AddComponent<MeshRenderer>();
+    r.sharedMaterial = material;
+    r.sortingLayerName = "Unidades";
+    r.sortingOrder = 5000;
+    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    r.receiveShadows = false;
+    return fx;
+  }
+
+  internal void Impactar(Vector3 punto)
+  {
+    impacto = true;
+    contacto = punto;
+    edad = 0;
+  }
+
+  void OnDestroy() { if (malla) Destroy(malla); }
+
+  void Vertice(Vector3 p, Color c, float alpha)
+  {
+    puntos.Add(p);
+    c.a = Mathf.Clamp01(alpha) * Intensidad;
+    colores.Add(c);
+  }
+
+  // Halo exterior, borde rojo, cuerpo de oro y filo incandescente.
+  void Corte(Vector3 p, Vector3 r, float a, bool inicio)
+  {
+    int n = puntos.Count;
+    Vertice(p-r*2.35f,Rojo,0);
+    Vertice(p-r,Rojo,a*.18f);
+    Vertice(p-r*.68f,Rojo,a*.92f);
+    Vertice(p-r*.41f,Oro,a);
+    Vertice(p,Nucleo,a);
+    Vertice(p+r*.41f,Oro,a);
+    Vertice(p+r*.68f,Rojo,a*.92f);
+    Vertice(p+r,Rojo,a*.18f);
+    Vertice(p+r*2.35f,Rojo,0);
+    if (inicio) return;
+    for (int j=n; j<n+8; j++)
+    {
+      indices.Add(j-9); indices.Add(j); indices.Add(j+1);
+      indices.Add(j-9); indices.Add(j+1); indices.Add(j-8);
+    }
+  }
+
+  static Vector3 Normal(Vector3 d) => new Vector3(-d.y,d.x,0).normalized;
+
+  void Lengua(Vector3 p, Vector3 d, float ancho, float curva, float a)
+  {
+    Vector3 n = Normal(d);
+    for (int i=0; i<=10; i++)
+    {
+      float t = i*.1f;
+      float lomo = Mathf.Sin(Mathf.PI*t);
+      Corte(p+d*t+n*(curva*lomo*(1.9f-2.8f*t)),n*(ancho*lomo*(1.60f-1.3f*t)),a,i==0);
+    }
+  }
+
+  void Fuego(Vector3 p, float fuerza, float fase)
+  {
+    for (int i=-1; i<=1; i++)
+    {
+      float balanceo = Mathf.Sin(fase*23+i*2);
+      Vector3 d = new Vector3(i*.084f+.055f*balanceo,.29f-.115f*Mathf.Abs(i)+.065f*balanceo,0);
+      Lengua(p-Vector3.up*(.065f*fuerza),d*fuerza,.062f*fuerza,.054f*balanceo*fuerza,Mathf.Clamp01(fuerza*2));
+    }
+  }
+
+  void LateUpdate()
+  {
+    if (BattleManager.Instance && BattleManager.Instance.PausaCombateActiva) return;
+    if (!origen || (!impacto && (!objetivo || edad>carga+.08f)) || (impacto && edad>.46f))
+    {
+      Destroy(gameObject);
+      return;
+    }
+    var cam = Camera.main;
+    transform.rotation = cam ? cam.transform.rotation : Quaternion.identity;
+    transform.localScale = Vector3.one*casilla;
+    transform.position = SecuenciaNPC.De(origen)?.PuntaBastonBruja() ?? VfxKit.PuntoSalida(origen);
+    Vector3 destino = transform.InverseTransformPoint(impacto ? contacto : VfxKit.PuntoEntrada(objetivo));
+    Vector3 normal = Normal(destino);
+    if (normal.y<0) normal = -normal;
+    float largo = new Vector2(destino.x,destino.y).magnitude;
+    float fase = impacto ? carga+edad : edad;
+    float fuerza = impacto ? 1-Mathf.SmoothStep(0,1,edad/.32f) : Mathf.SmoothStep(0,1,edad/carga);
+    puntos.Clear(); colores.Clear(); indices.Clear();
+    Fuego(Vector3.zero,.78f*fuerza,fase);
+
+    float fin = impacto ? 1 : .95f*Mathf.Clamp01((edad-carga+.135f)/.135f);
+    float inicio = impacto ? Mathf.SmoothStep(0,1,(edad-.15f)/.18f) : 0;
+    if (fin>inicio && largo>.01f)
+    {
+      float a = impacto ? 1-Mathf.SmoothStep(0,1,(edad-.20f)/.15f) : 1;
+      int baseChorro = puntos.Count;
+      for (int i=0; i<=80; i++)
+      {
+        float t = Mathf.Lerp(inicio,fin,i/80f);
+        float onda = t*largo*9-fase*39;
+        float llama = Mathf.Sin(onda)+.45f*Mathf.Sin(onda*1.86f+fase*12);
+        float arco = Mathf.Sin(t*Mathf.PI);
+        Vector3 p = destino*t+normal*(arco*(.075f+.026f*llama));
+        float cola = Mathf.SmoothStep(0,1,(t-inicio)*largo*3.5f);
+        float punta = Mathf.SmoothStep(0,1,(fin-t)*largo*5f);
+        float radio = (.044f+.014f*llama+.008f*t)*Mathf.Lerp(.15f,1,cola*punta);
+        Corte(p,normal*radio,a*cola*punta,i==0);
+      }
+      // Las lenguas nacen de la curva ya dibujada y avanzan hacia el blanco.
+      int cantidad = Mathf.Clamp(Mathf.RoundToInt(largo*3.4f),4,21);
+      for (int j=0; j<cantidad; j++)
+      {
+        float semilla = Mathf.Sin(j*17.3f);
+        float t = Mathf.Repeat((j+.5f+.31f*semilla)/cantidad+fase*2.6f/largo,1f);
+        if (t<=inicio || t>=fin) continue;
+        int seccion = Mathf.RoundToInt(Mathf.InverseLerp(inicio,fin,t)*80);
+        Vector3 p = puntos[baseChorro+seccion*9+4];
+        float onda = t*largo*9-fase*39;
+        float lado = j%3==1 ? -.56f : 1;
+        float alto = (.092f+.044f*Mathf.Sin(onda)+.022f*semilla)*lado;
+        float borde = Mathf.SmoothStep(0,1,Mathf.Min(t-inicio,fin-t)*largo*6f);
+        Vector3 punta = destino*Mathf.Min((.27f+.092f*semilla)/largo,(fin-t)*.92f)+normal*alto;
+        Lengua(p,punta,.035f+.011f*semilla,.048f*lado,a*borde*.92f);
+      }
+    }
+    if (impacto)
+    {
+      float t = edad/.46f;
+      Fuego(destino,1.25f*(1-t*t),fase);
+      for (int i=0; i<13; i++)
+      {
+        float ang = i*2.4f;
+        var d = new Vector3(Mathf.Cos(ang),Mathf.Sin(ang),0);
+        Vector3 p = destino+d*((.24f+.12f*Mathf.Sin(i*7))*(1-(1-t)*(1-t)))+Vector3.up*(.27f*t*t);
+        Corte(p-d*.048f,Vector3.zero,0,true);
+        Corte(p,Normal(d)*(.017f*(1-t)),1-t*t,false);
+        Corte(p+d*.025f,Vector3.zero,0,false);
+      }
+    }
+    malla.Clear();
+    malla.SetVertices(puntos);
+    malla.SetColors(colores);
+    malla.SetTriangles(indices,0);
+    // DelayCombateAsync espera tiempo real. Descontar la velocidad de combate
+    // de la carga sin contar las pausas ni el tiempo de render de una captura.
+    if (impacto) edad += Time.deltaTime;
+    else if (Time.timeScale>0) edad += Time.deltaTime/Time.timeScale;
   }
 }

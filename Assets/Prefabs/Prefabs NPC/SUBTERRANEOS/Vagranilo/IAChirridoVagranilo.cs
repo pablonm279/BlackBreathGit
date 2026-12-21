@@ -51,28 +51,28 @@ public class IAChirridoVagranilo : IAHabilidad
       prioridad = 5;
     }
 
-  object Objetivo;
-   public async override Task ActivarHabilidad()
-   {
-    gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
-     
-      scEstaUnidad.ReproducirAnimacionAtaque();
-      SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Chirrido", 1.3f);
-      EnemigoVfx.ChirridoCarga(scEstaUnidad);
+  protected override int PausaAntesVolverMs => 440;
 
-      Objetivo = EstablecerObjetivoPrioritario();
-                     PrepararInicioAnimacion(null,Objetivo);//Despues de establecer objetivo
+  public override List<object> ListaHayObjetivosAlAlcance()
+  {
+    // La IA debe descartar la habilidad antes de gastar PA si no hay blanco válido.
+    var posibles = base.ListaHayObjetivosAlAlcance();
+    posibles.RemoveAll(o => !(o is Unidad u) || !u || u.HP_actual <= 0 || u.estado_inmovil > 0);
+    return posibles;
+  }
 
-    
-     hActualCooldown = hCooldownMax;
-
-     
-    
-      await BattleManager.DelayCombateAsync(1300);
-      //Esto es cuando el objetivo es uno solo,
-      AplicarEfectosHabilidad(Objetivo);
-     
-   }
+  public override async Task ActivarHabilidad()
+  {
+    if (!(EstablecerObjetivoPrioritario() is Unidad objetivo) || !objetivo) return;
+    scEstaUnidad.CambiarAPActual(-costoAP);
+    hActualCooldown = hCooldownMax;
+    await PrepararInicioAnimacionConImpactoAsync(null, objetivo, async () =>
+    {
+      await VagraniloVfx.ChirridoAsync(scEstaUnidad, new[] { objetivo }, 1300, PuedeResolverAccionIA);
+      if (PuedeResolverAccionIA() && objetivo && objetivo.HP_actual > 0)
+        AplicarEfectosHabilidad(objetivo);
+    });
+  }
 
   public GameObject VFXEstadoPrefab;
     public override void EjecutarEfectosHabilidad(object obj)
@@ -81,8 +81,9 @@ public class IAChirridoVagranilo : IAHabilidad
      if(obj is Unidad)
      {
         Unidad objetivo = (Unidad)obj;
-        EnemigoVfx.Chirrido(scEstaUnidad, objetivo);
-         if(objetivo.TiradaSalvacion(3, 11))
+        bool afectado = objetivo.TiradaSalvacion(3, 11);
+        VagraniloVfx.Resonancia(objetivo, afectado);
+        if (afectado)
           {
             //Si falla, se aturde y hace 2d4 daño verdadero
             Estados.Aplicar_Aturdido(objetivo, 1, scEstaUnidad);

@@ -1,0 +1,19 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El labio se define por una línea fina y la mejilla por una cuña negra con rayas breves. La variación de peso se observa también en la línea de boca y el perfil bajo la boina de la Duelista 1.",
+    "sombras": "La sombra de mandíbula y nuca llega al interior de la gola dorada y conserva luz en el perfil del cuello, como bajo la barba del Caballero 2 pelirrojo.",
+    "textura": "Los trazos breves de barba y el desgaste de los guantes contrastan con los paños amplios de la capa. El Caballero 1 reserva el detalle para el pelo de la gola frente al manto.",
+    "luces": "Los destellos cortos de la coraza se interrumpen a ambos lados del guante, como en los brazales del Caballero 1. El león y la cadena concentran remates de oro al modo de los broches de la Duelista 1.",
+    "definicion": "Original y V1 a 290 × 392 px y 512 × 644 px, frente a barra de 85 × 113 px y ficha de 197 × 247 px en Unity. En la barra se separan la mirada, la nariz, la boca y el mentón contra la gola. En la hoja se distinguen dedos contra peto y hebilla bajo el guante, sin halos. El perfil coincide con la vista de combate de unos 230 px.",
+    "conjunto": "Banco Unity con 14 apariencias. En barra de 113 px de alto normal y resaltada y hoja de 247 px, la mirada y el mentón guardan proporción con Alabardero 1. La capa recorta pliegues como las mangas de Duelista 1 y el manto de Caballero 2. El guante se separa de la placa como la correa del Caballero 1. Las dos vistas encajan en el grupo."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "tools/auditor-arte/referencias/Duelista1.png, Caballero1.png y Caballero2.png. Originales y candidatos de Black Breath/Alabardero2-Tinta, Original y V1. V1/Unity.png, V1/Nativo2.png y V1/Conjunto.png. Banco inicial de Auditoria general/Retratos/Correccion/Instalado/Unity.png con las 28 imágenes cotejadas mediante SHA-256.",
+  "observaciones": "Alabardero 2, piel oscura, rizo corto, león y capa petróleo. Aprobación de ilustración y encuadre de barra y ficha en banco aislado de Unity. Coinciden con la figura armada. Quedan fuera del registro el atlas de combate, el movimiento, la campaña completa y el tutorial.",
+  "archivos": {
+    "Assets/Resources/Alabardero/Apariencia2/retrato.png": "1f0941c789f9b744d9086f402f983ada4cbda72c",
+    "Assets/Resources/Visual/FichaAlabardero2.png": "e1014d65bffe2dfc0e40a630d4fcc5ec27d6d021"
+  }
+}

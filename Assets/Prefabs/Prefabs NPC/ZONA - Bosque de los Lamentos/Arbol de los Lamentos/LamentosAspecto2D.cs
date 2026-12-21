@@ -11,11 +11,33 @@ public sealed class LamentosAspecto2D : MonoBehaviour
     const float ContactoVaina = 1.30f, ContactoGrito = 2f;
     Unidad unidad, victima;
     Image anterior;
-    Sprite arteOriginal;
-    BosqueLamina calavera;
+    UnidadPoseController poses;
+    float esquiva;
+    bool fallo, roce, critico;
+    PoseCorporal ultimaPose, interrumpida;
+    float salida;
+    const float DuracionSalida = .19f;
+    float hielo, condena;
+    Transform entradaAnterior, entradaVisual;
+    internal bool Cargando => activo && !golpe;
+    internal bool Visible => ocultando && plano && plano.activeInHierarchy;
+
+    // Los estados se dibujan alrededor de la madera, sin incluir la copa en la altura corporal.
+    internal Vector3 PuntoVisual(float altura) =>
+        plano.transform.TransformPoint(new Vector3(-.135f, .026f + .61f * altura, 0));
+
+    internal Vector3 CentroTexto => PuntoVisual(.72f);
+
+    internal void Patina(float congelado, float condenado)
+    {
+        hielo = congelado;
+        condena = condenado;
+    }
+    Vector3 ultimoContacto;
+    bool hayContacto;
     internal Transform PuntoCalavera { get; private set; }
-    bool calidadBaja;
-    BosqueLamina tronco, copa, brazo, eco;
+    internal Transform PuntoGarra { get; private set; }
+    BosqueLamina tronco, copa, brazo, garra, sombra;
     GameObject plano, blanco;
     Transform ultimoCentro;
     float fase, accion, finAgarre, caida, colorOriginal = 1;
@@ -24,10 +46,8 @@ public sealed class LamentosAspecto2D : MonoBehaviour
     const float DuracionGolpe = .38f;
     bool golpe, inicioArrastre, activo, ocultando;
     TipoVFXArbolLamentos gesto;
-    Vector3 correccionAncla;
-    float frontal = 1f;
 
-    internal static LamentosAspecto2D Instalar(Unidad u, Sprite arteOriginal)
+    internal static LamentosAspecto2D Instalar(Unidad u)
     {
         if (!u || !u.bGrande || !u.TryGetComponent(out AtaqueVaina _) ||
             !u.TryGetComponent(out Lamentodelbosque _) || !u.TryGetComponent(out CrecimientoEspinoso _)) return null;
@@ -35,7 +55,7 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         if (!Resources.Load<Texture2D>(Carpeta + "LamentosTronco")) return null;
         var c = u.gameObject.AddComponent<LamentosAspecto2D>();
         c.unidad = u;
-        c.arteOriginal = arteOriginal;
+        c.poses = u.GetComponent<UnidadPoseController>();
         return c;
     }
 
@@ -43,9 +63,9 @@ public sealed class LamentosAspecto2D : MonoBehaviour
     {
         if (!unidad || !unidad.uImage || !unidad.uImage.canvas || !unidad.CasillaPosicion) return false;
         if (!unidad.CasillaPosicion.ladoGO || !unidad.CasillaPosicion.ladoGO.TryGetComponent(out LadoManager lado)) return false;
-        ultimoCentro = lado.ObtenerCasillaPorIndex(3, 3)?.transform;
+        ultimoCentro = lado.ObtenerCasillaPorIndex(1, 3)?.transform;
         if (!ultimoCentro) return false;
-        calidadBaja = GraphicsQuality.Current.particleSteps >= 1f;
+        bool calidadBaja = GraphicsQuality.Current.particleSteps >= 1f;
         var tex1 = Resources.Load<Texture2D>(Carpeta + "LamentosTronco");
         var tex2 = Resources.Load<Texture2D>(Carpeta + "LamentosCopa");
         var tex3 = Resources.Load<Texture2D>(Carpeta + "LamentosBrazo");
@@ -53,32 +73,35 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         if (!tex1 || !tex2 || !tex3 || !shader) return false;
         anterior = unidad.uImage;
         plano = new GameObject("Lamentos 2D - capas visuales") { hideFlags = HideFlags.DontSave, layer = unidad.gameObject.layer };
-        copa = new BosqueLamina(plano.transform, "Copa de hoja oscura", shader, tex2, calidadBaja ? 11 : 22, calidadBaja ? 4 : 8);
-        tronco = new BosqueLamina(plano.transform, "Tronco y raíces", shader, tex1, calidadBaja ? 15 : 30, calidadBaja ? 6 : 12);
-        brazo = new BosqueLamina(plano.transform, "Rama frontal", shader, tex3, calidadBaja ? 13 : 26, calidadBaja ? 4 : 8);
-        eco = new BosqueLamina(plano.transform, "Bruma del tronco", shader, Texture2D.whiteTexture, calidadBaja ? 18 : 38, 8);
+        copa = new BosqueLamina(plano.transform, "Copa de hoja oscura", shader, tex2, calidadBaja ? 16 : 32, calidadBaja ? 6 : 12);
+        tronco = new BosqueLamina(plano.transform, "Tronco y raíces", shader, tex1, calidadBaja ? 40 : 72, calidadBaja ? 24 : 40);
+        // Una única superficie continua, dividida en la muñeca para ordenar solo los dedos.
+        // Conservar la misma cuadrícula y muestrear la misma columna de UV a ambos lados.
+        int paso = calidadBaja ? 1 : 2;
+        brazo = new BosqueLamina(plano.transform, "Rama trasera", shader, tex3, 28*paso, 6*paso, .30f, 1f);
+        garra = new BosqueLamina(plano.transform, "Extremo de Vaina", shader, tex3, 12*paso, 6*paso, 0f, .30f);
+        sombra = new BosqueLamina(plano.transform, "Contacto de las raíces", shader, Texture2D.whiteTexture, 20, 8);
         PuntoCalavera = new GameObject("Ancla calavera - Lamento").transform;
         PuntoCalavera.SetParent(plano.transform, false);
         PuntoCalavera.localPosition = boca;
-        if (arteOriginal && arteOriginal.texture)
-        {
-            Vector4 ext = UnityEngine.Sprites.DataUtility.GetOuterUV(arteOriginal);
-            // Extraer solo la calavera central del arte original, sin generar otro sprite ni usar un plano de la pose.
-            Rect uv = Rect.MinMaxRect(Mathf.Lerp(ext.x, ext.z, .498f), Mathf.Lerp(ext.y, ext.w, .432f),
-                Mathf.Lerp(ext.x, ext.z, .627f), Mathf.Lerp(ext.y, ext.w, .579f));
-            calavera = new BosqueLamina(plano.transform, "Calavera espectral", shader, arteOriginal.texture, 10, 10, uv);
-        }
+        PuntoGarra = new GameObject("Ancla de la garra").transform;
+        PuntoGarra.SetParent(plano.transform, false);
+        PuntoGarra.localPosition = nudo;
+        entradaVisual = new GameObject("Impacto en la corteza").transform;
+        entradaVisual.SetParent(plano.transform, false);
         return true;
     }
 
     internal bool Casteo(TipoVFXArbolLamentos tipo)
     {
-        if (!isActiveAndEnabled || (!plano && !PrepararPlanos()) || !AlinearPlanos()) return false;
+        if (!isActiveAndEnabled || (!plano && !PrepararPlanos()) || (!ocultando && !AlinearPlanos())) return false;
         gesto = tipo;
         accion = 0;
         cuadro = Time.frameCount;
         golpe = inicioArrastre = false;
         finAgarre = ContactoVaina + .11f;
+        hayContacto = fallo = roce = critico = false;
+        salida = 0;
         blanco = null;
         victima = null;
         activo = true;
@@ -94,12 +117,26 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         return true;
     }
 
+    internal void ResultadoVaina(int resultado)
+    {
+        fallo = resultado <= 0;
+        roce = resultado == 1;
+        critico = resultado == 3;
+    }
+
+    internal void Esquivar()
+    {
+        if (isActiveAndEnabled && unidad && unidad.HP_actual > 0) esquiva = .48f;
+    }
+
     internal void ResolvioVaina()
     {
         if (!activo || gesto != TipoVFXArbolLamentos.Vaina) return;
         accion = ContactoVaina;
         cuadro = Time.frameCount;
         golpe = true;
+        if (fallo || roce) finAgarre = ContactoVaina;
+        else if (critico) finAgarre = ContactoVaina + .21f;
         inicioArrastre = victima && victima.HP_actual > 0 && victima.CasillaForzadoaMover != null;
     }
 
@@ -110,7 +147,7 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         cuadro = Time.frameCount;
         golpe = true;
         var pose = PoseActual();
-        PuntoCalavera.localPosition = CentroCalavera(pose, AireActual());
+        PuntoCalavera.localPosition = pose.Punto(boca);
         LamentosRitual2D.SoltarLamento(this);
     }
 
@@ -125,16 +162,19 @@ public sealed class LamentosAspecto2D : MonoBehaviour
     void OnDisable()
     {
         activo = false;
+        if (unidad && entradaVisual && unidad.puntoEntrante == entradaVisual)
+            unidad.puntoEntrante = entradaAnterior;
+        hielo = condena = salida = 0;
         if (plano) plano.SetActive(false);
         if (ocultando && anterior && anterior.canvasRenderer) anterior.canvasRenderer.SetAlpha(colorOriginal);
         hpAnterior = -1f;
-        restanteGolpe = 0f;
+        restanteGolpe = esquiva = caida = atento = rigidez = 0f;
         ocultando = false;
     }
 
     void OnDestroy()
     {
-        tronco?.Liberar(); copa?.Liberar(); brazo?.Liberar(); eco?.Liberar(); calavera?.Liberar();
+        tronco?.Liberar(); copa?.Liberar(); brazo?.Liberar(); garra?.Liberar(); sombra?.Liberar();
         if (plano) Destroy(plano);
     }
 
@@ -147,18 +187,24 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         if (!unidad || !anterior || !anterior.isActiveAndEnabled || !anterior.canvas || !anterior.canvasRenderer ||
             !ultimoCentro || !unidad.CasillaPosicion)
             return false;
+        // La pose de ataque del atlas oculto inclina su RectTransform y lo endereza
+        // en un solo cuadro. Mantener el apoyo del árbol mientras se articula la malla.
+        if (ocultando && (activo || unidad.HP_actual <= 0)) return true;
         var canvas = anterior.canvas;
-        var pie = VfxKit.Pecho(unidad, 0);
-        var eje = VfxKit.Pecho(unidad, 1) - pie;
+        // Medir siempre sobre el atlas base para no realimentar la escala del árbol.
+        var secuencia = SecuenciaNPC.De(unidad);
+        var pie = secuencia != null ? secuencia.PuntoAtlas(0) : VfxKit.Pecho(unidad, 0);
+        var eje = (secuencia != null ? secuencia.PuntoAtlas(1) : VfxKit.Pecho(unidad, 1)) - pie;
         if (eje.sqrMagnitude < .000001f) return false;
         var giro = Quaternion.LookRotation(canvas.transform.forward, eje);
-        // Mantiene el escenario 2D de QA detrás de las raíces jugables. No desplaza la unidad ni su casilla.
-        correccionAncla = ultimoCentro.position - unidad.CasillaPosicion.transform.position;
-        if (VfxKit.Frente(unidad) > 0) correccionAncla = Vector3.zero;
-        frontal = VfxKit.Frente(unidad) > 0 ? -1f : 1f;
-        plano.transform.SetPositionAndRotation(pie + correccionAncla, giro);
+        // El eje de la columna trasera es x=1. Las cinco raíces jugables ocupan x=3.
+        // El apoyo se registra en la madera, excluyendo la rama que vuela sobre los héroes.
+        float frontal = VfxKit.Frente(unidad) > 0 ? -1f : 1f;
         float escala = eje.magnitude * 1.54f;
-        plano.transform.localScale = new Vector3(frontal * escala, escala, escala);
+        var apoyo = pie + (ultimoCentro.position - unidad.CasillaPosicion.transform.position);
+        apoyo += giro * new Vector3(frontal * .385f, -.08f, 0) * escala;
+        plano.transform.SetPositionAndRotation(apoyo, giro);
+        plano.transform.localScale = new Vector3(frontal * escala, escala, escala) * Altura;
         return true;
     }
 
@@ -173,6 +219,11 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         // El Graphic y su área de selección siguen existiendo; solo ocultamos el dibujo antiguo.
         float alphaActual = anterior.canvasRenderer.GetAlpha();
         if (!ocultando || alphaActual > .0001f) colorOriginal = alphaActual;
+        if (!ocultando)
+        {
+            entradaAnterior = unidad.puntoEntrante;
+            unidad.puntoEntrante = entradaVisual;
+        }
         ocultando = true;
         anterior.canvasRenderer.SetAlpha(colorOriginal);
         float alphaHeredado = anterior.canvasRenderer.GetInheritedAlpha();
@@ -191,48 +242,57 @@ public sealed class LamentosAspecto2D : MonoBehaviour
             // feedback del impacto que ya da Unidad. No se anima al curarse ni al aparecer.
             if (!muerto && !rigido && hpAnterior >= 0 && vida + .001f < hpAnterior) restanteGolpe = DuracionGolpe;
             else restanteGolpe = Mathf.Max(0, restanteGolpe - dt);
+            esquiva = muerto || rigido ? 0 : Mathf.Max(0, esquiva - dt);
             hpAnterior = vida;
+            salida = Mathf.Max(0, salida - dt);
+            if (activo && (rigido || muerto))
+            {
+                // La carga se apaga al instante. La madera conserva el impulso del último cuadro.
+                interrumpida = ultimaPose;
+                interrumpida.mano = PuntoGarra.localPosition;
+                salida = DuracionSalida;
+                activo = false;
+            }
             if (muerto)
             {
                 caida = Mathf.Min(1, caida + dt / 1.45f);
-                activo = false;
                 restanteGolpe = 0f;
             }
             else caida = 0;
             if (!muerto && !rigido) fase += Time.deltaTime * UnidadAmbientMotionFx.ObtenerFactorRespiracion(unidad);
-            else activo = false;
             if (activo && Time.frameCount != cuadro) accion += dt;
-            if (activo && accion > 3.4f && (gesto != TipoVFXArbolLamentos.Vaina ||
-                !(inicioArrastre && victima && victima.CasillaForzadoaMover != null)))
+            if (activo && accion > Mathf.Max(3.4f, finAgarre + .78f))
                 activo = false;
-            atento = Mathf.MoveTowards(atento, !muerto && !rigido && batalla && batalla.unidadActiva == unidad ? 1f : 0f, dt * 3.4f);
+            bool enGuardia = (batalla && batalla.unidadActiva == unidad) || (poses && poses.EsObjetivoHostil);
+            atento = Mathf.MoveTowards(atento, !muerto && !rigido && enGuardia ? 1f : 0f, dt * 3.4f);
             rigidez = Mathf.MoveTowards(rigidez, rigido && !muerto ? 1f : 0f, dt * 4f);
         }
 
-        int capa = SortingLayer.NameToID("Unidades");
-        int normal = canvas.sortingLayerID;
-        int orden = canvas.sortingOrder;
+        const int capa = 0; // Default, delante del fondo y detrás de las unidades y sus barras.
         Color tinte = anterior.color;
-        tinte.a *= alphaHeredado * (1 - caida);
-        // Conserva la silueta, las texturas y el ancla de la implementación 2D anterior.
+        if (hielo + condena > 0)
+        {
+            Color frio = Color.Lerp(new Color(.88f,.37f,.51f),new Color(.44f,.85f,1f),hielo/(hielo+condena));
+            tinte *= Color.Lerp(Color.white,frio,Mathf.Clamp01(hielo+condena));
+        }
+        tinte.a *= alphaHeredado * (1 - T(.21f,.96f,caida));
         var pose = PoseActual();
-        float aire = AireActual();
-        float relojGrito = golpe ? accion : Mathf.Min(accion, ContactoGrito);
-        float cargaGrito = activo && gesto == TipoVFXArbolLamentos.Lamento ? Pulso(relojGrito, ContactoGrito, 1.05f, .66f) : 0;
-        copa.Dibujar(new Rect(-1.50f,.87f,2.18f,.54f), pose, aire * 2.15f, tinte * new Color(.78f,.86f,.8f,1), capa, -109,
-            giro: pose.giroCopa, pivote: bisagraCopa, apertura: pose.aperturaCopa);
-        tronco.Dibujar(new Rect(-1.93f,0,2.45f,1.16f), pose, aire, tinte * new Color(.81f,.93f,.89f,1), capa, -108);
-        DibujarBrazo(tinte, pose, aire, capa, normal, orden);
-        PuntoCalavera.localPosition = CentroCalavera(pose, aire);
-        calavera?.Dibujar(new Rect(boca.x-.105f,boca.y-.145f,.228f,.24f), pose, aire*.30f,
-            new Color(.62f,.84f,.78f,tinte.a*(.58f+.36f*cargaGrito)), capa, -106, true,
-            pose.giroCalavera, boca, 0f, DesfaseCalavera(pose, aire));
-        DibujarEco(tinte, capa);
+        if (salida > 0)
+            pose.Retener(interrumpida, T(0,DuracionSalida,salida));
+        ultimaPose = pose;
+        entradaVisual.localPosition = pose.Punto(new Vector3(-.103f,.362f,0));
+        sombra.Apoyo(tinte.a, capa);
+        copa.Dibujar(new Rect(-2.32f,.585f,2.92f,.75f), pose, tinte * new Color(.60f,.66f,.67f,1), capa, -11, true);
+        tronco.Dibujar(new Rect(-1.58f,-.02f,2,1), pose, tinte * new Color(.83f,.81f,.83f,1), capa, -8, false);
+        DibujarBrazo(tinte * new Color(.88f,.87f,.89f,1), pose, capa, canvas.sortingLayerID, canvas.sortingOrder);
+        PuntoCalavera.localPosition = pose.Punto(boca);
     }
 
-    static readonly Vector3 nudo = new Vector3(-.044f,.69f,0);
-    static readonly Vector3 boca = new Vector3(.083f,.635f,0);
-    static readonly Vector3 bisagraCopa = new Vector3(.17f,.88f,0);
+    const float Altura = 1.07f;
+    // Coordenadas del lienzo a partir de la raíz central, en alturas de tronco.
+    static readonly Vector3 boca = new Vector3(-.184f,.395f,0);
+    static readonly Vector3 nudo = new Vector3(.088f,.37f,.01f);
+
 
     float AireActual()
     {
@@ -243,154 +303,195 @@ public sealed class LamentosAspecto2D : MonoBehaviour
 
     PoseCorporal PoseActual()
     {
-        if (activo && gesto == TipoVFXArbolLamentos.Vaina && golpe && inicioArrastre &&
+        if (activo && gesto == TipoVFXArbolLamentos.Vaina && golpe && inicioArrastre && accion < ContactoVaina + 1.8f &&
             victima && victima.HP_actual > 0 && victima.CasillaForzadoaMover != null)
             finAgarre = Mathf.Max(finAgarre, accion + .09f);
         float tiempoGolpe = DuracionGolpe - restanteGolpe;
-        float reaccion = restanteGolpe > 0 ? Pulso(tiempoGolpe,.083f,.085f,.28f) : 0;
-        return EvaluarPose(gesto, activo, golpe, accion, reaccion, caida, atento, rigidez, AireActual(), finAgarre);
-    }
-
-    static Vector3 DesfaseCalavera(PoseCorporal pose, float aire) =>
-        new Vector3(pose.avanceCalavera, pose.alturaCalavera + aire*.30f, 0);
-
-    static Vector3 CentroCalavera(PoseCorporal pose, float aire) =>
-        pose.Punto(boca + DesfaseCalavera(pose, aire));
-
-    void DibujarBrazo(Color tinte, PoseCorporal pose, float aire, int capa, int normal, int orden)
-    {
-        float ataque = 0;
-        var baseRama = pose.Punto(nudo + new Vector3(0,aire*.39f,0));
-        var punta = pose.Punto(new Vector3(-1.11f + pose.avanceBrazo,
-            .54f + aire * 1.2f + pose.alturaBrazo, 0));
-        if (activo && gesto == TipoVFXArbolLamentos.Vaina && blanco && blanco.activeInHierarchy)
-        {
-            float t = golpe ? accion : Mathf.Min(accion, ContactoVaina);
-            ataque = T(.68f,ContactoVaina,t) * (1 - T(finAgarre,finAgarre + .46f,t));
-            Vector3 contacto = victima ? VfxKit.Pecho(victima,.50f) : blanco.transform.position + Vector3.up * VfxKit.Cas * .24f;
-            var contactoLocal = plano.transform.InverseTransformPoint(contacto);
-            // Se preserva el contacto en coordenadas del blanco, aunque se incline el dibujo del jefe.
-            punta = Vector3.Lerp(punta,Vector3.LerpUnclamped(baseRama,contactoLocal,1.18f),ataque);
-        }
-        float grosor = Mathf.Max(.091f, .17f + Mathf.Sin(fase * 1.3f) * .022f + pose.arcoBrazo * .41f);
-        brazo.Tender(baseRama, punta, grosor, pose.arcoBrazo, tinte, ataque > .2f ? normal : capa,
-            ataque > .2f ? Mathf.Min(32760, orden + 5) : -107);
-    }
-
-    void DibujarEco(Color tint, int capa)
-    {
-        eco.Decorar(fase, tint.a, capa, -105);
-    }
-
-    // Las poses deforman solo las mallas de dibujo; el apoyo y los colliders no se mueven.
-    // El eje X negativo siempre mira al rival, antes del espejo que aplica AlinearPlanos.
-    struct PoseCorporal
-    {
-        public float alto, inclinacion, compresion, giroCopa, aperturaCopa, alturaBrazo, avanceBrazo;
-        public float arcoBrazo, giroCalavera, alturaCalavera, avanceCalavera;
-
-        public Vector3 Punto(Vector3 p)
-        {
-            float peso = T(0, .84f, p.y);
-            float arriba = p.y + alto * peso;
-            // La madera se curva desde sus raíces, no se traslada en bloque.
-            float x = p.x + inclinacion * peso * peso + (p.x + .02f) * compresion * peso;
-            return new Vector3(x, arriba, p.z);
-        }
-    }
-
-    static PoseCorporal EvaluarPose(TipoVFXArbolLamentos tipo, bool activo, bool impacto,
-        float cursor, float golpeRecibido, float cayendo, float turno, float rigidez, float aire, float agarre)
-    {
+        float reaccion = restanteGolpe > 0 ? Pulso(tiempoGolpe,.092f,.16f,.286f) : 0;
         var p = new PoseCorporal();
-        p.alto = turno*.023f - rigidez*.031f;
-        p.inclinacion = -.026f*turno + rigidez*.014f;
-        p.giroCopa = -aire*.7f;
-        p.alturaBrazo = .037f*turno - .05f*rigidez;
+        p.reloj = fase;
+        p.viento = AireActual() * (1 - rigidez);
+        float helado = Mathf.Min(hielo*1.22f,rigidez);
+        float mareo = rigidez-helado;
+        p.alto = p.viento*.22f + .017f*atento + .016f*helado - .063f*mareo;
+        p.avance = p.viento*.25f - .028f*atento + helado*.025f - mareo*.054f;
+        p.mandibula = -.035f + p.viento*.35f + .013f*atento;
+        p.mano = new Vector3(-.403f-.045f*atento,.285f+.041f*atento + p.viento*.76f - .079f*mareo+.037f*helado,0);
+        p.cierre = .12f + .23f*atento+.39f*helado;
+        p.copa = .046f*mareo;
+        p.mandibula -= .016f*helado;
         if (activo)
         {
-            float contacto = tipo == TipoVFXArbolLamentos.Lamento ? ContactoGrito : ContactoVaina;
-            // Nunca comienza la recuperación antes de que la lógica confirme el momento real del impacto.
-            float t = impacto ? cursor : Mathf.Min(cursor, contacto);
-            if (tipo == TipoVFXArbolLamentos.Vaina)
+            float contacto = gesto == TipoVFXArbolLamentos.Lamento ? ContactoGrito : ContactoVaina;
+            float t = golpe ? accion : Mathf.Min(accion, contacto);
+            if (gesto == TipoVFXArbolLamentos.Vaina)
             {
-                // Carga de costado: recoge la rama, dobla el tronco hacia atrás y azota hacia el objetivo.
-                float torsion = T(0,.53f,t) * (1 - T(.63f,1.11f,t));
-                float tension = T(.67f,contacto,t) * (1 - T(agarre,agarre+.40f,t));
-                float regreso = Pulso(t,agarre+.24f,.12f,.37f);
-                p.alto += -.104f*torsion + .064f*tension - .067f*regreso;
-                p.inclinacion += .193f*torsion - .204f*tension + .091f*regreso;
-                p.giroCopa += -.11f*torsion + .20f*tension - .12f*regreso;
-                p.aperturaCopa += -.12f*torsion + .09f*tension;
-                p.alturaBrazo += .19f*torsion - .035f*tension;
-                p.avanceBrazo += .34f*torsion;
-                p.arcoBrazo += .115f*torsion - .037f*tension;
-                p.giroCalavera += .10f*torsion - .075f*tension;
+                float recoger = T(0,.68f,t)*(1-T(.88f,1.26f,t));
+                float repliegue = roce ? .33f : critico ? .45f : .52f;
+                float latigo = T(.88f,contacto,t)*(1-T(finAgarre,finAgarre+repliegue,t));
+                float retroceso = Pulso(t,finAgarre+.34f,.25f,.38f);
+                p.avance += .091f*recoger - .122f*latigo + .049f*retroceso;
+                p.alto += -.04f*recoger+.018f*latigo-.025f*retroceso;
+                p.arco += .07f*recoger-.042f*latigo;
+                p.mano += new Vector3(.073f*recoger,.04f*recoger-.058f*retroceso,0);
+                p.alcance = latigo;
+                p.cierre += .43f*recoger - .28f*latigo;
+                if (roce)
+                {
+                    p.arco += .088f*Pulso(t,contacto+.14f,.14f,.28f);
+                    p.mano.y += .065f*retroceso;
+                }
+                else if (golpe && !fallo)
+                {
+                    p.cierre += (critico ? .98f : .76f)*T(1.30f,1.38f,t)*(1-T(finAgarre,finAgarre+.27f,t));
+                    if (critico)
+                    {
+                        float tiron = Pulso(t,contacto+.18f,.18f,.45f);
+                        p.avance += .086f*tiron;
+                        p.copa -= .047f*tiron;
+                        p.arco += .062f*tiron;
+                    }
+                }
+                else if (fallo) p.mano.y -= .17f*retroceso;
+                p.copa += -.05f*recoger+.05f*latigo-.025f*retroceso;
             }
-            else if (tipo == TipoVFXArbolLamentos.Crecimiento)
+            else if (gesto == TipoVFXArbolLamentos.Crecimiento)
             {
-                // Junta el follaje y se agacha; después golpea el suelo, abre la copa y se asienta.
-                float agachar = T(.05f,.99f,t) * (1 - T(1.12f,contacto,t));
-                float descargar = Pulso(t,contacto,.18f,.47f);
-                float asentar = Pulso(t,1.79f,.17f,.30f);
-                p.alto += -.18f*agachar + .10f*descargar - .041f*asentar;
-                p.inclinacion += -.061f*agachar - .094f*descargar;
-                p.compresion += -.12f*agachar + .062f*descargar;
-                p.giroCopa += .075f*agachar - .048f*descargar;
-                p.aperturaCopa += -.13f*agachar + .19f*descargar;
-                p.alturaBrazo += .091f*agachar - .30f*descargar;
-                p.avanceBrazo += .125f*agachar - .095f*descargar;
-                p.arcoBrazo += .042f*agachar + .10f*descargar;
-                p.giroCalavera += .19f*descargar;
-                p.alturaCalavera -= .044f*descargar;
+                // Toma impulso antes de la alzada. El peso llega al suelo con la resolución.
+                float impulso = Pulso(t,.19f,.19f,.32f);
+                float levantar = T(.13f,.97f,t)*(1-T(1.04f,contacto,t));
+                float plantar = T(1.075f,contacto,t)*(1-T(contacto+.095f,1.91f,t));
+                float presion = Pulso(t,1.405f,.105f,.32f);
+                float rebote = Pulso(t,1.83f,.25f,.42f);
+                p.alto += .055f*levantar-.068f*plantar+.022f*rebote-.017f*impulso-.014f*presion;
+                p.avance += -.046f*levantar-.079f*plantar;
+                p.mano += new Vector3(-.265f*levantar-.30f*plantar+.047f*impulso,.19f*levantar+.042f*rebote-.05f*impulso,0);
+                p.mano.y = Mathf.Lerp(p.mano.y, .118f, plantar);
+                // Los dedos se abren al plantar y muerden la tierra antes de soltar.
+                p.cierre += .49f*levantar-.31f*plantar+.28f*Pulso(t,1.59f,.22f,.37f);
+                p.arco = .055f*levantar+.035f*plantar-.034f*presion;
+                p.copa = -.046f*levantar + .054f*Pulso(t,1.44f,.25f,.65f) - .011f*Pulso(t,2.11f,.32f,.51f);
+                p.raices = plantar;
+                p.alzar = levantar;
             }
-            else if (tipo == TipoVFXArbolLamentos.Lamento)
+            else
             {
-                // Inhala levantando la calavera y abriendo el dosel; proyecta el grito, luego retrocede.
-                float alzar = T(.08f,1.52f,t) * (1 - T(1.66f,contacto+.15f,t));
-                float gritar = Pulso(t,contacto,.28f,.46f);
-                float ceder = Pulso(t,2.43f,.19f,.49f);
-                p.alto += .146f*alzar + .075f*gritar - .089f*ceder;
-                p.inclinacion += .085f*alzar - .195f*gritar + .085f*ceder;
-                p.compresion += .04f*alzar;
-                p.giroCopa += -.10f*alzar + .11f*gritar - .075f*ceder;
-                p.aperturaCopa += .12f*alzar + .071f*gritar - .055f*ceder;
-                p.alturaBrazo += .122f*alzar + .101f*gritar;
-                p.avanceBrazo += .105f*alzar + .075f*gritar;
-                p.avanceCalavera -= .078f*gritar;
-                p.alturaCalavera += .081f*alzar + .036f*gritar - .032f*ceder;
-                p.giroCalavera += .24f*alzar -.34f*gritar;
+                float aspirar = T(.02f,1.53f,t)*(1-T(1.64f,2.02f,t));
+                float aullar = Pulso(t,contacto,.31f,.63f);
+                float agotar = Pulso(t,2.62f,.29f,.6f);
+                p.alto += .06f*aspirar + .014f*aullar - .045f*agotar;
+                p.avance += .06f*aspirar - .101f*aullar + .035f*agotar;
+                p.mandibula += -.022f*aspirar+.089f*aullar;
+                p.copa = -.06f*aspirar+.037f*Pulso(t,2.14f,.29f,.65f);
+                p.mano += new Vector3(.055f*aspirar-.075f*aullar,-.043f*aspirar-.032f*agotar,0);
+                // Al abrir la mandíbula, el hombro y la muñeca bajan en un arco independiente.
+                p.grito = Pulso(t,contacto,.46f,.84f);
+                p.mano.y -= .139f*p.grito;
+                p.arco -= .041f*p.grito;
+                p.cierre += .43f*aspirar-.23f*aullar;
             }
         }
-
-        // Reacción corta a HP real sin reemplazar la pose de la habilidad ni consumir Random.
-        // Una unidad inmóvil tampoco cambia de casilla al recibir un impacto o al morir.
-        p.alto -= .085f*golpeRecibido;
-        p.inclinacion += .12f*golpeRecibido;
-        p.giroCopa -= .187f*golpeRecibido;
-        p.alturaBrazo -= .102f*golpeRecibido;
-        p.avanceBrazo += .101f*golpeRecibido;
-        p.giroCalavera += .14f*golpeRecibido;
-
-        // La copa pesa y sigue al tronco cuando el árbol cede sobre su apoyo.
-        float quiebre = T(0,.57f,cayendo);
-        float hundir = T(.20f,1f,cayendo);
-        p.alto -= .15f*quiebre + .37f*hundir;
-        p.inclinacion -= .088f*quiebre + .28f*hundir;
-        p.giroCopa += .08f*quiebre + .24f*hundir;
-        p.aperturaCopa -= .13f*hundir;
-        p.alturaBrazo -= .07f*quiebre + .20f*hundir;
-        p.avanceBrazo += .15f*hundir;
-        p.arcoBrazo -= .092f*hundir;
-        p.giroCalavera += .30f*hundir;
+        float apartar = esquiva>0 ? Pulso(.48f-esquiva,.16f,.16f,.32f) : 0;
+        p.avance += .068f*reaccion+.105f*apartar;
+        p.alto -= .043f*reaccion-.027f*apartar;
+        p.copa -= .045f*reaccion;
+        p.mano += new Vector3(.091f*reaccion+.11f*apartar,-.055f*reaccion+.1f*apartar,0);
+        p.mandibula += .023f*reaccion;
+        p.quiebre = T(.02f,.9f,caida);
+        p.mandibula += .062f*Pulso(caida,.28f,.28f,.42f);
+        p.copa += .17f*T(.27f,1,caida);
+        p.mano = Vector3.Lerp(p.mano, new Vector3(-.39f,.128f,0),T(.11f,.69f,caida));
         return p;
     }
 
-    static Vector3 Girar(Vector3 v, float angulo)
+
+    void DibujarBrazo(Color tinte, PoseCorporal p, int fondo, int normal, int orden)
     {
-        float c = Mathf.Cos(angulo), s = Mathf.Sin(angulo);
-        return new Vector3(v.x*c - v.y*s, v.x*s + v.y*c, v.z);
+        Vector3 inicio = p.Punto(nudo);
+        // Mantener el hombro bajo la mandíbula aun durante el impulso.
+        Vector3 mano = p.mano;
+        float impulso = T(.025f,.28f,p.alcance);
+        if (activo && golpe && gesto == TipoVFXArbolLamentos.Vaina)
+        {
+            // Al recoger, la muñeca debe replegarse por debajo del mentón hasta volver a guardia.
+            float bajar = (1 - T(.25f,.65f,p.alcance)) * (1 - T(finAgarre+.55f,finAgarre+.95f,accion));
+            mano.y -= .055f*bajar;
+            impulso = Mathf.Max(impulso,bajar*.82f);
+        }
+        inicio.y -= .176f*p.grito + .157f*impulso + .069f*p.raices + .155f*T(0,.35f,p.alzar);
+        inicio.x += .049f*impulso;
+        if (activo && gesto == TipoVFXArbolLamentos.Vaina)
+        {
+            if (blanco && blanco.activeInHierarchy)
+            {
+                ultimoContacto = LamentosRitual2D.Centro(blanco);
+                hayContacto = true;
+            }
+            if (hayContacto)
+                mano = Vector3.Lerp(mano, plano.transform.InverseTransformPoint(ultimoContacto), p.alcance);
+        }
+        PuntoGarra.localPosition = mano;
+        // La rama nace siempre detrás del tronco (orden -8). Solo en Vaina, una vez
+        // libre de la silueta, la mano puede envolver al blanco en su propia capa.
+        brazo.Tender(inicio, mano, p, tinte, fondo, -9);
+        bool delante = hayContacto && p.alcance > .27f && mano.x < -.65f;
+        int ordenFrente = orden + 5;
+        // En las filas próximas a cámara el héroe puede estar por delante del jefe.
+        // El roce y el impacto envuelven al blanco. Si esquiva, los dedos pasan por detrás.
+        if (delante && victima && victima.uImage && victima.uImage.canvas)
+        {
+            Canvas lienzo = victima.uImage.canvas;
+            normal = lienzo.sortingLayerID;
+            ordenFrente = !golpe || fallo ? lienzo.sortingOrder - 1 : Mathf.Max(ordenFrente, lienzo.sortingOrder + 1);
+        }
+        garra.Tender(inicio, mano, p, tinte, delante ? normal : fondo,
+            delante ? Mathf.Clamp(ordenFrente,-32760,32760) : -9);
     }
+
+    struct PoseCorporal
+    {
+        public float alto, avance, viento, reloj, copa, mandibula, arco, cierre, alcance, raices, alzar, grito, quiebre;
+        public Vector3 mano;
+
+        public void Retener(PoseCorporal desde, float peso)
+        {
+            mano = Vector3.Lerp(mano,desde.mano,peso);
+            alto = Mathf.Lerp(alto,desde.alto,peso);
+            avance = Mathf.Lerp(avance,desde.avance,peso);
+            copa = Mathf.Lerp(copa,desde.copa,peso);
+            mandibula = Mathf.Lerp(mandibula,desde.mandibula,peso);
+            cierre = Mathf.Lerp(cierre,desde.cierre,peso);
+            alcance = desde.alcance*peso;
+            raices = desde.raices*peso;
+            alzar = desde.alzar*peso;
+            grito = desde.grito*peso;
+            arco = desde.arco*peso;
+        }
+
+        public Vector3 Punto(Vector3 v)
+        {
+            float y = v.y;
+            float peso = T(.075f,.58f,y);
+            float dosel = T(.48f,.74f,y);
+            float lejania = T(.24f,1.65f,-v.x);
+            float cara = (1-T(.105f,.23f,Mathf.Abs(v.x-boca.x))) * (1-T(.09f,.194f,Mathf.Abs(y-boca.y)));
+            // Abrir la mandíbula desde la comisura. Mantener el cráneo y la base de la raíz sólidos.
+            v.y += cara * mandibula * (T(-.056f,.045f,y-boca.y)-.68f);
+            v.x += avance * peso * (1-.34f*dosel);
+            v.y += alto * peso * (1-.43f*dosel);
+            v.x -= raices * .045f * T(.08f,.24f,-v.x) * (1-T(.07f,.22f,y));
+            v.y -= dosel * (copa*(.42f+.58f*lejania) - viento*lejania*.7f);
+            if (quiebre>0)
+            {
+                float angulo = quiebre*.49f*T(0,.32f,y);
+                float dx = v.x+.09f;
+                v.x -= dx*(1-Mathf.Cos(angulo))+y*Mathf.Sin(angulo);
+                v.y += Mathf.Max(-y*.68f,dx*Mathf.Sin(angulo)-y*(1-Mathf.Cos(angulo)));
+            }
+            return v;
+        }
+    }
+
 
     sealed class BosqueLamina
     {
@@ -400,11 +501,10 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         readonly Material material;
         readonly Vector3[] vertices;
         readonly Vector2[] uv;
-        readonly Vector2[] uvTextura;
         readonly Color32[] colores;
         readonly int nx, ny;
 
-        public BosqueLamina(Transform padre,string nombre,Shader shader,Texture2D tex,int columnas,int filas, Rect? recorte=null)
+        public BosqueLamina(Transform padre,string nombre,Shader shader,Texture2D tex,int columnas,int filas,float desde=0f,float hasta=1f)
         {
             var hijo=new GameObject(nombre) { hideFlags=HideFlags.DontSave, layer=padre.gameObject.layer };
             hijo.transform.SetParent(padre,false);
@@ -422,69 +522,111 @@ public sealed class LamentosAspecto2D : MonoBehaviour
             nx=columnas;ny=filas;
             vertices=new Vector3[(nx+1)*(ny+1)];
             uv=new Vector2[vertices.Length];
-            uvTextura=recorte.HasValue?new Vector2[vertices.Length]:uv;
             colores=new Color32[vertices.Length];
             int[] tris=new int[nx*ny*6];
             for(int y=0;y<=ny;y++) for(int x=0;x<=nx;x++)
             {
                 int i=y*(nx+1)+x;
-                uv[i]=new Vector2(x/(float)nx,y/(float)ny);
-                if(recorte.HasValue) uvTextura[i]=recorte.Value.min+Vector2.Scale(recorte.Value.size,uv[i]);
+                uv[i]=new Vector2(Mathf.Lerp(desde,hasta,x/(float)nx),y/(float)ny);
                 if(x==nx||y==ny) continue;
                 int j=(y*nx+x)*6;
                 tris[j]=i;tris[j+1]=i+nx+1;tris[j+2]=i+1;
                 tris[j+3]=i+1;tris[j+4]=i+nx+1;tris[j+5]=i+nx+2;
             }
-            malla.vertices=vertices;malla.uv=uvTextura;malla.triangles=tris;
+            malla.vertices=vertices;malla.uv=uv;malla.triangles=tris;
         }
 
-        public void Dibujar(Rect caja, PoseCorporal pose, float onda, Color tint, int capa, int orden,
-            bool desvanecer = false, float giro = 0, Vector3 pivote = default, float apertura = 0, Vector3 desfase = default)
+        public void Dibujar(Rect caja, PoseCorporal pose, Color tinte, int capa, int orden, bool posterior)
         {
-            for(int i=0;i<vertices.Length;++i)
+            for (int i=0; i<vertices.Length; ++i)
             {
-                Vector2 p=uv[i];
-                float fx=(1-p.x)*(1-p.x), fy=Mathf.SmoothStep(0,1,p.y);
-                Vector3 v = new Vector3(caja.x + p.x*caja.width + onda*.61f*fy*fx,
-                    caja.y + p.y*caja.height + onda*fy*(fx*.72f+.28f), 0);
-                Vector3 local = v - pivote;
-                local.x *= 1f + apertura;
-                vertices[i] = pose.Punto(pivote + (giro != 0 ? Girar(local,giro) : local) + desfase);
-                Color c=tint;
-                if(desvanecer) c.a *= 1f-T(.66f,1f,(p*2-Vector2.one).magnitude);
-                colores[i]=c;
+                Vector2 p = uv[i];
+                Vector3 v = new Vector3(caja.x+p.x*caja.width, caja.y+p.y*caja.height, 0);
+                float haciaFuera = Mathf.Max(0,-v.x-.34f);
+                if (posterior)
+                {
+                    v.z = .19f + .08f*p.y;
+                    v.x += .016f*Mathf.Sin(pose.reloj*.93f+3*p.x);
+                    v.y += pose.copa*.37f - pose.viento*.22f;
+                }
+                else
+                {
+                    // La rama sale del plano del tronco hacia cámara. La raíz conserva el ancho original.
+                    float techo = T(.24f,.52f,v.y)*haciaFuera;
+                    v.x -= techo*.96f;
+                    v.z = -techo*.10f;
+                    v.y += techo*.069f;
+                    // Arrastre de los colgantes, sin mover su unión con la rama.
+                    float musgo = (1-T(.50f,.72f,v.y))*T(.30f,.52f,v.y)*T(.05f,.33f,haciaFuera);
+                    v.x += musgo*.025f*Mathf.Sin(pose.reloj*1.73f+p.x*17f);
+                }
+                vertices[i] = pose.Punto(v);
+                // Reservar los planos de luz de la cara al oscurecer la madera.
+                float rostro = posterior ? 0 : 1-T(.09f,.215f,Vector2.Distance(v,boca));
+                colores[i] = tinte * new Color(1+.14f*rostro,1+.14f*rostro,1+.13f*rostro,1);
             }
-            Enviar(capa,orden,tint.a>0.002f);
+            Enviar(capa,orden,tinte.a>.002f);
         }
 
-        public void Tender(Vector3 raiz,Vector3 punta,float grosor,float arcedura,Color tint,int capa,int orden)
+        public void Tender(Vector3 raiz, Vector3 mano, PoseCorporal pose, Color tinte, int capa, int orden)
         {
-            Vector3 d=punta-raiz;
-            Vector3 n=new Vector3(d.y,-d.x,0).normalized;
-            if(n.y<0) n=-n;
-            for (int i=0;i<vertices.Length;++i)
+            // La palma está en u=.20. Al lanzar la vaina crece el tallo, los dedos mantienen su longitud.
+            Vector3 d = mano-raiz;
+            float largo = Mathf.Max(.01f, new Vector2(d.x,d.y).magnitude);
+            Vector3 eje = new Vector3(d.x,d.y,0)/largo;
+            Vector3 normal = new Vector3(eje.y,-eje.x,0);
+            float flexion = .024f + pose.arco + .051f*Mathf.Sin(pose.alcance*Mathf.PI);
+            float despegar = Mathf.Max(T(.02f,.24f,pose.alcance),pose.alzar);
+            for (int i=0; i<vertices.Length; ++i)
             {
-                Vector2 p=uv[i];
-                float t=1-p.x;
-                float arco=Mathf.Sin(t*Mathf.PI);
-                vertices[i]=Vector3.Lerp(raiz,punta,t) + n*(arco*(grosor*.30f+arcedura*.46f) + (p.y-.57f)*grosor);
-                colores[i]=tint;
+                Vector2 p = uv[i];
+                float t = (1-p.x)/.80f;
+                float hastaMano = Mathf.Min(t,1);
+                float dedos = T(.67f,1.21f,t);
+                float curva = Mathf.Sin(hastaMano*Mathf.PI);
+                // El codo despega recién fuera del tronco. La muñeca permanece sobre el blanco.
+                float salida = T(.13f,.46f,hastaMano);
+                float codo = Mathf.Lerp(1,salida,despegar);
+                float vuelo = pose.alcance*curva*salida;
+
+                float ancho = (.225f+.043f*pose.alcance)*(1-.55f*pose.cierre*dedos);
+                float cerrar = dedos*pose.cierre;
+                Vector3 v = raiz + d*hastaMano + eje*(Mathf.Max(0,t-1)*.63f*(1-.34f*cerrar));
+                v += normal*(curva*flexion*codo+(p.y-.47f)*ancho-.035f*dedos*(1-pose.alcance));
+                v.y += vuelo*.09f;
+                v.y -= (1-codo)*hastaMano*Mathf.Max(0,d.y);
+                // El codo de la siembra pasa por debajo de los colmillos.
+                // La mano sube al final de la rama y conserva la altura de su punto de carga.
+                if (pose.alzar>0)
+                {
+                    float bajo = raiz.y - .054f*curva;
+                    float cuna = Mathf.Lerp(bajo,mano.y,T(.39f,1f,hastaMano));
+                    float borde = normal.y*((p.y-.47f)*ancho-.035f*dedos);
+                    float falanges = eje.y*Mathf.Max(0,t-1)*.63f*(1-.34f*cerrar);
+                    v.y = Mathf.Lerp(v.y,cuna+borde+falanges,T(0,.25f,pose.alzar));
+                }
+                v.z -= curva*.085f;
+                vertices[i] = v;
+                Color c = tinte;
+                // Fundir el hombro en diagonal siguiendo la veta de la raíz.
+                float empalme = t*largo + (p.y-.48f)*.15f;
+                c.a *= T(.022f,.103f+.102f*despegar,empalme);
+                colores[i] = c;
             }
-            Enviar(capa,orden,tint.a>0.002f && d.sqrMagnitude>.001f);
+            Enviar(capa,orden,tinte.a>.002f && largo>.01f);
         }
 
-        public void Decorar(float fase,float alpha,int capa,int orden)
+        public void Apoyo(float alpha,int capa)
         {
             for(int i=0;i<vertices.Length;i++)
             {
-                Vector2 p=uv[i];
-                float f=p.x-.5f;
-                float nube=Mathf.Sin(Mathf.PI*p.x) * Mathf.Sin(Mathf.PI*p.y);
-                vertices[i]=new Vector3(.07f+f*1.21f,.035f+.031f*Mathf.Sin(p.x*9+fase*1.5f)+p.y*.18f,0);
-                colores[i]=(Color32)new Color(.44f,.65f,.62f,nube*.19f*alpha);
+                Vector2 p=uv[i]*2-Vector2.one;
+                vertices[i]=new Vector3(-.09f+p.x*.59f,.015f+p.y*.068f,0);
+                colores[i]=new Color(.035f,.012f,.01f,alpha*.72f*(1-T(.15f,1,p.sqrMagnitude)));
             }
-            Enviar(capa,orden,alpha>.002f);
+            Enviar(capa,-12,alpha>.002f);
         }
+
 
         void Enviar(int capa,int orden,bool mostrar)
         {

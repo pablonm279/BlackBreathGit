@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 public class IAMordidaVagranilo : IAHabilidad
 {
 
+    protected override int PausaAntesVolverMs => 390;
+
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
     [SerializeField] private int XdDanio;
@@ -129,6 +131,7 @@ public class IAMordidaVagranilo : IAHabilidad
      else if(obj is Obstaculo)
      {
           Obstaculo objetivo = (Obstaculo)obj;
+          VagraniloVfx.Romper(objetivo);
           
           float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);

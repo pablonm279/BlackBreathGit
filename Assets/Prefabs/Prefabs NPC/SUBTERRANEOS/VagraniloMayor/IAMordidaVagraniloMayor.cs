@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 public class IAMordidaVagraniloMayor : IAHabilidad
 {
 
+    protected override int PausaAntesVolverMs => 1020;
+
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
     [SerializeField] private int XdDanio;
@@ -132,6 +134,7 @@ public class IAMordidaVagraniloMayor : IAHabilidad
     else if (obj is Obstaculo)
     {
       Obstaculo objetivo = (Obstaculo)obj;
+      VagraniloVfx.Romper(objetivo);
 
       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio, daniodX);
       danio = danio / 100 * (100 + scEstaUnidad.mod_DanioPorcentaje);
@@ -210,7 +213,7 @@ public override object EstablecerObjetivoPrioritario()
         float vidaAntes = scEstaUnidad.HP_actual;
         scEstaUnidad.RecibirCuracion(5.0f * cantidadSangreContaminada, false);
         if (scEstaUnidad.HP_actual > vidaAntes)
-          VfxKit.Destello(VfxKit.Pecho(scEstaUnidad, .52f), new Color(.39f, .47f, .29f), .06f, .32f, .21f, .37f);
+          VagraniloVfx.Absorber(unidad, scEstaUnidad);
       }
     }
 

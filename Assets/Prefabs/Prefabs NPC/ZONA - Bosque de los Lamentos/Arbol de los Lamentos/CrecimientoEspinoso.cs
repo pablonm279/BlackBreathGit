@@ -44,11 +44,20 @@ public class CrecimientoEspinoso : IAHabilidad
       prioridad = pPrioridad;
     }
 
-  object Objetivo;
-   public async override Task ActivarHabilidad()
-   {
-    gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
-     
+  public override List<object> ListaHayObjetivosAlAlcance()
+  {
+    if (ObtenerFilasDisponibles().Count >= 2)
+      return base.ListaHayObjetivosAlAlcance();
+
+    objPosibles.Clear();
+    return objPosibles;
+  }
+
+  public async override Task ActivarHabilidad()
+  {
+    if (ObtenerFilasDisponibles().Count < 2)
+      return;
+
       AudioNPC.Accion(this);
       scEstaUnidad.ReproducirAnimacionAtaque();
       var aspecto = scEstaUnidad.GetComponent<LamentosAspecto2D>();
@@ -61,9 +70,6 @@ public class CrecimientoEspinoso : IAHabilidad
 
      
     
-     hActualCooldown = hCooldownMax;
-     
-    
       await BattleManager.DelayCombateAsync(1300);
       if (cuerpo2D && aspecto) aspecto.ResolvioCrecimiento();
       //Esto es cuando el objetivo es uno solo,
@@ -72,94 +78,70 @@ public class CrecimientoEspinoso : IAHabilidad
    }
 
   public GameObject VFXEstadoPrefab;
-    public override void EjecutarEfectosHabilidad(object obj)
-    {
-   
-     LadoManager ladoPC = scEstaUnidad.CasillaPosicion.ladoOpuesto.GetComponent<LadoManager>();
-     for (int i = 0; i < 2; i++)
-     {
-        int filaAfectada = UnityEngine.Random.Range(1,5);
-        
-        if(filaAfectada == 1)
-        {
-        if(ladoPC.c1x1.GetComponent<TrampaEnredaderaEspinosa>() == null)
-        { 
-          TrampaEnredaderaEspinosa tr1 = ladoPC.c1x1.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr1.Inicializar(VFXEstadoPrefab);
-          tr1.AsignarCreador(scEstaUnidad);
-          TrampaEnredaderaEspinosa tr2 = ladoPC.c2x1.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr2.Inicializar(VFXEstadoPrefab);
-          tr2.AsignarCreador(scEstaUnidad);
-          TrampaEnredaderaEspinosa tr3 = ladoPC.c3x1.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr3.Inicializar(VFXEstadoPrefab);
-          tr3.AsignarCreador(scEstaUnidad);
-        }
-        else{ filaAfectada--;}
-        }
-        if(filaAfectada == 2)
-        {
-        if(ladoPC.c1x2.GetComponent<TrampaEnredaderaEspinosa>() == null)
-        {
-          TrampaEnredaderaEspinosa tr1 = ladoPC.c1x2.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr1.Inicializar(VFXEstadoPrefab);
-          tr1.AsignarCreador(scEstaUnidad);
-          TrampaEnredaderaEspinosa tr2 = ladoPC.c2x2.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr2.Inicializar(VFXEstadoPrefab);
-          tr2.AsignarCreador(scEstaUnidad);
-          TrampaEnredaderaEspinosa tr3 = ladoPC.c3x2.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-          tr3.Inicializar(VFXEstadoPrefab);
-          tr3.AsignarCreador(scEstaUnidad);
-        }else{ filaAfectada++;}
-        }
-      if(filaAfectada == 3)
-        {
-          if(ladoPC.c1x3.GetComponent<TrampaEnredaderaEspinosa>() == null)
-          {
-            TrampaEnredaderaEspinosa tr1 = ladoPC.c1x3.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr1.Inicializar(VFXEstadoPrefab);
-            tr1.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr2 = ladoPC.c2x3.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr2.Inicializar(VFXEstadoPrefab);
-            tr2.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr3 = ladoPC.c3x3.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr3.Inicializar(VFXEstadoPrefab);
-            tr3.AsignarCreador(scEstaUnidad);
-          }else{ filaAfectada++;}
-        }
-        if(filaAfectada == 4)
-        {
-          if(ladoPC.c1x4.GetComponent<TrampaEnredaderaEspinosa>() == null)
-          {
-            TrampaEnredaderaEspinosa tr1 = ladoPC.c1x4.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr1.Inicializar(VFXEstadoPrefab);
-            tr1.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr2 = ladoPC.c2x4.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr2.Inicializar(VFXEstadoPrefab);
-            tr2.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr3 = ladoPC.c3x4.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr3.Inicializar(VFXEstadoPrefab);
-            tr3.AsignarCreador(scEstaUnidad);
-          }else{ filaAfectada++;}
-        }
-        if(filaAfectada == 5)
-        {
-          if(ladoPC.c1x5.GetComponent<TrampaEnredaderaEspinosa>() == null)
-          {
-            TrampaEnredaderaEspinosa tr1 = ladoPC.c1x5.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr1.Inicializar(VFXEstadoPrefab);
-            tr1.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr2 = ladoPC.c2x5.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr2.Inicializar(VFXEstadoPrefab);
-            tr2.AsignarCreador(scEstaUnidad);
-            TrampaEnredaderaEspinosa tr3 = ladoPC.c3x5.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
-            tr3.Inicializar(VFXEstadoPrefab);
-            tr3.AsignarCreador(scEstaUnidad);
-          }
-        }
-     }
-    }
+  public override void EjecutarEfectosHabilidad(object obj)
+  {
+    // Recalcular al resolver: el tablero puede cambiar durante la animacion.
+    var filas = ObtenerFilasDisponibles();
+    if (filas.Count < 2)
+      return;
 
-   
+    int primera = UnityEngine.Random.Range(0, filas.Count);
+    var filaPrimera = filas[primera];
+    filas.RemoveAt(primera);
+    var filaSegunda = filas[UnityEngine.Random.Range(0, filas.Count)];
+
+    scEstaUnidad.CambiarAPActual(-costoAP);
+    hActualCooldown = hCooldownMax;
+    PlantarFila(filaPrimera);
+    PlantarFila(filaSegunda);
+  }
+
+  private List<List<Casilla>> ObtenerFilasDisponibles()
+  {
+    var filas = new List<List<Casilla>>(5);
+    if (!scEstaUnidad || !scEstaUnidad.CasillaPosicion || !scEstaUnidad.CasillaPosicion.ladoOpuesto)
+      return filas;
+
+    var lado = scEstaUnidad.CasillaPosicion.ladoOpuesto.GetComponent<LadoManager>();
+    if (!lado)
+      return filas;
+
+    AgregarFila(lado.c1x1, lado.c2x1, lado.c3x1);
+    AgregarFila(lado.c1x2, lado.c2x2, lado.c3x2);
+    AgregarFila(lado.c1x3, lado.c2x3, lado.c3x3);
+    AgregarFila(lado.c1x4, lado.c2x4, lado.c3x4);
+    AgregarFila(lado.c1x5, lado.c2x5, lado.c3x5);
+    return filas;
+
+    void AgregarFila(Casilla a, Casilla b, Casilla c)
+    {
+      var fila = new List<Casilla>(3);
+      AgregarCasilla(a);
+      AgregarCasilla(b);
+      AgregarCasilla(c);
+      if (fila.Count > 0)
+        filas.Add(fila);
+
+      void AgregarCasilla(Casilla casilla)
+      {
+        // Las raices pueden crecer bajo unidades; las trampas no sobreviven bajo obstaculos.
+        if (casilla && casilla.gameObject.activeInHierarchy
+            && !casilla.bTieneObstaculo() && !casilla.GetComponent<TrampaEnredaderaEspinosa>())
+          fila.Add(casilla);
+      }
+    }
+  }
+
+  private void PlantarFila(List<Casilla> fila)
+  {
+    foreach (var casilla in fila)
+    {
+      var trampa = casilla.gameObject.AddComponent<TrampaEnredaderaEspinosa>();
+      trampa.Inicializar(VFXEstadoPrefab);
+      trampa.AsignarCreador(scEstaUnidad);
+    }
+  }
+
     public override object EstablecerObjetivoPrioritario() //Cuando hay 1 solo objetivo posible para la habilidad, determinar a cual prioritiza segun lógica
    {
      return null;

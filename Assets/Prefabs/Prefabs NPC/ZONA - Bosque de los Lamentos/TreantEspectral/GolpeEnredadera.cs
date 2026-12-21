@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 public class GolpeEnredadera : IAHabilidad
 {
-    internal const int DanioBasePlano = 3;
+    internal const int DanioBasePlano = 5;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;

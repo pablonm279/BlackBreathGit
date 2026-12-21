@@ -1,0 +1,235 @@
+{
+  "dictamen": "APROBADO",
+  "estilo": {
+    "dictamen": "APROBADO",
+    "trazo": "El contorno del brazo pasa de la hombrera a la manga y al brazal sin quiebres en el codo. La modulación del borde mantiene el peso gráfico de la manga de Duelista 1.",
+    "sombras": "La sombra de la hombrera y el pliegue de la manga forman una masa continua, como la base de la gola del Caballero 1. La abertura de la axila se mantiene estable durante ambos ciclos.",
+    "textura": "El cuero mantiene planos quebrados y remaches espaciados. Se distingue el relieve del brazal sin ruido uniforme como en las placas del Caballero 2 pelirrojo.",
+    "luces": "El filo de la espada y la hebilla conservan reflejos recortados, como los del metal del Caballero 1 y los broches de la Duelista 1.",
+    "definicion": "Se cotejaron el original, v4, v7, v8 y v9 a tamaño nativo y de combate. Idle 11, Turno 6 y 18, enlaces, Danio 3 y Caida 6, 7 y 19 conservan los bordes de codo, brazal y guarda sin halos ni pérdida de detalle. En movimiento el borde de la axila deja de parpadear y el codo conserva la continuidad con hombro y puño.",
+    "conjunto": "Enemigos/SilenciadorT3/v9/conjunto.png a 230 px con Duelista 1, Caballero 1, Caballero 2 pelirrojo y Rufián. Silenciador de Kadryn A mantiene el contraste del grupo y separa ambas mangas del torso."
+  },
+  "auditor": "/root/auditor_arte",
+  "referencias": "Duelista 1, Caballero 1 y Caballero 2 pelirrojo de tools/auditor-arte/referencias. Movimiento comparado con ambas Duelistas de Unity.",
+  "observaciones": "Silenciador de Kadryn T3 A, v9. Se revisó el temblor del codo de v7. La flexión acompaña la respiración y el avance del puño durante las transiciones. Se estabilizó el borde de la axila y la rotación en caída. Se modificaron 170 cuadros en seis de los diez clips. Evidencia en Black Breath/Enemigos/SilenciadorT3, Silenciador-codo.mp4 y v9-test con 771 registros de pose y 762 capturas de Unity. Se aprueban los 18 casos de animación documentados en el informe adjunto.",
+  "archivos": {
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/Idle.png": "104c191549db846af76031f2e4d2595a109ae609",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p0.png": "0dc5582c50de1506cdef9050f5eb4a44db9e7cbf",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p1.png": "a5f3b2be5ffaba1a2aa7949c250e3245398cdd8b",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p2.png": "f91326f4facb82ad876447a3f6a95e283eda27f5",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p3.png": "27a68ec59ec2d613cc7ee2b1662061329455df4e",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p4.png": "625884e21ba4e82f7ba0c147ce3000ccb054cb49",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p5.png": "5de929d03c9a01edf724eb466f8120253d3cdc72",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p6.png": "f86c628e240e91d0e6719ef9e6c2994743246df0",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/p7.png": "031fb21d6b3041a8e35ee480c448f8ed3f25398d",
+    "Assets/Resources/Enemigos48/SilenciadorKadryn/A/clips.csv": "cdd33edafa0ecda6da07251ba3d90fd7769cfd4b"
+  },
+  "animacion": {
+    "unidad": "Silenciador de Kadryn T3",
+    "apariencia": "A, v9",
+    "fuentes": "SilenciadorKadryn.prefab, EnemigoUnidadSilenciadorKadryn, EspadaSilenciadorKadryn, JuramentoSilencioKadryn, IA y SecuenciaNPC, UnidadAnimacionIlustrada, UnidadPoseController, MeleeApproachMover, Enemigos48/SilenciadorKadryn/A/clips.csv. Una apariencia de enemigo hacia la izquierda. Sin invocación, bloqueo propio, resurrección, postura ni segundo ataque propio. Figura oculta, salvo emboscada del jugador. Mismo gesto con objetivo redirigido. Con y sin hueco, reacción en el origen. Ensayo de v9 en copia aislada de Unity 6000.3.20f1, Estudio de batalla. Se cotejaron los diecisiete archivos del taller con la copia de pruebas durante el ensayo. Evidencia en Black Breath/Enemigos/SilenciadorT3, RodajeCodo.cs, v9-test/frames.tsv, JPG cronometrados y silenciador-resultados.txt. Los milisegundos indican momentos de captura. Las coordenadas de atlas compartidas pueden corresponder a más de un índice de bucle. Revisión local de los 328 cuadros de las diez pistas frente a v7 y comparación anatómica con el original, v4, v7, v8 y v9, a tamaño nativo y a 230 px de altura. Cambiaron 170 cuadros en las dos posturas, sus enlaces, Danio y Caida. Los cuatro clips de acción, tiempos e índice coinciden con v7. Decodificación temporal a 48 fps de Silenciador-codo.mp4, v9/comparacion.mp4 y las dos referencias de movimiento de DuelistaV7, junto con SecuenciaDuelista y Habilidad. La revisión se limita a la unidad y su animación. Quedan fuera los efectos independientes, la sombra residual al ocultarse, la campaña y el tutorial. El lote terminó con 63 comprobaciones satisfactorias y 771 registros de pose en 27 secuencias. Hay 762 JPG. La cámara no estuvo disponible en nueve muestras de retorno y se detallan las tomas de apoyo por caso.",
+    "dictamen": "APROBADO",
+    "previstos": [
+      "Reposo y guardia por turno",
+      "Objetivo hostil y salida",
+      "Desplazamiento corto y largo",
+      "Aproximación melee y retorno",
+      "Espada desde sigilo y crítico",
+      "Espada normal y cadena",
+      "Roce",
+      "Fallo y pifia",
+      "Obstáculo",
+      "Juramento cercano resistido",
+      "Juramento aplicado",
+      "Juramento desde sigilo",
+      "Juramento lejano y reducción",
+      "Esquiva anticipada y retirada",
+      "Daño y retorno",
+      "Congelación, aturdimiento y pausa",
+      "Cancelación y reinicio",
+      "Caída durante ataque"
+    ],
+    "casos": [
+      {
+        "caso": "Reposo y guardia por turno",
+        "movimiento": "La hoja baja en reposo y se adelanta al comenzar el turno.",
+        "duelista": "Turno de ambas Duelistas separa entrada y bucle de atención.",
+        "calidad": "El hombro, codo y puño acompañan la respiración. Medí por flujo óptico en el atlas la aceleración del codo respecto del punto medio entre hombro y puño. Su pico bajó de 3,46 a 0,023 px/cuadro² en Idle y de 3,25 a 0,019 en Turno. La arista de la axila conserva la forma al respirar.",
+        "sincronia": "Entrada 0–14 una vez y bucle Turno de 48.",
+        "transicion": "SalidaGuardia entrega reposo con punta baja.",
+        "prueba": "entrada 80–445 ms, salida 77–412 ms y reposo sostenido entre 370 y 4495 ms. Silenciador-codo.mp4 0–403 muestra el detalle ampliado de ciclos y enlaces. El tramo 404–729 incluye las figuras completas.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Objetivo hostil y salida",
+        "movimiento": "La selección eleva el arma y al salir la devuelve a la vertical.",
+        "duelista": "La preparación de Turno se distingue de Idle como en la Duelista.",
+        "calidad": "El codo se abre sin detenerse un cuadro al entrar en guardia y se recoge sin un segundo tirón al salir. El primer y último cuadro de cada enlace coinciden con sus respectivas posturas.",
+        "sincronia": "Conmutación real del controlador de objetivo.",
+        "transicion": "El segundo puente cierra en Idle al perder la selección.",
+        "prueba": "objetivo con EnterPoseObjetivoHostil desde 0 ms y Turno de 321 a 3300 ms. desmarcar con ExitPoseObjetivoHostil desde 0 ms e Idle desde 305 ms.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Desplazamiento corto y largo",
+        "movimiento": "Flexiona antes del impulso y recoge el pie tras el avance de una y tres casillas.",
+        "duelista": "Impulso de Duelista conserva dirección y apoyo sin caminar.",
+        "calidad": "La manga acompaña al brazal y el faldón responde con demora. No cambia la escala al despegar el pie.",
+        "sincronia": "El trayecto toma el avance real y el apoyo se reserva para la llegada.",
+        "transicion": "Al atacar se puede cortar el apoyo sin trabar la unidad.",
+        "prueba": "Registro de Trayecto corto, largo e interrupción. Dash en v9/comparacion.mp4 255–276.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Aproximación melee y retorno",
+        "movimiento": "El torso se adelanta al entrar a distancia de espada y se recoge al volver.",
+        "duelista": "Carga de Duelista baja el centro de gravedad antes del contacto.",
+        "calidad": "Se resolvió el corte del avance temprano de la versión original.",
+        "sincronia": "Aproximación visual por progreso, cuadro 14 y tramo de apoyo.",
+        "transicion": "Puede sostenerse delante para una cadena o volver tras pifia.",
+        "prueba": "normal 64–377 ms y pifia 2498–2663 ms. Avance largo en intercepcion 54–1039 ms. En retorno 0–496 ms faltan los JPG de 93–297 ms. El registro marca Turno a 141 ms y la toma pifia cubre el regreso a guardia con la misma animación.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Espada desde sigilo y crítico",
+        "movimiento": "Irrumpe desde sigilo en extensión lateral con el brazo opuesto atrás.",
+        "duelista": "AFondo resuelve en una silueta amplia y estable en ambas variantes.",
+        "calidad": "Rodilla adelantada, talón posterior elevado y brazo alineado con la hoja. El perfil del hombro es único al aparecer.",
+        "sincronia": "Marca 18 importada y revelación verificada por el motor. No se registró el instante preciso de la revelación de espada en las imágenes de v9.",
+        "transicion": "Conserva la ocultación previa y recobra la guardia.",
+        "prueba": "oculto permanece oculto a 960 ms. El primer JPG visible muestra Golpe 25 a 1128 ms y Turno a 1489 ms. La misma acción en v7-test/oculto sí captó el primer cuadro visible en Golpe 18 a 1143 ms. En v9-test/reducida con 20 forzado y visible de inicio se ve Golpe 18 a 962 ms.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Espada normal y cadena",
+        "movimiento": "Alza el filo, toma impulso de cadera, corta y lo recoge por debajo en posición adelantada.",
+        "duelista": "AFondo desplaza pelvis y Estocada retiene el codo antes de extender.",
+        "calidad": "La hombrera sigue la rotación y el brazal se alinea con el filo al extenderse. El codo entrega la guardia estable al terminar.",
+        "sincronia": "Golpe 18 a 963 y 1018 ms en normal, 575 ms en la pifia siguiente y 1739 ms en intercepcion, con la Duelista interpuesta.",
+        "transicion": "Recupera posición adelantada para el siguiente ataque.",
+        "prueba": "normal 612–1552 ms, pifia 227–1077 ms e intercepcion 1262–2126 ms. Doble pasada en v9/comparacion.mp4 277–362.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Roce",
+        "movimiento": "El corte de roce atraviesa la línea de defensa y termina bajo.",
+        "duelista": "Como Estocada conserva el gesto base al cambiar solo la tirada.",
+        "calidad": "Persiste el contrapeso sin sumar un segundo golpe.",
+        "sincronia": "Golpe 18 a 578 y 627 ms. Se descontó 1 HP.",
+        "transicion": "De la extensión a guardia sin iniciar otra aproximación.",
+        "prueba": "roce 203–1191 ms, dado 16 para defensa 16.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Fallo y pifia",
+        "movimiento": "El barrido fallido continúa al vacío y la pifia termina en retirada.",
+        "duelista": "El retorno de Estocada tampoco requiere una pose nueva por resultado.",
+        "calidad": "Arma y muñeca siguen conectadas al salir del arco.",
+        "sincronia": "Sin daño en ambos resultados, AP 0 al pifiar.",
+        "transicion": "Guardia en el fallo y regreso de la aproximación al perder acciones.",
+        "prueba": "fallo 578–1426 ms con Golpe 18 a 926 ms. pifia 227–2663 ms con Golpe 18 a 575 ms y retorno.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Obstáculo",
+        "movimiento": "El mismo tajo se dirige al punto ocupado por el obstáculo.",
+        "duelista": "La intención es la de AFondo contra un blanco fijo.",
+        "calidad": "La inclinación y el apoyo conservan profundidad sin deformar el arma.",
+        "sincronia": "Golpe 18 a 1071 ms en la roca menor y a 974 ms en la mayor. Los obstáculos quedan en 86,4 y 90,65 HP respectivamente.",
+        "transicion": "Cierre en Turno sin repetir la entrada.",
+        "prueba": "obstaculomenor 60–1564 ms y obstaculomayor 122–1553 ms con los prefabs de roca.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Juramento cercano resistido",
+        "movimiento": "La palma sube junto a la máscara y se abre contra la resistencia cercana.",
+        "duelista": "Como Aire separa el tiempo de preparar y liberar del ataque de espada.",
+        "calidad": "La palma llega junto a la máscara sin recortar el codo opuesto. El arma se mantiene baja al volver desde la aproximación.",
+        "sincronia": "Marca 22 de Juramento a 493 ms. Resiste y consume recarga.",
+        "transicion": "Recupera el brazo sin reiniciar el gesto.",
+        "prueba": "resiste 52–1029 ms, sin alternar Juramento con posturas del desplazamiento.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Juramento aplicado",
+        "movimiento": "Pausa breve de palma en alto cuando prende el silencio.",
+        "duelista": "Aire distingue claramente el gesto sostenido del agresivo.",
+        "calidad": "Cabeza y brazo se orientan juntos al resolver.",
+        "sincronia": "Estado de dos turnos y recarga 4 tras la liberación.",
+        "transicion": "De Juramento a Turno sin sostener la pose durante el estado.",
+        "prueba": "silencio 45–999 ms con Juramento 22 a 470 ms.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Juramento desde sigilo",
+        "movimiento": "Tras prepararse oculto aparece en el instante del sello con la palma vertical.",
+        "duelista": "El gesto de Aire resulta legible por silueta aun al verse solo la resolución.",
+        "calidad": "Sin avance de espada ni exposición temprana.",
+        "sincronia": "Juramento 22 visible a 464 ms tras ocultación hasta la toma de 412 ms.",
+        "transicion": "Sostiene la apertura y recoge la mano a guardia.",
+        "prueba": "jurOculto 0–987 ms. Estado y recarga verificados durante el ensayo.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Juramento lejano y reducción",
+        "movimiento": "Lanzamiento a distancia tras golpe con destellos reducidos.",
+        "duelista": "Aire depende de la interpretación corporal antes que del impacto.",
+        "calidad": "La postura de Juramento se sostiene durante el retorno, sin alternar con Dash. La muñeca de la espada conserva la dirección de la guarda.",
+        "sincronia": "El contacto sigue ligado a la demora de 450 ms.",
+        "transicion": "Regresa a Turno al completar el sello.",
+        "prueba": "lejos 69–1038 ms. Juramento 20, 22 y 24 entre 408 y 531 ms. Marca 22 a 468 ms.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Esquiva anticipada y retirada",
+        "movimiento": "Esquiva adelanta la guarda y echa atrás el torso. La retirada lo oculta en el origen.",
+        "duelista": "Esquiva de Duelista libera el eje corporal antes de volver al apoyo.",
+        "calidad": "Se diferencia del tajo por flexión hacia atrás y mano cerrando la línea del pecho.",
+        "sincronia": "Reacción anticipada y resolución del fallo probadas por separado.",
+        "transicion": "El gesto aislado vuelve a guardia y la retirada real mantiene el sigilo.",
+        "prueba": "esquiva mediante AnticiparFalloAtaqueRecibido 103–574 ms, incluida la defensa de los cuadros 7 y 11. En el ensayo combinado anticipar solo registra Turno a 0 ms antes del sigilo. Se verificó la anticipación por separado. retirada 0–868 ms con cambio de casilla y sinHueco 0–699 ms manteniendo 1,1. Ambas resoluciones conservan el sigilo.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Daño y retorno",
+        "movimiento": "Retrocede ante daño con el filo bajo, sin la defensa alta de Esquiva.",
+        "duelista": "Danio de Duelista comparte el retroceso breve sobre base fija.",
+        "calidad": "La sacudida sigue el torso y no se arrastra al ciclo de guardia. El codo se repliega sin abrir un hueco en la manga.",
+        "sincronia": "Cuadros 3, 6, 8 y 11 registrados antes de regresar a guardia.",
+        "transicion": "Recobra guardia en cuanto termina el retroceso.",
+        "prueba": "danio 58–287 ms por disparo de Lanzar en Unity. Silenciador-codo.mp4 640–652.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Congelación, aturdimiento y pausa",
+        "movimiento": "Inmovilización sobre el cuadro de preparación y conservación de apoyos.",
+        "duelista": "El reloj de acción conserva la pose como en la Duelista pausada.",
+        "calidad": "Sin oscilación, cambio de escala ni salto al siguiente cuadro.",
+        "sincronia": "Se compara identidad del sprite tras avanzar 0,2 s en cada estado y 230 ms de pausa.",
+        "transicion": "El motor reinicia el gesto antes del siguiente ensayo.",
+        "prueba": "Pruebas de congelado, aturdido y pausa en silenciador-resultados.txt y RodajeCodo.cs.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Cancelación y reinicio",
+        "movimiento": "Interrumpe el juramento al perder el turno y depone la hoja.",
+        "duelista": "El cambio de atención de Duelista también entrega la acción al reposo vigente.",
+        "calidad": "No queda bloqueado en la pose de contacto.",
+        "sincronia": "Se corta antes de resolver, sin silencio y sin recarga.",
+        "transicion": "Reinicia en reposo sin consumir un segundo lanzamiento.",
+        "prueba": "cancelar 0–931 ms. Juramento 21 a 415 ms e Idle a 596 ms, sin aplicar el silencio ni consumir recarga.",
+        "dictamen": "APROBADO"
+      },
+      {
+        "caso": "Caída durante ataque",
+        "movimiento": "La caída interrumpe la subida de espada, abate el cuerpo y fija el desenlace.",
+        "duelista": "Caida de Duelista también deja una pose terminal sin rebote.",
+        "calidad": "Al girar el cuerpo se redistribuye la flexión del codo a lo largo de Caida 5–8. El brazal sigue al hombro y no salta de forma independiente. La hoja termina limpia.",
+        "sincronia": "Se fuerza HP 0 y se dispara Caida durante Golpe.",
+        "transicion": "No vuelve a turno una vez caída.",
+        "prueba": "muerte 0–706 ms desde Golpe 8. Se ve Caida 6 a 126 ms, 8 a 180 ms y la postura final sostenida desde 469 ms. Clip completo en Silenciador-codo.mp4 701–729. Disparo controlado sin evaluar limpieza posterior del cadáver.",
+        "dictamen": "APROBADO"
+      }
+    ]
+  }
+}

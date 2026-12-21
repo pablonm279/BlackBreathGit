@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class DagaRufianVuelo : MonoBehaviour
 {
-    private const float DuracionVuelo = 0.48f;
+    private const float DuracionVuelo = 0.5323f;
     private const float LargoVisual = 0.26f;
 
     private Vector3 inicio;

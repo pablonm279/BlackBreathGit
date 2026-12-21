@@ -8,6 +8,8 @@ public class IALlamaradaRaiz : IAHabilidad
 {
   [SerializeField] Transform puntoDisparo;
 
+  LlamaBrujaFx llamaBruja;
+
   const int TipoDanioFuego = 4;
   const int TipoDanioNecrotico = 9;
   const int DadosCantidad = 2;
@@ -87,7 +89,7 @@ public class IALlamaradaRaiz : IAHabilidad
     PrepararInicioAnimacion(null, objetivo);
       SecuenciaNPC.De(scEstaUnidad)?.Lanzar("Llamarada", .45f);
     if (BrujaQuemadaVfx.EsBruja(scEstaUnidad))
-      BrujaQuemadaVfx.Preparar(scEstaUnidad,EnemigoSoporteVfx.ColorBrasa,.45f);
+      llamaBruja = BrujaQuemadaVfx.CargarLlamarada(scEstaUnidad, (Unidad)objetivo, .45f);
     else
       VfxKit.AnilloVertical(VfxKit.Pecho(scEstaUnidad,.64f),EnemigoSoporteVfx.ColorBrasa,.56f,.07f,.45f,.4f);
 
@@ -106,7 +108,7 @@ public class IALlamaradaRaiz : IAHabilidad
     }
 
     if (BrujaQuemadaVfx.EsBruja(scEstaUnidad))
-      BrujaQuemadaVfx.LanzarLlamarada(scEstaUnidad,unidadObjetivo);
+      BrujaQuemadaVfx.LanzarLlamarada(scEstaUnidad, unidadObjetivo, llamaBruja);
     else
       DibujarRayo(unidadObjetivo);
 
