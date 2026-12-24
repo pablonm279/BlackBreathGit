@@ -34,7 +34,7 @@ internal sealed partial class BarricadaBosque : MonoBehaviour
     internal static bool Corresponde(Nodo nodo, int codigo, AtributosZona zona)
     {
         if (zona == null || !ZonaConModelos(zona.ID) || !nodo.revelado || nodo.ObtenerEstadoMisterioso()) return false;
-        return TieneEscenario(codigo) || (zona.ID == 1 && codigo == CodigoJefe && nodo.posXNodo == 11);
+        return TieneEscenario(codigo) || (zona.ID == 1 && codigo == CodigoJefe && nodo.EsNodoFinalZona());
     }
 
     internal static BarricadaBosque Crear(Transform padre)

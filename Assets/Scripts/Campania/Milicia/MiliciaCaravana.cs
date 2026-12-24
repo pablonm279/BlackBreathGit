@@ -293,6 +293,27 @@ public sealed class MiliciaCaravana
     cm.CambiarOroActual(-costo.oro);
     cm.CambiarEsperanzaActualFija(-costo.esperanza);
 
+    return IncorporarMiliciano(tipo, cm);
+  }
+
+  internal bool PuedeIncorporarLanceroPorInstruccion()
+  {
+    CampaignManager cm = CM;
+    return cm != null && PuedeReclutarEnContextoActual(cm)
+      && ObtenerPlazasLibres() > 0
+      && Mathf.RoundToInt(cm.GetCivilesActual()) > MiliciaBalance.CivilesMinimosTrasReclutar;
+  }
+
+  internal Miliciano IncorporarLanceroPorInstruccion()
+  {
+    if (!PuedeIncorporarLanceroPorInstruccion()) return null;
+    CampaignManager cm = CM;
+    cm.TransformarCivilesEnMilicia(1);
+    return IncorporarMiliciano(TipoMiliciano.Lancero, cm);
+  }
+
+  Miliciano IncorporarMiliciano(TipoMiliciano tipo, CampaignManager cm)
+  {
     Miliciano nuevo = CrearMiliciano(tipo);
     milicianos.Add(nuevo);
     cm.EscribirLog(T("-Un civil se une a la Milicia como ", "-A civilian joins the Militia as a ", "-Um civil se junta à Milícia como ", "-一名平民加入民兵，成为") + NombreTipo(tipo) + ".");

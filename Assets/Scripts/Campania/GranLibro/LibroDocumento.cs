@@ -16,6 +16,7 @@ internal sealed class LibroDocumento : MonoBehaviour
 {
     string acabado;
     bool silencioso;
+    bool animarHoja = true;
     Image hoja;
     Coroutine paso;
     bool revisar;
@@ -32,10 +33,10 @@ internal sealed class LibroDocumento : MonoBehaviour
         i.sprite=s;i.color=Color.white;i.type=Image.Type.Sliced;i.preserveAspect=false;
         i.pixelsPerUnitMultiplier=densidad;
     }
-    internal static LibroDocumento Vincular(Transform padre,string id,bool mudo=false){
+    internal static LibroDocumento Vincular(Transform padre,string id,bool mudo=false,bool animarHoja=true){
         if(!padre||!(padre is RectTransform))return null;
         if(!padre.TryGetComponent<LibroDocumento>(out var d))d=padre.gameObject.AddComponent<LibroDocumento>();
-        d.acabado=id;d.silencioso=mudo;d.revisar=true;
+        d.acabado=id;d.silencioso=mudo;d.animarHoja=animarHoja;d.revisar=true;
         if(d.isActiveAndEnabled)d.Pasar();
         return d;
     }
@@ -78,7 +79,7 @@ internal sealed class LibroDocumento : MonoBehaviour
         if(paso!=null)StopCoroutine(paso);
         if(hoja)hoja.enabled=false;
         paso=null;
-        if(AccessibilitySettings.ReduceCameraSway||AccessibilitySettings.ReduceFlashes)return;
+        if(!animarHoja||AccessibilitySettings.ReduceCameraSway||AccessibilitySettings.ReduceFlashes)return;
         paso=StartCoroutine(Entrada(inverso));
     }
     IEnumerator Entrada(bool inverso){

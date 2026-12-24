@@ -9,6 +9,7 @@ public sealed class VisitaVilla
 {
     public int destino, a, b, rondas, fase, orador, objecion, variante, discursos;
     public int objetivo, dado, civiles, resultado, bendicion, salud;
+    public int obrasPosadaCompletadas, obrasPosadaPendientes;
     public bool charla, conocido, minimizada, prestezaRedujoAletargados;
     public int[] versiones = new int[7];
     public Viajero[] mesa = new Viajero[2];
@@ -114,7 +115,7 @@ public partial class AsentamientoManager
 
     bool Afin(int clase) => clase switch {
         1 => C.derrotasRegion == 0,
-        2 => C.GetSuministrosActuales() >= 3*(C.ObtenerPoblacionConsumoComida()+2*C.GetBueyesActual()),
+        2 => C.GetSuministrosActuales() >= 2 * (int)C.ObtenerConsumoDiarioSuministros(),
         3 => C.GetCivilesActual() > 100,
         4 => Oro > 200,
         5 => C.GetDistanciaAlientoACaravana() < 24,
@@ -139,7 +140,7 @@ public partial class AsentamientoManager
         var equipo = C.scMenuPersonajes.scEquipo;
         foreach (var p in Grupo)
         {
-            if (p.IDClase == 3) continue;
+            if (p.IDClase == 3 || p.EstaMoribundo) continue;
             p.AplicarMoralAltaHoras(12+(p.TieneMoralAlta()?p.ObtenerHorasRestantesMoral():0), DiarioPersonal.Taberna);
             if (equipo) equipo.ActualizarEquipo(p);
             int dado = R.Range(1,21);

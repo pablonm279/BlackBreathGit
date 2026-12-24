@@ -192,8 +192,6 @@ public sealed partial class MargenAscua : MonoBehaviour
         Arte(marco,"Separador",211,232,298,26,Claro);
         Arte(marco,"Linea",394,416,676,1,Oro).rectTransform.localRotation=Quaternion.Euler(0,0,-90);
         for(int i=0;i<Iconos.Length;i++)if(Disponible(i))Pestana(i);
-        if(CampaignManager.Instance && !SonidoInterfaz.EnCombate)
-            Arte(marco,null,800,2779,12000,4000,C(0x100e0c));
         Arte(marco,null,800,779,1440,1,C(0xc7995f,.58f));
         var volver=Boton(marco,"Volver",166,829,184,58,Volver,null,"Cierre");
         AtajoBotonMando.Volver(volver);

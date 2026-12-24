@@ -416,6 +416,22 @@ public class TooltipAtributoHojaPersonaje : MonoBehaviour, IPointerMoveHandler, 
         return "Reduz o dano Elétrico recebido. Cada ponto: -5% de dano (máx. 75%); se negativo, +5% por ponto.";
       case "Tirada de Salvación contra afecciones de la mente.":
         return "Teste de salvaguarda contra efeitos mentais.";
+      case "Medio: comienza el combate en la columna del medio.":
+        return "Meio: começa o combate na coluna do meio.";
+      case "Reduce el daño Arcano recibido.":
+        return "Reduz o dano Arcano recebido.";
+      case "Reduce el daño Divine recibido.":
+        return "Reduz o dano Divino recebido.";
+      case "Reduce el daño Eléctrico recibido.":
+        return "Reduz o dano Elétrico recebido.";
+      case "Reduce el daño Frío recibido.":
+        return "Reduz o dano de Frio recebido.";
+      case "Reduce el daño Fuego recibido.":
+        return "Reduz o dano de Fogo recebido.";
+      case "Reduce el daño Necrótico recibido.":
+        return "Reduz o dano Necrótico recebido.";
+      case "Reduce el daño Ácido recibido.":
+        return "Reduz o dano de Ácido recebido.";
       default:
         return texto;
     }

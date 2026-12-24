@@ -254,7 +254,8 @@ public partial class MenuBatallas
             FichaPersonajeCampania.AñadirHover(imagen.gameObject,p);
             hover.click=Completar;
             imagen.preserveAspect=true;
-            imagen.gameObject.AddComponent<FundidoSello>().visible=.93f;
+            imagen.gameObject.AddComponent<FundidoSello>().visible=.8f; // deja libre la línea de clase
+            EspejoRetratoUI.Aplicar(imagen);
             Texto(ficha,p.sNombre,7,192,348,44,37,Color.black,Centro);
             Texto(ficha,p.sNombre,6,189,348,44,37,Marfil,Centro);
             float exp=p.fExperienciaActual-antes.exp;
@@ -409,6 +410,7 @@ public partial class MenuBatallas
                 var retrato=Imagen(ficha,"Retrato",118,14,164,159,VistaMilicia.Retrato(tipo),Color.white);
                 retrato.preserveAspect=true;
                 retrato.gameObject.AddComponent<FundidoSello>();
+                EspejoRetratoUI.Aplicar(retrato);
                 Texto(ficha,MiliciaCaravana.NombreTipo(tipo),0,157,400,50,36,Color.black,Centro);
                 Texto(ficha,MiliciaCaravana.NombreTipo(tipo),0,154,400,50,36,Marfil,Centro);
                 var estado=Texto(ficha,perdidas>0?T("Bajas permanentes","Permanent losses","Baixas permanentes","永久损失")+"  −"+perdidas:

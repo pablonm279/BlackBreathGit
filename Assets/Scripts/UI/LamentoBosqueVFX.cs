@@ -14,6 +14,8 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
   private const float RetrasoSfx = .05f;
   private const float VolumenSfx = .841f;
 
+  private AudioSource bramido;
+  private bool enPausa;
   private RectTransform raiz;
   private CanvasGroup grupoCanvas;
   private Image sombra;
@@ -44,8 +46,8 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
     audio.spatialBlend = 0f;
     AjustesAudio.AplicarVolumenSfx(audio, VolumenSfx);
     audio.clip = clip;
-    audio.PlayDelayed(RetrasoSfx);
-    Destroy(objeto, clip.length + RetrasoSfx + .1f);
+    objeto.AddComponent<LamentoBosqueVFX>().bramido = audio;
+    audio.Play();
     return true;
   }
 
@@ -136,6 +138,20 @@ public sealed class LamentoBosqueVFX : MonoBehaviour
 
   private void Update()
   {
+    // El bramido se reproduce en un objeto independiente de los efectos de cada blanco.
+    if (bramido)
+    {
+      bool pausa = BattleManager.Instance != null && BattleManager.Instance.PausaCombateActiva;
+      if (pausa != enPausa)
+      {
+        enPausa = pausa;
+        if (pausa) bramido.Pause();
+        else bramido.UnPause();
+      }
+      if (!pausa && !bramido.isPlaying) Destroy(gameObject);
+      return;
+    }
+
     tiempo += Time.unscaledDeltaTime;
     float progreso = Mathf.Clamp01(tiempo / Duracion);
     float entrada = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(progreso / 0.15f));

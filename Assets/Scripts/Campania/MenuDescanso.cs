@@ -722,7 +722,8 @@ public class MenuDescanso : MonoBehaviour
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
     string etiquetaDuracion = idioma == TRADU.IdiomaIngles
       ? "Duration: "
-      : idioma == TRADU.IdiomaPortugues ? "Duração: " : "Duración: ";
+      : idioma == TRADU.IdiomaPortugues ? "Duração: "
+      : idioma == TRADU.IdiomaChinoSimplificado ? "持续时间：" : "Duración: ";
     tareaCivilDescripcion.text += "<color=#B8C7D9>" + etiquetaDuracion + Mathf.RoundToInt(horasTarea) + "h</color>";
 
     Actualizar();
@@ -876,6 +877,10 @@ public class MenuDescanso : MonoBehaviour
     try
     {
       await DescansarAsync();
+    }
+    catch (OperationCanceledException)
+    {
+      // Se cargo otra partida o se volvio al menu durante el descanso.
     }
     catch (Exception ex)
     {
@@ -1077,6 +1082,7 @@ public class MenuDescanso : MonoBehaviour
       while (campaignManager.BATALLA_EnCurso > 0)
       {
         await Task.Yield();
+        CancelarSiLaEscenaSeCerro();
       }
       ObituarioHomenajes.HomenajeInterrumpido = false;
 
@@ -1108,9 +1114,7 @@ public class MenuDescanso : MonoBehaviour
     } //Recoleccion Materiales
 
     // La recolección de este descanso puede cubrir una mejora que faltaba pagar.
-    campaignManager.ResolverObrasEncargadas();
-    campaignManager.CompletarObrasEnCurso();
-    campaignManager.ResolverMejorasSequitosEncargadas();
+    campaignManager.ResolverEncargosAlTerminarDescanso();
     // Reponer una sola vez, con el nivel de Mercaderes ya actualizado.
     campaignManager.scSequitoMercaderes.GenerarItemsVendidos();
 
@@ -1401,6 +1405,10 @@ public class MenuDescanso : MonoBehaviour
     {
       campaignManager.TryAutosaveCampania("descanso", out _);
     }
+    else
+    {
+      campaignManager.AutoguardarAlCerrarEventoDeDescanso();
+    }
   }
 
   internal async Task TranscurrirHorasDescanso(
@@ -1424,12 +1432,19 @@ public class MenuDescanso : MonoBehaviour
     }
   }
 
+  // Las tareas async sobreviven a la escena: sin este corte, un descanso abandonado seguia corriendo sobre la partida cargada despues.
+  private void CancelarSiLaEscenaSeCerro()
+  {
+    if (this == null) throw new OperationCanceledException();
+  }
+
   private async Task AvanzarHorasDescanso(float horas, float multiplicadorAliento, float multiplicadorCuracion,
     bool actualizarContinuacionPendiente)
   {
     float restantes = Mathf.Max(0f, horas);
     while (restantes > 0.0001f)
     {
+      CancelarSiLaEscenaSeCerro();
       float delta = Mathf.Min(restantes, Mathf.Max(0f, Time.deltaTime));
       if (delta > 0f)
       {
@@ -1880,6 +1895,14 @@ public class MenuDescanso : MonoBehaviour
       suministros += MetaprogresionManager.Instance.SerriaTierGranjas * 15;
       txtResMision.text = $"+25 Hope\n+{suministros} Supplies\n+20 Materials\n+200 Gold\n+1 Explorer or Stalker";
 
+    }
+    else if (TRADU.i.nIdioma == TRADU.IdiomaPortugues)
+    {
+      descIngles.SetActive(false);
+      descEsp.SetActive(true);
+      int suministros = 30;
+      suministros += MetaprogresionManager.Instance.SerriaTierGranjas * 15;
+      txtResMision.text = $"+25 Esperança\n+{suministros} Suprimentos\n+20 Materiais\n+200 Ouro\n+1 Explorador ou Espreitador";
     }
     else if (TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
     {

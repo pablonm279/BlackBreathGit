@@ -55,7 +55,8 @@ internal sealed class PanelClaroCampania : MonoBehaviour
         esperanza = Linea("Esperanza", 729, 76, 300, 52, 29, TipografiaInterfaz.Nombre,
             new Color32(192,218,170,255), TextAlignmentOptions.Left);
         for (int i = 0; i < beneficios.Length; i++)
-            beneficios[i] = Linea("Beneficio " + i, 636, 193 + 49*i, 410, 46, 22,
+            // El arte trae tres filas con icono cada 64; el cuarto beneficio va debajo, sobre el botón.
+            beneficios[i] = Linea("Beneficio " + i, 636, i < 3 ? 198 + 64*i : 367, 410, i < 3 ? 46 : 37, 22,
                 TipografiaInterfaz.Relato, Crema, TextAlignmentOptions.Left);
 
         var boton = Rect(marco, "Continuar");

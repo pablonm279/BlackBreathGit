@@ -47,7 +47,8 @@ public partial class AsentamientoManager
         }
         if(pos)
         {
-            Beneficio("heart",completo?(visita.salud>0?string.Format(T("healed"),visita.salud):T("healthy")):T("heal"),0);
+            Beneficio("heart",completo?(visita.salud>0?string.Format(T("healed"),visita.salud)
+                :Grupo.Any(p=>p.EstaMoribundo)?Loc("Los moribundos no recuperan vida al descansar.","The dying do not recover health by resting.","Os moribundos não recuperam vida ao descansar.","濒死者无法通过休息恢复生命值。"):T("healthy")):T("heal"),0);
             Beneficio("moon",T(completo?"reset":"fatigue"),1);
             var tipo = completo && visita.bendicion >= 0 && visita.bendicion < EstadosCaravanaPosada.Length
                 ? EstadosCaravanaPosada[visita.bendicion] : TipoEstadoCaravana.Presteza;
@@ -61,7 +62,20 @@ public partial class AsentamientoManager
         {
             Beneficio("scale",T("goods"),0);Beneficio("hammer",T("gear"),1);
         }
-        L(r,T(completo?"resume":pos?"pause":"switch"),61, pos?324:293,598,50,19,Claro);
+        string notaServicio = T(completo ? "resume" : pos ? "pause" : "switch");
+        if (pos && completo && (visita.obrasPosadaCompletadas > 0 || visita.obrasPosadaPendientes > 0))
+            notaServicio += "\n" + string.Format(Loc(
+                "Mejoras completadas: {0} · Pendientes: {1}",
+                "Upgrades completed: {0} · Pending: {1}",
+                "Melhorias concluídas: {0} · Pendentes: {1}",
+                "已完成的升级：{0} · 待完成：{1}"),
+                visita.obrasPosadaCompletadas, visita.obrasPosadaPendientes);
+        else if (pos && !completo && C.CantidadEncargosPendientes > 0)
+            notaServicio += "\n" + Loc("Las mejoras se cobran y terminan si alcanzan los materiales.",
+                "Upgrades finish and cost materials if you have enough.",
+                "As melhorias são concluídas e cobradas se houver materiais.",
+                "材料充足时，将扣除材料并完成升级。");
+        L(r,notaServicio,61,pos?324:293,598,50,19,Claro);
         int costo=pos?ObtenerCostoServicio(CostoPosadaBase):0;
         bool alcanza=Oro>=costo;
         K(r,T("confirm"),746,75,389);
@@ -175,7 +189,8 @@ public partial class AsentamientoManager
         string id="aff"+(v.clase-1);
         var bono=Caja(c,19,159,340,34,Color.clear,true).rectTransform;
         L(bono,T(id+"0")+(afin?" · +20":""),0,0,340,34,17,afin?Verde:Claro);
-        Ayuda(bono,T(id+"0"),T(id+"2")+"\n<color=#E8BC76>"+T(id+"1")+" · "+(afin?"+20":T("notMet"))+"</color>",lado,249,401,244);
+        string estadoAfinidad = afin ? "<color=#E8BC76>+20</color>" : "<color=#FF987D>" + T("notMet") + "</color>";
+        Ayuda(bono,T(id+"0"),T(id+"2")+"\n<color=#E8BC76>"+T(id+"1")+" · </color>"+estadoAfinidad,lado,249,401,244);
         if(v.unido)
         {
             L(c,T("joined"),18,222,342,52,23,Verde,true,A.Center);
@@ -210,7 +225,9 @@ public partial class AsentamientoManager
     string Plaza(RectTransform r)
     {
         var lista=Grupo;
-        if(lista.Count==0){L(r,T("noSpeaker"),54,120,1090,130,28,Claro,true,A.Center);return "";}
+        // Un moribundo está inconsciente: no puede hablar ante la multitud.
+        if(visita.fase==0 && lista.Count>0 && Orador.EstaMoribundo)visita.orador=lista.FindIndex(q=>!q.EstaMoribundo);
+        if(lista.Count==0 || visita.orador<0){L(r,T("noSpeaker"),54,120,1090,130,28,Claro,true,A.Center);return "";}
         var p=Orador;
         string clave="speech"+IndiceDiscursoPlaza(p.IDClase,visita.versiones[p.IDClase-1])+"_";
         string titulo=T(clave+"0"), texto=(idioma==0?"«":"“")+T(clave+"1")+"\n\n"+T(clave+"2")+(idioma==0?"»":"”");
@@ -226,10 +243,10 @@ public partial class AsentamientoManager
                 {
                     Caja(r,54,y,355,alto,new Color(.85f,.5f,.1f,.10f));Caja(r,54,y,2,alto,OroUI);
                 }
-                var orador=Boton(r,"",54,y,356,alto,()=>{visita.orador=indice;ActualizarInterfaz();},true,2);
+                var orador=Boton(r,"",54,y,356,alto,()=>{visita.orador=indice;ActualizarInterfaz();},!q.EstaMoribundo,2);
                 FichaPersonajeCampania.AñadirHover(orador.gameObject,q);
                 Icono(r,q.spRetrato,62,y+4,alto-8);
-                L(r,q.sNombre+" · "+Clase(q.IDClase),116,y,229,alto,18,p==q?OroUI:Marfil);
+                L(r,q.sNombre+" · "+(q.EstaMoribundo?Loc("Moribundo","Dying","Moribundo","濒死"):Clase(q.IDClase)),116,y,229,alto,18,p==q?OroUI:q.EstaMoribundo?Marfil*new Color(1,1,1,.45f):Marfil);
                 L(r,T("lv")+" "+(int)q.fNivelActual,348,y,54,alto,16,OroUI);
                 Caja(r,54,y+alto-1,356,1,Borde);y+=alto;
             }

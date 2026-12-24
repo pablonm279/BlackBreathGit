@@ -12,7 +12,11 @@ public class ReaccionOportunistaRufian : Reaccion
         TipoTrigger = 1;
         permanente = true;
         nombre = "Oportunista";
-        descripcion = "Reacción: cuando un enemigo falla un ataque melee contra esta unidad, contraataca con su espada larga. Un uso por ronda.";
+        descripcion = BitacoraTextos.T(
+            "Reacción: cuando un enemigo falla un ataque melee contra esta unidad, contraataca con su espada larga. Un uso por turno.",
+            "Reaction: when an enemy misses a melee attack against this unit, it counterattacks with its longsword. One use per turn.",
+            "Reação: quando um inimigo erra um ataque corpo a corpo contra esta unidade, ela contra-ataca com sua espada longa. Um uso por turno.",
+            "反应：当敌人对该单位的近战攻击未命中时，以长剑反击。每回合一次。");
         scEstaUnidad = GetComponent<Unidad>();
         espada = GetComponent<IAEspadaLargaRufian>();
         RestaurarUso();

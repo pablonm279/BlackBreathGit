@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -21,8 +21,21 @@ public class TrampaMasaContaminada : Trampa
 
   }
 
+  bool masaAlimania;
+
+  internal void InicializarAlimania(Vector3 origen, float demora)
+  {
+    Inicializar();
+    masaAlimania = true;
+    var canvas = GOvfx.GetComponentInChildren<Canvas>();
+    float llegada = AlimaniaVfx.Sembrar(origen, GOvfx.transform.position, demora);
+    AlimaniaVfx.Masa(GOvfx, canvas ? canvas.sortingOrder : 0, llegada);
+  }
   public override void AplicarEfectosTrampa(Unidad unidad)
   {
+
+    if (masaAlimania && GOvfx)
+      AlimaniaVfx.Romper(GOvfx.transform.position, 1, 1f, unidad.TieneTag("Corrupto"));
 
     if (!unidad.TieneTag("Corrupto"))
     {

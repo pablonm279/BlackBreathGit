@@ -191,6 +191,10 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             half mezclaBorde=abs(_PasoCornisaFrontal.y)*desvanece*transicion*(.84-cubierta*.67);
             albedo=lerp(albedo,lerp(pizarra*half3(.68,.75,.85),nieve*half3(.82,.88,.94),cubierta),mezclaBorde);
             float2 cara=superficie.xy;
+            float2 relieveFrontal=0;
+            // Todo este detalle se multiplica por "frontal": lejos de la cornisa vale cero y no hace falta calcularlo.
+            [branch] if (frontal>0)
+            {
             float2 desvio=float2(ruido(cara*.19+17),ruido(cara*.23-31))-.5;
             float regiones=ruido(cara*float2(.11,.18)+desvio*1.9)*.70
                 +ruido(cara*.37+23)*.30;
@@ -204,6 +208,8 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             albedo*=1-corte*frontal*(.18+detalleRegional*.15);
             albedo*=1+(ruido(cara*3.1+desvio)-.5)*frontal*(.06+detalleRegional*.07);
             albedo*=1+(ruido(cara*1.3+desvio*2)-.5)*frontal*detalleRegional*.14;
+            relieveFrontal=float2(ruido(cara*2.2)-.5,ruido(cara*3.7+13)-.5)*frontal*.08;
+            }
             half apoyo=tex2D(_PasoContacto,(p-_PasoAreaContacto.xy)*_PasoAreaContacto.zw).r;
             albedo*=1-apoyo*half3(.65,.58,.49);
             o.Albedo = albedo * _Color.rgb;
@@ -212,7 +218,7 @@ Shader "GDD/Campania/PasoVientoHeladoTerrenoExtension"
             float dx = tex2D(_PasoNieve,nieveUV+float2(.002,0)).r-altura;
             float dy = tex2D(_PasoNieve,nieveUV+float2(0,.002)).r-altura;
             o.Normal = normalize(float3(-float2(dx,dy)*2.8,1));
-            o.Normal=normalize(o.Normal+float3(float2(ruido(cara*2.2)-.5,ruido(cara*3.7+13)-.5)*frontal*.08,0));
+            o.Normal=normalize(o.Normal+float3(relieveFrontal,0));
             if (_PasoUsarGrano > .5)
             {
                 // Grano fino del relieve de "Snow 02" (Poly Haven, CC0); las dunas pintadas quedan como estaban.

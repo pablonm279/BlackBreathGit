@@ -14,6 +14,7 @@ public enum EstadoVisibilidadNodoCampania
 
 public class MapaManager : MonoBehaviour
 {
+    internal int ColumnaFinal => scContenedordeNodos ? scContenedordeNodos.ColumnaFinal : ContenedorDeNodos.FinalOriginal;
     const float FraccionPasoActualizacionCullingCaminos = 0.18f;
     const float MargenDecoracionCaminosEnPasos = 0.20f;
     const float MargenCullingCaminosEnPasos = 0.42f;
@@ -166,10 +167,11 @@ public class MapaManager : MonoBehaviour
            zonaId = CampaignManager.Instance.scAtributosZona.ID;
        }
 
-       AplicarMaterialesCaminosZona();
-
        Nodo origen = scContenedordeNodos.ObtenerNodoSegunXY(0,0);
        if (origen == null) return;
+       if (!origen.yatiroConexiones && CampaignManager.Instance)
+           scContenedordeNodos.ConfigurarTrayecto(!CampaignManager.Instance.DebeUsarConfiguracionTutorial());
+       AplicarMaterialesCaminosZona();
        if (origen.yatiroConexiones)
        {
            if (nodoActual == null)
@@ -864,7 +866,7 @@ public class MapaManager : MonoBehaviour
 
        foreach (Nodo nodo in nodosActivosVisibilidad)
        {
-           if (nodo != null && nodo.posXNodo == 11 && (!nodo.revelado || !nodo.FueDescubiertoPorMecanicaEspecial()))
+           if (nodo != null && nodo.EsNodoFinalZona() && (!nodo.revelado || !nodo.FueDescubiertoPorMecanicaEspecial()))
            {
                nodo.ForzarVisiblePorReveladoEspecial();
            }
@@ -1529,7 +1531,7 @@ public class MapaManager : MonoBehaviour
         {
             Nodo nodo = nodos[i];
             puntos[i].original = puntos[i].posicion = nodo.transform.position;
-            puntos[i].fijo = nodo.posXNodo == 0 || nodo.posXNodo == 11;
+            puntos[i].fijo = nodo.posXNodo == 0 || nodo.EsNodoFinalZona();
         }
         Quaternion orientacion = orientacionNormalCampania.Value;
         SeparacionNodosCampania.Resolver(puntos, orientacion * Vector3.right, orientacion * Vector3.up, ProyectarSuelo);
@@ -1564,6 +1566,9 @@ public class MapaManager : MonoBehaviour
             posicionesBaseLocalesNodos[nodo] = posicionBaseLocal;
         }
 
+        // Siempre desde la posición de escena, incluso al recargar o cambiar de región.
+        if (scContenedordeNodos.Ampliado && nodo.posXNodo <= ContenedorDeNodos.ViajeCentral)
+            posicionBaseLocal += nodo.transform.parent.InverseTransformVector(scContenedordeNodos.Retroceso);
         nodo.transform.localPosition = ObtenerPosicionNodoConVariacion(nodo, posicionBaseLocal, mapDecorator);
     }
 
@@ -1574,7 +1579,8 @@ public class MapaManager : MonoBehaviour
             return posicionBaseLocal;
 
         int reliefSeed = mapDecorator != null ? mapDecorator.GetReliefSeed() : 0;
-        int seedNodo = reliefSeed ^ (nodo.posXNodo * 73856093) ^ (nodo.posYNodo * 19349663) ^ 0x4F1BBCDC;
+        int columnaSemilla = nodo.EsViajeCentral ? -ContenedorDeNodos.ViajeCentral : nodo.ColumnaOriginal;
+        int seedNodo = reliefSeed ^ (columnaSemilla * 73856093) ^ (nodo.posYNodo * 19349663) ^ 0x4F1BBCDC;
         System.Random random = new System.Random(seedNodo);
         double angulo = random.NextDouble() * Mathf.PI * 2f;
         double radio = Math.Sqrt(random.NextDouble()) * rango;
@@ -1624,7 +1630,7 @@ public class MapaManager : MonoBehaviour
         {   
             Nodo n = scContenedordeNodos.listTodosNodos[i];
             bool prohibido = n.ProhibidoEnZona != null && n.ProhibidoEnZona.Contains(zonaId);
-            if (prohibido || (!n.yatiroConexiones && n.posXNodo != 11))
+            if (prohibido || (!n.yatiroConexiones && !n.EsNodoFinalZona()))
             {   
                 n.gameObject.SetActive(false);
                 scContenedordeNodos.listTodosNodos.RemoveAt(i);
@@ -1661,7 +1667,7 @@ public class MapaManager : MonoBehaviour
 
         Nodo origen = scContenedordeNodos.ObtenerNodoSegunXY(0, 0);
         Nodo destinoFinal = scContenedordeNodos.listTodosNodos.Find(
-            nodo => nodo != null && nodo.gameObject.activeSelf && nodo.posXNodo == 11);
+            nodo => nodo != null && nodo.gameObject.activeSelf && nodo.EsNodoFinalZona());
         if (origen == null || destinoFinal == null)
         {
             return;
@@ -2034,7 +2040,7 @@ public class MapaManager : MonoBehaviour
             chance = Mathf.RoundToInt(chance * 0.45f);
         }
 
-        if (destino.posXNodo >= 8)
+        if (destino.ColumnaOriginal >= 8)
         {
             chance += 4;
         }
@@ -2184,7 +2190,7 @@ public class MapaManager : MonoBehaviour
                 continue;
             }
 
-            if (nodo.posXNodo < minX || nodo.posXNodo > maxX)
+            if (nodo.ColumnaOriginal < minX || nodo.ColumnaOriginal > maxX)
             {
                 continue;
             }
@@ -2316,7 +2322,7 @@ public class MapaManager : MonoBehaviour
             return false;
         }
 
-        if (nodo.posXNodo <= 0 || nodo.posXNodo >= 11)
+        if (nodo.posXNodo <= 0 || nodo.EsNodoFinalZona() || nodo.EsViajeCentral)
         {
             return false;
         }

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 public class GolpeEnredadera : IAHabilidad
 {
-    internal const int DanioBasePlano = 5;
+    internal const int DanioBasePlano = 7;
 
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
@@ -23,7 +23,7 @@ public class GolpeEnredadera : IAHabilidad
       hAncho = 1;
       esMelee = true;
       hAlcance = 1;
-      hCooldownMax = 0;
+      hCooldownMax = 1; //Un solo golpe por turno
       esHostil = true;
       prioridad = 5;
       costoAP = 1;
@@ -31,9 +31,9 @@ public class GolpeEnredadera : IAHabilidad
       
 
 
-      hActualCooldown = hCooldownMax;
+      hActualCooldown = 0;
 
-      bonusAtaque = 0;
+      bonusAtaque = 1;
       XdDanio = 2;
       daniodX = 8; //2d8
       tipoDanio = 3; //Contundente

@@ -816,6 +816,11 @@ public class TutorialCombate : MonoBehaviour
         bloqueoUI.SetAsFirstSibling();
     }
 
+    internal bool PermiteApuntarObjetivo => !HayPasoGuiado()
+        || EsPasoActual(PasoAtaqueBallesta)
+        || (GuiandoEspadaCorta && faseEspadaCorta == FaseEspadaCorta.ElegirBallestero)
+        || (EsPasoActual(PasoSeleccionDistraer) && !distraerUsado);
+
     private void CalcularHuecosDelPaso(List<Rect> huecos)
     {
         BattleManager batalla = BattleManager.Instance;
@@ -828,15 +833,9 @@ public class TutorialCombate : MonoBehaviour
         {
             AgregarHueco(huecos, BuscarBotonHabilidad<TiroBallestaDeMano>());
         }
-        else if (EsPasoActual(PasoAtaqueBallesta))
-        {
-            AgregarHuecosObjetivos(huecos, batalla);
-        }
         else if (GuiandoEspadaCorta)
         {
             AgregarHueco(huecos, BuscarBotonHabilidad<AtaqueEspadaCorta>());
-            if (faseEspadaCorta == FaseEspadaCorta.ElegirBallestero)
-                AgregarHuecosObjetivos(huecos, batalla);
         }
         else if (EsPasoActual(PasoMovimiento))
         {
@@ -851,7 +850,6 @@ public class TutorialCombate : MonoBehaviour
             if (!distraerUsado)
             {
                 AgregarHueco(huecos, BuscarBotonHabilidad<Distraer>());
-                AgregarHuecosObjetivos(huecos, batalla);
             }
 
             if (PermiteTerminarTurno())
@@ -859,6 +857,8 @@ public class TutorialCombate : MonoBehaviour
                 AgregarHueco(huecos, batalla.UIGOPasarTurno != null ? batalla.UIGOPasarTurno.transform as RectTransform : null);
             }
         }
+
+        if (PermiteApuntarObjetivo) AgregarHuecosObjetivos(huecos, batalla);
     }
 
     private void AgregarHuecosObjetivos(List<Rect> huecos, BattleManager batalla)

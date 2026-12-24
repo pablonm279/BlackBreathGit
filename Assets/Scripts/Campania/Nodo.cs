@@ -58,7 +58,15 @@ public class Nodo : MonoBehaviour
 
   // --- Datos del nodo ---
   public int tipoNodo;     //1-Batalla  2-Elie  3-Evento  4-Claro
-  public int posXNodo;     // 1..11
+  public int posXNodo;
+  internal bool EsViajeCentral { get; set; }
+  // Los destinos preexistentes conservan su tabla y sus límites de generación.
+  int columnaOriginal = -1;
+  internal int ColumnaOriginal
+  {
+    get => columnaOriginal < 0 ? posXNodo : columnaOriginal;
+    set => columnaOriginal = value;
+  }
   public int posYNodo;     // 1..5 (A..E)
   public bool nodoDespejado;
   public int cantidadConexiones = 0;
@@ -488,7 +496,7 @@ public class Nodo : MonoBehaviour
     if (CampaignManager.Instance.DebeUsarConfiguracionTutorial()) { chancesAtajo = 0; } // En Tutorial no hay atajos
     
     Nodo nodoAtajoSubterraneoEncontrado = null;
-    if (UnityEngine.Random.Range(0, 100) < chancesAtajo && posXNodo < 9)
+    if (UnityEngine.Random.Range(0, 100) < chancesAtajo && ColumnaOriginal < 9)
     {
       CampaignManager.Instance.EscribirLog(TRADU.i.Traducir("-Se ha encontrado un atajo subterráneo."));
       nodoAtajoSubterraneoEncontrado = EncontrarAtajo(2, 0);
@@ -505,6 +513,7 @@ public class Nodo : MonoBehaviour
     CampaignManager.Instance?.scTutorialManager?.RevelarEmboscadaMov3AlLlegar(this);
     scMapaManager.RefrescarVisibilidadExploracion();
     CampaignManager.Instance?.MarcarNodoCampaniaTemporal(nodoAtajoSubterraneoEncontrado, TipoHighlightNodoCampania.AtajoSubterraneo);
+    if (tipoNodo != CodigoSettlement) CampaignManager.Instance?.AutoguardarViaje("viaje-llegada"); // el asentamiento ya guarda al abrirse
   }
 
   public Nodo EncontrarAtajo(int X, int Y)
@@ -610,7 +619,7 @@ public class Nodo : MonoBehaviour
       return false;
     }
 
-    if (posXNodo >= 10)
+    if (ColumnaOriginal >= 10)
     {
       return false;
     }
@@ -762,14 +771,14 @@ public class Nodo : MonoBehaviour
 
       IntentarConectar(xadelante, posYNodo, zonaId);
     }
-    else if (posYNodo == 1 && posXNodo < 10)
+    else if (posYNodo == 1 && ColumnaOriginal < 10)
     {
       int random1 = UnityEngine.Random.Range(1, 11);
       if (random1 <= 2) IntentarConectar(xadelante, 1, zonaId);
       else if (random1 <= 4) IntentarConectar(xadelante, 2, zonaId);
       else { IntentarConectar(xadelante, 1, zonaId); IntentarConectar(xadelante, 2, zonaId); }
     }
-    else if (posYNodo == 2 && posXNodo < 10)
+    else if (posYNodo == 2 && ColumnaOriginal < 10)
     {
       int random2 = UnityEngine.Random.Range(1, 6);
       if (random2 == 1) IntentarConectar(xadelante, 1, zonaId);
@@ -778,7 +787,7 @@ public class Nodo : MonoBehaviour
       else if (random2 == 4) { IntentarConectar(xadelante, 2, zonaId); IntentarConectar(xadelante, 3, zonaId); }
       else if (random2 == 5) IntentarConectar(xadelante, 3, zonaId);
     }
-    else if (posYNodo == 3 && posXNodo < 10)
+    else if (posYNodo == 3 && ColumnaOriginal < 10)
     {
       int random3 = UnityEngine.Random.Range(1, 6);
       if (random3 == 1) IntentarConectar(xadelante, 2, zonaId);
@@ -787,7 +796,7 @@ public class Nodo : MonoBehaviour
       else if (random3 == 4) { IntentarConectar(xadelante, 3, zonaId); IntentarConectar(xadelante, 4, zonaId); }
       else if (random3 == 5) { IntentarConectar(xadelante, 3, zonaId); IntentarConectar(xadelante, 2, zonaId); IntentarConectar(xadelante, 4, zonaId); }
     }
-    else if (posYNodo == 4 && posXNodo < 10)
+    else if (posYNodo == 4 && ColumnaOriginal < 10)
     {
       int random4 = UnityEngine.Random.Range(1, 6);
       if (random4 == 1) IntentarConectar(xadelante, 4, zonaId);
@@ -796,7 +805,7 @@ public class Nodo : MonoBehaviour
       else if (random4 == 4) IntentarConectar(xadelante, 4, zonaId);
       else if (random4 == 5) { IntentarConectar(xadelante, 4, zonaId); IntentarConectar(xadelante, 3, zonaId); }
     }
-    else if (posYNodo == 5 && posXNodo < 10)
+    else if (posYNodo == 5 && ColumnaOriginal < 10)
     {
       int random5 = UnityEngine.Random.Range(1, 5);
       if (random5 == 1) IntentarConectar(xadelante, 5, zonaId);
@@ -804,9 +813,9 @@ public class Nodo : MonoBehaviour
       else if (random5 == 3) IntentarConectar(xadelante, 4, zonaId);
       else if (random5 == 4) { IntentarConectar(xadelante, 4, zonaId); IntentarConectar(xadelante, 5, zonaId); }
     }
-    else if (posXNodo == 10)
+    else if (ColumnaOriginal == 10)
     {
-      IntentarConectar(11, 10, zonaId);
+      IntentarConectar(xadelante, 10, zonaId);
     }
 
     float chanceRamaCentral = 0.5f;
@@ -820,14 +829,14 @@ public class Nodo : MonoBehaviour
     }
 
     if (DestinosPosibles.Count == 1 &&
-        posXNodo < 10 &&
+        ColumnaOriginal < 10 &&
         posYNodo >= 3 && posYNodo <= 5 &&
         UnityEngine.Random.value < chanceRamaCentral)
     {
       IntentarAgregarRamaCentral(xadelante, zonaId);
     }
 
-    if (DestinosPosibles.Count == 0 && posXNodo < 10)
+    if (DestinosPosibles.Count == 0 && ColumnaOriginal < 10)
       ConectarFallbackSiguienteColumna(xadelante, zonaId);
   }
 
@@ -1375,9 +1384,9 @@ public class Nodo : MonoBehaviour
     }
   }
 
-  bool EsNodoFinalZona()
+  internal bool EsNodoFinalZona()
   {
-    return posXNodo == 11;
+    return ColumnaOriginal == ContenedorDeNodos.FinalOriginal;
   }
 
   void AsegurarNodoFinalSiempreRevelado()
@@ -1748,7 +1757,7 @@ public class Nodo : MonoBehaviour
       || data.nodoRitual
       || data.tipoNodo == 15
       || data.tipoNodo == 16
-      || data.x == 11
+      || EsNodoFinalZona()
       || (data.tipoNodo == CodigoSettlement && data.revelado)
       || (data.tipoNodo == 11 && data.revelado);
   }
@@ -2981,6 +2990,7 @@ public class Nodo : MonoBehaviour
         tm.SiguientePaso();
     }
 
+    CampaignManager.Instance.AutoguardarViaje("viaje-salida");
     CampaignManager.Instance.MoviendoCaravana = true;
     LimpiarPulsosMovimientoNodos();
     RuntimeAnalytics.TrackDesign(
@@ -4657,6 +4667,16 @@ if (esLaLider)
   const int ChancePasoEliteABatalla = 30;
   const int ChancePasoEliteAEvento = 10;
 
+  // La tirada es por destino y se conserva al explorar, revelar o cargar.
+  internal static int TipoViajeCentral(int tirada)
+  {
+    if (tirada < 65) return 1;  // Batalla
+    if (tirada < 80) return 8;  // Élite
+    if (tirada < 85) return 11; // Emboscada de caravana
+    if (tirada < 95) return 2;  // Evento
+    return 14;                  // Santuario de Purificadores
+  }
+
   void Revelar(bool esAtajo, bool permitirNodoMisterioso)
   {
     if (DebeMantenerMisteriosoHastaExpedicion())
@@ -4683,11 +4703,15 @@ if (esLaLider)
     //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
    
-    if (tipoNodo == 0)
+    if (tipoNodo == 0 && EsViajeCentral)
+    {
+      tipoNodo = TipoViajeCentral(UnityEngine.Random.Range(0, 100));
+    }
+    else if (tipoNodo == 0)
     {
       int rand = UnityEngine.Random.Range(1, 8);
 
-      if (posXNodo == 1)
+      if (ColumnaOriginal == 1)
       {
         switch (rand)
         {
@@ -4703,7 +4727,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 2)
+      if (ColumnaOriginal == 2)
       {
         switch (rand)
         {
@@ -4718,7 +4742,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 3)
+      if (ColumnaOriginal == 3)
       {
         switch (rand)
         {
@@ -4733,7 +4757,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 4)
+      if (ColumnaOriginal == 4)
       {
         switch (rand)
         {
@@ -4748,7 +4772,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 5)
+      if (ColumnaOriginal == 5)
       {
         switch (rand)
         {
@@ -4763,7 +4787,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 6)
+      if (ColumnaOriginal == 6)
       {
         switch (rand)
         {
@@ -4778,7 +4802,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 7)
+      if (ColumnaOriginal == 7)
       {
         switch (rand)
         {
@@ -4793,7 +4817,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 8)
+      if (ColumnaOriginal == 8)
       {
         switch (rand)
         {
@@ -4808,7 +4832,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 9)
+      if (ColumnaOriginal == 9)
       {
         switch (rand)
         {
@@ -4823,7 +4847,7 @@ if (esLaLider)
       }
       //1 Batalla - 2 Evento - 3 Claro - 4 Asentamiento (NO) - 5 Recurso
     // 6 Comercio - 7 Sequito -8 Elite -11 Emboscada - 14 Santuario
-      if (posXNodo == 10)
+      if (ColumnaOriginal == 10)
       {
         switch (rand)
         {
@@ -4836,7 +4860,7 @@ if (esLaLider)
           case 7: tipoNodo = 3; break;
         }
       }
-      if (posXNodo == 11) { tipoNodo = 10; }
+      if (ColumnaOriginal == 11) { tipoNodo = 10; }
 
       // Paso Vientohelado: menos combates comunes y élite para compensar los combates de ritual Kale'Tav.
       // Solo en la tirada inicial del tipo (no afecta nodos ya revelados ni cargados desde save).
@@ -4857,8 +4881,8 @@ if (esLaLider)
     }
 
     //Correctores por zona
-    //Nedukazal no tiene Santuarios
-    if (CampaignManager.Instance.scAtributosZona.ID == 3) //Nedukazal
+    // En Nedukazal sólo el viaje central admite un santuario.
+    if (!EsViajeCentral && CampaignManager.Instance.scAtributosZona.ID == 3)
     {
       if (tipoNodo == 14) tipoNodo = 1; //Santuario a Batalla normal
     }

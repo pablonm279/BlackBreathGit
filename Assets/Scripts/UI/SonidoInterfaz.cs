@@ -49,7 +49,7 @@ public sealed class SonidoInterfaz : MonoBehaviour
         actual.voz.playOnAwake=false;
         actual.voz.ignoreListenerPause=true;
         actual.voz.spatialBlend=0;
-        foreach(string id in new[]{"Roce","Pulso","Cierre","Ruta"})
+        foreach(string id in new[]{"Roce","Pulso","Cierre","Ruta","Equipar","QuitarEquipo"})
             actual.clips[id]=Resources.Load<AudioClip>("Ascua/"+id);
     }
 
@@ -63,7 +63,7 @@ public sealed class SonidoInterfaz : MonoBehaviour
         if(!actual || !Application.isPlaying)return;
         if(Prioridad(id)>Prioridad(actual.pendiente))actual.pendiente=id;
     }
-    static int Prioridad(string id)=>id switch {"Cierre"=>4,"Pulso"=>3,"Ruta"=>2,"Roce"=>1,_=>0};
+    static int Prioridad(string id)=>id switch {"Equipar" or "QuitarEquipo"=>5,"Cierre"=>4,"Pulso"=>3,"Ruta"=>2,"Roce"=>1,_=>0};
 
     void LateUpdate()
     {
@@ -86,7 +86,7 @@ public sealed class SonidoInterfaz : MonoBehaviour
         if(id==null || (id=="Roce" && Time.unscaledTime-ultimoRoce<.075f))return;
         ultimoRoce=Time.unscaledTime;
         var clip=clips[id];
-        float ganancia=id=="Roce"?.36f:.64f;
+        float ganancia=id switch {"Roce"=>.36f,"Equipar"=>.53f,"QuitarEquipo"=>.46f,_=>.64f};
         AjustesAudio.AplicarVolumenSfx(voz,1f);
         if(clip)voz.PlayOneShot(clip,ganancia);
 #if UNITY_EDITOR

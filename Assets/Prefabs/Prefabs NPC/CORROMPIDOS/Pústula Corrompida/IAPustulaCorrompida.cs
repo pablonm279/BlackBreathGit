@@ -777,6 +777,10 @@ public sealed class ReaccionMuertePustulaCorrompida : Reaccion
         {
             descripcion = "Reação: Ao morrer, explode, causando dano às unidades adjacentes e ao atacante (se o ataque foi corpo a corpo).";
         }
+        else if (TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
+        {
+            descripcion = "反应：死亡时爆炸，对相邻单位及攻击者（若为近战攻击）造成伤害。";
+        }
         scEstaUnidad = GetComponent<Unidad>();
     }
 

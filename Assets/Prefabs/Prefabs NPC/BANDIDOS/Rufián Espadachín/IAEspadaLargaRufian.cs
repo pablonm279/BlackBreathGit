@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class IAEspadaLargaRufian : IAHabilidad
 {
-    private const int BonusAtaque = 1;
-    private const int DadosDanio = 2;
+    private const int BonusAtaque = 2;
+    private const int DadosDanio = 3;
     private const int CarasDanio = 8;
     private const int DanioPlano = 3;
     private const int TipoDanioCortante = 2;

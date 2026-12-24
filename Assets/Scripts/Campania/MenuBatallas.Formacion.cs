@@ -393,6 +393,7 @@ public partial class MenuBatallas
             var retrato=Imagen(ficha,"Retrato",x-111,-4,222,297,foto,Color.white);
             retrato.preserveAspect=true;
             retrato.gameObject.AddComponent<FundidoSello>().visible=.93f;
+            EspejoRetratoUI.Aplicar(retrato);
             Texto(ficha,nombreVisible,6,211,ancho-12,48,38,Color.black,Centro);
             var nombre=Texto(ficha,nombreVisible,6,208,ancho-12,48,38,Marfil,Centro);
             Linea(ficha,x-92,263,184,9,new Color32(104,69,49,255));
@@ -703,7 +704,9 @@ public partial class MenuBatallas
                 if(miliciano!=null)
                 {
                     Imagen(marco,"Escudo",0,0,79,85,VistaMilicia.Escudo,Color.white);
-                    Imagen(marco,"Retrato",6,6,67,65,foto,Color.white).preserveAspect=true;
+                    var imagen=Imagen(marco,"Retrato",6,6,67,65,foto,Color.white);
+                    imagen.preserveAspect=true;
+                    EspejoRetratoUI.Aplicar(imagen);
                 }
                 else
                 {
@@ -713,7 +716,9 @@ public partial class MenuBatallas
                 {
                     marco.gameObject.AddComponent<RectMask2D>();
                     float alto=Mathf.Max(85,79*foto.rect.height/Mathf.Max(1,foto.rect.width));
-                    Imagen(marco,"Retrato",0,0,79,alto,foto,Color.white).preserveAspect=true;
+                    var imagen=Imagen(marco,"Retrato",0,0,79,alto,foto,Color.white);
+                    imagen.preserveAspect=true;
+                    EspejoRetratoUI.Aplicar(imagen);
                 }
                 Marco(marco,new Color(.68f,.49f,.31f,.56f));
                 }
@@ -1136,5 +1141,48 @@ internal sealed class BotonFormacion : MonoBehaviour,IPointerEnterHandler,IPoint
         arrastrando=false;
         var objeto=e.pointerCurrentRaycast.gameObject;
         soltar?.Invoke(objeto?objeto.GetComponentInParent<BotonFormacion>()?.destino:null);
+    }
+}
+
+[DisallowMultipleComponent]
+internal sealed class EspejoRetratoUI : BaseMeshEffect
+{
+    private readonly System.Collections.Generic.List<UIVertex> triangulos =
+        new System.Collections.Generic.List<UIVertex>(24);
+
+    internal static void Aplicar(Image imagen, bool espejar = true)
+    {
+        if (!imagen) return;
+        if (!imagen.TryGetComponent(out EspejoRetratoUI efecto) && espejar)
+            efecto = imagen.gameObject.AddComponent<EspejoRetratoUI>();
+        if (efecto) efecto.enabled = espejar;
+    }
+
+    public override void ModifyMesh(VertexHelper vertices)
+    {
+        if (!IsActive() || vertices.currentVertCount == 0) return;
+        triangulos.Clear();
+        vertices.GetUIVertexStream(triangulos);
+        float izquierda = float.PositiveInfinity;
+        float derecha = float.NegativeInfinity;
+        foreach (UIVertex vertice in triangulos)
+        {
+            izquierda = Mathf.Min(izquierda, vertice.position.x);
+            derecha = Mathf.Max(derecha, vertice.position.x);
+        }
+
+        // Espejar la imagen sobre su centro, sin mover el RectTransform ni tocar su sprite.
+        for (int i = 0; i < triangulos.Count; i += 3)
+        {
+            UIVertex a = triangulos[i], b = triangulos[i + 1], c = triangulos[i + 2];
+            a.position.x = izquierda + derecha - a.position.x;
+            b.position.x = izquierda + derecha - b.position.x;
+            c.position.x = izquierda + derecha - c.position.x;
+            triangulos[i] = a;
+            triangulos[i + 1] = c;
+            triangulos[i + 2] = b;
+        }
+        vertices.Clear();
+        vertices.AddUIVertexTriangleStream(triangulos);
     }
 }

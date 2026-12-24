@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class GameOverManager : MonoBehaviour
 {
@@ -8,6 +9,16 @@ public class GameOverManager : MonoBehaviour
 
     [Header("Audio")]
     [SerializeField] float fadeOutMusica = 0.5f;
+
+    private void OnEnable()
+    {
+        var continuar = GetComponentInChildren<Button>();
+        if (continuar != null)
+        {
+            RespuestaSonoraUI.Vincular(continuar, "Cierre");
+            continuar.Select();
+        }
+    }
 
     // Alias para enganchar directo al boton "Continuar".
     public void Continuar()

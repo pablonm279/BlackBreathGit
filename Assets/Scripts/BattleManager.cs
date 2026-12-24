@@ -1036,6 +1036,7 @@ public class BattleManager : MonoBehaviour
         }
 
         retratoPers.sprite = retratoActual;
+        EspejoRetratoUI.Aplicar(retratoPers, !unidadActiva.EsEnemigoParaJugador());
         retratoPers.enabled = retratoActual != null;
       }
 
@@ -1951,12 +1952,12 @@ public class BattleManager : MonoBehaviour
         ? "Enemy reinforcement " + nombreRefuerzo + " lowers allied valour (-1 VAL)."
         : enChino
           ? "敌方增援 " + nombreRefuerzo + " 降低了友军的勇气（-1 勇气）。"
-          : "El refuerzo enemigo " + nombreRefuerzo + " reduce la Valentía aliada (-1 VAL).")
+          : IdiomaPortuguesActivo() ? "O reforço inimigo " + nombreRefuerzo + " reduz a Valentia aliada (-1 VAL)." : "El refuerzo enemigo " + nombreRefuerzo + " reduce la Valentía aliada (-1 VAL).")
       : (enIngles
         ? "Allied reinforcement " + nombreRefuerzo + " boosts allied valour (+1 VAL)."
         : enChino
           ? "友方增援 " + nombreRefuerzo + " 提升了友军的勇气（+1 勇气）。"
-          : "El refuerzo aliado " + nombreRefuerzo + " aumenta la Valentía aliada (+1 VAL).");
+          : IdiomaPortuguesActivo() ? "O reforço aliado " + nombreRefuerzo + " aumenta a Valentia aliada (+1 VAL)." : "El refuerzo aliado " + nombreRefuerzo + " aumenta la Valentía aliada (+1 VAL).");
     EscribirLog(CombatLogFormatter.EventoValour(mensajeValentia), false);
 
     if (scUIInfoChar != null)
@@ -2010,7 +2011,7 @@ public class BattleManager : MonoBehaviour
         ? "Global Valour Very High (" + valourMostrado + "%): allies gain +15% damage and +1 AP this round."
         : enChino
           ? "全局勇气极高（" + valourMostrado + "%）：友军本回合获得 +15% 伤害和 +1 行动点。"
-          : "Valentía global Muy Alta (" + valourMostrado + "%): los aliados ganan +15% daño y +1 AP esta ronda."));
+          : IdiomaPortuguesActivo() ? "Valentia global Muito Alta (" + valourMostrado + "%): os aliados ganham +15% de dano e +1 PA nesta rodada." : "Valentía global Muy Alta (" + valourMostrado + "%): los aliados ganan +15% daño y +1 PA esta ronda."));
       AplicarBuffGlobalValourDanio(aliadosJugador);
       AplicarBuffGlobalValourAP(aliadosJugador);
       return;
@@ -2022,7 +2023,7 @@ public class BattleManager : MonoBehaviour
         ? "Global Valour High (" + valourMostrado + "%): allies gain +1 AP this round."
         : enChino
           ? "全局勇气高（" + valourMostrado + "%）：友军本回合获得 +1 行动点。"
-          : "Valentía global Alta (" + valourMostrado + "%): los aliados ganan +1 AP esta ronda."));
+          : IdiomaPortuguesActivo() ? "Valentia global Alta (" + valourMostrado + "%): os aliados ganham +1 PA nesta rodada." : "Valentía global Alta (" + valourMostrado + "%): los aliados ganan +1 PA esta ronda."));
       AplicarBuffGlobalValourAP(aliadosJugador);
       return;
     }
@@ -2033,7 +2034,7 @@ public class BattleManager : MonoBehaviour
         ? "Global Valour Very Low (" + valourMostrado + "%): all allies roll Mental Save (DC 15 - current VAL, min 8 max 22). On fail: flee in shame (max 1 per round)."
         : enChino
           ? "全局勇气极低（" + valourMostrado + "%）：所有友军进行心智豁免（难度 = 15 - 当前勇气，最低8最高22）。若失败：羞愧地逃跑（每回合最多1名）。"
-          : "Valentía global Muy Baja (" + valourMostrado + "%): todos los aliados tiran TS Mental (DC 15 - VAL actual, mín 8 máx 22). Si fallan: huyen avergonzados (máx 1 por ronda)."));
+          : IdiomaPortuguesActivo() ? "Valentia global Muito Baixa (" + valourMostrado + "%): todos os aliados fazem TS Mental (CD 15 - VAL atual, mín 8 máx 22). Se falharem: fogem envergonhados (máx 1 por rodada)." : "Valentía global Muy Baja (" + valourMostrado + "%): todos los aliados tiran TS Mental (DC 15 - VAL actual, mín 8 máx 22). Si fallan: huyen avergonzados (máx 1 por ronda)."));
       AplicarChequeoMoralGlobal(aliadosJugador, true);
       return;
     }
@@ -2041,10 +2042,10 @@ public class BattleManager : MonoBehaviour
     if (valourGlobalPct < UmbralValourBajo)
     {
       EscribirLog(CombatLogFormatter.EventoValour(enIngles
-        ? "Global Valour Low (" + valourMostrado + "%): all allies roll Mental Save (DC 15 - current VAL, min 8 max 22). On fail: Doubting 1 round (-10% damage, -1 Defense)."
+        ? "Global Valour Low (" + valourMostrado + "%): all allies roll Mental Save (DC 15 - current VAL, min 8 max 22). On fail: Doubting for 1 turn (-10% damage, -1 Defense)."
         : enChino
           ? "全局勇气低（" + valourMostrado + "%）：所有友军进行心智豁免（难度 = 15 - 当前勇气，最低8最高22）。若失败：获得持续1回合的犹疑（-10% 伤害，-1 防御）。"
-          : "Valentía global Baja (" + valourMostrado + "%): todos los aliados tiran TS Mental (DC 15 - VAL actual, mín 8 máx 22). Si fallan: Dudando 1 ronda (-10% daño, -1 Defensa)."));
+          : IdiomaPortuguesActivo() ? "Valentia global Baixa (" + valourMostrado + "%): todos os aliados fazem TS Mental (CD 15 - VAL atual, mín 8 máx 22). Se falharem: Hesitante por 1 turno (-10% de dano, -1 Defesa)." : "Valentía global Baja (" + valourMostrado + "%): todos los aliados tiran TS Mental (DC 15 - VAL actual, mín 8 máx 22). Si fallan: Dudando 1 turno (-10% daño, -1 Defensa)."));
       AplicarChequeoMoralGlobal(aliadosJugador, false);
     }
   }
@@ -2259,7 +2260,7 @@ public class BattleManager : MonoBehaviour
       ? nombreAliado + " fails Mental Save (DC " + dc + ") and flees the battle in shame."
       : enChino
         ? nombreAliado + "未通过心智豁免（难度 " + dc + "），羞愧地逃离了战斗。"
-        : nombreAliado + " falla la TS Mental (DC " + dc + ") y huye avergonzado de la batalla."));
+        : IdiomaPortuguesActivo() ? nombreAliado + " falha no TS Mental (CD " + dc + ") e foge envergonhado da batalha." : nombreAliado + " falla la TS Mental (DC " + dc + ") y huye avergonzado de la batalla."));
     return true;
   }
 
@@ -2312,18 +2313,18 @@ public class BattleManager : MonoBehaviour
     if (porLimiteHuida)
     {
       EscribirLog(CombatLogFormatter.EventoValour(enIngles
-        ? nombreAliado + " fails Mental Save (DC " + dc + "). Doubting applied for 1 round (-10% damage, -1 Defense). Flee limit reached this round."
+        ? nombreAliado + " fails Mental Save (DC " + dc + "). Doubting applied for 1 turn (-10% damage, -1 Defense). Flee limit reached this round."
         : enChino
           ? nombreAliado + "未通过心智豁免（难度 " + dc + "）。获得持续1回合的犹疑（-10% 伤害，-1 防御）。本回合逃跑名额已用完。"
-          : nombreAliado + " falla la TS Mental (DC " + dc + "). Se aplica Dudando por 1 ronda (-10% daño, -1 Defensa). Se alcanzó el límite de huida en esta ronda."));
+          : IdiomaPortuguesActivo() ? nombreAliado + " falha no TS Mental (CD " + dc + "). Fica Hesitante por 1 turno (-10% de dano, -1 Defesa). Limite de fugas atingido nesta rodada." : nombreAliado + " falla la TS Mental (DC " + dc + "). Se aplica Dudando por 1 turno (-10% daño, -1 Defensa). Se alcanzó el límite de huida en esta ronda."));
     }
     else
     {
       EscribirLog(CombatLogFormatter.EventoValour(enIngles
-        ? nombreAliado + " fails Mental Save (DC " + dc + ") and becomes Doubting for 1 round (-10% damage, -1 Defense)."
+        ? nombreAliado + " fails Mental Save (DC " + dc + ") and becomes Doubting for 1 turn (-10% damage, -1 Defense)."
         : enChino
           ? nombreAliado + "未通过心智豁免（难度 " + dc + "），获得持续1回合的犹疑（-10% 伤害，-1 防御）。"
-          : nombreAliado + " falla la TS Mental (DC " + dc + ") y entra en Dudando por 1 ronda (-10% daño, -1 Defensa)."));
+          : IdiomaPortuguesActivo() ? nombreAliado + " falha no TS Mental (CD " + dc + ") e fica Hesitante por 1 turno (-10% de dano, -1 Defesa)." : nombreAliado + " falla la TS Mental (DC " + dc + ") y entra en Dudando por 1 turno (-10% daño, -1 Defensa)."));
     }
   }
 
@@ -2427,8 +2428,8 @@ public class BattleManager : MonoBehaviour
       if (RegistrarRecargaInicial(habilidad, maximaInicial, out int recarga))
       {
         // Consumir el mismo sorteo para conservar las recargas de los demás.
-        // La mordida entra lista y sólo se bloquea después de usarla.
-        habilidad.hActualCooldown = habilidad is IAMordidaVagranilo || habilidad is IAMordidaVagraniloMayor
+        // La mordida y el golpe del Treant entran listos y sólo se bloquean después de usarlos.
+        habilidad.hActualCooldown = habilidad is IAMordidaVagranilo || habilidad is IAMordidaVagraniloMayor || habilidad is GolpeEnredadera
           ? 0 : recarga;
       }
     }
@@ -2742,6 +2743,7 @@ public class BattleManager : MonoBehaviour
     {
       TRADU.IdiomaIngles => lider.sNombre + " leads the Caravan into battle.",
       TRADU.IdiomaPortugues => lider.sNombre + " lidera a Caravana na batalha.",
+      TRADU.IdiomaChinoSimplificado => lider.sNombre + "率领车队投入战斗。",
       _ => lider.sNombre + " lidera a la Caravana en combate."
     };
 
@@ -2756,6 +2758,11 @@ public class BattleManager : MonoBehaviour
     }
 
     NotificarCambioValourGlobal();
+  }
+
+  private static bool IdiomaPortuguesActivo()
+  {
+    return TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaPortugues;
   }
 
   int ObtenerRondaAparicionViasEscape()
@@ -3997,6 +4004,61 @@ public class BattleManager : MonoBehaviour
     return true;
   }
 
+  private bool confirmandoObjetivoMando;
+
+  internal bool PuedeApuntarConMando => isActiveAndEnabled && SeleccionandoObjetivo && HabilidadActiva
+    && unidadActiva && !unidadActiva.GetComponent<IAUnidad>() && !unidadActiva.TurnoInterrumpidoPorDerribo
+    && !bOcupado && !confirmandoObjetivoMando && !HayContraataquesPendientes
+    && !EntradaBatallaBloqueadaPorUI && !PausaCombateActiva && !EsperaPorLecturaLogActiva
+    && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual)
+    && !ShiftPreviewHoverHostilPresionado() && !PreviewHoverHostilActivo()
+    && (!scTutorialCombate || scTutorialCombate.PermiteApuntarObjetivo)
+    && (!TutorialTooltipManager.Instance || !TutorialTooltipManager.Instance.EstaMostrandoTooltip)
+    && !EntradaTextoUI.BloquearAtajos && !Hotkeys.Capturing;
+
+  private Casilla CentroObjetivoMando(Unidad objetivo)
+  {
+    var centros = HabilidadActiva.lCasillasafectadas;
+    if (centros == null || HabilidadActiva.poneObstaculo) return null;
+    if (centros.Contains(objetivo.CasillaPosicion)) return objetivo.CasillaPosicion;
+    // Una parte de una unidad grande puede estar en alcance aunque su ancla quede afuera.
+    if (objetivo.bGrande)
+      foreach (Casilla centro in centros)
+        if (centro && centro.Presente == objetivo.gameObject) return centro;
+    return null;
+  }
+
+  internal bool EsObjetivoDeCruceta(Unidad objetivo)
+  {
+    return objetivo && objetivo.isActiveAndEnabled && objetivo.CasillaPosicion && objetivo.HP_actual > 0
+      && (VistaTacticaActiva ? objetivo.CasillaPosicion.RetratoTacticoVisible && Camera.main
+        : objetivo.uImage && objetivo.uImage.isActiveAndEnabled)
+      && !objetivo.EstaOcultoVisualmenteParaJugador()
+      && !(HabilidadActiva.esMelee && objetivo.estado_Volando)
+      && !(HabilidadActiva.esHostil && objetivo.ObtenerEstaEscondido() > 0)
+      && (!HabilidadActivaSeleccionaCasilla() || CentroObjetivoMando(objetivo));
+  }
+
+  internal async void ConfirmarObjetivoConMando(Unidad objetivo)
+  {
+    if (!PuedeApuntarConMando || !lUnidadesPosiblesHabilidadActiva.Contains(objetivo)
+      || !EsObjetivoDeCruceta(objetivo) || frameUltimoClickUnidadCentralizado == Time.frameCount) return;
+
+    confirmandoObjetivoMando = true;
+    frameUltimoClickUnidadCentralizado = Time.frameCount;
+    try
+    {
+      if (HabilidadActivaSeleccionaCasilla())
+        await CentroObjetivoMando(objetivo).ConfirmarCentroConMando();
+      else
+        await objetivo.ResolverObjetivoDirecto(HabilidadActiva);
+    }
+    finally
+    {
+      confirmandoObjetivoMando = false;
+    }
+  }
+
   private bool HabilidadActivaSeleccionaCasilla()
   {
     return HabilidadActiva != null
@@ -4837,6 +4899,9 @@ public class BattleManager : MonoBehaviour
     && !unidadActiva.TurnoInterrumpidoPorDerribo && !bOcupado && !SeleccionandoObjetivo
     && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual);
 
+  // Se puede reanudar la marcha cuando termina la acción, aunque siga visible su descripción.
+  internal bool PuedeDarPasoConMando => MuestraFinTurnoMando && !confirmandoObjetivoMando && !HayContraataquesPendientes;
+
   internal bool PuedeCancelarObjetivoConMando => unidadActiva && HabilidadActiva && !PausaCombateActiva
     && !EntradaBatallaBloqueadaPorUI && !Hotkeys.TutorialBattle && !EsperaPorLecturaLogActiva
     && (!scUIInfoChar || !scUIInfoChar.unidadFijadaActual);
@@ -4896,6 +4961,10 @@ public class BattleManager : MonoBehaviour
     if (VistaCombateCompacta)
       ResolverFilasEstadosCompactas();
     SincronizarMarcasHabilidadActiva();
+    Unidad hover = unidadHoverBajoMouse;
+    scUIBarraOrdenTurno?.MostrarHoverHostil(hover != null && hover.isActiveAndEnabled
+      && hover.HP_actual > 0f && hover.EsEnemigoParaJugador()
+      && !hover.EstaOcultoVisualmenteParaJugador() && hover.TieneMarcaHostilVisible ? hover : null);
     ActualizarTextoSeleccionObjetivo();
     ActualizarPreviewAmenazaMeleeIA();
   }
@@ -4919,6 +4988,7 @@ public class BattleManager : MonoBehaviour
 
   private void LimpiarInteraccionCampoPorUI()
   {
+    scUIBarraOrdenTurno?.MostrarHoverHostil(null);
     ActualizarMarcadoHoverObstaculo(null);
     LimpiarFadeHoverObjetivoHabilidad();
     ActualizarFadeGrupoBotonObjetivo(null, null);
@@ -5361,13 +5431,13 @@ public class BattleManager : MonoBehaviour
       return;
     }
 
-    TextMeshProUGUI tmp = txtSeleccionaobj.GetComponentInChildren<TextMeshProUGUI>(true);
-
     if (!SeleccionandoObjetivo || HabilidadActiva == null)
     {
       txtSeleccionaobj.SetActive(false);
       return;
     }
+
+    TextMeshProUGUI tmp = txtSeleccionaobj.GetComponentInChildren<TextMeshProUGUI>(true);
 
     bool hayObjetivos = (lUnidadesPosiblesHabilidadActiva != null && lUnidadesPosiblesHabilidadActiva.Count > 0) ||
                         (lObstaculosPosiblesHabilidadActiva != null && lObstaculosPosiblesHabilidadActiva.Count > 0);
@@ -6432,6 +6502,16 @@ public class BattleManager : MonoBehaviour
     }
 
 
+  }
+
+  internal void DerrumbarBandoEnemigo(Unidad jefe)
+  {
+    enemigosRefuerzos.Clear();
+    ActualizarRefuerzosUI();
+    foreach (Unidad enemigo in new List<Unidad>(ladoA.unidadesLado))
+    {
+      if (enemigo != null && enemigo != jefe) enemigo.UnidadMuere();
+    }
   }
 
   public void ChequearFinBatalla()

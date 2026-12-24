@@ -38,7 +38,7 @@ public class IAMordiscoArdiente : IAHabilidad
       bonusdadocrit = 1;
       bonusAtaque = 2;
       XdDanio = 2;
-      daniodX = 6; //2d6
+      daniodX = 10; //2d10
       tipoDanio = 1; //Fuego
 
 

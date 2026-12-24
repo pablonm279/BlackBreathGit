@@ -9,6 +9,23 @@ public class UIBarraOrdenTurno : MonoBehaviour
     private readonly List<GameObject> tarjetasInstanciadas = new List<GameObject>();
     private readonly List<UITarjetaBarraOrdenTurno> tarjetasComponentes = new List<UITarjetaBarraOrdenTurno>();
     private Coroutine actualizacionTrasSalidaRoutine;
+    private Unidad unidadHoverHostil;
+
+    internal void MostrarHoverHostil(Unidad unidad)
+    {
+        if (ReferenceEquals(unidadHoverHostil, unidad)) return;
+        unidadHoverHostil = unidad;
+        foreach (var tarjeta in tarjetasComponentes)
+        {
+            if (tarjeta != null)
+                tarjeta.MostrarHoverHostil(unidad != null && tarjeta.scUnidad == unidad);
+        }
+    }
+
+    private void OnDisable()
+    {
+        MostrarHoverHostil(null);
+    }
 
     internal void EnfocarUnidad(Unidad unidad)
     {
@@ -79,6 +96,7 @@ public class UIBarraOrdenTurno : MonoBehaviour
             }
 
             scTarjeta.Configurar(lUnidades[i], i);
+            scTarjeta.MostrarHoverHostil(unidadHoverHostil != null && scTarjeta.scUnidad == unidadHoverHostil);
         }
     }
 

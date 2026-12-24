@@ -150,6 +150,7 @@ public static class GraphicsQuality
   private static bool migrated;
   private static string appliedSignature;
   private static bool cacheValid;
+  private static int nivelCacheado = -1; // evita leer PlayerPrefs en cada consulta (hay varias por cuadro)
   private static Settings cache;
 
   public static event Action Changed;
@@ -160,8 +161,13 @@ public static class GraphicsQuality
   {
     get
     {
+      if (nivelCacheado >= 0) { return nivelCacheado; }
+
       EnsureMigrated();
-      return Mathf.Clamp(PlayerPrefs.GetInt(PrefIndex, QualitySettings.GetQualityLevel()), 0, LevelCount - 1);
+      int nivel = Mathf.Clamp(PlayerPrefs.GetInt(PrefIndex, QualitySettings.GetQualityLevel()), 0, LevelCount - 1);
+      // Sin preferencia guardada no se recuerda: LinuxDeckRuntime puede escribirla durante el arranque.
+      if (PlayerPrefs.HasKey(PrefIndex)) { nivelCacheado = nivel; }
+      return nivel;
     }
   }
 
@@ -235,6 +241,7 @@ public static class GraphicsQuality
     EnsureMigrated();
     level = Mathf.Clamp(level, 0, LevelCount - 1);
     PlayerPrefs.SetInt(PrefIndex, level);
+    nivelCacheado = -1;
     if (clearOverrides)
     {
       ClearOverridesInternal();
@@ -492,6 +499,7 @@ public static class GraphicsQuality
   private static void NotifyChanged()
   {
     cacheValid = false;
+    nivelCacheado = -1;
     Action handler = Changed;
     if (handler != null) { handler(); }
   }

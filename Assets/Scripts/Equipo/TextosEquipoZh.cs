@@ -682,5 +682,13 @@ public static class TextosEquipoZh
         { "−{0}% physical damage taken from ranged attacks", "受到的远程物理伤害 −{0}%" },
         { "−{0}% physical damage taken from ranged attacks.", "受到的远程物理伤害 −{0}%。" },
         { "−{0}% physical damage taken.", "受到的物理伤害 −{0}%。" },
+        { "EQUIPMENT COMPARISON", "装备对比" },
+        { "HOVERED ITEM", "所选物品" },
+        { "EQUIPPED", "已装备" },
+        { "Level ", "等级 " },
+        { "SHARED GRANTED ABILITY", "共有的附带技能" },
+        { "GRANTED ABILITY", "附带技能" },
+        { "SHARED GRANTED ABILITIES", "共有的附带技能" },
+        { "GRANTED ABILITIES", "附带技能" },
     };
 }

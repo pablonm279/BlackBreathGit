@@ -154,7 +154,7 @@ public sealed partial class PanelCampamentoCamino : MonoBehaviour
         Arte(Caja(enlaceProtector,"Medallón",10,10,92,92),"AscuaOrla");
         var recorte = Arte(Caja(enlaceProtector,"Recorte",14,14,84,84),"AscuaOrla");
         recorte.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-        retrato = Sólido(Caja(recorte.transform,"Retrato",-10,-2,104,104),Color.white);
+        retrato = Sólido(Caja(recorte.transform,"Retrato",-5,-2,104,104),Color.white);
         FichaPersonajeCampania.AplicarFiltro(retrato);
         retrato.preserveAspect = true;
 
@@ -258,13 +258,13 @@ public sealed partial class PanelCampamentoCamino : MonoBehaviour
             + L("\nQuizá puedas convencerlos de que se unan a tu caravana.","\nPerhaps you can convince them to join your caravan.",
                 "\nTalvez você consiga convencê-los a se juntar à sua caravana.","\n或许你能说服他们加入车队。");
         grupo.text = L("SÉQUITO","RETINUE","SÉQUITO","随行团");
-        cargo.text = L("PROTECTOR","PROTECTOR","PROTETOR","守卫");
+        cargo.text = L("GUARDIÁN","GUARDIAN","GUARDIÃO","守卫");
         nombreSequito.text = refugiados ? L("Refugiados","Refugees","Refugiados","难民") : VistaSequitoCampania.Nombre(menu,idSequito);
         string n = nombreProtector.text = protector ? protector.sNombre : "—";
         claseProtector.text = FichaPersonajeCampania.ClaseYNivel(protector);
         plaza.color = libre ? LibroUI.Verde : Aviso;
         plaza.text = libre ? L("Hay una plaza para ","Room for ","Há uma vaga para ","有空位可招募 ") + n
-            : L("Sin plaza para el protector","No room for the protector","Sem vaga para o protetor","守卫没有空位");
+            : L("Sin plaza para el guardián","No room for the guardian","Sem vaga para o guardião","守卫没有空位");
         bool pendiente = CM.ObraEnCurso(MenuCaravana.ObraTiendas); // una orden sin empezar no bloquea: se cancela y se mejora ya
         bool mejorar = !libre && !pendiente && CM.mejoraCaravanaTiendas < MenuCaravana.MaxTierMejoraCaravana;
         mejora.gameObject.SetActive(mejorar);
@@ -291,8 +291,8 @@ public sealed partial class PanelCampamentoCamino : MonoBehaviour
                 $"Defenda o acampamento para\nrecrutar o séquito e {n}.",$"保卫营地，胜利后随行团和{n}将加入车队。")
             : L($"Si ganás la defensa, se une el\nséquito sin {n}.",$"Win the battle to recruit\nthe retinue without {n}.",
                 $"Se vencer a defesa, o séquito\nse junta sem {n}.",$"保卫营地，胜利后只有随行团会加入，{n}不会加入。");
-        consecuencias[2].text = L("Sometés al protector y obligás\nal séquito a acompañarte.","Overpower the protector and\nforce the retinue to follow you.",
-            "Domine o protetor e obrigue\no séquito a acompanhar você.","制服守卫，迫使随行团跟随你。");
+        consecuencias[2].text = L("Sometés al guardián y obligás\nal séquito a acompañarte.","Overpower the guardian and\nforce the retinue to follow you.",
+            "Domine o guardião e obrigue\no séquito a acompanhar você.","制服守卫，迫使随行团跟随你。");
         textoSalida = L("Seguís camino sin intervenir.","Move on without intervening.","Siga viagem sem intervir.","不加干预，继续赶路。");
         costos[0].text = CampamentoEnCamino.CostoSoborno + L(" de oro"," gold"," de ouro"," 金币")
             + (oro ? "" : " · <color=#FF6060>" + L("Oro insuficiente","Not enough gold","Ouro insuficiente","金币不足") + "</color>");

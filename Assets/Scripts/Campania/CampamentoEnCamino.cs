@@ -345,9 +345,9 @@ public class CampamentoEnCamino
     int esperanzaAntes = campania.GetEsperanzaActual();
     campania.CambiarEsperanzaActual(-EsperanzaForzar);
     resultado.esperanzaPerdida = Mathf.Max(0, esperanzaAntes - campania.GetEsperanzaActual());
-    campania.EscribirLogSinBitacora(Localizar("-La Caravana somete al protector del campamento y se queda con su séquito. -20 Esperanza.",
-        "-The caravan overpowers the camp’s protector and forces the retinue to join. −20 Hope.",
-        "-A caravana rende o protetor do acampamento e obriga o séquito a segui-la. −20 de Esperança."));
+    campania.EscribirLogSinBitacora(Localizar("-La Caravana somete al guardián del campamento y se queda con su séquito. -20 Esperanza.",
+        "-The caravan overpowers the camp’s guardian and forces the retinue to join. −20 Hope.",
+        "-A caravana rende o guardião do acampamento e obriga o séquito a segui-la. −20 de Esperança."));
 
     // El protector queda fuera del reclutamiento; el sequito se une siempre.
     campania.SinLineasDeBitacoraDeEvento(() => IncorporarGrupo(resultado, false));
@@ -493,9 +493,9 @@ public class CampamentoEnCamino
       else
       {
         resultado.protectorSinPlaza = true;
-        campania.EscribirLogSinBitacora(Localizar("-No hay espacio suficiente en la Caravana: el protector del campamento no se une.",
-        "-The camp’s protector stays behind. There’s no room in the caravan.",
-        "-O protetor do acampamento fica para trás por falta de vaga na caravana."));
+        campania.EscribirLogSinBitacora(Localizar("-No hay espacio suficiente en la Caravana: el guardián del campamento no se une.",
+        "-The camp’s guardian stays behind. There’s no room in the caravan.",
+        "-O guardião do acampamento fica para trás por falta de vaga na caravana."));
       }
     }
 
@@ -643,7 +643,7 @@ public class CampamentoEnCamino
     {
       AccionCampamentoEnCamino.Sobornar => T("Sobornar", "Bribe", "Subornar", "贿赂"),
       AccionCampamentoEnCamino.Advertir => T("Advertir del peligro", "Warn them of the danger", "Avisar do perigo", "警告危险"),
-      AccionCampamentoEnCamino.Forzar => T("Forzar al protector", "Overpower the protector", "Render o protetor", "制服护卫"),
+      AccionCampamentoEnCamino.Forzar => T("Forzar al guardián", "Overpower the guardian", "Render o guardião", "制服护卫"),
       AccionCampamentoEnCamino.Irse => T("Irse", "Leave", "Ir embora", "离开"),
       _ => ""
     };
@@ -662,8 +662,8 @@ public class CampamentoEnCamino
                    "O séquito já viajava com a caravana", "随从已在商队中"));
     // La lista de deltas ya incluye el nombre del Protector cuando se incorpora.
     if (r.protectorSinPlaza)
-      partes.Add(T("El protector no se unió: sin plaza", "The protector did not join: no room",
-                   "O protetor não se juntou: sem vaga", "护卫未加入：没有空位"));
+      partes.Add(T("El guardián no se unió: sin plaza", "The guardian did not join: no room",
+                   "O guardião não se juntou: sem vaga", "护卫未加入：没有空位"));
     if (r.accion == AccionCampamentoEnCamino.Irse)
       partes.Add(T("Sin intervenir", "No intervention", "Sem intervir", "未介入"));
     if (cambios != null) partes.AddRange(cambios);

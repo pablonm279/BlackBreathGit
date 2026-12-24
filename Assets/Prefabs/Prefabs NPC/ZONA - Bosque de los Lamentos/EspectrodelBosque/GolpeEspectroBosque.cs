@@ -10,6 +10,9 @@ using System.Threading.Tasks;
 public class GolpeEspectroBosque : IAHabilidad
 {
 
+    internal const int BonusAtaqueBase = 1;
+    internal const float FactorDanioBase = 0.85f;
+
     [SerializeField] public int pPrioridad;
     [SerializeField] private int bonusAtaque;
     [SerializeField] private int XdDanio;
@@ -39,7 +42,7 @@ public class GolpeEspectroBosque : IAHabilidad
 
       hActualCooldown = hCooldownMax;
 
-      bonusAtaque = 2;
+      bonusAtaque = BonusAtaqueBase;
       XdDanio = 3;
       daniodX = 6; //3d6+4
       tipoDanio = 9; //Necro
@@ -100,7 +103,7 @@ public class GolpeEspectroBosque : IAHabilidad
              danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
             danio -= danio/2; //Reduce 50% por roce
-            objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
+            objetivo.RecibirDanio(danio * FactorDanioBase, tipoDanio, false,  scEstaUnidad);
            
           }
           else if (resultadoTirada == 2)
@@ -110,7 +113,7 @@ public class GolpeEspectroBosque : IAHabilidad
             float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
             danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
-            objetivo.RecibirDanio(danio+4, tipoDanio, false,  scEstaUnidad);
+            objetivo.RecibirDanio((danio + 4) * FactorDanioBase, tipoDanio, false,  scEstaUnidad);
 
           }
           else if (resultadoTirada == 3)
@@ -121,7 +124,7 @@ public class GolpeEspectroBosque : IAHabilidad
 
           
             
-            objetivo.RecibirDanio(danio+8, tipoDanio, true, scEstaUnidad);
+            objetivo.RecibirDanio((danio + 8) * FactorDanioBase, tipoDanio, true, scEstaUnidad);
           
           }
           
@@ -133,7 +136,7 @@ public class GolpeEspectroBosque : IAHabilidad
           
           float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
-          objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);
+          objetivo.RecibirDanio(danio * FactorDanioBase, tipoDanio, false, scEstaUnidad);
      }
 
     }
@@ -149,19 +152,15 @@ void AplicarPerdidaEtereo()
       }
         /////////////////////////////////////////////
         //BUFF ---- Así se aplica un buff/debuff
-        Buff buff = new Buff();
+        unidadEspectro.RemoverBuffNombre("En plano material");
+        Buff buff = unidadEspectro.gameObject.AddComponent<Buff>();
         buff.buffNombre = "En plano material";
         buff.buffDescr = "El Espectro acaba de atacar, haciéndolo vulnerable en el plano material.";
         buff.boolfDebufftBuff = false;
         buff.suprimeTextoFlotante = true;
         buff.DuracionBuffRondas = 2;
         buff.cantArmadura -= 100;
-        buff.unidadOrigen = scEstaUnidad;
-        
-        unidadEspectro.RemoverBuffNombre("En plano material");
-        buff.AplicarBuff(unidadEspectro);
-        // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
-        ComponentCopier.CopyComponent(buff, unidadEspectro.gameObject);
+        buff.AplicarBuff(unidadEspectro, scEstaUnidad);
 
 }
 public GameObject VFXEstadoPrefab;
@@ -202,7 +201,7 @@ public override object EstablecerObjetivoPrioritario()
 public class EspectroPlanoMaterialVisual : MonoBehaviour
 {
     [SerializeField] private string nombreBuffPlanoMaterial = "En plano material";
-    [SerializeField][Range(0f, 1f)] private float alphaEtereo = 0.32f;
+    [SerializeField][Range(0f, 1f)] private float alphaEtereo = 0.22f;
     [SerializeField][Range(0f, 1f)] private float alphaPlanoMaterial = 1f;
     [SerializeField] private Color colorFlashEntradaPlanoMaterial = new Color(0.72f, 1f, 0.93f, 1f);
     [SerializeField] private float duracionFlash = 0.08f;
@@ -219,21 +218,95 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
     private bool estabaEnPlanoMaterial;
     private Coroutine rutinaTransicion;
     private GameObject vfxTransicionPlano;
-    private Color colorBase = Color.white;
+    private TintePlanoEspectro tintePlano;
+    private RawImage bruma;
+    private RawImage jiron;
+    private float intensidadBruma;
+    private float faseBruma;
 
     void Awake()
     {
+        faseBruma = Mathf.Repeat(GetInstanceID() * .137f, 1f);
         VincularReferencias();
     }
 
     void OnEnable()
     {
+        estadoInicializado = false;
         AplicarEstadoActual(true);
+    }
+
+    void OnDisable()
+    {
+        if (bruma != null) bruma.enabled = false;
+        if (jiron != null) jiron.enabled = false;
+        rutinaTransicion = null;
+        StopAllCoroutines();
     }
 
     void Update()
     {
         AplicarEstadoActual(false);
+    }
+
+    void LateUpdate()
+    {
+        if (!estadoInicializado) return;
+        bool visible = imagenUnidad.isActiveAndEnabled && unidad.HP_actual > 0f
+            && !unidad.EstaOcultoVisualmenteParaJugador();
+        float destino = visible && !estabaEnPlanoMaterial ? 1f : 0f;
+        intensidadBruma = visible ? Mathf.MoveTowards(intensidadBruma, destino, Time.deltaTime * 6f) : 0f;
+        if (intensidadBruma <= 0f)
+        {
+            if (bruma != null) bruma.enabled = false;
+            if (jiron != null) jiron.enabled = false;
+            return;
+        }
+
+        if (bruma == null)
+        {
+            var humo = Resources.Load<Texture2D>("BosqueArdienteFlipbookHumo");
+            bruma = CrearJiron("Bruma del plano etéreo", humo);
+            jiron = CrearJiron("Jirón ascendente", humo);
+        }
+        if (bruma.texture == null) return;
+
+        var cuerpo = imagenUnidad.rectTransform;
+        Vector3 baseLocal = cuerpo.InverseTransformPoint(VfxKit.Pecho(unidad, 0f));
+        float alto = cuerpo.InverseTransformPoint(VfxKit.Pecho(unidad, 1f)).y - baseLocal.y;
+        float ancho = alto * Mathf.Abs(cuerpo.lossyScale.y) / Mathf.Max(.0001f, Mathf.Abs(cuerpo.lossyScale.x));
+        if (!AccessibilitySettings.ReduceCameraSway)
+            faseBruma = Mathf.Repeat(faseBruma + Time.deltaTime * .21f, 1f);
+        DibujarJiron(bruma, baseLocal, ancho, alto, faseBruma, -1f);
+        DibujarJiron(jiron, baseLocal, ancho, alto, Mathf.Repeat(faseBruma + .5f, 1f), 1f);
+    }
+
+    private RawImage CrearJiron(string nombre, Texture humo)
+    {
+        var nube = new GameObject(nombre, typeof(RectTransform), typeof(RawImage));
+        nube.layer = imagenUnidad.gameObject.layer;
+        nube.transform.SetParent(imagenUnidad.transform, false);
+        nube.transform.SetAsFirstSibling();
+        var imagen = nube.GetComponent<RawImage>();
+        imagen.raycastTarget = false;
+        imagen.maskable = false; // La máscara del cuerpo cortaría el humo al salir de la silueta.
+        imagen.texture = humo;
+        imagen.enabled = humo != null;
+        return imagen;
+    }
+
+    private void DibujarJiron(RawImage nube, Vector3 apoyo, float ancho, float alto, float edad, float lado)
+    {
+        float presencia = Mathf.Sin(edad * Mathf.PI);
+        nube.enabled = true;
+        var rect = nube.rectTransform;
+        rect.localPosition = apoyo + new Vector3(lado * ancho * (.08f + .24f * edad),
+            alto * (.10f + .34f * edad), 0f);
+        rect.sizeDelta = new Vector2(ancho * (.49f + .28f * edad), alto * (.23f + .27f * edad));
+        rect.localRotation = Quaternion.Euler(0f, 0f, lado * (18f + 17f * edad));
+        int cuadro = Mathf.FloorToInt(edad * 64f);
+        nube.uvRect = new Rect((cuadro % 8) / 8f, (7 - cuadro / 8) / 8f, .125f, .125f);
+        nube.color = new Color(.60f, .93f, .87f, .88f * presencia * intensidadBruma);
     }
 
     private void VincularReferencias()
@@ -258,8 +331,8 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
             imagenUnidad = unidad.uImage;
             if (imagenUnidad != null)
             {
-                colorBase = imagenUnidad.color;
-                colorBase.a = 1f;
+                if (!imagenUnidad.TryGetComponent(out tintePlano))
+                    tintePlano = imagenUnidad.gameObject.AddComponent<TintePlanoEspectro>();
             }
         }
     }
@@ -286,6 +359,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
         {
             estadoInicializado = true;
             estabaEnPlanoMaterial = enPlanoMaterial;
+            intensidadBruma = enPlanoMaterial ? 0f : 1f;
             AplicarSpritesSegunPlano(enPlanoMaterial);
             AplicarAlphaInstantaneo(AlphaObjetivo(enPlanoMaterial));
             return;
@@ -365,7 +439,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
     private float AlphaObjetivo(bool enPlanoMaterial)
     {
-        return enPlanoMaterial ? alphaPlanoMaterial : Mathf.Clamp(alphaEtereo, .30f, .42f);
+        return enPlanoMaterial ? alphaPlanoMaterial : alphaEtereo;
     }
 
     private void AplicarSpritesSegunPlano(bool enPlanoMaterial)
@@ -411,11 +485,11 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
     private IEnumerator AnimarCambio(float alphaObjetivo, bool flashEntradaPlanoMaterial)
     {
-        float alphaInicial = imagenUnidad.color.a;
+        float alphaInicial = tintePlano.Tinte.a;
         float alphaFlash = alphaObjetivo;
-        Color colorInicial = imagenUnidad.color;
+        Color colorInicial = tintePlano.Tinte;
         Color colorFlash = flashEntradaPlanoMaterial && !AccessibilitySettings.ReduceFlashes
-            ? Color.Lerp(colorBase, colorFlashEntradaPlanoMaterial, .24f) : colorBase;
+            ? Color.Lerp(Color.white, colorFlashEntradaPlanoMaterial, .24f) : Color.white;
 
         if (duracionFlash > 0f)
         {
@@ -436,7 +510,7 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
             {
                 t += Time.deltaTime;
                 float k = Mathf.Clamp01(t / duracionTransicion);
-                AplicarColorInstantaneo(Color.Lerp(colorFlash, colorBase, k), Mathf.Lerp(alphaFlash, alphaObjetivo, k));
+                AplicarColorInstantaneo(Color.Lerp(colorFlash, Color.white, k), Mathf.Lerp(alphaFlash, alphaObjetivo, k));
                 yield return null;
             }
         }
@@ -454,14 +528,39 @@ public class EspectroPlanoMaterialVisual : MonoBehaviour
 
         Color color = colorObjetivo;
         color.a = Mathf.Clamp01(alpha);
-        // Va al color base de la unidad: los fundidos de hover lo reaplican sin perder el alpha.
-        if (unidad != null) unidad.EstablecerColorBaseImagenUnidad(color);
-        else imagenUnidad.color = color;
+        tintePlano.Establecer(color);
     }
 
     private void AplicarAlphaInstantaneo(float alpha)
     {
-        AplicarColorInstantaneo(colorBase, alpha);
+        AplicarColorInstantaneo(Color.white, alpha);
+    }
+}
+
+// El Animator escribe Image.color al entrar y salir de sus estados. El plano
+// multiplica los vértices por separado, también durante daño, esquiva y muerte.
+[DisallowMultipleComponent]
+public sealed class TintePlanoEspectro : BaseMeshEffect
+{
+    internal Color Tinte { get; private set; } = Color.white;
+
+    internal void Establecer(Color nuevo)
+    {
+        if (Tinte == nuevo) return;
+        Tinte = nuevo;
+        graphic.SetVerticesDirty();
+    }
+
+    public override void ModifyMesh(VertexHelper malla)
+    {
+        if (!IsActive() || Tinte == Color.white) return;
+        UIVertex vertice = default;
+        for (int i = 0; i < malla.currentVertCount; i++)
+        {
+            malla.PopulateUIVertex(ref vertice, i);
+            vertice.color = (Color)vertice.color * Tinte;
+            malla.SetUIVertex(vertice, i);
+        }
     }
 }
 

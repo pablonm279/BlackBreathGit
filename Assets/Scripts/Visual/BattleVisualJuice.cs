@@ -84,6 +84,9 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
   private Camera cameraShake;
   private Vector3 offsetShakeAplicado;
   private Vector3 posicionBaseShakeAplicado;
+  private int cuadroVibracion = -1;
+  private Vector3 origenVibracion;
+  private Vector2 vibracionPx;
   private float shakeRestante;
   private float shakeDuracion;
   private float shakeIntensidad;
@@ -134,12 +137,20 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
     }
   }
 
+  // Solo vale para este cuadro. El mismo restaurador de cámara quita ambos aportes.
+  internal void VibracionDeCuadro(Vector3 origen, Vector2 pixeles1080)
+  {
+    origenVibracion = origen;
+    vibracionPx = pixeles1080;
+    cuadroVibracion = Time.frameCount;
+  }
+
   private void LateUpdate()
   {
     QuitarOffsetShake();
 
     if (!BattleVisualJuice.Enabled || AccessibilitySettings.ReduceShake || BattleManager.Instance == null ||
-        BattleManager.Instance.PausaCombateActiva || shakeRestante <= 0f)
+        BattleManager.Instance.PausaCombateActiva || (shakeRestante <= 0f && cuadroVibracion != Time.frameCount))
     {
       shakeRestante = 0f;
       return;
@@ -158,6 +169,12 @@ public sealed class BattleVisualJuiceRuntime : MonoBehaviour
     float fase = (1f - caida) * Mathf.PI;
     Vector2 impulso = new Vector2(sentido * Mathf.Cos(3.5f * fase), -.46f * Mathf.Sin(4f * fase));
     offsetShakeAplicado = (Vector3)impulso * (amplitudShakePixeles * .001f * shakeIntensidad * caida * caida);
+    if (cuadroVibracion == Time.frameCount)
+    {
+      var pantalla = cam.WorldToScreenPoint(origenVibracion);
+      var mundo = cam.ScreenToWorldPoint(pantalla + (Vector3)vibracionPx * (cam.pixelHeight / 1080f)) - origenVibracion;
+      offsetShakeAplicado += cam.transform.parent ? cam.transform.parent.InverseTransformVector(mundo) : mundo;
+    }
     cameraShake = cam;
     posicionBaseShakeAplicado = cameraShake.transform.localPosition;
     cameraShake.transform.localPosition += offsetShakeAplicado;

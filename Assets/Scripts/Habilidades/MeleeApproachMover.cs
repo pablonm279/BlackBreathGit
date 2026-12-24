@@ -151,10 +151,10 @@ public class MeleeApproachMover : MonoBehaviour
     return false;
   }
 
-  public Task<bool> PrepararAproximacionAlCentroAsync(Casilla centro)
+  public Task<bool> PrepararAproximacionAlCentroAsync(Casilla centro, Casilla centroTajo)
   {
     if (centro == null) return Task.FromResult(false);
-    return MoverHaciaObjetivoAsync(centro.transform, false, centrarEnDestino: true, receptor: centro.Presente);
+    return MoverHaciaObjetivoAsync(centro.transform, false, centrarEnDestino: true, receptor: centro.Presente, centroTajo: centroTajo);
   }
 
   public Task<bool> PrepararAproximacionIAAsync(bool esMelee, int ancho, object objetivo, bool mantenerAdelanteDespues)
@@ -261,7 +261,7 @@ public class MeleeApproachMover : MonoBehaviour
   }
 
   async Task<bool> MoverHaciaObjetivoAsync(Transform objetivoTransform, bool mantenerLuego, float fraccionRecorrido = 1f,
-    float distanciaMaxima = 0f, bool centrarEnDestino = false, GameObject receptor = null)
+    float distanciaMaxima = 0f, bool centrarEnDestino = false, GameObject receptor = null, Casilla centroTajo = null)
   {
     if (unidad == null || objetivoTransform == null) return false;
     await lockMovimiento.WaitAsync();
@@ -274,7 +274,9 @@ public class MeleeApproachMover : MonoBehaviour
     Vector3 origen = tOrigen.position;
     Vector3 destinoBase = tDestino.position;
     Vector3 dir = destinoBase - origen;
-    if (dir.sqrMagnitude <= 0.0001f) { LiberarLock(); return false; }
+    GameObject blanco = centrarEnDestino ? centroTajo?.Presente : receptor;
+    bool contraArbol = fraccionRecorrido >= 1f && blanco != null && blanco.TryGetComponent(out AtaqueVaina _);
+    if (dir.sqrMagnitude <= 0.0001f && !contraArbol) { LiberarLock(); return false; }
 
     try
     {
@@ -291,6 +293,12 @@ public class MeleeApproachMover : MonoBehaviour
       float distancia = Vector3.Distance(origen, destino);
       float durIda = DuracionSegunDistancia(distancia, velocidadIda, rangoDuracionIda, duracionIdaBase);
       ultimaDuracionVuelta = DuracionSegunDistancia(distancia, velocidadVuelta, rangoDuracionVuelta, duracionVueltaBase);
+
+      // El tronco del Árbol de los Lamentos queda detrás de su casilla. Conservar los tiempos del dash.
+      if (contraArbol)
+      {
+        destino.x += Mathf.Sign(blanco.transform.position.x - origen.x) * 0.22f;
+      }
 
       posicionRetorno = origen;
       mantenerAdelante = mantenerLuego;

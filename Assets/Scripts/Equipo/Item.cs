@@ -149,6 +149,7 @@ public abstract class Item : MonoBehaviour
 
      public int iRareza = 0; // 0 = Común, 1 = Infrecuente, 2 = Raro, 3 = Épico, 4 = Legendario, 5 = Artefacto
      public int nivelMejora = 0; // +1,+2,+3,+4,+5
+     [HideInInspector] public int mejoraHerencia; // +N del rasgo Herencia. Se guarda como sufijo del id (ItemSaveCatalog).
      [HideInInspector] public int mejorasHerrero; // mejoras hechas por el Herrero (maximo 2). Se guardan como sufijo del id (ItemSaveCatalog).
      [Header("Inicio de combate")]
      public int barreraInicioCombate;

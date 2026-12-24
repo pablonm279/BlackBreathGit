@@ -152,7 +152,7 @@ namespace SimBalance
     {
       base.AplicarDanio(b, t, d, critico);
       if (!critico || !t.Viva) return;
-      int stacks = (int)(d / 4);   // * (100 + mod_CriticoDañoBonus) / 100: ese bono no se exporta como stat aparte
+      int stacks = (int)(d * (100 + Math.Max(0, Duenio.Get(Stat.CritDanioPct))) / 100 / 4);
       if (stacks > 0) b.AplicarEstado(t, EstadoSim.Sangrado, stacks, Duenio);
     }
 
@@ -367,8 +367,7 @@ namespace SimBalance
         if (!b.TiradaSalvacion(a, 3, Cd))
         {
           if (a.TieneBuff("Desafiado")) continue;
-          // el +daño crítico (cantCritDaño) no entra en el daño en el juego
-          a.AplicarBuff(new SimBuff { Nombre = "Desafiado", Duracion = 2, Origen = Duenio }.Con(Stat.CritDado, CritDesafiado));
+          a.AplicarBuff(new SimBuff { Nombre = "Desafiado", Duracion = 2, Origen = Duenio }.Con(Stat.CritDado, CritDesafiado).Con(Stat.CritDanioPct, Nivel >= 3 ? 15 : 10));
           desafiados++;
         }
         else if (Nivel != 5 && !a.TieneBuff("Molesto"))
@@ -378,7 +377,7 @@ namespace SimBalance
       }
 
       for (int i = 0; i < desafiados; i++)
-        Duenio.AplicarBuff(new SimBuff { Nombre = "Desafiando", Duracion = 2, Stackeable = true }.Con(Stat.CritDado, 1));
+        Duenio.AplicarBuff(new SimBuff { Nombre = "Desafiando", Duracion = 2, Stackeable = true }.Con(Stat.CritDado, 1).Con(Stat.CritDanioPct, 5));
     }
 
     public override void AplicarEfectos(SimBatalla b, SimUnidad t, int tirada) { }

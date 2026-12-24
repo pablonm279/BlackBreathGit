@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class EspadaSilenciadorKadryn : IAHabilidad
 {
-    const int Dados = 2, Caras = 6, BonoBase = 4, Cortante = 1, CostoAP = 2;
+    const int Dados = 2, Caras = 6, BonoBase = 6, Cortante = 1, CostoAP = 2;
     // Propuesta provisional editable: solo impacto de espada desde Escondido.
     [SerializeField, Min(0)] int bonoPlanoDesdeSombras = 2;
     public override bool EsIntrinsecaDuranteSilencio => true;

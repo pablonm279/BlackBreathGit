@@ -35,8 +35,8 @@ Usá el simulador rápido para comparar condiciones iguales o detectar grupos qu
 - Sin consumibles, sin Escapar, sin efectos especiales de ítems que no sean stats.
 - Hay invocaciones modeladas (Manifestación Arcana, Llamada Espectral, Raíz Maldita, Proliferar y refuerzos Zarkil). El despliegue y sus refuerzos no reproducen todas las reglas del juego.
 - Simplificaciones: Paso al Costado no cambia de casilla; Coordinar adelanta el turno del aliado; la Raíz enterrada sigue en su casilla (invulnerable); la Pústula avanza 1 casilla por PA y no deja masas al avanzar. Abrazo del Invierno no pone las trampas de hielo; Garra del Aullido no suma Escarcha Devorada.
-- Supuesto: Descarga Desintegradora pide 2 de energía (1 en nivel 5); no encontré dónde lo exige el juego fuera de la interfaz.
-- Los bonos de "+% daño crítico" (`mod_CriticoDañoBonus`) no se aplican: en el juego ese stat no entra en ningún cálculo de daño.
+- Descarga Desintegradora pide 2 de energía en todos los niveles; el juego lo exige al tocar el botón (`BotonHabilidad`).
+- "+% daño crítico" (`mod_CriticoDañoBonus`) = `Stat.CritDanioPct`, multiplica el daño de los críticos. Falta modelar Regocijo Asesino (Guerrero Kale'Tav).
 
 ## Para Claude (al actualizar)
 

@@ -495,14 +495,14 @@ public class EdgePanCameraZ : MonoBehaviour
         var campania = CampaignManager.Instance;
         var mapa = campania ? campania.scMapaManager : null;
         var actual = mapa ? mapa.nodoActual : null;
-        if (!actual || actual.posXNodo < ColumnaTopeBosque || !transform.parent || !campania.scAtributosZona
+        if (!actual || actual.ColumnaOriginal < ColumnaTopeBosque || !transform.parent || !campania.scAtributosZona
             || campania.scAtributosZona.ID != 1 || campania.DebeUsarConfiguracionTutorial())
         {
             nodoEncuadre = null;
             return;
         }
 
-        if (actual.posXNodo == ColumnaTopeBosque)
+        if (actual.ColumnaOriginal == ColumnaTopeBosque)
         {
             nodoEncuadre = actual;
             return;
@@ -514,7 +514,7 @@ public class EdgePanCameraZ : MonoBehaviour
         float distancia = float.PositiveInfinity;
         foreach (var nodo in mapa.scContenedordeNodos.listTodosNodos)
         {
-            if (!nodo || nodo.posXNodo != ColumnaTopeBosque || !nodo.gameObject.activeSelf) continue;
+            if (!nodo || nodo.ColumnaOriginal != ColumnaTopeBosque || !nodo.gameObject.activeSelf) continue;
             foreach (var camino in nodo.ConexionesSalientes)
             {
                 if (camino != null && camino.recorridoPorCaravana)

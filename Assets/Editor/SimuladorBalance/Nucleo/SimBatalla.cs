@@ -154,7 +154,13 @@ namespace SimBalance
       foreach (SimTrampa t in Trampas.ToList())
       {
         if (!u.Viva) break;
-        if (t.Usos <= 0 || t.Lado != u.Lado || t.X != u.PosX || t.Y != u.PosY) continue;
+        if (t.Usos <= 0 || t.Lado != u.Lado) continue;
+        if (t.Nombre == "Eco Divino")
+        {
+          if (Math.Abs(t.X - u.PosX) + Math.Abs(t.Y - u.PosY) > 1) continue;
+          if (t.Creador == null || (t.Creador.Lado == u.Lado && u.HP >= u.HPMax)) continue;
+        }
+        else if (t.X != u.PosX || t.Y != u.PosY) continue;
         if (t.SoloRivales && t.Creador != null && t.Creador.Lado == u.Lado) continue;
         if (u.InmuneTrampas && !t.Favorable) continue;
         t.Usos--;
@@ -670,6 +676,8 @@ namespace SimBalance
       if (obj.Invulnerable > 0) return 0;
       if (causante != null && causante != obj && danio > 0)
         foreach (SimHabilidad h in obj.Habilidades) danio = h.ModificarDanioEntrante(causante, hab, danio);   // overrides de Unidad.RecibirDanio
+      if (critico && causante != null && causante != obj && danio > 0)
+        danio *= Math.Max(0, 1 + causante.Get(Stat.CritDanioPct) / 100.0);   // ModificadoresArmaUnidad.AjustarDanioEntrante
       if (obj.Escondido == 1) obj.Escondido = 0;
       if (obj.Congelado > 0 && tipo != 5)
       {

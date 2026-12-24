@@ -59,6 +59,8 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
     private Vector3 escalaBaseBoton;
     private Quaternion rotacionBaseBoton;
     private int cooldownAnterior = -1;
+    private int cooldownEnTexto = -1;
+    private string textoCooldown = string.Empty;
     private Sprite spriteCirculoAccionNormal;
     private Sprite spriteCirculoEsfuerzo;
     private static readonly Color colorCirculoDisponible = Color.white;
@@ -744,6 +746,24 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
         if (CampaignManager.Instance.gameObject.transform.parent.parent.GetComponent<AdministradorEscenas>().escenaActual != 1)
         { return; } // Sale del método si la escena no es "ES-Batallas"
+        // La segunda pulsación confirma el grito con todos sus objetivos zonales.
+        if (!yaVienedeCargando && BotonActivo && HabilidadRepresentada is GritoMotivador grito
+            && BattleManager.Instance.SeleccionandoObjetivo && BattleManager.Instance.HabilidadActiva == grito)
+        {
+            if (BattleManager.Instance.bOcupado || activo == null || activo != grito.scEstaUnidad
+                || activo.CasillaPosicion == null || (tutorialCombate != null && !tutorialCombate.PermiteClickCasilla(activo.CasillaPosicion)))
+                return;
+
+            if (grito.cooldownActual > 0 || !grito.tieneAPSuficientes(out _))
+            {
+                ReproducirRechazoInteraccion();
+                return;
+            }
+
+            _ = activo.CasillaPosicion.ConfirmarCentroConMando();
+            return;
+        }
+
         BattleManager.Instance.bOcupado = false;
         if (HabilidadRepresentada.GetType().Name.Contains("REPRESENTACION"))
         { return; } //Si se clickea el boton de una pasiva, no pasa nada
@@ -1003,8 +1023,14 @@ public class BotonHabilidad : MonoBehaviour, IPointerClickHandler
 
             if (turnosCooldown != null)
             {
+                // El numero se convierte a texto solo cuando cambia: esto corre en cada cuadro por boton.
+                if (cooldownEnTexto != HabilidadRepresentada.cooldownActual)
+                {
+                    cooldownEnTexto = HabilidadRepresentada.cooldownActual;
+                    textoCooldown = cooldownEnTexto.ToString();
+                }
                 turnosCooldown.text = DebeMostrarMuestraCooldown() && HabilidadRepresentada.cooldownActual > 0
-                    ? HabilidadRepresentada.cooldownActual.ToString()
+                    ? textoCooldown
                     : string.Empty;
             }
 

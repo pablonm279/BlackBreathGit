@@ -5,10 +5,10 @@ using UnityEngine;
 /// <summary>Una burla al alcance para el hada T1, no usa ataque a distancia ni aplica daño.</summary>
 public sealed class BurlaFeerica : IAHabilidad
 {
-   public const int DificultadMental = 11;
+   public const int DificultadMental = 13;
    public const int CostoAP = 2;
    public const int Alcance = 3;
-   public const int Recarga = 3;
+   public const int Recarga = 2;
    [SerializeField] int dificultadMental = DificultadMental;
    [SerializeField] int duracion = ProvocacionObjetivo.DuracionPorDefecto;
 

@@ -259,8 +259,8 @@ public class REPRESENTACIONEcosDivinos : Habilidad
           new[]
           {
             LineaDescripcion("Effect", $"Creates 1 {ecoDivino} each turn on a random tile on either side of the battlefield."),
-            LineaDescripcion("On contact", ""),
-            LineaDescripcion("Allies", $"Restores {rangoAliados} HP and grants +1 {valentia}; the Purifier also gains +1 {fervor}.", 1),
+            LineaDescripcion("Trigger", "Step onto the echo or enter one of the four tiles sharing an edge with it."),
+            LineaDescripcion("Wounded allies", $"Restores {rangoAliados} HP and grants +1 {valentia}; the Purifier also gains +1 {fervor}.", 1),
             LineaDescripcion("Enemies", $"Suffer {rangoEnemigos} {danioDivino}.", 1)
           },
           proximaMejora,
@@ -288,8 +288,8 @@ public class REPRESENTACIONEcosDivinos : Habilidad
           new[]
           {
             LineaDescripcion("效果", $"每回合在战场任意一侧的随机格子上生成 1 个{ecoDivinoZh}。"),
-            LineaDescripcion("接触时", ""),
-            LineaDescripcion("友军", $"恢复 {rangoAliados} 点生命值，并获得 +1 {valentiaZh}；若是净化者本人，还额外获得 +1 {fervorZh}。", 1),
+            LineaDescripcion("触发条件", "进入回响所在格或其上、下、左、右相邻格时触发。"),
+            LineaDescripcion("受伤的友军", $"恢复 {rangoAliados} 点生命值，并获得 +1 {valentiaZh}；若是净化者本人，还额外获得 +1 {fervorZh}。", 1),
             LineaDescripcion("敌人", $"受到 {rangoEnemigos} 点{danioDivinoZh}。", 1)
           },
           proximaMejoraZh,
@@ -317,8 +317,8 @@ public class REPRESENTACIONEcosDivinos : Habilidad
           new[]
           {
             LineaDescripcion("Efeito", $"Cria 1 {ecoDivino} a cada turno em uma célula aleatória de qualquer lado do campo de batalha."),
-            LineaDescripcion("Ao contato", ""),
-            LineaDescripcion("Aliados", $"Restaura {rangoAliados} HP e concede +1 {valentia}; a Purificadora também ganha +1 {fervor}.", 1),
+            LineaDescripcion("Ativação", "Ao pisar no eco ou entrar em uma das quatro casas que compartilham um lado com ele."),
+            LineaDescripcion("Aliados feridos", $"Restaura {rangoAliados} HP e concede +1 {valentia}; a Purificadora também ganha +1 {fervor}.", 1),
             LineaDescripcion("Inimigos", $"Sofrem {rangoEnemigos} {danoDivino}.", 1)
           },
           proximaMejora,
@@ -345,8 +345,8 @@ public class REPRESENTACIONEcosDivinos : Habilidad
           new[]
           {
             LineaDescripcion("Efecto", $"Crea 1 {ecoDivino} cada turno en una casilla aleatoria de cualquier lado del campo de batalla."),
-            LineaDescripcion("Al contacto", ""),
-            LineaDescripcion("Aliados", $"Restaura {rangoAliados} HP y otorga +1 {valentia}; la Purificadora también gana +1 {fervor}.", 1),
+            LineaDescripcion("Activación", "Al pisar el eco o entrar en una de las cuatro casillas que comparten lado con él."),
+            LineaDescripcion("Aliados heridos", $"Restaura {rangoAliados} HP y otorga +1 {valentia}; la Purificadora también gana +1 {fervor}.", 1),
             LineaDescripcion("Enemigos", $"Sufren {rangoEnemigos} {danioDivino}.", 1)
           },
           proximaMejora,
@@ -392,18 +392,18 @@ public class REPRESENTACIONEcosDivinos : Habilidad
 
     private string RangoAliados()
     {
-      if (NIVEL < 2) { return "1-10"; }
-      if (NIVEL == 2) { return "3-12"; }
-      if (NIVEL == 4) { return "10-19"; }
-      return "5-14";
+      if (NIVEL < 2) { return "4-13"; }
+      if (NIVEL == 2) { return "6-15"; }
+      if (NIVEL == 4) { return "13-22"; }
+      return "8-17";
     }
 
     private string RangoEnemigos()
     {
-      if (NIVEL < 2) { return "1-10"; }
-      if (NIVEL == 2) { return "3-12"; }
-      if (NIVEL == 5) { return "10-19"; }
-      return "5-14";
+      if (NIVEL < 2) { return "4-13"; }
+      if (NIVEL == 2) { return "6-15"; }
+      if (NIVEL == 5) { return "13-22"; }
+      return "8-17";
     }
 
     private string SufijoNivel()

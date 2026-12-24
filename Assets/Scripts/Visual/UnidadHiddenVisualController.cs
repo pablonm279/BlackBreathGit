@@ -13,6 +13,10 @@ public sealed class UnidadHiddenVisualController : MonoBehaviour
   private MarcadorSiluetaUnidad.Seleccion seleccion;
   private MarcadorSiluetaUnidad marcador;
 
+  internal bool MarcaHostilVisible => isActiveAndEnabled && !sombreada
+    && seleccion == MarcadorSiluetaUnidad.Seleccion.Hostil
+    && imagen != null && imagen.isActiveAndEnabled;
+
   private void Awake()
   {
     unidad = GetComponent<Unidad>();

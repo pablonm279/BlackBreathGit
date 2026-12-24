@@ -16,14 +16,11 @@ public class ReaccionEscurridizo : Reaccion
     scEstaUnidad = gameObject.GetComponent<Unidad>();
     
 
-    if (TRADU.i.nIdioma == 1)
-    {
-      descripcion = $"Reacción: Se moverá a una casilla adyacente al esquivar un ataque.";
-    }
-    if (TRADU.i.nIdioma == 2)
-    {
-      descripcion = $"Reaction: Will move to an adjacent square when dodging an attack.";
-    }
+    descripcion = BitacoraTextos.T(
+      "Reacción: Se moverá a una casilla adyacente al esquivar un ataque.",
+      "Reaction: Will move to an adjacent square when dodging an attack.",
+      "Reação: Move-se para uma casa adjacente ao esquivar de um ataque.",
+      "反应：闪避攻击后移动到相邻格。");
 
    }
 

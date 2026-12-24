@@ -64,8 +64,8 @@ public static partial class EncounterGenerator
       bool usarBanda = normal || (faseActiva == 1 && modificador == 0
          && Sistema.HandicapDificultad.AjustePuntosEnemigos == 0
          && (elite || tipo == BattleEncounterType.AtaqueCaravana));
-      int minimoBanda = elite ? 7 : 10;
-      int maximoBanda = elite ? 9 : 13;
+      int minimoBanda = elite ? 8 : 11;
+      int maximoBanda = elite ? 10 : 14;
       if (normal)
       {
          // La banda base sube dos puntos por fase. Los ajustes intencionales
@@ -73,12 +73,14 @@ public static partial class EncounterGenerator
          // (HandicapDificultad.puntosExtraEnemigos) no mueve la banda normal: con
          // valores grandes la dejaba en [1, 1] y generaba un solo enemigo T1.
          int ajuste = modificador;
-         int centro = 6 + 2 * (faseActiva - 1);
+         int centro = 7 + 2 * (faseActiva - 1);
          int rebaja = primeraNormal ? Mathf.Clamp(Mathf.RoundToInt(puntosBase * faseActiva * RebajaPrimeraNormalRegion), 1, 3) : 0;
-         minimoBanda = Mathf.Max(1, centro - 1 + ajuste - rebaja);
+         // El piso queda un punto más abajo para facciones que no llegan a más
+         // (Lobos del Bosque suma 5 como máximo); el resto parte de centro - 1.
+         minimoBanda = Mathf.Max(1, centro - 2 + ajuste - rebaja);
          maximoBanda = Mathf.Max(minimoBanda, centro + 1 + ajuste - rebaja);
          // CrearPerfilesComposicion aplica la rebaja a su presupuesto, no dos veces.
-         puntos = Mathf.Max(1, centro + ajuste + azar);
+         puntos = Mathf.Max(1, centro + ajuste + Mathf.Max(-1, azar));
       }
 
       var primeras = CrearPerfilesComposicion(primerasFacciones, topeComposicion, topeFase, tipo, faseActiva, puntos, modificador, primeraNormal);

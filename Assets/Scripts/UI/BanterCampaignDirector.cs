@@ -184,13 +184,20 @@ public class BanterCampaignDirector : MonoBehaviour
             yield break;
         }
 
-        Personaje hablante = ElegirPersonajeAleatorio();
-        if (hablante == null)
+        int esperanza = campaignManager.GetEsperanzaActual();
+        List<Personaje> candidatos = ObtenerPersonajesDisponibles();
+        if (esperanza >= 30 && esperanza <= 80)
+        {
+            candidatos.RemoveAll(p => !ActividadCompatibleConClase(p.ActividadSeleccionada, p.IDClase)
+                || BanterContenidoCampania.ObtenerLineasActividad(p.ActividadSeleccionada).Count == 0);
+        }
+        int indice = ElegirIndiceEvitando(candidatos, ultimoHablante);
+        if (indice < 0)
         {
             yield break;
         }
 
-        int esperanza = campaignManager.GetEsperanzaActual();
+        Personaje hablante = candidatos[indice];
         if (esperanza > 80)
         {
             Emitir(hablante, BanterCampaniaDisparador.ViajeEsperanzaAlta, 0);

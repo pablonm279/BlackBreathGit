@@ -435,7 +435,7 @@ namespace SimBalance
     public override void AplicarEfectos(SimBatalla b, SimUnidad objetivo, int tirada) { }
   }
 
-  /// <summary>Ecos Divinos: cada turno un Eco en una casilla vacía al azar (propia o enemiga), 2 turnos. Aliado que lo pisa: cura 4-13 (+2 nv2, +2 nv3, +5 4a) y +1 Valentía (+1 Fervor si es ella); enemigo: daño divino igual (+5 en 4b).</summary>
+  /// <summary>Ecos Divinos: cada turno un Eco en una casilla vacía al azar (propia o enemiga), 2 turnos. Al pisarlo o entrar en una casilla ortogonal adyacente, aliado herido: cura 4-13 (+2 nv2, +2 nv3, +5 4a) y +1 Valentía (+1 Fervor si es ella); enemigo: daño divino igual (+5 en 4b).</summary>
   [PasivaDeClase(3, Script = "ClasePurificadora", Hash = "625549101470")]
   public sealed class EcosDivinosSim : SimHabilidad
   {
@@ -456,7 +456,7 @@ namespace SimBalance
             if (b.En(lado, x, y) == null && !b.Trampas.Any(t => t.Lado == lado && t.X == x && t.Y == y)) libres.Add((x, y));
         if (libres.Count == 0) continue;
         var (cx, cy) = libres[b.Rng.Rango(0, libres.Count)];
-        b.ColocarTrampa(new SimTrampa { Nombre = "Eco Divino", Lado = lado, X = cx, Y = cy, Creador = Duenio, Usos = 1, Duracion = 2, Persistente = true, Favorable = true, SoloRivales = false,
+        b.ColocarTrampa(new SimTrampa { Nombre = "Eco Divino", Lado = lado, X = cx, Y = cy, Creador = Duenio, Usos = 1, Duracion = 2, Persistente = false, Favorable = true, SoloRivales = false,
           Efecto = u =>
           {
             int r = b.Rng.Rango(1, 11) + 3 + (n > 1 ? 2 : 0) + (n > 2 ? 2 : 0);

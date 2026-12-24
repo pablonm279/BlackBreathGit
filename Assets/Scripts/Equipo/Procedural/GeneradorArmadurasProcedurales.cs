@@ -36,7 +36,7 @@ public static class GeneradorArmadurasProcedurales
             return false;
         }
 
-        string baseId = ItemSaveCatalog.ResolveItemId(armadura, db);
+        string baseId = ItemSaveCatalog.ResolveBaseItemId(armadura, db);
         if (string.IsNullOrEmpty(baseId) || GeneradorArmasProcedurales.EsCodigoProcedural(baseId))
         {
             return false;

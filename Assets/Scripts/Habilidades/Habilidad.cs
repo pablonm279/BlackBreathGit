@@ -2079,13 +2079,14 @@ public abstract class Habilidad : MonoBehaviour
 
 
 
-    Invoke("ActualizarCirculosDelay", 0.5f); //Para que se actualice el UI de AP luego de un delay, para que no se vea el cambio de golpe
+    // Una habilidad que se elimina al agotar sus usos (Primeros Auxilios) ya no puede programar llamadas.
+    if (this != null) Invoke("ActualizarCirculosDelay", 0.5f); //Para que se actualice el UI de AP luego de un delay, para que no se vea el cambio de golpe
 
     BattleManager batalla = BattleManager.Instance;
     if (batalla != null) await batalla.EsperarContraataquesPendientesAsync();
     if (batalla == null || BattleManager.Instance != batalla) return;
 
-    Invoke("desocuparDelay", 0.5f);
+    if (this != null) Invoke("desocuparDelay", 0.5f);
     BattleManager.Instance.bOcupado = false;
     
     if(BattleManager.Instance.scTutorialCombate.tutorialCombateActivo)
@@ -2265,7 +2266,11 @@ public abstract class Habilidad : MonoBehaviour
       bool enInglesValentia = TRADU.i != null && TRADU.i.nIdioma == 2;
       string motivoPifiaValentia = enInglesValentia
         ? nombreAtacante + " fumbles against " + nombreObjetivoValentia
-        : nombreAtacante + " pifia contra " + nombreObjetivoValentia;
+        : BitacoraTextos.T(
+          nombreAtacante + " pifia contra " + nombreObjetivoValentia,
+          nombreAtacante + " fumbles against " + nombreObjetivoValentia,
+          nombreAtacante + " tem uma falha crítica contra " + nombreObjetivoValentia,
+          nombreAtacante + "对" + nombreObjetivoValentia + "出现大失败");
       if (!resolviendoUsoHabilidad || !pifiaValentiaAplicadaEnUso)
       {
         scEstaUnidad.SumarValentia(-1, motivoPifiaValentia);
@@ -2622,7 +2627,8 @@ public abstract class Habilidad : MonoBehaviour
 
     bool ataqueFisico = tipoPorcentaje == 1 || tipoPorcentaje == 2;
     IAUnidadEspectroBosque espectroBosque = objetivo.GetComponent<IAUnidadEspectroBosque>();
-    return ataqueFisico && espectroBosque != null && espectroBosque.EstaEnPlanoEtereo();
+    return ataqueFisico && espectroBosque != null && espectroBosque.EstaEnPlanoEtereo()
+      && (scEstaUnidad == null || !scEstaUnidad.TieneBonusDanioElemental);
   }
 
   private static bool HayTormentaNieveEnBatalla()

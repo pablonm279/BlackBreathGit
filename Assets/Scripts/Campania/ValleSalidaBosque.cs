@@ -9,7 +9,7 @@ internal static class ValleSalidaBosque
     {
         var mapa = CampaignManager.Instance != null ? CampaignManager.Instance.scMapaManager : null;
         if (!mapa || mapa.scContenedordeNodos == null || !suelo || !zona.TexturaTerreno) return default;
-        var jefe = mapa.scContenedordeNodos.listTodosNodos?.Find(n => n && n.posXNodo == 11 && n.gameObject.activeSelf);
+        var jefe = mapa.scContenedordeNodos.listTodosNodos?.Find(n => n && n.EsNodoFinalZona() && n.gameObject.activeSelf);
         if (!jefe) return default;
         var p = jefe.transform.position;
         float borde = zona.TexturaTerreno.bounds.max.x;

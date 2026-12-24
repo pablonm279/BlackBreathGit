@@ -5701,7 +5701,7 @@ MonoBehaviour:
   estado_Corrupto: 0
   unidadVoladora: 0
   estado_Volando: 0
-  inmunidad_Ceguera: 0
+  inmunidad_Ceguera: 1
   inmunidad_Oscuridad: 0
   inmunidad_Trampas: 0
   bonusdam_fuego: 0

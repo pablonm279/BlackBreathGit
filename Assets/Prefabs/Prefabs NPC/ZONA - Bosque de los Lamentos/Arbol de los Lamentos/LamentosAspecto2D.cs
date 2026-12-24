@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 public sealed class LamentosAspecto2D : MonoBehaviour
 {
     const string Carpeta = "Lamentos2D/";
-    const float ContactoVaina = 1.30f, ContactoGrito = 2f;
+    const float ContactoVaina = 1.30f, ContactoGrito = Lamentodelbosque.InspiracionMs / 1000f;
     Unidad unidad, victima;
     Image anterior;
     UnidadPoseController poses;
@@ -20,6 +20,7 @@ public sealed class LamentosAspecto2D : MonoBehaviour
     float hielo, condena;
     Transform entradaAnterior, entradaVisual;
     internal bool Cargando => activo && !golpe;
+    internal bool Exhalando => activo && golpe && gesto == TipoVFXArbolLamentos.Lamento;
     internal bool Visible => ocultando && plano && plano.activeInHierarchy;
 
     // Los estados se dibujan alrededor de la madera, sin incluir la copa en la altura corporal.
@@ -261,7 +262,8 @@ public sealed class LamentosAspecto2D : MonoBehaviour
             else caida = 0;
             if (!muerto && !rigido) fase += Time.deltaTime * UnidadAmbientMotionFx.ObtenerFactorRespiracion(unidad);
             if (activo && Time.frameCount != cuadro) accion += dt;
-            if (activo && accion > Mathf.Max(3.4f, finAgarre + .78f))
+            if (activo && accion > (gesto == TipoVFXArbolLamentos.Lamento
+                ? ContactoGrito + 2.85f : Mathf.Max(3.4f, finAgarre + .78f)))
                 activo = false;
             bool enGuardia = (batalla && batalla.unidadActiva == unidad) || (poses && poses.EsObjetivoHostil);
             atento = Mathf.MoveTowards(atento, !muerto && !rigido && enGuardia ? 1f : 0f, dt * 3.4f);
@@ -377,15 +379,19 @@ public sealed class LamentosAspecto2D : MonoBehaviour
             else
             {
                 float aspirar = T(.02f,1.53f,t)*(1-T(1.64f,2.02f,t));
-                float aullar = Pulso(t,contacto,.31f,.63f);
-                float agotar = Pulso(t,2.62f,.29f,.6f);
+                // El bramido sostiene dos acentos hasta el primer segundo y luego queda el eco.
+                float voz = t - contacto;
+                float sostener = T(-.29f,.09f,voz) * (1 - T(1.53f,2.32f,voz));
+                float aullar = sostener * (.83f + .17f*Pulso(voz,.38f,.36f,.32f)
+                    + .14f*Pulso(voz,.88f,.24f,.35f));
+                float agotar = Pulso(voz,2.29f,.62f,.56f);
                 p.alto += .06f*aspirar + .014f*aullar - .045f*agotar;
                 p.avance += .06f*aspirar - .101f*aullar + .035f*agotar;
                 p.mandibula += -.022f*aspirar+.089f*aullar;
-                p.copa = -.06f*aspirar+.037f*Pulso(t,2.14f,.29f,.65f);
+                p.copa = -.06f*aspirar+.037f*T(-.14f,.39f,voz)*(1-T(1.46f,2.39f,voz)) - .013f*agotar;
                 p.mano += new Vector3(.055f*aspirar-.075f*aullar,-.043f*aspirar-.032f*agotar,0);
                 // Al abrir la mandíbula, el hombro y la muñeca bajan en un arco independiente.
-                p.grito = Pulso(t,contacto,.46f,.84f);
+                p.grito = T(-.46f,.20f,voz)*(1-T(1.61f,2.64f,voz));
                 p.mano.y -= .139f*p.grito;
                 p.arco -= .041f*p.grito;
                 p.cierre += .43f*aspirar-.23f*aullar;
@@ -397,6 +403,8 @@ public sealed class LamentosAspecto2D : MonoBehaviour
         p.copa -= .045f*reaccion;
         p.mano += new Vector3(.091f*reaccion+.11f*apartar,-.055f*reaccion+.1f*apartar,0);
         p.mandibula += .023f*reaccion;
+        if (activo && gesto == TipoVFXArbolLamentos.Lamento && reaccion > 0)
+            p.mandibula = Mathf.Min(.088f, p.mandibula);
         p.quiebre = T(.02f,.9f,caida);
         p.mandibula += .062f*Pulso(caida,.28f,.28f,.42f);
         p.copa += .17f*T(.27f,1,caida);

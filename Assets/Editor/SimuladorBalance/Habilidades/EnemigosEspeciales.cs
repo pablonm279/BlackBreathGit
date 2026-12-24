@@ -2,7 +2,7 @@
 // Habilidades enemigas especiales (buffs, curas, estados, trampas, ataques con efectos extra).
 // No modeladas a propósito (se ven como "sin modelo" en la cobertura): invocaciones y el ritual del Tótem
 // Véase la cobertura actual para las omisiones que persisten (p. ej., ritual del Tótem).
-// Varios buffs del juego dan "+% daño crítico" (mod_CriticoDañoBonus): ese stat no se usa en ningún cálculo de daño del juego, así que acá tampoco.
+// "+% daño crítico" (mod_CriticoDañoBonus) = Stat.CritDanioPct: se aplica en SimBatalla.RecibirDanio.
 
 namespace SimBalance
 {
@@ -743,7 +743,7 @@ namespace SimBalance
     }
   }
 
-  /// <summary>Garra Caníbal Kale'Tav: Fuerza, 2d6 cortante (+1/+2/+4). Si el objetivo queda en 60% de vida o menos: Tentado por Sangre (+2 dado crítico, -2 Defensa, 2 turnos). Su +15% daño crítico no hace nada en el juego.</summary>
+  /// <summary>Garra Caníbal Kale'Tav: Fuerza, 2d6 cortante (+1/+2/+4). Si el objetivo queda en 60% de vida o menos: Tentado por Sangre (+2 dado crítico, +15% daño crítico, -2 Defensa, 2 turnos).</summary>
   [ModeloDe("GarraCanibalKaleTav", Hash = "753b16773b05")]
   public sealed class SimGarraCanibalKaleTav : AtaqueIA
   {
@@ -756,7 +756,7 @@ namespace SimBalance
     protected override void AlImpactar(SimBatalla b, SimUnidad t, int r)
     {
       if (t.HP > t.HPMax * 0.6 || Duenio.TieneBuff("Tentado por Sangre")) return;
-      Duenio.AplicarBuff(new SimBuff { Nombre = "Tentado por Sangre", Duracion = 2 }.Con(Stat.CritDado, 2).Con(Stat.Defensa, -2));
+      Duenio.AplicarBuff(new SimBuff { Nombre = "Tentado por Sangre", Duracion = 2 }.Con(Stat.CritDado, 2).Con(Stat.CritDanioPct, 15).Con(Stat.Defensa, -2));
     }
   }
 
@@ -867,7 +867,7 @@ namespace SimBalance
     }
   }
 
-  /// <summary>Devorar Sangre: Fuerza, 2d10 cortante (+2/+4/+8). Golpe o crítico: TS Fortaleza 11 -> Sangre Devorada (-2 PA máx -2 Ataque, 2 turnos); contra Corruptos se pone Eufórico (+2 dado crítico -1 Defensa 3 turnos; su +20% daño crítico no hace nada en el juego).</summary>
+  /// <summary>Devorar Sangre: Fuerza, 2d10 cortante (+2/+4/+8). Golpe o crítico: TS Fortaleza 11 -> Sangre Devorada (-2 PA máx -2 Ataque, 2 turnos); contra Corruptos se pone Eufórico (+2 dado crítico +20% daño crítico -1 Defensa 3 turnos).</summary>
   [ModeloDe("IADevorarSangre", Hash = "40d7c75aea56")]
   public sealed class SimIADevorarSangre : AtaqueIA
   {
@@ -882,7 +882,7 @@ namespace SimBalance
       if (r < 2 || !t.Viva || !b.TiradaSalvacion(t, 1, 11)) return;
       t.AplicarBuff(new SimBuff { Nombre = "Sangre Devorada", EsDebuff = true, Stackeable = true, Duracion = 2, Origen = Duenio }.Con(Stat.APMax, -2).Con(Stat.Ataque, -2));
       if (t.TieneTag("Corrupto"))
-        Duenio.AplicarBuff(new SimBuff { Nombre = "Eufórico", Stackeable = true, Duracion = 3 }.Con(Stat.CritDado, 2).Con(Stat.Defensa, -1));
+        Duenio.AplicarBuff(new SimBuff { Nombre = "Eufórico", Stackeable = true, Duracion = 3 }.Con(Stat.CritDado, 2).Con(Stat.CritDanioPct, 20).Con(Stat.Defensa, -1));
     }
   }
 
@@ -1082,7 +1082,7 @@ namespace SimBalance
     }
   }
 
-  /// <summary>Aullido de la Manada: a los lobos espectrales del lado (incluido él) +2 TS Mental +1 Ataque 3 turnos (su +15% daño crítico no hace nada en el juego). No se usa si ya lo tiene.</summary>
+  /// <summary>Aullido de la Manada: a los lobos espectrales del lado (incluido él) +2 TS Mental +1 Ataque +15% daño crítico 3 turnos. No se usa si ya lo tiene.</summary>
   [ModeloDe("AullidoDeLaManada", Hash = "0a7934874b26")]
   public sealed class SimAullidoDeLaManada : SimHabilidad
   {
@@ -1094,7 +1094,7 @@ namespace SimBalance
     public override void AplicarEfectos(SimBatalla b, SimUnidad t, int tirada)
     {
       foreach (SimUnidad a in b.Vivas(Duenio.Lado).Where(a => a.Datos.TieneHabilidad("ReaccionMuerteLoboEspectral") || a == Duenio).ToList())
-        a.AplicarBuff(new SimBuff { Nombre = Buff, Stackeable = true, Duracion = 3 }.Con(Stat.TSMental, 2).Con(Stat.Ataque, 1));
+        a.AplicarBuff(new SimBuff { Nombre = Buff, Stackeable = true, Duracion = 3 }.Con(Stat.TSMental, 2).Con(Stat.Ataque, 1).Con(Stat.CritDanioPct, 15));
     }
   }
 
@@ -1306,8 +1306,8 @@ namespace SimBalance
     }
   }
 
-  /// <summary>Enterrar (Raíz de Fuego): se entierra 2 de sus turnos (invulnerable, pierde el siguiente), emerge en una casilla libre de su lado, se cura 10-25 y queda Emergida 1 turno (+15% daño y +15 Ataque, tal cual el juego). Simplificación: enterrada sigue en su casilla (los héroes pueden gastar ataques en ella).</summary>
-  [ModeloDe("IAEnterrarRaizFuego", Hash = "0a939df43746")]
+  /// <summary>Enterrar (Raíz de Fuego): se entierra 2 de sus turnos (invulnerable, pierde el siguiente), emerge en una casilla libre de su lado, se cura 10-25 y queda Emergida 1 turno (+15% daño). Simplificación: enterrada sigue en su casilla (los héroes pueden gastar ataques en ella).</summary>
+  [ModeloDe("IAEnterrarRaizFuego", Hash = "376ea6d170d5")]
   public sealed class SimIAEnterrarRaizFuego : SimHabilidad
   {
     public SimIAEnterrarRaizFuego() { CostoAP = 4; CooldownMax = 7; Prioridad = 15; EsHostil = false; EsMelee = false; }
@@ -1329,7 +1329,7 @@ namespace SimBalance
           var libres = EnemigoSim.Libres(b, x.Lado);
           if (libres.Count > 0) b.Mover(x, libres[0].Item1, libres[0].Item2);
           b.Curar(x, b.Rng.Rango(10, 26), false, x);
-          x.AplicarBuff(new SimBuff { Nombre = "Emergida", Stackeable = true, Duracion = 1 }.Con(Stat.DanioPct, 15).Con(Stat.Ataque, 15));
+          x.AplicarBuff(new SimBuff { Nombre = "Emergida", Stackeable = true, Duracion = 1 }.Con(Stat.DanioPct, 15));
         }
       });
     }

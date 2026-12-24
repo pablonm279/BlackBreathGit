@@ -29,6 +29,19 @@ public partial class EventosAdmin
         return SeleccionarTextoLocal(es, en, pt, idioma, zh);
     }
 
+    static (string es, string en, string pt, string zh) PremioInstruccionNocturna(bool incorporaLancero)
+    {
+        return incorporaLancero
+            ? ("Vigilante por 1 viaje; -1 Civil, +1 Lancero.",
+                "Watchful for 1 journey; -1 Civilian, +1 Spearman.",
+                "Vigilante por 1 viagem; -1 Civil, +1 Lanceiro.",
+                "警觉持续1次旅程；-1 平民，+1 长矛兵。")
+            : ("Vigilante por 1 viaje. No se puede incorporar un Lancero.",
+                "Watchful for 1 journey. No Spearman can join.",
+                "Vigilante por 1 viagem. Não é possível recrutar um Lanceiro.",
+                "警觉持续1次旅程。无法招募长矛兵。");
+    }
+
     static string LineaEvento(string color, string texto)
     {
         return "<color=" + color + ">" + texto + "</color>\n\n";
@@ -46,6 +59,7 @@ public partial class EventosAdmin
 
     // Tomar la diferencia tras resolver respeta topes, cantidades aleatorias y estados opuestos.
     int[] recursosAntes, estadosAntes;
+    int lancerosAntesDelEvento;
 
     static int[] Recursos(CampaignManager cm) => new[] {
         cm.GetOroActuales(), cm.GetMaterialesActuales(), cm.GetSuministrosActuales(),
@@ -61,8 +75,10 @@ public partial class EventosAdmin
 
     internal void RegistrarSituacion()
     {
-        recursosAntes = Recursos(CampaignManager.Instance);
-        estadosAntes = Estados(CampaignManager.Instance);
+        var cm = CampaignManager.Instance;
+        recursosAntes = Recursos(cm);
+        estadosAntes = Estados(cm);
+        lancerosAntesDelEvento = cm.milicia?.ObtenerCantidadPorTipo(TipoMiliciano.Lancero) ?? 0;
     }
 
     internal string Desenlace(bool primera, bool tercera = false)
@@ -81,6 +97,9 @@ public partial class EventosAdmin
         }
         var recursos = Recursos(cm);
         for (int i = 0; i < recursos.Length; i++) Diferencia(recursos[i] - recursosAntes[i], nombres[i]);
+        if (eventoActual == IdsEventoCampania.InstruccionNocturna)
+            Diferencia((cm.milicia?.ObtenerCantidadPorTipo(TipoMiliciano.Lancero) ?? 0) - lancerosAntesDelEvento,
+                MiliciaCaravana.NombreTipo(TipoMiliciano.Lancero));
         var estados = Estados(cm);
         for (int i = 0; i < estados.Length; i++)
             if (estados[i] != estadosAntes[i])
@@ -678,11 +697,13 @@ public partial class EventosAdmin
                     "一些平民请求学习如何握矛。他们希望下次遇袭时也能帮上忙。") + "\n\n";
                 txtDescripcion.text += L("Son granjeros, artesanos y algún muchacho que apenas puede con el peso del arma. No serán soldados en una noche, pero quieren dejar de sentirse una carga cuando llegue el próximo ataque.\n\n", "They are farmers, craftsmen and a boy or two who can barely bear the weight of a weapon. They will not become soldiers in one night, but they want to stop feeling like a burden when the next attack comes.\n\n", "São fazendeiros, artesãos e algum rapaz que mal aguenta o peso da arma. Não vão virar soldados numa noite, mas querem deixar de se sentir um fardo quando vier o próximo ataque.\n\n", "他们是农夫、工匠，还有一两个连武器都快拿不动的少年。一夜之间他们成不了士兵，但他们希望下一次遇袭时，自己不再只是累赘。\n\n");
                 txtDescripcion.text += FraseConHeroe("se ofrece a enseñarles.", "offers to teach them.", "se oferece para ensiná-los.", "主动提出教他们。");
+                var premioInstruccion = PremioInstruccionNocturna(
+                    CampaignManager.Instance?.milicia?.PuedeIncorporarLanceroPorInstruccion() == true);
                 AgregarDescripcionTiradaD20(participanteEvento1, TipoTiradaEvento.Mental, ObtenerTSMentalTotal(participanteEvento1), DificultadInstruccionNocturna,
-                    "Vigilante por 1 viaje y +40 Experiencia.", "Watchful for 1 journey and +40 Experience.", "Vigilante por 1 viagem e +40 de Experiência.",
+                    premioInstruccion.es, premioInstruccion.en, premioInstruccion.pt,
                     "nadie aprende mucho; +1 Fatiga.", "no one learns much; +1 Fatigue.", "ninguém aprende muito; +1 de Fadiga.",
-                    "获得警戒，持续1次旅程，+40 经验。",
-                    "没人学到什么；+1 疲劳。");
+                    premioInstruccion.zh,
+                    "没人学会多少；+1 疲劳。");
                 txtDescripcion.text += LineaEvento(ColorBeneficio, L("-1 Fatiga.", "-1 Fatigue.", "-1 de Fadiga.", "-1 疲劳。"));
                 textBotonA.text = L("Enseñarles", "Teach them", "Ensiná-los", "教他们");
                 textBotonB.text = L("Dormir", "Sleep", "Dormir", "去睡觉");
@@ -1080,22 +1101,24 @@ public partial class EventosAdmin
                     int tirada = Random.Range(1, 21);
                     int ts = ObtenerTSMentalTotal(participanteEvento1);
                     bool exito = tirada + ts >= DificultadInstruccionNocturna;
+                    bool seIncorporo = false;
                     if (exito)
                     {
-                        participanteEvento1.RecibirExperiencia(40);
+                        seIncorporo = cm.milicia?.IncorporarLanceroPorInstruccion() != null;
                         OtorgarEstadoCaravana(TipoEstadoCaravana.Vigilante, null);
                     }
                     else
                     {
                         cm.CambiarFatigaActual(1);
                     }
+                    var premioInstruccion = PremioInstruccionNocturna(seIncorporo);
                     RegistrarTiradaD20(participanteEvento1, TipoTiradaEvento.Mental, tirada, ts, DificultadInstruccionNocturna, exito,
                         "enseñó a los Civiles a sostener una lanza", "taught the Civilians how to hold a spear", "ensinou os Civis a segurar uma lança",
-                        exito ? "aprendieron rápido. Vigilante por 1 viaje y +40 Experiencia." : "nadie aprendió mucho. +1 Fatiga.",
-                        exito ? "they learned fast. Watchful for 1 journey and +40 Experience." : "no one learned much. +1 Fatigue.",
-                        exito ? "aprenderam rápido. Vigilante por 1 viagem e +40 de Experiência." : "ninguém aprendeu muito. +1 de Fadiga.",
-                        "教平民们握矛",
-                        exito ? "他们学得很快。获得警戒，持续1次旅程，+40 经验。" : "没人学到什么。+1 疲劳。");
+                        exito ? premioInstruccion.es : "nadie aprendió mucho. +1 Fatiga.",
+                        exito ? premioInstruccion.en : "no one learned much. +1 Fatigue.",
+                        exito ? premioInstruccion.pt : "ninguém aprendeu muito. +1 de Fadiga.",
+                        "教平民如何持矛",
+                        exito ? premioInstruccion.zh : "没人学会多少。+1 疲劳。");
                 }
                 else if (!opcionA)
                 {

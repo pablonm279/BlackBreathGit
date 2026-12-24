@@ -6638,6 +6638,30 @@
       "value": "根须烈焰"
     },
     {
+      "key": "Lobo Ígneo",
+      "value": "烈焰狼"
+    },
+    {
+      "key": "Garra ígnea",
+      "value": "烈焰爪"
+    },
+    {
+      "key": "Aullido de fuego",
+      "value": "烈火嚎叫"
+    },
+    {
+      "key": "Estallido ígneo",
+      "value": "烈焰迸发"
+    },
+    {
+      "key": "Una vez por atacante y por ronda, al recibir daño físico cuerpo a cuerpo, el lobo estalla en llamas. El atacante debe superar Reflejos (CD 12) o recibir 1d8 de fuego.",
+      "value": "每轮每名攻击者限触发一次。狼受到近战物理伤害时会迸发火焰。攻击者须通过反射豁免（难度12），否则受到1d8火焰伤害。"
+    },
+    {
+      "key": "Las llamas le brotan de entre las costillas. Su aullido alcanza a todos los enemigos de su fila. Es inmune al fuego y se enfurece cuando muere otro lobo de la manada.",
+      "value": "火焰从肋间喷涌而出。嚎叫会击中同排的所有敌人。免疫火焰，同伴死亡时会陷入狂怒。"
+    },
+    {
       "key": "Lobo Espectral",
       "value": "幽灵狼"
     },
@@ -11719,7 +11743,979 @@
     },
     {
       "key": "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.",
-      "value": "2轮内行动点上限+1，精神豁免+1。不可叠加。"
+      "value": "2回合内行动点上限+1，精神豁免+1。不可叠加。"
+    },
+    {
+      "key": "Se abre 1 vía de escape en la retaguardia aliada.",
+      "value": "友方后排出现1条逃生路线。"
+    },
+    {
+      "key": "Se abren 2 vías de escape en la retaguardia aliada.",
+      "value": "友方后排出现2条逃生路线。"
+    },
+    {
+      "key": "+1d6 de daño de frío en sus ataques.",
+      "value": "攻击附加1d6寒冷伤害。"
+    },
+    {
+      "key": "Devorar Escarcha",
+      "value": "吞噬寒霜"
+    },
+    {
+      "key": "Gul se enfurece al perder el martillo.",
+      "value": "古尔失去战锤后勃然大怒。"
+    },
+    {
+      "key": "Gulek y Gul discuten tácticas, y resuelven atacar sin descanso.",
+      "value": "古莱克与古尔商讨战术，决定不停歇地进攻。"
+    },
+    {
+      "key": "Reacción: Al morir deja Picos de Escarcha en su casilla y en las contiguas de su columna.",
+      "value": "反应：死亡时在自身所在格及同列相邻格留下寒霜尖刺。"
+    },
+    {
+      "key": "Se une: ",
+      "value": "加入："
+    },
+    {
+      "key": "Escarcha Devorada",
+      "value": "吞噬之霜"
+    },
+    {
+      "key": "Último Suspiro",
+      "value": "最后叹息"
+    },
+    {
+      "key": "Trampa de Hielo",
+      "value": "寒冰陷阱"
+    },
+    {
+      "key": "Maldición Ritual",
+      "value": "仪式诅咒"
+    },
+    {
+      "key": "Furia de Gul",
+      "value": "古尔之怒"
+    },
+    {
+      "key": "Enfoque Frenético",
+      "value": "狂乱战术"
+    },
+    {
+      "key": "Lanzar Roca",
+      "value": "投掷岩石"
+    },
+    {
+      "key": "Pisotón",
+      "value": "践踏"
+    },
+    {
+      "key": "Tambaleante",
+      "value": "踉跄"
+    },
+    {
+      "key": "Escamas de Escarcha",
+      "value": "寒霜鳞甲"
+    },
+    {
+      "key": "Picado Gélido",
+      "value": "冰寒俯冲"
+    },
+    {
+      "key": "Picos de Escarcha",
+      "value": "寒霜尖刺"
+    },
+    {
+      "key": "Duro de Matar",
+      "value": "难以击杀"
+    },
+    {
+      "key": "<color=#8fe3ff>Picos de Escarcha</color>\nQuien los dañe cuerpo a cuerpo recibe 1d8 de frío.",
+      "value": "<color=#8fe3ff>寒霜尖刺</color>\n以近战攻击它的单位受到1d8寒冷伤害。"
+    },
+    {
+      "key": "<color=#8fe3ff>Trampa de Hielo</color>\nQuien entre y falle Reflejos (CD 14) recibe 2d10 de frío.",
+      "value": "<color=#8fe3ff>寒冰陷阱</color>\n进入者若未通过反射豁免（难度 14），受到2d10寒冷伤害。"
+    },
+    {
+      "key": "Trampa Aliento Negro",
+      "value": "黑息陷阱"
+    },
+    {
+      "key": "Mirada de Masacre",
+      "value": "屠杀凝视"
+    },
+    {
+      "key": "Trampa Improvisada",
+      "value": "临时陷阱"
+    },
+    {
+      "key": "Trampa Nido Defensivo",
+      "value": "防御巢穴陷阱"
+    },
+    {
+      "key": "Trampa de Pinchos",
+      "value": "尖刺陷阱"
+    },
+    {
+      "key": "Masa Contaminada",
+      "value": "污染团块"
+    },
+    {
+      "key": "Trampa Barro",
+      "value": "泥泞"
+    },
+    {
+      "key": "Via de Escape",
+      "value": "逃生路线"
+    },
+    {
+      "key": "Llama",
+      "value": "火焰"
+    },
+    {
+      "key": "Poseído por Fuego Fatuo. No puede actuar y recibe daño desde adentro cada turno.",
+      "value": "被鬼火附身。无法行动，每回合受到来自体内的伤害。"
+    },
+    {
+      "key": "Alma Fuerte",
+      "value": "坚韧之魂"
+    },
+    {
+      "key": "Avergonzado",
+      "value": "羞愧"
+    },
+    {
+      "key": "Anillo de Destruccion",
+      "value": "毁灭戒指"
+    },
+    {
+      "key": "Pasar Turno",
+      "value": "跳过回合"
+    },
+    {
+      "key": "Coordinar",
+      "value": "协调"
+    },
+    {
+      "key": "Fanfarronear",
+      "value": "夸耀"
+    },
+    {
+      "key": "Paso al Costado",
+      "value": "侧步"
+    },
+    {
+      "key": "Zona de control",
+      "value": "控制区域"
+    },
+    {
+      "key": "Golpe de Asta",
+      "value": "杆击"
+    },
+    {
+      "key": "Disipación Arcana",
+      "value": "奥术消散"
+    },
+    {
+      "key": "Núcleo Inestable",
+      "value": "不稳定核心"
+    },
+    {
+      "key": "Sobrecarga Controlada",
+      "value": "受控过载"
+    },
+    {
+      "key": "Vórtice Arcano",
+      "value": "奥术漩涡"
+    },
+    {
+      "key": "A Fondo",
+      "value": "全力突刺"
+    },
+    {
+      "key": "Carga de Estoque",
+      "value": "刺剑冲锋"
+    },
+    {
+      "key": "Compás Perfecto",
+      "value": "完美步法"
+    },
+    {
+      "key": "En Garde",
+      "value": "戒备架势"
+    },
+    {
+      "key": "Filo de la Medianoche",
+      "value": "午夜之刃"
+    },
+    {
+      "key": "Punta Hiriente",
+      "value": "刺痛之尖"
+    },
+    {
+      "key": "Ataques Reveladores",
+      "value": "破绽攻击"
+    },
+    {
+      "key": "Evasion Maestra",
+      "value": "精妙闪避"
+    },
+    {
+      "key": "Paso Ligero",
+      "value": "轻盈步伐"
+    },
+    {
+      "key": "Postura Demandante",
+      "value": "强硬架势"
+    },
+    {
+      "key": "Recuperar Aire",
+      "value": "喘息"
+    },
+    {
+      "key": "Golpe de Bastón",
+      "value": "法杖打击"
+    },
+    {
+      "key": "Llama Sacra",
+      "value": "圣焰"
+    },
+    {
+      "key": "Ataque Básico I",
+      "value": "基础攻击 I"
+    },
+    {
+      "key": "Bola de Fuego",
+      "value": "火球"
+    },
+    {
+      "key": "Escapar",
+      "value": "逃离"
+    },
+    {
+      "key": "Retrasar",
+      "value": "延迟"
+    },
+    {
+      "key": "IA Patada",
+      "value": "踢击"
+    },
+    {
+      "key": "Aullido",
+      "value": "嚎叫"
+    },
+    {
+      "key": "Aullido ",
+      "value": "嚎叫"
+    },
+    {
+      "key": "Perdicion",
+      "value": "厄难"
+    },
+    {
+      "key": "Golpe Raiz",
+      "value": "根须打击"
+    },
+    {
+      "key": "Golpe Enredadera",
+      "value": "藤蔓打击"
+    },
+    {
+      "key": "Crecimiento Espionoso",
+      "value": "荆棘生长"
+    },
+    {
+      "key": "Alma Quebrada",
+      "value": "破碎之魂"
+    },
+    {
+      "key": "Piedra",
+      "value": "石块"
+    },
+    {
+      "key": "Roca",
+      "value": "岩石"
+    },
+    {
+      "key": "Roca Mayor",
+      "value": "巨岩"
+    },
+    {
+      "key": "Barricada",
+      "value": "路障"
+    },
+    {
+      "key": "Pilar De Luz",
+      "value": "光之柱"
+    },
+    {
+      "key": "Grito de Escarcha",
+      "value": "寒霜尖啸"
+    },
+    {
+      "key": "Suspiro de Escarcha",
+      "value": "寒霜叹息"
+    },
+    {
+      "key": "El manto dispersa parte de la energía arcana antes de que desestabilice al Canalizador.",
+      "value": "斗篷会在奥术能量使导魔者失稳前散去其中一部分。"
+    },
+    {
+      "key": "El núcleo del manto absorbe parte del desgaste de canalizar demasiada energía.",
+      "value": "斗篷核心会吸收过度引导能量带来的部分负担。"
+    },
+    {
+      "key": "El guantelete deja escapar un poco de energía arcana en cada golpe.",
+      "value": "护手在每次打击时释放少许奥术能量。"
+    },
+    {
+      "key": "El Gambeson del Compás Perfecto mantiene la guardia siempre firme.",
+      "value": "完美步法软甲使守势始终稳固。"
+    },
+    {
+      "key": "El Estoque de la Medianoche afila cada estocada.",
+      "value": "午夜刺剑令每次突刺更加锋利。"
+    },
+    {
+      "key": "Ultimo Paso: +2 Evasion y 10 Barrera por 1 turno.",
+      "value": "最后一步：+2闪避和10屏障，持续1回合。"
+    },
+    {
+      "key": "Reacción: cuando un enemigo falla un ataque melee contra esta unidad, contraataca con su espada larga. Un uso por ronda.",
+      "value": "反应：当敌人对该单位的近战攻击未命中时，以长剑反击。每回合一次。"
+    },
+    {
+      "key": "Reacción: Se moverá a una casilla adyacente al esquivar un ataque.",
+      "value": "反应：闪避攻击后移动到相邻格。"
+    },
+    {
+      "key": "No puede lanzar esta habilidad",
+      "value": "无法使用该技能"
+    },
+    {
+      "key": "No hay trayecto valido",
+      "value": "没有有效路径"
+    },
+    {
+      "key": "No hay espacio para intercambiar",
+      "value": "没有换位空间"
+    },
+    {
+      "key": "Masa Contaminada: Hace daño ácido. Potencia enemigos corruptos.",
+      "value": "污染团块：造成酸伤害。强化腐化敌人。"
+    },
+    {
+      "key": "Ya se está cargando la campaña.",
+      "value": "战役正在加载中。"
+    },
+    {
+      "key": "Se esta cargando otra partida.",
+      "value": "正在加载另一个存档。"
+    },
+    {
+      "key": "Slot invalido.",
+      "value": "无效的存档位。"
+    },
+    {
+      "key": "El save pendiente es invalido.",
+      "value": "待加载的存档无效。"
+    },
+    {
+      "key": "Esta partida usa un formato anterior a v26 y no puede cargarse. Inicia una campaña nueva.",
+      "value": "该存档使用v26之前的格式，无法加载。请开始新的战役。"
+    },
+    {
+      "key": "El save pertenece a una version posterior incompatible.",
+      "value": "该存档来自不兼容的更高版本。"
+    },
+    {
+      "key": "El save no contiene todos los bloques necesarios.",
+      "value": "存档缺少必要数据。"
+    },
+    {
+      "key": "No se puede guardar durante el tutorial.",
+      "value": "教程期间无法保存。"
+    },
+    {
+      "key": "La campania aun no termino de inicializar.",
+      "value": "战役尚未完成初始化。"
+    },
+    {
+      "key": "Solo se puede guardar en campania.",
+      "value": "只能在战役地图中保存。"
+    },
+    {
+      "key": "No se puede guardar mientras los exploradores estan fuera.",
+      "value": "斥候外出期间无法保存。"
+    },
+    {
+      "key": "No se puede guardar durante una transición de región.",
+      "value": "区域切换期间无法保存。"
+    },
+    {
+      "key": "No hay un nodo actual valido para guardar la campania.",
+      "value": "当前没有可用于保存战役的有效节点。"
+    },
+    {
+      "key": "No se puede guardar mientras hay una interaccion de nodo abierta.",
+      "value": "节点交互进行时无法保存。"
+    },
+    {
+      "key": "No se pudo construir el estado de guardado.",
+      "value": "无法生成存档数据。"
+    },
+    {
+      "key": "No existe el archivo de guardado.",
+      "value": "存档文件不存在。"
+    },
+    {
+      "key": "El archivo de guardado esta vacio.",
+      "value": "存档文件为空。"
+    },
+    {
+      "key": "El archivo de guardado esta truncado o danado.",
+      "value": "存档文件不完整或已损坏。"
+    },
+    {
+      "key": "El archivo de guardado pertenece a una version posterior incompatible.",
+      "value": "存档文件来自不兼容的更高版本。"
+    },
+    {
+      "key": "El archivo de guardado no contiene todos los bloques requeridos.",
+      "value": "存档文件缺少必要数据。"
+    },
+    {
+      "key": "No se pudo deserializar el archivo de guardado.",
+      "value": "无法读取存档文件。"
+    },
+    {
+      "key": "El estado serializado de la campaña no es valido. Se conserva el guardado anterior.",
+      "value": "战役数据无效。已保留先前的存档。"
+    },
+    {
+      "key": "-No se pudo cargar la campaña. ",
+      "value": "-无法加载战役。 "
+    },
+    {
+      "key": "-No se pudo cargar la campania. ",
+      "value": "-无法加载战役。 "
+    },
+    {
+      "key": "Cada punto reduce 1 punto de daño físico sufrido.",
+      "value": "每点使受到的物理伤害降低1点。"
+    },
+    {
+      "key": "Cambia la actividad de todos los personajes a Descansar.",
+      "value": "将所有角色的活动改为休息。"
+    },
+    {
+      "key": "Cambia la actividad de todos los personajes a Guardia.",
+      "value": "将所有角色的活动改为守夜。"
+    },
+    {
+      "key": "Cantidad de Puntos de Acción disponibles cada Turno.",
+      "value": "每回合可用的行动点数量。"
+    },
+    {
+      "key": "Cantidad de Puntos de Valentía máximos.",
+      "value": "勇气点上限。"
+    },
+    {
+      "key": "Determina Ataque y Daño de habilidades Cuerpo a Cuerpo. Además aumenta los Puntos de Vida.",
+      "value": "决定近战技能的攻击和伤害，并提高生命值。"
+    },
+    {
+      "key": "Determina Ataque y Daño de habilidades Mágicas. Además aumenta las resistencias elementales.",
+      "value": "决定魔法技能的攻击和伤害，并提高元素抗性。"
+    },
+    {
+      "key": "Determina Ataque y Daño de habilidades de Rango. Además aumenta la Defensa.",
+      "value": "决定远程技能的攻击和伤害，并提高防御。"
+    },
+    {
+      "key": "Determina, tras una tirada, el orden del turno al comienzo del combate.",
+      "value": "战斗开始时通过掷骰决定行动顺序。"
+    },
+    {
+      "key": "Reduce el daño Arcano recibido.",
+      "value": "降低受到的奥术伤害。"
+    },
+    {
+      "key": "Reduce el daño Divine recibido.",
+      "value": "降低受到的神圣伤害。"
+    },
+    {
+      "key": "Reduce el daño Eléctrico recibido.",
+      "value": "降低受到的闪电伤害。"
+    },
+    {
+      "key": "Reduce el daño Frío recibido.",
+      "value": "降低受到的寒冷伤害。"
+    },
+    {
+      "key": "Reduce el daño Fuego recibido.",
+      "value": "降低受到的火焰伤害。"
+    },
+    {
+      "key": "Reduce el daño Necrótico recibido.",
+      "value": "降低受到的死灵伤害。"
+    },
+    {
+      "key": "Reduce el daño Ácido recibido.",
+      "value": "降低受到的酸性伤害。"
+    },
+    {
+      "key": "Reduce las chances de ser golpeado en combate.",
+      "value": "降低在战斗中被击中的几率。"
+    },
+    {
+      "key": "Nivel del personaje.",
+      "value": "角色等级。"
+    },
+    {
+      "key": "Vanguardia: comienza el combate en la columna frontal.",
+      "value": "前卫：在前排开始战斗。"
+    },
+    {
+      "key": "Medio: comienza el combate en la columna del medio.",
+      "value": "中卫：在中排开始战斗。"
+    },
+    {
+      "key": "Retaguardia: comienza el combate en la columna trasera.",
+      "value": "后卫：在后排开始战斗。"
+    },
+    {
+      "key": "Tirada de Salvación contra afecciones de la mente.",
+      "value": "抵抗心智影响的豁免检定。"
+    },
+    {
+      "key": "Tirada de Salvación contra affecciones del cuerpo.",
+      "value": "抵抗身体影响的豁免检定。"
+    },
+    {
+      "key": "Tirada de Salvación contra amenazas del entorno.",
+      "value": "抵抗环境威胁的豁免检定。"
+    },
+    {
+      "key": "Wishlist",
+      "value": "加入愿望单"
+    },
+    {
+      "key": "No hay espacio suficiente",
+      "value": "空间不足"
+    },
+    {
+      "key": "-La Caravana soborna a los del campamento. -500 Oro.",
+      "value": "-车队收买了营地中的人。-500 金币。"
+    },
+    {
+      "key": "-La Caravana pasa cinco horas intentando convencer a los del campamento del peligro.",
+      "value": "-车队花了五小时，试图让营地中的人相信危险将至。"
+    },
+    {
+      "key": "-La Caravana somete al guardián del campamento y se queda con su séquito. -20 Esperanza.",
+      "value": "-车队制服了营地守护者，并带走其随行队伍。-20 希望。"
+    },
+    {
+      "key": "-La Caravana deja atrás el campamento sin intervenir.",
+      "value": "-车队没有介入，将营地抛在身后。"
+    },
+    {
+      "key": "-La Caravana no logró proteger el campamento. Nadie se une a la Caravana.",
+      "value": "-车队未能保住营地。没有人加入车队。"
+    },
+    {
+      "key": "El campamento se perdió. Nadie se une a la Caravana.",
+      "value": "营地已失守。没有人加入车队。"
+    },
+    {
+      "key": "-El séquito del campamento ya formaba parte de la Caravana.",
+      "value": "-营地的随行队伍早已是车队的一员。"
+    },
+    {
+      "key": "-No hay espacio suficiente en la Caravana: el guardián del campamento no se une.",
+      "value": "-车队空间不足：营地守护者没有加入。"
+    },
+    {
+      "key": "El séquito del campamento ya formaba parte de la Caravana.",
+      "value": "营地的随行队伍早已是车队的一员。"
+    },
+    {
+      "key": "Partidas",
+      "value": "存档"
+    },
+    {
+      "key": "Accesibilidad",
+      "value": "辅助功能"
+    },
+    {
+      "key": "-No hay partidas guardadas.",
+      "value": "-没有存档。"
+    },
+    {
+      "key": "Ya se está cargando una partida.",
+      "value": "正在加载存档。"
+    },
+    {
+      "key": "No disponible durante el tutorial.",
+      "value": "教程期间不可用。"
+    },
+    {
+      "key": "Solo disponible en el mapa de campaña.",
+      "value": "仅可在战役地图中使用。"
+    },
+    {
+      "key": "-Partida cargada.",
+      "value": "-存档已加载。"
+    },
+    {
+      "key": "Tamaño del texto",
+      "value": "文字大小"
+    },
+    {
+      "key": "Contraste",
+      "value": "对比度"
+    },
+    {
+      "key": "Filtro de daltonismo",
+      "value": "色觉障碍滤镜"
+    },
+    {
+      "key": "Reducir sacudidas de cámara",
+      "value": "减少镜头震动"
+    },
+    {
+      "key": "Reducir destellos y parpadeos",
+      "value": "减少闪光与闪烁"
+    },
+    {
+      "key": "Reducir vaivén de cámara",
+      "value": "减少镜头晃动"
+    },
+    {
+      "key": "Mover cámara con el borde de pantalla",
+      "value": "屏幕边缘移动镜头"
+    },
+    {
+      "key": "Desactivado",
+      "value": "关闭"
+    },
+    {
+      "key": "Protanopía",
+      "value": "红色盲"
+    },
+    {
+      "key": "Deuteranopía",
+      "value": "绿色盲"
+    },
+    {
+      "key": "Tritanopía",
+      "value": "蓝色盲"
+    },
+    {
+      "key": "El filtro de daltonismo y el contraste se aplican al mundo del juego y requieren el postprocesado activo (Gráficos). La interfaz mantiene sus colores.",
+      "value": "色觉障碍滤镜和对比度作用于游戏世界，需要启用后期处理（图形）。界面保持原有颜色。"
+    },
+    {
+      "key": "¿Seguro?",
+      "value": "确定？"
+    },
+    {
+      "key": "Restablecer",
+      "value": "重置"
+    },
+    {
+      "key": "Velocidad de combate",
+      "value": "战斗速度"
+    },
+    {
+      "key": "Acelerar solo los turnos enemigos",
+      "value": "仅加速敌方回合"
+    },
+    {
+      "key": "Velocidad de la caravana",
+      "value": "车队速度"
+    },
+    {
+      "key": "Enviar datos anónimos de uso",
+      "value": "发送匿名使用数据"
+    },
+    {
+      "key": "Rápida",
+      "value": "快"
+    },
+    {
+      "key": "Muy rápida",
+      "value": "极快"
+    },
+    {
+      "key": "El botón de velocidad de la batalla alterna entre velocidad normal y la elegida aquí. Con «solo turnos enemigos», tus turnos van a velocidad normal. La velocidad de la caravana también acelera el tiempo durante el viaje: el trayecto cuesta las mismas horas de juego. El tutorial siempre usa velocidad normal.",
+      "value": "战斗速度按钮会在正常速度与此处所选速度之间切换。启用“仅加速敌方回合”时，你的回合保持正常速度。车队速度也会加快旅途中的时间流逝：同一路程消耗的游戏内小时数不变。教程始终使用正常速度。"
+    },
+    {
+      "key": "Resolución",
+      "value": "分辨率"
+    },
+    {
+      "key": "Modo de pantalla",
+      "value": "显示模式"
+    },
+    {
+      "key": "Sincronización vertical (VSync)",
+      "value": "垂直同步（VSync）"
+    },
+    {
+      "key": "Límite de FPS",
+      "value": "帧率上限"
+    },
+    {
+      "key": "Calidad gráfica",
+      "value": "图形质量"
+    },
+    {
+      "key": "Postprocesado (color y efectos)",
+      "value": "后期处理（色彩与特效）"
+    },
+    {
+      "key": "Anti-aliasing",
+      "value": "抗锯齿"
+    },
+    {
+      "key": "Sombras",
+      "value": "阴影"
+    },
+    {
+      "key": "Texturas",
+      "value": "纹理"
+    },
+    {
+      "key": "Densidad de partículas",
+      "value": "粒子密度"
+    },
+    {
+      "key": "Bloom (resplandor)",
+      "value": "泛光"
+    },
+    {
+      "key": "Oclusión ambiental",
+      "value": "环境光遮蔽"
+    },
+    {
+      "key": "Profundidad de campo",
+      "value": "景深"
+    },
+    {
+      "key": "Personalizada",
+      "value": "自定义"
+    },
+    {
+      "key": "Desactivadas",
+      "value": "关闭"
+    },
+    {
+      "key": "Bajas",
+      "value": "低"
+    },
+    {
+      "key": "Medias",
+      "value": "中"
+    },
+    {
+      "key": "Altas",
+      "value": "高"
+    },
+    {
+      "key": "Ventana",
+      "value": "窗口"
+    },
+    {
+      "key": "Pantalla completa",
+      "value": "全屏"
+    },
+    {
+      "key": "Pantalla completa sin bordes",
+      "value": "无边框全屏"
+    },
+    {
+      "key": "Cambiar un detalle suelto pasa la calidad a «Personalizada».",
+      "value": "单独更改某项设置会将图形质量切换为“自定义”。"
+    },
+    {
+      "key": "Vibración",
+      "value": "震动"
+    },
+    {
+      "key": "Velocidad del cursor",
+      "value": "光标速度"
+    },
+    {
+      "key": "Clic en una tecla para cambiarla. Cada acción admite dos teclas. Esc, el mouse y las teclas de depuración son fijos.",
+      "value": "点击按键即可更改。每个操作支持两个按键。Esc、鼠标和调试按键不可更改。"
+    },
+    {
+      "key": " Los botones del mando también son fijos.",
+      "value": "手柄按键同样不可更改。"
+    },
+    {
+      "key": "Pulsa la nueva tecla para «",
+      "value": "请按下新按键：“"
+    },
+    {
+      "key": "»  ·  Retroceso/Supr: dejar libre",
+      "value": "”  ·  Backspace/Del：清除"
+    },
+    {
+      "key": "Tecla liberada.",
+      "value": "按键已清除。"
+    },
+    {
+      "key": "«",
+      "value": "“"
+    },
+    {
+      "key": "» ya estaba en «",
+      "value": "”原本用于“"
+    },
+    {
+      "key": "»: se le quitó.",
+      "value": "”，现已从该操作移除。"
+    },
+    {
+      "key": "Asignada: ",
+      "value": "已设置："
+    },
+    {
+      "key": "Pulsa de nuevo para restaurar todas las teclas.",
+      "value": "再次按下以恢复所有按键。"
+    },
+    {
+      "key": "Teclas restauradas.",
+      "value": "按键已恢复。"
+    },
+    {
+      "key": "Campaña",
+      "value": "战役"
+    },
+    {
+      "key": "General",
+      "value": "通用"
+    },
+    {
+      "key": "Mando",
+      "value": "手柄"
+    },
+    {
+      "key": "Restaurar todo",
+      "value": "全部恢复"
+    },
+    {
+      "key": "Menú de personajes",
+      "value": "角色菜单"
+    },
+    {
+      "key": "Menú de mejoras",
+      "value": "升级菜单"
+    },
+    {
+      "key": "Menú de seguidores",
+      "value": "随行队伍菜单"
+    },
+    {
+      "key": "Guardado rápido",
+      "value": "快速保存"
+    },
+    {
+      "key": "Carga rápida",
+      "value": "快速加载"
+    },
+    {
+      "key": "Terminar turno / confirmar",
+      "value": "结束回合 / 确认"
+    },
+    {
+      "key": "Información de enemigos",
+      "value": "敌人信息"
+    },
+    {
+      "key": "Modo rápido",
+      "value": "快速模式"
+    },
+    {
+      "key": "Ver alcance enemigo (mantener)",
+      "value": "显示敌方范围（按住）"
+    },
+    {
+      "key": "Cámara: izquierda",
+      "value": "镜头：左"
+    },
+    {
+      "key": "Cámara: derecha",
+      "value": "镜头：右"
+    },
+    {
+      "key": "Cámara: arriba",
+      "value": "镜头：上"
+    },
+    {
+      "key": "Cámara: abajo",
+      "value": "镜头：下"
+    },
+    {
+      "key": "Sin vista previa",
+      "value": "无预览"
+    },
+    {
+      "key": "Archivo dañado: no se puede cargar.",
+      "value": "文件已损坏：无法加载。"
+    },
+    {
+      "key": "Cargar",
+      "value": "加载"
+    },
+    {
+      "key": "El slot ya tiene una partida: pulsa de nuevo para sobreescribirla.",
+      "value": "该存档位已有存档：再次按下以覆盖。"
+    },
+    {
+      "key": "Se perderá el progreso no guardado: pulsa de nuevo para cargar.",
+      "value": "未保存的进度将丢失：再次按下以加载。"
+    },
+    {
+      "key": "Pulsa de nuevo para borrar la partida de forma permanente.",
+      "value": "再次按下以永久删除该存档。"
+    },
+    {
+      "key": "Partida guardada en el slot ",
+      "value": "已保存至存档位 "
+    },
+    {
+      "key": "No se pudo guardar: ",
+      "value": "无法保存："
+    },
+    {
+      "key": "Cargando…",
+      "value": "加载中……"
+    },
+    {
+      "key": "No se pudo cargar: ",
+      "value": "无法加载："
+    },
+    {
+      "key": "No se pudo cargar esa partida.",
+      "value": "无法加载该存档。"
+    },
+    {
+      "key": "Partida borrada.",
+      "value": "存档已删除。"
+    },
+    {
+      "key": "No se pudo borrar: ",
+      "value": "无法删除："
+    },
+    {
+      "key": "Volumen General",
+      "value": "主音量"
     }
   ]
 }

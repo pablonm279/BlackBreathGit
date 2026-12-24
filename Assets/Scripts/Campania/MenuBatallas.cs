@@ -215,6 +215,7 @@ public partial class MenuBatallas : MonoBehaviour
       {
         TRADU.IdiomaIngles => pers.sNombre + " turns victory into a rallying cry. +5 Hope.",
         TRADU.IdiomaPortugues => pers.sNombre + " transforma a vitória em inspiração. +5 de Esperança.",
+        TRADU.IdiomaChinoSimplificado => pers.sNombre + "将胜利化为激励。+5 希望。",
         _ => pers.sNombre + " convierte la victoria en inspiración. +5 Esperanza."
       };
       CampaignManager.Instance.EscribirLog("-" + mensajeAdmirado);
@@ -3592,10 +3593,10 @@ void ProcesarEncuentroLegacy(int resultado, ref int aumentochancesitem)
     List<string> partes = new List<string>();
 
     if (exp > 0) partes.Add(exp + (TRADU.i.nIdioma == 2 ? " Exp" : " Exp"));
-    if (oro > 0) partes.Add(oro + (TRADU.i.nIdioma == 2 ? " Gold" : " Oro"));
-    if (materiales > 0) partes.Add(materiales + (TRADU.i.nIdioma == 2 ? " Materials" : " Materiales"));
+    if (oro > 0) partes.Add(oro + BitacoraTextos.T(" Oro", " Gold", " de Ouro", " 金币"));
+    if (materiales > 0) partes.Add(materiales + BitacoraTextos.T(" Materiales", " Materials", " Materiais", " 材料"));
 
-    string contenido = partes.Count > 0 ? string.Join(", ", partes) : TRADU.i.Traducir("sin botón");
+    string contenido = partes.Count > 0 ? string.Join(", ", partes) : BitacoraTextos.T("sin botín", "no loot", "sem saque", "无战利品");
     string texto = TRADU.i.nIdioma == 2
         ? contenido + " obtained."
         : TRADU.i.Traducir("Se han obtenido ") + contenido + ".";
@@ -3619,17 +3620,17 @@ void ProcesarEncuentroLegacy(int resultado, ref int aumentochancesitem)
 
     if (civilLoss > 0)
     {
-        partesEs.Add("-" + civilLoss + " Civiles");
+        partesEs.Add("-" + civilLoss + BitacoraTextos.T(" Civiles", " Civilians", " Civis", " 平民"));
         partesEn.Add("-" + civilLoss + " Civilians");
     }
     if (hopeLoss > 0)
     {
-        partesEs.Add("-" + hopeLoss + " Esperanza");
+        partesEs.Add("-" + hopeLoss + BitacoraTextos.T(" Esperanza", " Hope", " Esperança", " 希望"));
         partesEn.Add("-" + hopeLoss + " Hope");
     }
     if (oxLoss > 0)
     {
-        partesEs.Add(oxLoss + " Bueyes");
+        partesEs.Add(oxLoss + BitacoraTextos.T(" Bueyes", " Oxen", " Bois", " 驮牛"));
         partesEn.Add(oxLoss + " Oxen");
     }
 

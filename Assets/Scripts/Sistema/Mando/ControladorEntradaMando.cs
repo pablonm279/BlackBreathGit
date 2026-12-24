@@ -32,9 +32,9 @@ public sealed class ControladorEntradaMando : MonoBehaviour
     ("V2-BarraSubmenus", "BotonDiario", GlifoMando.Vista, new Vector2(1f, 1f)),
     ("Canvas", "Descansar", GlifoMando.CrucetaAbajo, new Vector2(1f, 1f)),
     ("Canvas", "btnOpciones", GlifoMando.Menu, new Vector2(1f, 1f)),
-    // Menu de Personajes: LB / RB pasan al personaje anterior / siguiente.
-    ("V2-BarraPersonajes", "V2MENUPERSONAJES", GlifoMando.HombroIzq, new Vector2(0f, 1f)),
-    ("V2-BarraPersonajes", "V2MENUPERSONAJES", GlifoMando.HombroDer, new Vector2(1f, 1f))
+    // Menú clásico de personajes: los gatillos recorren el plantel.
+    ("V2-BarraPersonajes", "V2MENUPERSONAJES", GlifoMando.GatilloIzq, new Vector2(0f, 1f)),
+    ("V2-BarraPersonajes", "V2MENUPERSONAJES", GlifoMando.GatilloDer, new Vector2(1f, 1f))
     // Los botones que el mando aprieta (B en las X de cerrar, Y en Continuar...) estan en ReglasAtajosMando.
   };
 
@@ -49,6 +49,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
 
   private readonly EmuladorOnMouseMando emulador = new EmuladorOnMouseMando();
   private EntradaPunteroBaseInput entradaUI;
+  private ObjetivosMandoBatalla selectorObjetivos;
   private CursorVirtualMando cursorVirtual;
   private bool modoAplicado;
 
@@ -73,7 +74,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
     instancia = this;
     entradaUI = gameObject.AddComponent<EntradaPunteroBaseInput>();
     cursorVirtual = CursorVirtualMando.Crear(transform);
-    ObjetivosMandoBatalla.Crear(transform);
+    selectorObjetivos = ObjetivosMandoBatalla.Crear(transform);
   }
 
   private void OnEnable()
@@ -272,6 +273,7 @@ public sealed class ControladorEntradaMando : MonoBehaviour
     // MenuController (y cualquier otro) puede volver a mostrar el cursor del sistema.
     if (Cursor.visible) { Cursor.visible = false; }
 
+    selectorObjetivos.ConfirmarConA();
     emulador.Procesar(EntradaMando.PosicionCursor, EntradaMando.BotonVirtualDown(0), EntradaMando.BotonVirtualHeld(0));
   }
 

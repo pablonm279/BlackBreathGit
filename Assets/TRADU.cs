@@ -584,6 +584,456 @@ public class TRADU : MonoBehaviour
             case "Se une: ":
                 traduccion = portugues ? "Junta-se: " : "Joins: ";
                 return true;
+            case "Se abre 1 vía de escape en la retaguardia aliada.":
+                traduccion = portugues
+                    ? "Abre-se 1 via de escape na retaguarda aliada."
+                    : "1 escape route opens in the allied rearguard.";
+                return true;
+            case "Se abren 2 vías de escape en la retaguardia aliada.":
+                traduccion = portugues
+                    ? "Abrem-se 2 vias de escape na retaguarda aliada."
+                    : "2 escape routes open in the allied rearguard.";
+                return true;
+            case "Duro de Matar":
+                traduccion = portugues
+                    ? "Duro de Matar"
+                    : "Hard to Kill";
+                return true;
+            case "Trampa Aliento Negro":
+                traduccion = portugues
+                    ? "Armadilha do Respiro Negro"
+                    : "Black Breath Trap";
+                return true;
+            case "Mirada de Masacre":
+                traduccion = portugues
+                    ? "Olhar do Massacre"
+                    : "Gaze of Massacre";
+                return true;
+            case "Trampa Improvisada":
+                traduccion = portugues
+                    ? "Armadilha Improvisada"
+                    : "Improvised Trap";
+                return true;
+            case "Trampa Nido Defensivo":
+                traduccion = portugues
+                    ? "Armadilha do Ninho Defensivo"
+                    : "Defensive Nest Trap";
+                return true;
+            case "Trampa de Pinchos":
+                traduccion = portugues
+                    ? "Armadilha de Espinhos"
+                    : "Spike Trap";
+                return true;
+            case "Masa Contaminada":
+                traduccion = portugues
+                    ? "Massa Contaminada"
+                    : "Contaminated Mass";
+                return true;
+            case "Trampa Barro":
+                traduccion = portugues
+                    ? "Lama"
+                    : "Mud";
+                return true;
+            case "Via de Escape":
+                traduccion = portugues
+                    ? "Via de Escape"
+                    : "Escape Route";
+                return true;
+            case "Llama":
+                traduccion = portugues
+                    ? "Chamas"
+                    : "Flames";
+                return true;
+            case "Poseído por Fuego Fatuo. No puede actuar y recibe daño desde adentro cada turno.":
+                traduccion = portugues
+                    ? "Possuído por um Fogo-Fátuo. Não pode agir e recebe dano por dentro a cada turno."
+                    : "Possessed by a Will-o'-the-Wisp. Cannot act and takes damage from within each turn.";
+                return true;
+            case "Alma Fuerte":
+                traduccion = portugues
+                    ? "Alma Forte"
+                    : "Strong Soul";
+                return true;
+            case "Avergonzado":
+                traduccion = portugues
+                    ? "Envergonhado"
+                    : "Ashamed";
+                return true;
+            case "Anillo de Destruccion":
+                traduccion = portugues
+                    ? "Anel de Destruição"
+                    : "Ring of Destruction";
+                return true;
+            case "Pasar Turno":
+                traduccion = portugues
+                    ? "Passar o Turno"
+                    : "Pass Turn";
+                return true;
+            case "Coordinar":
+                traduccion = portugues
+                    ? "Coordenar"
+                    : "Coordinate";
+                return true;
+            case "Fanfarronear":
+                traduccion = portugues
+                    ? "Fanfarronar"
+                    : "Brag";
+                return true;
+            case "Paso al Costado":
+                traduccion = portugues
+                    ? "Passo ao Lado"
+                    : "Side Step";
+                return true;
+            case "Zona de control":
+                traduccion = portugues
+                    ? "Zona de controle"
+                    : "Zone of Control";
+                return true;
+            case "Golpe de Asta":
+                traduccion = portugues
+                    ? "Golpe de Haste"
+                    : "Shaft Strike";
+                return true;
+            case "Disipación Arcana":
+                traduccion = portugues
+                    ? "Dissipação Arcana"
+                    : "Arcane Dispersal";
+                return true;
+            case "Núcleo Inestable":
+                traduccion = portugues
+                    ? "Núcleo Instável"
+                    : "Unstable Core";
+                return true;
+            case "Sobrecarga Controlada":
+                traduccion = portugues
+                    ? "Sobrecarga Controlada"
+                    : "Controlled Overload";
+                return true;
+            case "Vórtice Arcano":
+                traduccion = portugues
+                    ? "Vórtice Arcano"
+                    : "Arcane Vortex";
+                return true;
+            case "A Fondo":
+                traduccion = portugues
+                    ? "A Fundo"
+                    : "All In";
+                return true;
+            case "Carga de Estoque":
+                traduccion = portugues
+                    ? "Carga de Estoque"
+                    : "Estoc Charge";
+                return true;
+            case "Compás Perfecto":
+                traduccion = portugues
+                    ? "Compasso Perfeito"
+                    : "Perfect Compass";
+                return true;
+            case "Filo de la Medianoche":
+                traduccion = portugues
+                    ? "Fio da Meia-Noite"
+                    : "Midnight Edge";
+                return true;
+            case "Punta Hiriente":
+                traduccion = portugues
+                    ? "Ponta Feridora"
+                    : "Wounding Thrust";
+                return true;
+            case "Ataques Reveladores":
+                traduccion = portugues
+                    ? "Ataques Reveladores"
+                    : "Revealing Attacks";
+                return true;
+            case "Evasion Maestra":
+                traduccion = portugues
+                    ? "Evasão Mestra"
+                    : "Master Evasion";
+                return true;
+            case "Paso Ligero":
+                traduccion = portugues
+                    ? "Passo Leve"
+                    : "Light Step";
+                return true;
+            case "Postura Demandante":
+                traduccion = portugues
+                    ? "Postura Demandante"
+                    : "Demanding Stance";
+                return true;
+            case "Recuperar Aire":
+                traduccion = portugues
+                    ? "Recuperar Fôlego"
+                    : "Catch Breath";
+                return true;
+            case "Golpe de Bastón":
+                traduccion = portugues
+                    ? "Golpe de Cajado"
+                    : "Staff Strike";
+                return true;
+            case "Llama Sacra":
+                traduccion = portugues
+                    ? "Chama Sagrada"
+                    : "Sacred Flame";
+                return true;
+            case "Ataque Básico I":
+                traduccion = portugues
+                    ? "Ataque Básico I"
+                    : "Basic Attack I";
+                return true;
+            case "Bola de Fuego":
+                traduccion = portugues
+                    ? "Bola de Fogo"
+                    : "Fireball";
+                return true;
+            case "Escapar":
+                traduccion = portugues
+                    ? "Escapar"
+                    : "Escape";
+                return true;
+            case "Retrasar":
+                traduccion = portugues
+                    ? "Adiar"
+                    : "Delay";
+                return true;
+            case "IA Patada":
+                traduccion = portugues
+                    ? "Chute"
+                    : "Kick";
+                return true;
+            case "Aullido":
+                traduccion = portugues
+                    ? "Uivo"
+                    : "Howl";
+                return true;
+            case "Aullido ":
+                traduccion = portugues
+                    ? "Uivo"
+                    : "Howl";
+                return true;
+            case "Perdicion":
+                traduccion = portugues
+                    ? "Perdição"
+                    : "Doom";
+                return true;
+            case "Golpe Raiz":
+                traduccion = portugues
+                    ? "Golpe de Raiz"
+                    : "Root Strike";
+                return true;
+            case "Golpe Enredadera":
+                traduccion = portugues
+                    ? "Golpe de Trepadeira"
+                    : "Vine Strike";
+                return true;
+            case "Crecimiento Espionoso":
+                traduccion = portugues
+                    ? "Crescimento Espinhoso"
+                    : "Thorny Growth";
+                return true;
+            case "Alma Quebrada":
+                traduccion = portugues
+                    ? "Alma Partida"
+                    : "Broken Soul";
+                return true;
+            case "Piedra":
+                traduccion = portugues
+                    ? "Pedra"
+                    : "Stone";
+                return true;
+            case "Roca":
+                traduccion = portugues
+                    ? "Rocha"
+                    : "Rock";
+                return true;
+            case "Roca Mayor":
+                traduccion = portugues
+                    ? "Rocha Grande"
+                    : "Large Rock";
+                return true;
+            case "Barricada":
+                traduccion = portugues
+                    ? "Barricada"
+                    : "Barricade";
+                return true;
+            case "Pilar De Luz":
+                traduccion = portugues
+                    ? "Pilar de Luz"
+                    : "Pillar of Light";
+                return true;
+            case "El manto dispersa parte de la energía arcana antes de que desestabilice al Canalizador.":
+                traduccion = portugues
+                    ? "O manto dispersa parte da energia arcana antes que ela desestabilize o Canalizador."
+                    : "The mantle disperses part of the arcane energy before it destabilizes the Channeler.";
+                return true;
+            case "El núcleo del manto absorbe parte del desgaste de canalizar demasiada energía.":
+                traduccion = portugues
+                    ? "O núcleo do manto absorve parte do desgaste de canalizar energia demais."
+                    : "The mantle's core absorbs part of the strain of channeling too much energy.";
+                return true;
+            case "El guantelete deja escapar un poco de energía arcana en cada golpe.":
+                traduccion = portugues
+                    ? "A manopla libera um pouco de energia arcana a cada golpe."
+                    : "The gauntlet releases a little arcane energy with every blow.";
+                return true;
+            case "El Gambeson del Compás Perfecto mantiene la guardia siempre firme.":
+                traduccion = portugues
+                    ? "O Gambeson do Compasso Perfeito mantém a guarda sempre firme."
+                    : "The Gambeson of the Perfect Compass keeps the guard always steady.";
+                return true;
+            case "El Estoque de la Medianoche afila cada estocada.":
+                traduccion = portugues
+                    ? "O Estoque da Meia-Noite afia cada estocada."
+                    : "The Midnight Estoc sharpens every thrust.";
+                return true;
+            case "Ultimo Paso: +2 Evasion y 10 Barrera por 1 turno.":
+                traduccion = portugues
+                    ? "Último Passo: +2 Evasão e 10 Barreira por 1 turno."
+                    : "Last Step: +2 Evasion and 10 Barrier for 1 turn.";
+                return true;
+            case "Reacción: cuando un enemigo falla un ataque melee contra esta unidad, contraataca con su espada larga. Un uso por ronda.":
+                traduccion = portugues
+                    ? "Reação: quando um inimigo erra um ataque corpo a corpo contra esta unidade, ela contra-ataca com sua espada longa. Um uso por turno."
+                    : "Reaction: when an enemy misses a melee attack against this unit, it counterattacks with its longsword. One use per turn.";
+                return true;
+            case "Reacción: Se moverá a una casilla adyacente al esquivar un ataque.":
+                traduccion = portugues
+                    ? "Reação: move-se para uma casa adjacente ao esquivar de um ataque."
+                    : "Reaction: Moves to an adjacent tile when dodging an attack.";
+                return true;
+            case "No puede lanzar esta habilidad":
+                traduccion = portugues
+                    ? "Não pode usar esta habilidade"
+                    : "Cannot use this ability";
+                return true;
+            case "No hay trayecto valido":
+                traduccion = portugues
+                    ? "Nenhum trajeto válido"
+                    : "No valid path";
+                return true;
+            case "No hay espacio para intercambiar":
+                traduccion = portugues
+                    ? "Sem espaço para trocar"
+                    : "No room to swap";
+                return true;
+            case "Ya se está cargando la campaña.":
+                traduccion = portugues
+                    ? "A campanha já está sendo carregada."
+                    : "The campaign is already loading.";
+                return true;
+            case "Se esta cargando otra partida.":
+                traduccion = portugues
+                    ? "Outra partida está sendo carregada."
+                    : "Another game is loading.";
+                return true;
+            case "Slot invalido.":
+                traduccion = portugues
+                    ? "Slot inválido."
+                    : "Invalid slot.";
+                return true;
+            case "El save pendiente es invalido.":
+                traduccion = portugues
+                    ? "O save pendente é inválido."
+                    : "The pending save is invalid.";
+                return true;
+            case "Esta partida usa un formato anterior a v26 y no puede cargarse. Inicia una campaña nueva.":
+                traduccion = portugues
+                    ? "Esta partida usa um formato anterior à v26 e não pode ser carregada. Comece uma nova campanha."
+                    : "This save uses a format older than v26 and cannot be loaded. Start a new campaign.";
+                return true;
+            case "El save pertenece a una version posterior incompatible.":
+                traduccion = portugues
+                    ? "O save pertence a uma versão mais recente e incompatível."
+                    : "This save belongs to a newer, incompatible version.";
+                return true;
+            case "El save no contiene todos los bloques necesarios.":
+                traduccion = portugues
+                    ? "O save não contém todos os dados necessários."
+                    : "The save is missing required data.";
+                return true;
+            case "No se puede guardar durante el tutorial.":
+                traduccion = portugues
+                    ? "Não é possível salvar durante o tutorial."
+                    : "Cannot save during the tutorial.";
+                return true;
+            case "La campania aun no termino de inicializar.":
+                traduccion = portugues
+                    ? "A campanha ainda está sendo iniciada."
+                    : "The campaign is still starting up.";
+                return true;
+            case "Solo se puede guardar en campania.":
+                traduccion = portugues
+                    ? "Só é possível salvar no mapa da campanha."
+                    : "You can only save on the campaign map.";
+                return true;
+            case "No se puede guardar mientras los exploradores estan fuera.":
+                traduccion = portugues
+                    ? "Não é possível salvar enquanto os exploradores estão fora."
+                    : "Cannot save while the scouts are away.";
+                return true;
+            case "No se puede guardar durante una transición de región.":
+                traduccion = portugues
+                    ? "Não é possível salvar durante uma transição de região."
+                    : "Cannot save during a region transition.";
+                return true;
+            case "No hay un nodo actual valido para guardar la campania.":
+                traduccion = portugues
+                    ? "Não há um nó atual válido para salvar a campanha."
+                    : "There is no valid current node to save the campaign.";
+                return true;
+            case "No se puede guardar mientras hay una interaccion de nodo abierta.":
+                traduccion = portugues
+                    ? "Não é possível salvar enquanto há uma interação de nó aberta."
+                    : "Cannot save while a node interaction is open.";
+                return true;
+            case "No se pudo construir el estado de guardado.":
+                traduccion = portugues
+                    ? "Não foi possível gerar os dados do salvamento."
+                    : "The save data could not be built.";
+                return true;
+            case "No existe el archivo de guardado.":
+                traduccion = portugues
+                    ? "O arquivo de salvamento não existe."
+                    : "The save file does not exist.";
+                return true;
+            case "El archivo de guardado esta vacio.":
+                traduccion = portugues
+                    ? "O arquivo de salvamento está vazio."
+                    : "The save file is empty.";
+                return true;
+            case "El archivo de guardado esta truncado o danado.":
+                traduccion = portugues
+                    ? "O arquivo de salvamento está incompleto ou danificado."
+                    : "The save file is incomplete or damaged.";
+                return true;
+            case "El archivo de guardado pertenece a una version posterior incompatible.":
+                traduccion = portugues
+                    ? "O arquivo de salvamento pertence a uma versão mais recente e incompatível."
+                    : "The save file belongs to a newer, incompatible version.";
+                return true;
+            case "El archivo de guardado no contiene todos los bloques requeridos.":
+                traduccion = portugues
+                    ? "O arquivo de salvamento não contém todos os dados necessários."
+                    : "The save file is missing required data.";
+                return true;
+            case "No se pudo deserializar el archivo de guardado.":
+                traduccion = portugues
+                    ? "Não foi possível ler o arquivo de salvamento."
+                    : "The save file could not be read.";
+                return true;
+            case "El estado serializado de la campaña no es valido. Se conserva el guardado anterior.":
+                traduccion = portugues
+                    ? "Os dados da campanha não são válidos. O salvamento anterior foi mantido."
+                    : "The campaign data is not valid. The previous save was kept.";
+                return true;
+            case "-No se pudo cargar la campaña. ":
+                traduccion = portugues
+                    ? "-Não foi possível carregar a campanha. "
+                    : "-Failed to load the campaign. ";
+                return true;
+            case "-No se pudo cargar la campania. ":
+                traduccion = portugues
+                    ? "-Não foi possível carregar a campanha. "
+                    : "-Failed to load the campaign. ";
+                return true;
         }
 
         traduccion = null;
@@ -5400,6 +5850,24 @@ public class TRADU : MonoBehaviour
             case "Golpe Enredado":
                 r = "Entangled Strike";
                 break;
+            case "Lobo Ígneo":
+                r = "Flame Wolf";
+                break;
+            case "Garra ígnea":
+                r = "Fiery Claw";
+                break;
+            case "Aullido de fuego":
+                r = "Howl of Fire";
+                break;
+            case "Estallido ígneo":
+                r = "Fiery Burst";
+                break;
+            case "Una vez por atacante y por ronda, al recibir daño físico cuerpo a cuerpo, el lobo estalla en llamas. El atacante debe superar Reflejos (CD 12) o recibir 1d8 de fuego.":
+                r = "Once per attacker each round, taking physical melee damage makes the wolf burst into flames. The attacker must pass a Reflex save (DC 12) or take 1d8 fire damage.";
+                break;
+            case "Las llamas le brotan de entre las costillas. Su aullido alcanza a todos los enemigos de su fila. Es inmune al fuego y se enfurece cuando muere otro lobo de la manada.":
+                r = "Flames lick through its ribs. Its howl strikes every enemy in its row. Immune to fire, it flies into a rage when a packmate dies.";
+                break;
             case "Lobo Espectral":
                 r = "Spectral Wolf";
                 break;
@@ -7703,7 +8171,7 @@ public class TRADU : MonoBehaviour
                 r = "Restores 4 Health and stops bleeding.";
                 break;
             case "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.":
-                r = "Grants +1 max AP and +1 to Mental saves for 2 rounds. Does not stack.";
+                r = "Grants +1 max AP and +1 to Mental saves for 2 turns. Does not stack.";
                 break;
             case "Tonico Vital del Campamento":
                 r = "Camp Vital Tonic";
@@ -13047,6 +13515,24 @@ public class TRADU : MonoBehaviour
             case "Golpe Enredado":
                 r = "Golpe Emaranhado";
                 break;
+            case "Lobo Ígneo":
+                r = "Lobo Ígneo";
+                break;
+            case "Garra ígnea":
+                r = "Garra ígnea";
+                break;
+            case "Aullido de fuego":
+                r = "Uivo de fogo";
+                break;
+            case "Estallido ígneo":
+                r = "Explosão ígnea";
+                break;
+            case "Una vez por atacante y por ronda, al recibir daño físico cuerpo a cuerpo, el lobo estalla en llamas. El atacante debe superar Reflejos (CD 12) o recibir 1d8 de fuego.":
+                r = "Uma vez por atacante por rodada, ao sofrer dano físico corpo a corpo, o lobo irrompe em chamas. O atacante deve passar em Reflexos (CD 12) ou sofrer 1d8 de dano de fogo.";
+                break;
+            case "Las llamas le brotan de entre las costillas. Su aullido alcanza a todos los enemigos de su fila. Es inmune al fuego y se enfurece cuando muere otro lobo de la manada.":
+                r = "As chamas brotam entre suas costelas. Seu uivo atinge todos os inimigos na mesma fileira. É imune ao fogo e se enfurece quando outro lobo da alcateia morre.";
+                break;
             case "Lobo Espectral":
                 r = "Lobo Espectral";
                 break;
@@ -15344,7 +15830,7 @@ public class TRADU : MonoBehaviour
                 r = "Recupera 4 de Vida e estanca o sangramento.";
                 break;
             case "Otorga +1 PA máximo y +1 a las TS Mentales durante 2 rondas. No se acumula.":
-                r = "Concede +1 PA máximo e +1 nos testes de resistência mental por 2 rodadas. Não acumula.";
+                r = "Concede +1 PA máximo e +1 nos testes de resistência mental por 2 turnos. Não acumula.";
                 break;
             case "Tonico Vital del Campamento":
                 r = "Tônico Vital do Acampamento";

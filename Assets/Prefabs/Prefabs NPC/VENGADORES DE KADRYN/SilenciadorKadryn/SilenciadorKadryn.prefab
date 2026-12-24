@@ -734,8 +734,8 @@ MonoBehaviour:
   mod_Defensa: 14
   Defensa_AtaquesRepetidosRonda: 0
   Defensa_BonusPASinUsar: 0
-  at_Ataque: 2
-  mod_Ataque: 2
+  at_Ataque: 3
+  mod_Ataque: 3
   sumarAtaqueBaseEnIA: 1
   mod_DanioPorcentaje: 0
   at_CriticoRangoDado: 0

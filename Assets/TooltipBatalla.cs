@@ -229,7 +229,7 @@ public class TooltipBatalla : MonoBehaviour
             case 17:
                 return "Abrojos: Inflige daño y puede desangrar.";
             case 18:
-                return "Eco Divino: Cura a aliados y daña a enemigos.";
+                return BitacoraTextos.T("Eco Divino", "Divine Echo", "Eco Divino", "神圣回响") + ": " + AyudaTerreno.DescripcionEco();
             case 19:
                 return "Humo: Esconde a los personajes dentro.";
             case 20:

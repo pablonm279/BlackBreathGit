@@ -193,7 +193,7 @@ namespace SimBalance
     }
   }
 
-  /// <summary>Descarga Desintegradora: 6 PA + 1 Valentía, cd 5, requiere Energía 2 (1 en 4b), pirámide invertida en la fila. 3d12 + Poder (+3, +5 tras % nv2) arcano, +5 ataque, +10% crítico.
+  /// <summary>Descarga Desintegradora: 6 PA + 1 Valentía, cd 5, requiere Energía 2, pirámide invertida en la fila. 3d12 + Poder (+3, +5 tras % nv2) arcano, +5 ataque, +10% crítico.
   /// TS Fortaleza 9 (10 nv3) -> desintegrado (daño verdadero = vida máx). Después: Aturdido (salvo 4a) y -1 Energía (salvo 4b).</summary>
   [ModeloDe("DescargaDesintegradora", Hash = "3248c3a99ea1")]
   public sealed class DescargaDesintegradoraSim : AtaqueHeroe
@@ -203,7 +203,7 @@ namespace SimBalance
       CostoAP = 6; CostoPM = 1; Esforzable = 3; CooldownMax = 5; EsMelee = false; Alcance = 6; Ancho = 0; Bonus = 5; Dados = 3; Caras = 12; TipoDanio = 8; CritHab = 2; Atr = Stat.Poder; OrigenMagico = true;
     }
 
-    int Requiere => Nivel == 5 ? 1 : 2;
+    const int Requiere = 2;   // requiereRecurso, en todos los niveles (lo exige BotonHabilidad)
     int Plano => Nivel > 1 ? 3 : 0;
     double TrasPct => Nivel > 1 ? 5 : 0;
     int Cd => 9 + (Nivel > 2 ? 1 : 0);

@@ -86,7 +86,7 @@ public class Buff : MonoBehaviour
   public float cantCritDado;
   public float cantCritDadoRecibido;
   
-  public float percCritDaño;
+  public float percCritDaño; // puntos de % que se suman al bono (la base suele ser 0: multiplicarla no hacía nada)
   public float cantCritDaño;
 
   public float percTsReflejos;
@@ -220,7 +220,7 @@ public class Buff : MonoBehaviour
         if (cantCritDado != 0) { unidad.mod_CriticoRangoDado += cantCritDado; }
         if (cantCritDadoRecibido != 0) { unidad.bonusCritDadoRecibido += cantCritDadoRecibido; }
 
-        if (percCritDaño != 0) { unidad.mod_CriticoDañoBonus *= 1 + percCritDaño / 100; }
+        if (percCritDaño != 0) { unidad.mod_CriticoDañoBonus += percCritDaño; }
         if (cantCritDaño != 0) { unidad.mod_CriticoDañoBonus += cantCritDaño; }
 
         if (percTsReflejos != 0) { unidad.mod_TSReflejos *= 1 + percTsReflejos / 100; }
@@ -363,7 +363,7 @@ public void RemoverBuff(Unidad unidad)
     if (cantCritDado != 0) { unidad.mod_CriticoRangoDado -= cantCritDado; }
     if (cantCritDadoRecibido != 0) { unidad.bonusCritDadoRecibido -= cantCritDadoRecibido; }
     
-    if (percCritDaño != 0) { unidad.mod_CriticoDañoBonus /= 1 + percCritDaño / 100; }
+    if (percCritDaño != 0) { unidad.mod_CriticoDañoBonus -= percCritDaño; }
     if (cantCritDaño != 0) { unidad.mod_CriticoDañoBonus -= cantCritDaño; }
 
     if (percTsReflejos != 0) { unidad.mod_TSReflejos /= 1 + percTsReflejos / 100; }

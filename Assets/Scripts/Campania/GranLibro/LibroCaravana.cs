@@ -299,7 +299,7 @@ internal sealed partial class LibroCaravana : LibroAbierto
             for(int j=0;j<m.Tope;j++)Rombo(b,96+25*j,241,13,j<n?Oro:new Color(.38f,.30f,.22f));
             if(n>=m.Tope)Texto(b,Maximo,8,272,290,42,22,Verde,Centro);
             else if(obra==1)Texto(b,EnObra,8,272,290,42,22,Verde,Centro);
-            else if(obra==2)Texto(b,Encargada+"  ·  "+pago,8,272,290,42,26,Activo,Centro);
+            else if(obra==2)Texto(b,pago>0?Encargada+"  ·  "+pago:Encargada,8,272,290,42,26,Activo,Centro);
             else{
                 IconoRecurso(b,"materiales",103,273,41);
                 Texto(b,c.ToString(),151,270,92,48,27,c>materiales?Rojo:Marfil);

@@ -343,8 +343,28 @@ public class AlientoNegroVFX : MonoBehaviour
         return Vector3.Lerp(posicionMinima, posicionMaxima, progreso);
     }
 
+    // Desplazar sólo el frente visual. El tiempo y los umbrales de riesgo
+    // siguen usando las horas reales. Las anclas de la escena van de 0 a 20.
+    internal void SincronizarTrayecto()
+    {
+        if (moverCoroutine != null)
+        {
+            StopCoroutine(moverCoroutine);
+            moverCoroutine = null;
+        }
+        SincronizarConEstadoActual();
+    }
+
     Vector3 CalcularDestinoParaValor(float valor, float progresoFallback)
     {
+        var mapa = CampaignManager.Instance ? CampaignManager.Instance.scMapaManager : null;
+        if (mapa && mapa.scContenedordeNodos && mapa.scContenedordeNodos.Ampliado)
+        {
+            valor = Mathf.Min(valor - 1f, valorMaximo);
+            if (valor < 0f && TryObtenerPosicionPunto(0, out var inicio) && TryObtenerPosicionPunto(1, out var siguiente))
+                return Vector3.LerpUnclamped(inicio, siguiente, valor);
+            progresoFallback = CalcularProgreso(valor);
+        }
         int inferior = Mathf.FloorToInt(valor);
         float fraccion = valor - inferior;
         bool tieneInferior = TryObtenerPosicionPunto(inferior, out Vector3 desde);

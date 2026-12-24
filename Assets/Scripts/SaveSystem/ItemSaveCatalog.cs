@@ -35,10 +35,17 @@ public static class ItemSaveCatalog
 
   // Las mejoras del Herrero se guardan como sufijo del id ("<id>~H2"); los ids sin sufijo siguen siendo validos.
   private const string MarcaHerrero = "~H";
+  // La mejora del rasgo Herencia va antes que la del Herrero ("<id>~M2~H1").
+  private const string MarcaHerencia = "~M";
 
   public static string ResolveItemId(Item item, ItemDatabase database)
   {
     string baseId = ResolveBaseItemId(item, database);
+    if (item != null && item.mejoraHerencia > 0 && !string.IsNullOrEmpty(baseId))
+    {
+      baseId += MarcaHerencia + item.mejoraHerencia;
+    }
+
     if (item != null && item.mejorasHerrero > 0 && !string.IsNullOrEmpty(baseId))
     {
       return baseId + MarcaHerrero + item.mejorasHerrero;
@@ -47,7 +54,7 @@ public static class ItemSaveCatalog
     return baseId;
   }
 
-  private static string SepararMejorasHerrero(string itemId, out int mejoras)
+  private static string SepararMejoras(string itemId, string prefijo, int maximo, out int mejoras)
   {
     mejoras = 0;
     if (string.IsNullOrEmpty(itemId))
@@ -55,23 +62,24 @@ public static class ItemSaveCatalog
       return itemId;
     }
 
-    int marca = itemId.LastIndexOf(MarcaHerrero, StringComparison.Ordinal);
+    int marca = itemId.LastIndexOf(prefijo, StringComparison.Ordinal);
     if (marca <= 0)
     {
       return itemId;
     }
 
     int valor;
-    if (!int.TryParse(itemId.Substring(marca + MarcaHerrero.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out valor))
+    if (!int.TryParse(itemId.Substring(marca + prefijo.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out valor))
     {
       return itemId;
     }
 
-    mejoras = Mathf.Clamp(valor, 0, HerreriaMejoras.MaxMejorasPorItem);
+    mejoras = Mathf.Clamp(valor, 0, maximo);
     return itemId.Substring(0, marca);
   }
 
-  private static string ResolveBaseItemId(Item item, ItemDatabase database)
+  // Id sin los sufijos de mejora: es el que deben usar los generadores procedurales como item base.
+  public static string ResolveBaseItemId(Item item, ItemDatabase database)
   {
     // Armas procedurales: el id guardado lleva codificados los modificadores generados.
     if (item is Arma armaProcedural
@@ -144,8 +152,15 @@ public static class ItemSaveCatalog
   public static Item InstantiateItemById(string itemId, ItemDatabase database)
   {
     int mejorasHerrero;
-    string idBase = SepararMejorasHerrero(itemId, out mejorasHerrero);
+    int mejoraHerencia;
+    string idBase = SepararMejoras(itemId, MarcaHerrero, HerreriaMejoras.MaxMejorasPorItem, out mejorasHerrero);
+    idBase = SepararMejoras(idBase, MarcaHerencia, HerreriaMejoras.NivelMaximo, out mejoraHerencia);
     Item item = InstantiateBaseItemById(idBase, database);
+    if (item != null && mejoraHerencia > 0)
+    {
+      CampaignManager.AplicarNivelMejoraHerencia(item, mejoraHerencia);
+    }
+
     if (item != null && mejorasHerrero > 0)
     {
       HerreriaMejoras.Reaplicar(item, mejorasHerrero);

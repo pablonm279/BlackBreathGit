@@ -10,7 +10,7 @@ public class IARayoNecrotico : IAHabilidad
 
   const int TipoDanioNecrotico = 9;
   const int DadosCantidad = 2;
-  const int DadosCaras = 8;
+  const int DadosCaras = 10;
  
   const float DuracionLinea = 0.42f;
   const float AnchoLinea = 0.15f; // Incluye el resplandor de ambos bordes.

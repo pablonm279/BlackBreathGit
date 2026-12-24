@@ -35,6 +35,10 @@ public class RetrasarTurno : Habilidad
       {
           txtDescripcion = "Delay your action this turn. You move to the end of the queue.";
       }
+      else if (TRADU.i.nIdioma == TRADU.IdiomaPortugues)
+      {
+          txtDescripcion = "Adia sua ação neste turno. Você passa para o fim da fila.";
+      }
       else if (TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado)
       {
           txtDescripcion = "延迟你本回合的行动。你将移动到行动队列的末尾。";

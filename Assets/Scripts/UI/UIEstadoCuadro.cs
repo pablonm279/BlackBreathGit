@@ -530,6 +530,7 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
         KaleTavRituales.BuffMaldicionNombre => "Imagenes/Estado_maldicion_kaletav",
         SuerteCombate.Buena => "Imagenes/Estado_buenasuerte",
         SuerteCombate.Mala => "Imagenes/Estado_malasuerte",
+        "Esfuerzo" => "Imagenes/Estado_esfuerzo",
         _ => null
       };
       Sprite icono = ruta != null ? ResolverSprite(null, ruta) : null;
@@ -666,15 +667,15 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
 
     // 1 dado de critico = 5% de probabilidad: el critico siempre se muestra en %.
     if (buff.cantCritDado != 0) descripcion += TRADU.i.Traducir("Crítico Dado: ") + "<color=" + (buff.cantCritDado > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.cantCritDado * 5) + "</color>\n";
-    if (buff.cantCritDadoRecibido != 0) descripcion += EtiquetaBilingue("Probabilidad de critico recibido: ", "Incoming crit chance: ") + "<color=" + (buff.cantCritDadoRecibido > 0 ? "green" : "red") + ">" + (buff.cantCritDadoRecibido * 5) + "%</color>\n";
-    if (buff.cantPenetracionArmadura != 0) descripcion += EtiquetaBilingue("Penetracion armadura: ", "Armor Penetration: ") + "<color=" + (buff.cantPenetracionArmadura > 0 ? "green" : "red") + ">" + buff.cantPenetracionArmadura + "</color>\n";
-    if (buff.cantReduccionDanioRecibidoPorcentaje != 0) descripcion += EtiquetaBilingue("Reduccion dano recibido: ", "Damage reduction: ") + "<color=" + (buff.cantReduccionDanioRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantReduccionDanioRecibidoPorcentaje + "%" + "</color>\n";
-    if (buff.cantReduccionDanioCriticoRecibidoPorcentaje != 0) descripcion += EtiquetaBilingue("Reduccion dano critico recibido: ", "Critical damage reduction: ") + "<color=" + (buff.cantReduccionDanioCriticoRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantReduccionDanioCriticoRecibidoPorcentaje + "%" + "</color>\n";
-    if (buff.cantAumentoDanioCriticoRecibidoPorcentaje != 0) descripcion += EtiquetaBilingue("Danio critico recibido: ", "Incoming critical damage: ") + "<color=" + (buff.cantAumentoDanioCriticoRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantAumentoDanioCriticoRecibidoPorcentaje + "%" + "</color>\n";
-    if (buff.cantResistenciaEstadosPorcentaje != 0) descripcion += EtiquetaBilingue("Resistencia estados: ", "Status resistance: ") + "<color=" + (buff.cantResistenciaEstadosPorcentaje > 0 ? "green" : "red") + ">" + buff.cantResistenciaEstadosPorcentaje + "%" + "</color>\n";
-    if (buff.cantResistenciaMagicaPorcentaje != 0) descripcion += EtiquetaBilingue("Resistencia magica: ", "Magic resistance: ") + "<color=" + (buff.cantResistenciaMagicaPorcentaje > 0 ? "green" : "red") + ">" + buff.cantResistenciaMagicaPorcentaje + "%" + "</color>\n";
-    if (buff.cantEspinasDanioPlano != 0) descripcion += EtiquetaBilingue("Espinas dano plano: ", "Flat thorns damage: ") + "<color=" + (buff.cantEspinasDanioPlano > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPlano + "</color>\n";
-    if (buff.cantEspinasDanioPorcentaje != 0) descripcion += EtiquetaBilingue("Espinas dano %: ", "Thorns damage %: ") + "<color=" + (buff.cantEspinasDanioPorcentaje > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPorcentaje + "%" + "</color>\n";
+    if (buff.cantCritDadoRecibido != 0) descripcion += BitacoraTextos.T("Probabilidad de crítico recibido: ", "Incoming crit chance: ", "Chance de crítico recebido: ", "受到暴击几率：") + "<color=" + (buff.cantCritDadoRecibido > 0 ? "green" : "red") + ">" + (buff.cantCritDadoRecibido * 5) + "%</color>\n";
+    if (buff.cantPenetracionArmadura != 0) descripcion += BitacoraTextos.T("Penetración de armadura: ", "Armor Penetration: ", "Penetração de armadura: ", "护甲穿透：") + "<color=" + (buff.cantPenetracionArmadura > 0 ? "green" : "red") + ">" + buff.cantPenetracionArmadura + "</color>\n";
+    if (buff.cantReduccionDanioRecibidoPorcentaje != 0) descripcion += BitacoraTextos.T("Reducción de daño recibido: ", "Damage reduction: ", "Redução de dano recebido: ", "受到伤害减免：") + "<color=" + (buff.cantReduccionDanioRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantReduccionDanioRecibidoPorcentaje + "%" + "</color>\n";
+    if (buff.cantReduccionDanioCriticoRecibidoPorcentaje != 0) descripcion += BitacoraTextos.T("Reducción de daño crítico recibido: ", "Critical damage reduction: ", "Redução de dano crítico recebido: ", "受到暴击伤害减免：") + "<color=" + (buff.cantReduccionDanioCriticoRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantReduccionDanioCriticoRecibidoPorcentaje + "%" + "</color>\n";
+    if (buff.cantAumentoDanioCriticoRecibidoPorcentaje != 0) descripcion += BitacoraTextos.T("Daño crítico recibido: ", "Incoming critical damage: ", "Dano crítico recebido: ", "受到暴击伤害：") + "<color=" + (buff.cantAumentoDanioCriticoRecibidoPorcentaje > 0 ? "green" : "red") + ">" + buff.cantAumentoDanioCriticoRecibidoPorcentaje + "%" + "</color>\n";
+    if (buff.cantResistenciaEstadosPorcentaje != 0) descripcion += BitacoraTextos.T("Resistencia a estados: ", "Status resistance: ", "Resistência a estados: ", "状态抗性：") + "<color=" + (buff.cantResistenciaEstadosPorcentaje > 0 ? "green" : "red") + ">" + buff.cantResistenciaEstadosPorcentaje + "%" + "</color>\n";
+    if (buff.cantResistenciaMagicaPorcentaje != 0) descripcion += BitacoraTextos.T("Resistencia mágica: ", "Magic resistance: ", "Resistência mágica: ", "魔法抗性：") + "<color=" + (buff.cantResistenciaMagicaPorcentaje > 0 ? "green" : "red") + ">" + buff.cantResistenciaMagicaPorcentaje + "%" + "</color>\n";
+    if (buff.cantEspinasDanioPlano != 0) descripcion += BitacoraTextos.T("Espinas, daño fijo: ", "Flat thorns damage: ", "Espinhos, dano fixo: ", "荆棘固定伤害：") + "<color=" + (buff.cantEspinasDanioPlano > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPlano + "</color>\n";
+    if (buff.cantEspinasDanioPorcentaje != 0) descripcion += BitacoraTextos.T("Espinas, daño %: ", "Thorns damage %: ", "Espinhos, dano %: ", "荆棘伤害%：") + "<color=" + (buff.cantEspinasDanioPorcentaje > 0 ? "green" : "red") + ">" + buff.cantEspinasDanioPorcentaje + "%" + "</color>\n";
 
     if (buff.percCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.percCritDaño > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.percCritDaño) + "</color>\n";
     if (buff.cantCritDaño != 0) descripcion += TRADU.i.Traducir("Daño Crítico: ") + "<color=" + (buff.cantCritDaño > 0 ? "green" : "red") + ">" + PorcentajeConSigno(buff.cantCritDaño) + "</color>\n";
@@ -729,6 +730,13 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
         "Aliento Negro: Presente" => "+5% PV Máx. · +4 Dano Necrótico · +1 PV/turno · +1% Salvaguardas",
         "Aliento Negro: Fuerte" => "+10% PV Máx. · +6 Dano Necrótico · +1 Ataque · +3 PV/turno · +2% Salvaguardas",
         _ => "+15% PV Máx. · +8 Dano Necrótico · +2 Ataque · +5 PV/turno · +3% Salvaguardas"
+      },
+      TRADU.IdiomaChinoSimplificado => buff.buffNombre switch
+      {
+        "Aliento Negro: Débil" => "-5% 伤害 · -1 攻击 · -25% 死灵抗性 · -1% 豁免",
+        "Aliento Negro: Presente" => "+5% 最大生命值 · +4 死灵伤害 · 每回合 +1 生命值 · +1% 豁免",
+        "Aliento Negro: Fuerte" => "+10% 最大生命值 · +6 死灵伤害 · +1 攻击 · 每回合 +3 生命值 · +2% 豁免",
+        _ => "+15% 最大生命值 · +8 死灵伤害 · +2 攻击 · 每回合 +5 生命值 · +3% 豁免"
       },
       _ => buff.buffNombre switch
       {
@@ -858,16 +866,6 @@ public class UIEstadoCuadro : MonoBehaviour, ICanvasRaycastFilter
     }
 
     return false;
-  }
-
-  private string EtiquetaBilingue(string textoEs, string textoEn)
-  {
-    if (TRADU.i != null && TRADU.i.nIdioma == 2)
-    {
-      return textoEn;
-    }
-
-    return textoEs;
   }
 
   private string GenerarTextoTooltipCondena(int turnosRestantes, int turnosAcumulados)

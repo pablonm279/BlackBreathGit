@@ -374,7 +374,7 @@ public sealed partial class HudAscuaCampania
                     iconoMilicia=VistaMilicia.Insignia(cont,0,0,28).rectTransform;
                     acceso.gameObject.AddComponent<AccesoMilicia>();
                 }
-                if(i==1)CrearInterruptorRaciones(cont);
+                if(i==1 && MejorasCaravanaBalance.SelectorRacionesHabilitado)CrearInterruptorRaciones(cont);
             }
             emblema=Imagen(superior,"Sello de región",0,0,48,48,null,Color.white,true);
             var eventos=emblema.gameObject.AddComponent<EventTrigger>();
@@ -643,15 +643,17 @@ public sealed partial class HudAscuaCampania
             var ruta=Top+"C"+recursos[i]+"/";
             if(i==0 && accesoMilicia)Situar(accesoMilicia,x+77*k,43,154*k,66,true);
             Situar(Buscar(ruta+recursos[i]),x+21.5f*k,43,43*k,43*k,true);
-            if(i==1 && interruptorRaciones){
+            // Suministros solo usa la fila comprimida cuando existe el selector.
+            bool suministrosConSelector=i==1 && interruptorRaciones;
+            if(suministrosConSelector){
                 Situar(interruptorRaciones.rectTransform,x+126.5f*k,64,anchoRaciones,altoRaciones,true);
                 interruptorRaciones.rectTransform.localScale*=k;
             }
-            Situar(rotulos[i].rectTransform,x+109*k,i==1?13:25,112*k,i==1?18:25,true);
+            Situar(rotulos[i].rectTransform,x+109*k,suministrosConSelector?13:25,112*k,suministrosConSelector?18:25,true);
             Fuente(rotulos[i],13*k,arena,true,8);
             rotulos[i].alignment=TextAlignmentOptions.MidlineLeft;
             var cant=Buscar(ruta+"txt"+recursos[i]);
-            Situar(cant,x+(i<2?83:101)*k,i==1?34:53,(i<2?60:96)*k,i==1?30:40,true);
+            Situar(cant,x+(i<2?83:101)*k,suministrosConSelector?34:53,(i<2?60:96)*k,suministrosConSelector?30:40,true);
             if(cant&&cant.TryGetComponent<TMP_Text>(out numeros[i])){
                 numeros[i].alignment=TextAlignmentOptions.MidlineLeft;
                 Fuente(numeros[i],26*k,pergamino);
@@ -660,7 +662,7 @@ public sealed partial class HudAscuaCampania
             if(i<2){
                 var extra=Buscar(ruta+(i==0?"txtMilicias":"txtDescansos"));
                 if(i==0)Situar(iconoMilicia,x+115*k,53,29*k,29*k,true);
-                Situar(extra,x+(i==0?143:156)*k,i==0?54:34,(i==0?26:82)*k,i==0?28:23,true);
+                Situar(extra,x+(i==0?143:156)*k,i==0?54:(suministrosConSelector?34:53),(i==0?26:82)*k,i==0?28:23,true);
                 if(extra&&extra.TryGetComponent<TMP_Text>(out var sec)){
                     Fuente(sec,(i==0?19:16)*k,i==0?Oro:pergamino,true);
                     if(i==0)sec.alignment=TextAlignmentOptions.MidlineLeft;
@@ -764,8 +766,8 @@ public sealed partial class HudAscuaCampania
         if(riel){
             float pulso=.5f-.5f*Mathf.Cos(Time.unscaledTime*1.72f);
             pulsoRuta.rectTransform.localScale=Vector3.one*(.78f+.36f*pulso);
-            // Nodo final en x=11. LlegarANodo guarda x+1.
-            const float final=35+12*CampaignManager.HorasPorPasoMapa;
+            int salida=cm.scMapaManager ? cm.scMapaManager.ColumnaFinal : ContenedorDeNodos.FinalOriginal;
+            float final=35+(salida+1)*CampaignManager.HorasPorPasoMapa;
             float x=Mathf.Clamp01(cm.GetPosicionAlientoNegro()/final);
             avance=avance<0?x:Mathf.MoveTowards(avance,x,dt*.4f);
             niebla.sizeDelta=new Vector2(279*avance,8);

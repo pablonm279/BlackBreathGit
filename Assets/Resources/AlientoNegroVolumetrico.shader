@@ -64,6 +64,7 @@ Shader "GDD/Aliento Negro Volumetrico"
             float _NecroPulse;
             float4x4 _WorldToAliento;
             float4 _DensityGradient;
+            float _AlientoLigero; // 1 en calidad Baja
             float4 _NieblaCapa;
             float4 _CaminoVisionPantalla;
             float _CaminoVisionActiva;
@@ -216,6 +217,14 @@ Shader "GDD/Aliento Negro Volumetrico"
                     discard;
                 }
 
+                // Zonas donde el recorte por avance o por altura (ver "limite" y "edge" más abajo) da siempre
+                // cero, cualquiera sea el ruido: se descartan antes de leer texturas. La imagen no cambia.
+                float3 localPrevio = mul(_WorldToAliento, float4(i.worldPos, 1)).xyz;
+                if (localPrevio.x - _DensityGradient.x < -8.66 || localPrevio.y > 5.12)
+                {
+                    discard;
+                }
+
                 float3 surface;
                 float domeHeight;
                 float paintedLight = 0.0;
@@ -341,15 +350,23 @@ Shader "GDD/Aliento Negro Volumetrico"
                     smoothstep(0.25, 1.35, visionDistance)), saturate(_CaminoVisionActiva));
                 float alpha = (1.0 - exp2(-_Density * densityRamp * thickness * 6.0))
                     * i.color.a * edge * readability;
+                if (alpha <= 0.0)
+                {
+                    discard;
+                }
                 float diffuse = saturate(dot(volumeNormal, lightDirection));
                 if (_UsarFlipbook > 0.5)
                 {
                     diffuse = lerp(diffuse, paintedLight, 0.78);
                 }
 
-                float shadowNoise = VolumeNoise(noisePosition
-                    + mul((float3x3)_WorldToAliento, lightDirection * radiusWorld * 0.35)
-                    * (_NoiseScale * 0.075)).r;
+                float shadowNoise = noiseB;
+                UNITY_BRANCH if (_AlientoLigero < 0.5)
+                {
+                    shadowNoise = VolumeNoise(noisePosition
+                        + mul((float3x3)_WorldToAliento, lightDirection * radiusWorld * 0.35)
+                        * (_NoiseScale * 0.075)).r;
+                }
                 float densityPocket = smoothstep(
                     _NoiseCutoff - noiseSoftness,
                     _NoiseCutoff + noiseSoftness,

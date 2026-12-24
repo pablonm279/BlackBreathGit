@@ -172,7 +172,7 @@ internal sealed class TutorialAscua : MonoBehaviour
         recorrerConMando = navegar || vuelta != null;
         volverMando.enabled = vuelta != null;
         confirmarMando.enabled = vuelta == null;
-        RespuestaSonoraUI.Vincular(principal.GetComponentInParent<Button>(), vuelta != null ? "Cierre" : "Pulso");
+        RespuestaSonoraUI.Vincular(principal.GetComponentInParent<Button>(true), vuelta != null ? "Cierre" : "Pulso");
         repasar = anterior;
         plegado = false;
         datos = ficha;

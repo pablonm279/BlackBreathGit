@@ -630,10 +630,10 @@
     "认同度"
   ],
   "notMet": [
-    "Sin bonificación",
-    "No bonus",
-    "Sem bônus",
-    "无加成"
+    "No se cumple",
+    "Not met",
+    "Não atendido",
+    "未达成"
   ],
   "joined": [
     "Se unió a la caravana",
@@ -1380,10 +1380,10 @@
     "粮仓充盈"
   ],
   "aff11": [
-    "Provisiones para al menos tres días",
-    "At least three days of supplies",
-    "Provisões para pelo menos três dias",
-    "至少有三天的补给"
+    "Provisiones para al menos dos días",
+    "At least two days of supplies",
+    "Provisões para pelo menos dois dias",
+    "至少两天的补给"
   ],
   "aff12": [
     "Tras años recorriendo caminos inhóspitos, el Explorador sabe reconocer una expedición bien preparada. Las abundantes reservas de la caravana le inspiran confianza.",

@@ -5627,9 +5627,9 @@ MonoBehaviour:
   mod_iniciativa: 5
   iniciativa_actual: 0
   esEtereo: 0
-  at_maxHP: 24
-  mod_maxHP: 24
-  HP_actual: 24
+  at_maxHP: 29
+  mod_maxHP: 29
+  HP_actual: 29
   at_maxAccionP: 1
   esInmobil: 1
   mod_maxAccionP: 1
@@ -5666,7 +5666,7 @@ MonoBehaviour:
   Defensa_BonusPASinUsar: 0
   at_Ataque: 3
   mod_Ataque: 3
-  mod_DanioPorcentaje: 0
+  mod_DanioPorcentaje: 10
   at_CriticoRangoDado: 0
   mod_CriticoRangoDado: 0
   bonusCritDadoRecibido: 0
@@ -5702,7 +5702,7 @@ MonoBehaviour:
   estado_Corrupto: 0
   unidadVoladora: 0
   estado_Volando: 0
-  inmunidad_Ceguera: 0
+  inmunidad_Ceguera: 1
   inmunidad_Oscuridad: 0
   inmunidad_Trampas: 0
   bonusdam_fuego: 0

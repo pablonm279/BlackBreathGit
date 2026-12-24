@@ -1479,6 +1479,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     viajeClimaInicial = 0;
     multiplicadorVelocidadVisualViajeActual = 1f;
     pausandoTextoDistanciaAliento = false;
+    llegadaEventoNodoPendiente = false;
     resolviendoJefeZona = false;
     abriendoCiudadPuerto = false;
   }
@@ -3581,7 +3582,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (SaveGameService.TryConsumePendingLoadFailure(out string loadFailureMessage))
     {
-      NotificarResultadoGuardado("-No se pudo cargar la campania. " + loadFailureMessage, Color.red);
+      NotificarResultadoGuardado(TRADU.i.Traducir("-No se pudo cargar la campania. ") + TRADU.i.Traducir(loadFailureMessage), Color.red);
     }
 
     if (DEBUG_ABRIR_MENU_SERRIA_AL_INICIAR)
@@ -4021,6 +4022,12 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     if (!campaniaInicializada)
     {
       motivo = "La campania aun no termino de inicializar.";
+      return false;
+    }
+
+    if (recargandoPartida && PantallaCargaCampania.EnCurso)
+    {
+      motivo = "Se esta cargando otra partida.";
       return false;
     }
 
@@ -4982,11 +4989,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     int slot = SaveSlots.ActiveManualSlot;
     if (TryGuardarCampaniaEnSlot(slot, out string error))
     {
-      NotificarResultadoGuardado(SaveSlotsLoc.T("-Partida guardada en el slot " + slot + ".", "-Game saved to slot " + slot + ".", "-Partida salva no slot " + slot + "."), Color.cyan);
+      NotificarResultadoGuardado(SaveSlotsLoc.T("-Partida guardada en el slot " + slot + ".", "-Game saved to slot " + slot + ".", "-Partida salva no slot " + slot + ".", "-已保存至存档位 " + slot + "。"), Color.cyan);
       return;
     }
 
-    NotificarResultadoGuardado("-No se pudo guardar la campaña. " + error, Color.red);
+    NotificarResultadoGuardado(TRADU.i.Traducir("-No se pudo guardar la campaña. ") + TRADU.i.Traducir(error), Color.red);
   }
 
   // F9: carga el guardado mas reciente (de cualquier slot).
@@ -4995,25 +5002,43 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     int slot = SaveSlots.GetMostRecentLoadableSlot();
     if (slot < 0)
     {
-      NotificarResultadoGuardado(SaveSlotsLoc.T("-No hay partidas guardadas.", "-There are no saved games.", "-Nao ha partidas salvas."), Color.red);
+      NotificarResultadoGuardado(SaveSlotsLoc.T("-No hay partidas guardadas.", "-There are no saved games.", "-Não há partidas salvas."), Color.red);
       return;
     }
 
     CargarCampaniaDesdeSlot(slot);
   }
 
+  private bool recargandoPartida;
+
+  // Viaje, descanso, exploradores, eventos y ventanas abiertas siguen vivos si la carga se hace sobre la misma escena
+  // y terminan aplicando sus efectos a la partida cargada. En esos casos se recarga la escena, igual que desde el menu.
+  private bool HayProcesoEnCursoParaCarga()
+  {
+    return MoviendoCaravana || enviandoExploradores || campamentoEnCamino.Pendiente
+      || descansoInterrumpidoPendiente || descansoResultadosPendientes
+      || resolviendoJefeZona || abriendoCiudadPuerto
+      || HayInteraccionTransitoriaActiva();
+  }
+
   public bool PuedeCargarCampania(out string motivo)
   {
     motivo = string.Empty;
+    if (recargandoPartida && PantallaCargaCampania.EnCurso)
+    {
+      motivo = SaveSlotsLoc.T("Ya se está cargando una partida.", "A game is already loading.", "Uma partida já está sendo carregada.");
+      return false;
+    }
+
     if (DebeUsarConfiguracionTutorial())
     {
-      motivo = SaveSlotsLoc.T("No disponible durante el tutorial.", "Not available during the tutorial.", "Indisponivel durante o tutorial.");
+      motivo = SaveSlotsLoc.T("No disponible durante el tutorial.", "Not available during the tutorial.", "Indisponível durante o tutorial.");
       return false;
     }
 
     if (!campaniaInicializada || (scAdministradorEscenas != null && scAdministradorEscenas.escenaActual != 0) || transicionZonaEnCurso)
     {
-      motivo = SaveSlotsLoc.T("Solo disponible en el mapa de campaña.", "Only available on the campaign map.", "Disponivel apenas no mapa da campanha.");
+      motivo = SaveSlotsLoc.T("Solo disponible en el mapa de campaña.", "Only available on the campaign map.", "Disponível apenas no mapa da campanha.");
       return false;
     }
 
@@ -5056,6 +5081,25 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
+    string escenaCampania = gameObject.scene.name;
+    if (HayProcesoEnCursoParaCarga() && Application.CanStreamedLevelBeLoaded(escenaCampania))
+    {
+      if (!SaveGameService.TryQueuePendingLoadFromFile(out string errorLectura, SaveSlots.GetSlotPath(slot)))
+      {
+        NotificarResultadoGuardado(TRADU.i.Traducir("-No se pudo cargar la campaña. ") + TRADU.i.Traducir(errorLectura), Color.red);
+        return false;
+      }
+
+      if (slot >= 1)
+      {
+        SaveSlots.ActiveManualSlot = slot;
+      }
+      recargandoPartida = true;
+      Time.timeScale = 1f;
+      PantallaCargaCampania.Cargar(escenaCampania);
+      return true;
+    }
+
     if (TryCargarCampaniaDesdeArchivo(out string error, SaveSlots.GetSlotPath(slot)))
     {
       if (slot >= 1)
@@ -5066,7 +5110,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return true;
     }
 
-    NotificarResultadoGuardado("-No se pudo cargar la campaña. " + error, Color.red);
+    NotificarResultadoGuardado(TRADU.i.Traducir("-No se pudo cargar la campaña. ") + TRADU.i.Traducir(error), Color.red);
     return false;
   }
 
@@ -5126,6 +5170,25 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     return false;
   }
 
+  // Al partir y, si nada queda abierto en el destino, también al llegar.
+  internal void AutoguardarViaje(string origen)
+  {
+    if (!MoviendoCaravana && PuedeGuardarCampania(out _)) TryAutosaveCampania(origen, out _);
+  }
+
+  // Con el evento del descanso abierto no se puede guardar: se guarda al cerrarlo.
+  // Si el evento deriva en un combate, ya guardan el pre y el post batalla.
+  internal void AutoguardarAlCerrarEventoDeDescanso() => StartCoroutine(EsperarCierreEventoYAutoguardar());
+
+  private IEnumerator EsperarCierreEventoYAutoguardar()
+  {
+    do yield return null;
+    while (UIEvetos != null && UIEvetos.activeInHierarchy);
+    yield return null;
+    if (!MoviendoCaravana && PuedeGuardarCampania(out _))
+      TryAutosaveCampania("evento de descanso", out _);
+  }
+
   public bool TryCargarCampaniaDesdeArchivo(out string error, string path = null)
   {
     error = string.Empty;
@@ -5180,6 +5243,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.reliquia = reliquia.Copia();
     data.alientoNegroHoras = GetValorAlientoNegro();
     data.antorchasEncendidas = antorchasEncendidas;
+    data.acumuladorHorasAntorchas = acumuladorHorasAntorchas;
+    data.acumuladorHorasOscuridad = acumuladorHorasOscuridad;
     data.progresoFatigaHoras = progresoFatigaHoras;
     data.creditoPrevencionAlientoHoras = creditoPrevencionAlientoHoras;
     data.horasViajadas = estadisticaHorasViajadas;
@@ -5415,6 +5480,13 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     data.valMax = personaje.iValMax;
     data.armadura = personaje.iArmadura;
     data.defensa = personaje.iDefensa;
+    // Sin estas referencias, la Defensa y las resistencias ganadas al subir Agilidad y Poder se perdian al cargar.
+    personaje.InicializarEscaladoDefensaPorAgilidadSiHaceFalta();
+    personaje.InicializarEscaladoResElementalPorPoderSiHaceFalta();
+    data.escaladoAtributosGuardado = true;
+    data.defensaBaseSinAgilidad = personaje.iDefensaBaseSinAgilidad;
+    data.agiReferenciaDefensa = personaje.iAgiReferenciaDefensa;
+    data.poderReferenciaResElemental = personaje.iPoderReferenciaResElemental;
     data.tsReflejo = personaje.iTSReflejo;
     data.tsFortaleza = personaje.iTSFortaleza;
     data.tsMental = personaje.iTSMental;
@@ -5519,6 +5591,10 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         string itemId = ItemSaveCatalog.ResolveItemId(item, itemDatabase);
         if (!string.IsNullOrWhiteSpace(itemId))
         {
+          if (scSequitoMercaderes.EsInstanciaPineada(item))
+          {
+            data.mercaderesItemPineado = data.mercaderesItemsVendidosIds.Count;
+          }
           data.mercaderesItemsVendidosIds.Add(itemId);
         }
       }
@@ -5633,13 +5709,19 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     // (BotonHabilidad.SubirHabDeNivel). Se guarda ese nivel para que la carga lo restaure.
     for (int i = 0; i < slots.Length; i++)
     {
-      if (slots[i] <= 0)
+      // Las definitivas de nivel 10 de las clases 1 a 5 no marcan su slot (9 o 10): viven solo como componente.
+      bool puedeSerDefinitiva = i >= 8 && personaje.IDClase >= 1 && personaje.IDClase <= 5;
+      if (slots[i] <= 0 && !puedeSerDefinitiva)
       {
         continue;
       }
 
       Type tipo = ResolverTipoHabilidadDeClase(personaje.IDClase, i + 1);
       Habilidad habilidad = tipo != null ? personaje.GetComponent(tipo) as Habilidad : null;
+      if (puedeSerDefinitiva && habilidad != null && habilidad.agregaDesdeArmaUI != null)
+      {
+        continue; // la aporta un item equipado, no el personaje
+      }
       if (habilidad != null && habilidad.NIVEL > slots[i])
       {
         slots[i] = habilidad.NIVEL;
@@ -5854,6 +5936,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     horasTotales = Math.Max(0d, data.horasTotales);
     antorchasEncendidas = data.antorchasEncendidas;
+    acumuladorHorasAntorchas = Mathf.Max(0f, data.acumuladorHorasAntorchas);
+    acumuladorHorasOscuridad = Mathf.Max(0f, data.acumuladorHorasOscuridad);
     progresoFatigaHoras = Mathf.Max(0f, data.progresoFatigaHoras);
     reliquia = data.reliquia?.Copia() ?? new EstadoReliquia();
     creditoPrevencionAlientoHoras = Mathf.Max(0f, data.creditoPrevencionAlientoHoras);
@@ -6002,6 +6086,11 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return;
     }
 
+    // Los mapas guardan también los nodos inactivos. La salida (12,10)
+    // distingue los nuevos sin renumerar una partida ya empezada.
+    bool ampliado = saveFileData.map.nodes != null && saveFileData.map.nodes.Exists(
+      n => n != null && n.x == ContenedorDeNodos.FinalOriginal + 1 && n.y == 10);
+    scMapaManager.scContenedordeNodos.ConfigurarTrayecto(ampliado);
     scMapaManager.ResetearYGenerarSiguienteZona();
     scMapaManager.AlinearNodosAlSueloActual();
     scMapaManager.scContenedordeNodos.RecolectarNodos();
@@ -6244,12 +6333,16 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (data.mercaderesItemsVendidosIds != null)
     {
-      foreach (string itemId in data.mercaderesItemsVendidosIds)
+      for (int i = 0; i < data.mercaderesItemsVendidosIds.Count; i++)
       {
-        Item item = ItemSaveCatalog.InstantiateItemById(itemId, itemDatabase);
+        Item item = ItemSaveCatalog.InstantiateItemById(data.mercaderesItemsVendidosIds[i], itemDatabase);
         if (item != null)
         {
           scSequitoMercaderes.ItemsVendidos.Add(item);
+          if (i == data.mercaderesItemPineado)
+          {
+            scSequitoMercaderes.RestaurarItemPineado(item);
+          }
         }
       }
     }
@@ -6460,6 +6553,14 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       personaje.ActividadSeleccionada = 1; //descansa
     }
 
+    if (data.escaladoAtributosGuardado)
+    {
+      personaje.iDefensaBaseSinAgilidad = data.defensaBaseSinAgilidad;
+      personaje.iAgiReferenciaDefensa = data.agiReferenciaDefensa;
+      personaje.escalaDefensaInicializada = true;
+      personaje.iPoderReferenciaResElemental = data.poderReferenciaResElemental;
+      personaje.escalaResElementalPorPoderInicializada = true;
+    }
     personaje.InicializarEscaladoDefensaPorAgilidadSiHaceFalta();
     personaje.InicializarEscaladoResElementalPorPoderSiHaceFalta();
     SincronizarAparienciaVisualPersonaje(personaje);
@@ -7231,6 +7332,9 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           case 6: return typeof(Partir);
           case 7: return typeof(PosturaDefensiva);
           case 8: return typeof(SiguesTu);
+          // 9 y 10: definitivas de nivel 10 (Personaje.AgregarHabilidadDefinitivaAleatoria)
+          case 9: return typeof(REPRESENTACIONImplacable);
+          case 10: return typeof(HombroConHombro);
         }
         break;
       case 2:
@@ -7243,6 +7347,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           case 5: return typeof(Acechar);
           case 6: return typeof(Vigilancia);
           case 7: return typeof(Fogata);
+          case 9: return typeof(REPRESENTACIONReconocimiento);
+          case 10: return typeof(Rafaga);
         }
         break;
       case 3:
@@ -7256,6 +7362,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           case 6: return typeof(LuzCegadora);
           case 7: return typeof(PilaresDeLuz);
           case 8: return typeof(CastigaraLosMalvados);
+          case 9: return typeof(Purificacion);
+          case 10: return typeof(EscudodeFe);
         }
         break;
       case 4:
@@ -7269,6 +7377,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           case 6: return typeof(Asesinar);
           case 7: return typeof(Distraer);
           case 8: return typeof(ArrojarAbrojos);
+          case 9: return typeof(HaciaLasSombras);
+          case 10: return typeof(REPRESENTACIONMasacre);
         }
         break;
       case 5:
@@ -7282,6 +7392,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
           case 6: return typeof(HojaDeEnergia);
           case 7: return typeof(EscudoEnergetico);
           case 8: return typeof(SifonArcano);
+          case 9: return typeof(DescargaDesintegradora);
+          case 10: return typeof(ManifestacionArcana);
         }
         break;
       case 6:
@@ -9249,7 +9361,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       RuntimeAnalytics.TrackProgressionFail("campaign", "new_game");
     }
     AplicarTraduccionPanelDerrota();
-    LibroDocumento.Vincular(goDerrota.transform,"Duelo");
+    goDerrota.transform.SetAsLastSibling();
     goDerrota.SetActive(true);
   }
 
@@ -9630,7 +9742,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     int randomIncendio = UnityEngine.Random.Range(1, 101);
-    if (posicionCaravana < 9 && randomIncendio <= probabilidad)
+    if (posicionCaravana < scMapaManager.ColumnaFinal - 2 && randomIncendio <= probabilidad)
     {
       const int codigoAsentamiento = 4;
       Nodo nodoAIncendiar = null;
@@ -9701,7 +9813,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
         }
       }
 
-      if (posicionCaravana >= 11 || yaHayRitual)
+      if (posicionCaravana >= scMapaManager.ColumnaFinal || yaHayRitual)
       {
         return;
       }
@@ -9762,7 +9874,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
-    if (nodo.nodoRitual || nodo.nodoIncendiado)
+    if (nodo.EsViajeCentral || nodo.nodoRitual || nodo.nodoIncendiado)
     {
       return false;
     }
@@ -9796,7 +9908,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
-    if (nodo.nodoRitual || nodo.nodoIncendiado)
+    if (nodo.EsViajeCentral || nodo.nodoRitual || nodo.nodoIncendiado)
     {
       return false;
     }
@@ -10690,14 +10802,14 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
       if (pers.TieneRasgo(PersonajeTraitCatalog.TraitBeodo))
       {
-        pers.horasResaca = Mathf.Max(pers.horasResaca, 24f);
+        pers.horasResaca = Mathf.Max(pers.horasResaca, 12f);
         CambiarOroActual(-10);
         string mensajeBeodo = idiomaTrait switch
         {
-          TRADU.IdiomaIngles => pers.sNombre + " drinks away the stop. Gains Hangover for 24 hours and spends 10 Gold.",
-          TRADU.IdiomaPortugues => pers.sNombre + " bebe demais na parada. Recebe Ressaca por 24 horas e gasta 10 de Ouro.",
-          TRADU.IdiomaChinoSimplificado => pers.sNombre + " 在停留时喝多了，宿醉持续 24 小时，花费 10 金币。",
-          _ => pers.sNombre + " se entrega a la bebida en la parada. Obtiene Resaca por 24 horas y gasta 10 Oro."
+          TRADU.IdiomaIngles => pers.sNombre + " drinks away the stop. Gains Hangover for 12 hours and spends 10 Gold.",
+          TRADU.IdiomaPortugues => pers.sNombre + " bebe demais na parada. Recebe Ressaca por 12 horas e gasta 10 de Ouro.",
+          TRADU.IdiomaChinoSimplificado => pers.sNombre + " 在停留时喝多了，宿醉持续 12 小时，花费 10 金币。",
+          _ => pers.sNombre + " se entrega a la bebida en la parada. Obtiene Resaca por 12 horas y gasta 10 Oro."
         };
         EscribirLog("-" + mensajeBeodo);
       }
@@ -10827,7 +10939,8 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     return null;
   }
 
-  private void AplicarNivelMejoraHerencia(Item item, int nivelMejora)
+  // Tambien la usa ItemSaveCatalog para volver a aplicar la mejora al cargar.
+  internal static void AplicarNivelMejoraHerencia(Item item, int nivelMejora)
   {
     if (item == null || nivelMejora <= 0)
     {
@@ -10835,6 +10948,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
     }
 
     item.nivelMejora = nivelMejora;
+    item.mejoraHerencia = nivelMejora;
     if (string.IsNullOrWhiteSpace(item.sNombreItem))
     {
       return;
@@ -10873,11 +10987,12 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (itemBase != null)
     {
-      AplicarNivelMejoraHerencia(itemBase, UnityEngine.Random.Range(1, 3));
+      // El id se resuelve antes de mejorarlo: con el +N ya aplicado no coincide con el catalogo y el item se perdia al guardar.
       if (itemDatabase != null)
       {
         ItemSaveCatalog.ResolveItemId(itemBase, itemDatabase);
       }
+      AplicarNivelMejoraHerencia(itemBase, UnityEngine.Random.Range(1, 3));
 
       nombreItem = itemBase.sNombreItem;
     }
@@ -11687,7 +11802,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   }
 
-  public int posicionCaravana; //1-12 la posicion de la caravana en los nodos
+  public int posicionCaravana; // Columna lógica + 1
 
   public void AgregarEstadoCaravana(TipoEstadoCaravana tipo, int stacks = 1)
   {
@@ -12280,15 +12395,17 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public bool SeLlevaDemasiadaCarga() => ObtenerExcesoCargaActual() > 0;
 
-  internal static int PenalizacionVelocidadPorSobrecarga(int exceso)
-    // Cada umbral de peso es un 50% mayor; la escala de castigos no cambia.
+  private static int TramosCastigoPorSobrecarga(int exceso)
     => Mathf.Clamp(exceso, 0, ExcesoCargaCastigoMaximo) * 2 / 3;
+
+  internal static float PenalizacionVelocidadPorSobrecarga(int exceso)
+    => TramosCastigoPorSobrecarga(exceso) * 0.7f;
 
   internal static float MultiplicadorVelocidadPorSobrecarga(int exceso)
     => 1f - PenalizacionVelocidadPorSobrecarga(exceso) / 100f;
 
   internal static int PenalizacionEsperanzaPorSobrecarga(int exceso)
-    => PenalizacionVelocidadPorSobrecarga(exceso) / 3;
+    => TramosCastigoPorSobrecarga(exceso) / 3;
 
   private void ActualizarAdvertenciaSobrecarga()
   {
@@ -12875,13 +12992,13 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       int exceso = peso - capacidad;
       if (exceso > 0)
       {
-        int velocidad = PenalizacionVelocidadPorSobrecarga(exceso);
+        float velocidad = PenalizacionVelocidadPorSobrecarga(exceso);
         int esperanza = PenalizacionEsperanzaPorSobrecarga(exceso);
         texto += "\n\n<color=#FF9B7C>" + BitacoraTextos.T(
-          $"Sobrecarga de {exceso}: -{velocidad}% de velocidad y pérdida de {esperanza} de Esperanza al llegar.",
-          $"Overloaded by {exceso}: -{velocidad}% speed and {esperanza} Hope lost on arrival.",
-          $"Excesso de {exceso}: -{velocidad}% de velocidade e perda de {esperanza} de Esperança na chegada.",
-          $"超重 {exceso}：速度降低 {velocidad}%，抵达时失去 {esperanza} 点希望。") + "</color>";
+          $"Sobrecarga de {exceso}: -{velocidad:0.#}% de velocidad y pérdida de {esperanza} de Esperanza al llegar.",
+          $"Overloaded by {exceso}: -{velocidad:0.#}% speed and {esperanza} Hope lost on arrival.",
+          $"Excesso de {exceso}: -{velocidad:0.#}% de velocidade e perda de {esperanza} de Esperança na chegada.",
+          $"超重 {exceso}：速度降低 {velocidad:0.#}%，抵达时失去 {esperanza} 点希望。") + "</color>";
       }
       if (bueyes > 0) texto += "\n\n<b>" + BitacoraTextos.T(
         $"Clic para sacrificar 1 buey. +{SuministrosPorSacrificarBuey} suministros, -{porBuey} capacidad y -2 Esperanza.",
@@ -13568,8 +13685,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   }
 
-  // Atajos propios del mando en la campania (no tienen tecla): con el menu de Personajes abierto, LB / RB o la
-  // cruceta ← / → pasan al personaje anterior / siguiente; el boton Vista abre y cierra la Bitacora.
+  // Vista abre la bitácora. El libro enlaza los gatillos con los retratos y los hombros con los capítulos.
   private void ProcesarAtajosMandoCampania(bool tutorialConfiguracionActiva, bool asentamientoActivo)
   {
     if (tutorialConfiguracionActiva || asentamientoActivo || scMenuCaravana == null) { return; }
@@ -13578,11 +13694,17 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
     if (scMenuCaravana.MenuPersonajesEstaAbierto())
     {
-      // Mientras el menu esta abierto, ← / → no abren el Manual ni los Sequitos (↑ y ↓ siguen abriendo Mejoras y Descanso).
-      AtajosOpcionesMando.ReservarCrucetaHorizontal();
-      int delta = EntradaMando.PaginaAnteriorDown() || EntradaMando.CrucetaDown(3) ? -1
-        : (EntradaMando.PaginaSiguienteDown() || EntradaMando.CrucetaDown(1) ? 1 : 0);
-      if (delta != 0) { CambiarPersonajeMenuConMando(delta); }
+      var libro = scMenuPersonajes ? scMenuPersonajes.libro : null;
+      if (!libro || !libro.isActiveAndEnabled)
+      {
+        AtajosOpcionesMando.ReservarCrucetaHorizontal();
+        int delta = EntradaMando.GlifoPresionado(GlifoMando.GatilloIzq) ? -1 :
+          EntradaMando.GlifoPresionado(GlifoMando.GatilloDer) ? 1 : 0;
+        EntradaMando.ReservarGlifo(GlifoMando.GatilloIzq);
+        EntradaMando.ReservarGlifo(GlifoMando.GatilloDer);
+        if (delta != 0) CambiarPersonajeMenuConMando(delta);
+      }
+      else if (libro.FichaCompletaAbierta) AtajosOpcionesMando.ReservarCrucetaHorizontal();
     }
 
     if (EntradaMando.BotonVistaDown())
@@ -14703,7 +14825,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
 
   public void BorrarLog()
   {
-    txtLog.text = "Log vacío.";
+    txtLog.text = BitacoraTextos.T("Log vacío.", "Log empty.", "Registro vazio.", "日志为空。");
   }
 
 
@@ -15913,7 +16035,7 @@ public class AnimacionTextoRecursoManual : MonoBehaviour
       return false;
     }
 
-    string baseId = ItemSaveCatalog.ResolveItemId(arma, db);
+    string baseId = ItemSaveCatalog.ResolveBaseItemId(arma, db);
     if (string.IsNullOrEmpty(baseId) || GeneradorArmasProcedurales.EsCodigoProcedural(baseId))
     {
       return false;

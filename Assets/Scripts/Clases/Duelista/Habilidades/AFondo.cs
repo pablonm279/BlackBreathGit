@@ -150,7 +150,7 @@ public class AFondo : Habilidad
                 : NIVEL == 3 ? "选项A：流血 +2。选项B：暴击率 +5%。"
                 : null;
             txtDescripcion = ConstruirDescripcionGrilla(
-                tituloEs,
+                tituloEs.Replace("A Fondo", "全力突刺"),
                 "刺穿一名目标及其后方两条对角线，可能造成流血。",
                 new List<LineaDescripcionNormalizada>
                 {

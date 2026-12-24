@@ -264,7 +264,6 @@ public class IAEnterrarRaizFuego : IAHabilidad
     buff.boolfDebufftBuff = true;
     buff.DuracionBuffRondas = 1;
     buff.cantDanioPorcentaje += 15;
-    buff.cantAtaque += 15;
     buff.AplicarBuff(scEstaUnidad);
     // Agrega el componente Buff al objeto objetivo y asigna la configuración del buff
     Buff buffComponent = ComponentCopier.CopyComponent(buff, scEstaUnidad.gameObject);

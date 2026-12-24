@@ -44,7 +44,7 @@ internal sealed class LamentosRitual2D : MonoBehaviour
 
     internal static void SoltarLamento(LamentosAspecto2D arbol)
     {
-        Crear(Gesto.OndaLamento, null, arbol.PuntoCalavera.position, 1.19f, arbol.gameObject);
+        Crear(Gesto.OndaLamento, arbol.PuntoCalavera, arbol.PuntoCalavera.position, 2.36f, arbol.gameObject);
     }
 
     internal static void AlcanzadoPorLamento(GameObject objetivo, bool miedo)
@@ -125,6 +125,15 @@ internal sealed class LamentosRitual2D : MonoBehaviour
             if (!emisor || !emisor.Cargando || !seguimiento || !seguimiento.gameObject.activeInHierarchy) { Destroy(gameObject); return; }
             punto = seguimiento.position;
         }
+        if (gesto == Gesto.OndaLamento)
+        {
+            if (!emisor || !emisor.Exhalando || !seguimiento || !seguimiento.gameObject.activeInHierarchy)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            punto = seguimiento.position;
+        }
         if (unidad) punto = Centro(unidad.gameObject);
         var bm = BattleManager.Instance;
         var cam = bm && bm.goCamara ? bm.goCamara.transform : null;
@@ -155,6 +164,7 @@ internal sealed class LamentosRitual2D : MonoBehaviour
                 Arco(low, .25f + t*.08f, .44f, .18f, 2.34f, .047f, Hueso, alpha*.49f, .013f);
                 break;
             case Gesto.OndaLamento:
+                Exhalar();
                 Vendaval();
                 Bramido();
                 Hojarasca();
@@ -316,6 +326,45 @@ internal sealed class LamentosRitual2D : MonoBehaviour
                 Quad(centro,corte-.09f*ala,lobulo-.16f*ala,pico,cara);
             }
             Quad(centro-largo,centro+.055f*ancho,pico,centro-.04f*ancho,ConAlpha(Marfil,opacidad));
+        }
+    }
+
+    // El primer frente se desprende. El resto del aire sigue naciendo en la boca
+    // mientras se sostiene la voz, sin repetir el impacto sobre las víctimas.
+    void Exhalar()
+    {
+        float fuerza = Rampa(tiempo, 0, .09f) * (1 - Rampa(tiempo, 1.49f, 2.31f));
+        var camara = BattleVisualJuiceRuntime.Instance;
+        if (camara)
+        {
+            float volumen = fuerza * (1 - .45f * Rampa(tiempo, .42f, 1.76f));
+            float x = Mathf.Sin(Ta*8.4f*tiempo) + .28f*Mathf.Sin(Ta*12.1f*tiempo);
+            float y = .54f*Mathf.Sin(Ta*10.3f*tiempo);
+            camara.VibracionDeCuadro(punto, new Vector2(x,y) * (1.52f*volumen));
+        }
+        int cantidad = pasos > 10 ? 7 : 4;
+        for (int j=0; j<cantidad; ++j)
+        {
+            float fase = j * 2.4f;
+            float viaje = Mathf.Repeat(tiempo * 1.28f + .382f*j, 1);
+            float borde = Mathf.Sin(viaje*Mathf.PI);
+            float alpha = fuerza * Rampa(tiempo,.18f,.61f) * borde * (reducido ? .42f : .76f);
+            if (alpha < .002f) continue;
+            float largo = (.23f + 3.26f*viaje) * (.85f + .14f*Mathf.Cos(fase));
+            float inicio = .05f + largo*viaje*viaje;
+            float pendiente = -.16f + .32f*Mathf.Sin(fase);
+            Vector3 ultimo = punto, normal = Vector3.zero;
+            for (int i=0; i<=pasos; ++i)
+            {
+                float u = i/(float)pasos;
+                float d = Mathf.Lerp(inicio,largo,u);
+                float altura = d*(pendiente + .055f*Mathf.Sin(4*d-12*tiempo+fase));
+                Vector3 v = Plano(new Vector2(-d,altura));
+                Vector3 n = (arriba+derecha*pendiente)*(cas*(.018f+.045f*borde)*Mathf.Sin(Mathf.PI*u));
+                if (i>0) Pincel(ultimo,v,normal,n,j%3==0 ? Hueso : Turquesa,alpha);
+                ultimo=v;
+                normal=n;
+            }
         }
     }
 

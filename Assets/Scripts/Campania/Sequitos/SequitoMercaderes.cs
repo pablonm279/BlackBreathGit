@@ -825,6 +825,17 @@ public class SequitoMercaderes : MonoBehaviour
         itemPineadoId = string.Empty;
     }
 
+    internal bool EsInstanciaPineada(Item item)
+    {
+        return item != null && item == itemPineado;
+    }
+
+    internal void RestaurarItemPineado(Item item)
+    {
+        itemPineado = item;
+        itemPineadoId = ObtenerIdItem(item);
+    }
+
     public bool EsItemPineado(Item item)
     {
         if (item == null || itemPineado == null)

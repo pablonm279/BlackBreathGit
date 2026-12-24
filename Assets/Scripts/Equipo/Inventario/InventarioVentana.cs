@@ -558,9 +558,10 @@ public class InventarioVentana : MonoBehaviour
         float y=listaLibro?listaLibro.content.anchoredPosition.y:0;
         LibroUI.Vaciar(pagina);
         LibroUI.Papel(pagina,"Alforjas",0,7,42,42);
-        LibroUI.Texto(pagina,T3("Inventario","Inventory","Inventário","背包"),55,0,450,58,37,LibroUI.Marfil,TextAlignmentOptions.MidlineLeft,true);
+        LibroUI.Texto(pagina,T3("Inventario","Inventory","Inventário","背包"),55,0,230,58,37,LibroUI.Marfil,TextAlignmentOptions.MidlineLeft,true);
         int limite=Equipo.CapacidadInventario;
-        LibroUI.Texto(pagina,total+" / "+limite,493,6,121,43,28,total>limite?LibroUI.Rojo:LibroUI.Marfil,TextAlignmentOptions.MidlineRight);
+        string espacios=T3("Espacios usados","Slots used","Espaços usados","已用格数");
+        LibroUI.Texto(pagina,espacios+"  "+total+" / "+limite,295,6,319,43,28,total>limite?LibroUI.Rojo:LibroUI.Marfil,TextAlignmentOptions.MidlineRight);
         for(int i=0;i<Mathf.Min(limite,8);i++){
             float paso=102f/Mathf.Max(1,Mathf.Min(limite,8));
             var rombo=LibroUI.Imagen(pagina,"Capacidad",633+i*paso,23,8,8,null,i<total?LibroUI.Oro:Color.black);
@@ -603,7 +604,11 @@ public class InventarioVentana : MonoBehaviour
             accion=fila.gameObject.AddComponent<btnItemInventario>();
             accion.itemRepresentado=e.item;accion.imageMuestraItem=foto;accion.scMenuPersonajes=menu;accion.cerrarAlEquipar=false;
             accion.detalleAdicionalTooltip=e.motivo+"\n"+SugerirPersonajes(e.item,menu);
-            fila.gameObject.AddComponent<ComparacionAlforjas>().boton=accion;
+            var interaccion = fila.gameObject.AddComponent<ComparacionAlforjas>();
+            interaccion.boton = accion;
+            // El ungüento se usa inmediatamente: no dispararlo desde un atajo para equipar.
+            if (e.equipable && !(e.item is Cons_UnguentoCicatrices))
+                interaccion.equipar = () => EquiparSeleccion(accion);
             if(!e.equipable)fila.gameObject.AddComponent<CanvasGroup>().alpha=.59f;
             if(e==inicial)SeleccionarObjeto(e,accion,fila,menu);
         }
@@ -611,6 +616,13 @@ public class InventarioVentana : MonoBehaviour
         if(inicial==null)SeleccionarObjeto(null,null,null,menu);
     }
     int TipoEspacio()=>libro.Espacio<2?libro.Espacio+1:libro.Espacio<4?3:4;
+
+    private void EquiparSeleccion(btnItemInventario accion)
+    {
+        if (accion && accion.isActiveAndEnabled && accion.itemRepresentado
+            && equipo && equipo.listInventario.Contains(accion.itemRepresentado.gameObject))
+            accion.ClickearItem();
+    }
     void SeleccionarObjeto(Entrada e,btnItemInventario accion,RectTransform fila,MenuPersonajes menu){
         if(marca)marca.gameObject.SetActive(false);
         elegido=e?.item;
@@ -633,7 +645,7 @@ public class InventarioVentana : MonoBehaviour
         LibroUI.Texto(zonaDetalle,etiquetas[TipoEspacio()-1].ToUpperInvariant()+(libro.Espacio>=2?(libro.Espacio%2==0?" I":" II"):""),0,144,325,49,18,LibroUI.Suave).characterSpacing=2;
         bool listo=e!=null&&e.equipable;
         var cambiar=LibroUI.Boton(zonaDetalle,actual||!listo?T3("Intercambiar","Swap","Trocar","交换"):T3("Equipar","Equip","Equipar","装备"),426,136,309,62,
-            ()=>{if(accion&&accion.itemRepresentado && equipo.listInventario.Contains(accion.itemRepresentado.gameObject))accion.ClickearItem();},null,false,"Asentar");
+            () => EquiparSeleccion(accion),null,false,"Asentar");
         cambiar.GetComponent<Button>().interactable=listo;
         if(!listo)cambiar.gameObject.AddComponent<CanvasGroup>().alpha=.56f;
     }
@@ -1181,9 +1193,17 @@ public class InventarioBotonApertura : MonoBehaviour
 }
 
 
-internal sealed class ComparacionAlforjas:MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
+internal sealed class ComparacionAlforjas:MonoBehaviour,IPointerEnterHandler,IPointerExitHandler,IPointerClickHandler
 {
     internal btnItemInventario boton;
+    internal System.Action equipar;
+
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left && e.clickCount == 2
+            && TryGetComponent<Button>(out var fila) && fila.IsActive() && fila.IsInteractable())
+            equipar?.Invoke();
+    }
     public void OnPointerEnter(PointerEventData e){if(boton)boton.HoverItem(1);}
     public void OnPointerExit(PointerEventData e){if(boton)boton.HoverItem(0);}
     void OnDisable(){if(TooltipItems.Instance)TooltipItems.Instance.HideTooltip();}

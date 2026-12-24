@@ -274,7 +274,7 @@ public class SequitoCuranderos : MonoBehaviour
         float faltan = Mathf.Max(0f, SistemaHeridasCampania.HorasPeriodoProduccion(cm) - cm.curanderosProduccionHoras);
         float periodo = SistemaHeridasCampania.HorasPeriodoProduccion(cm);
         avance.rectTransform.sizeDelta = new Vector2((Ancho-28) * Mathf.Clamp01(1 - faltan / Mathf.Max(1, periodo)), amplia?6:4);
-        if(relojProduccion)relojProduccion.text=SistemaHeridasCampania.Horas(cm.curanderosProduccionHoras)+" / "+SistemaHeridasCampania.Horas(periodo);
+        if(relojProduccion)relojProduccion.text=Mathf.FloorToInt(cm.curanderosProduccionHoras)+" h"+" / "+SistemaHeridasCampania.Horas(periodo);
         string horas = SistemaHeridasCampania.Horas(faltan);
         tiempoProduccion.text = T($"Faltan {horas}", $"{horas} remaining", $"Faltam {horas}", $"剩余 {horas}");
         MarcarProduccion(pociones, !haceUnguentos);

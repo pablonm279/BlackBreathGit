@@ -132,13 +132,37 @@ public static class EntradaMando
     return !TecladoPantallaSteamDeck.OcupaEntrada && (boton == 0 ? izquierdoDown : boton == 1 && derechoDown);
   }
 
+  private static bool seleccionConsumida;
+
+  internal static bool ConsumirSeleccionDeMando()
+  {
+#if ENABLE_INPUT_SYSTEM
+    if (BotonVirtualDown(0) && Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)
+    {
+      seleccionConsumida = true;
+      izquierdoDown = izquierdoHeld = false;
+      return true;
+    }
+#endif
+    return false;
+  }
+
   public static bool BotonVirtualUp(int boton)
   {
     Actualizar();
     return !TecladoPantallaSteamDeck.OcupaEntrada && (boton == 0 ? izquierdoUp : boton == 1 && derechoUp);
   }
 
-  public static float ScrollVirtual { get { Actualizar(); return scrollFrame; } }
+  public static float ScrollVirtual
+  {
+    get
+    {
+      Actualizar();
+      if (scrollFrame == 0f) return 0f;
+      var gatillo = scrollFrame > 0f ? GlifoMando.GatilloDer : GlifoMando.GatilloIzq;
+      return GlifoReservado(gatillo) || AtajoBotonMando.UsaGatillo(gatillo) ? 0f : scrollFrame;
+    }
+  }
 
   // Escape del teclado o B / Start del mando.
   private static int escapeAtendido = -1;
@@ -193,6 +217,8 @@ public static class EntradaMando
     {
       case GlifoMando.Norte: return g.buttonNorth.wasPressedThisFrame;
       case GlifoMando.Este: return g.buttonEast.wasPressedThisFrame;
+      case GlifoMando.GatilloIzq: return g.leftTrigger.wasPressedThisFrame;
+      case GlifoMando.GatilloDer: return g.rightTrigger.wasPressedThisFrame;
       case GlifoMando.HombroIzq: return g.leftShoulder.wasPressedThisFrame;
       case GlifoMando.HombroDer: return g.rightShoulder.wasPressedThisFrame;
       case GlifoMando.StickIzqClic: return g.leftStickButton.wasPressedThisFrame;
@@ -284,13 +310,8 @@ public static class EntradaMando
   public static bool ClicProgramado => clicPendiente;
 
   // Lleva el cursor a un punto y hace clic con A dos frames despues (para que el juego vea el hover antes del clic).
-  private static System.Func<bool> validarClicCampo;
-
-  public static void ProgramarClic(Vector2 posicion) => ProgramarClic(posicion, null);
-
-  internal static void ProgramarClic(Vector2 posicion, System.Func<bool> validar)
+  public static void ProgramarClic(Vector2 posicion)
   {
-    validarClicCampo = validar;
     MoverCursorA(posicion);
     if (!modoMando) { return; }
     clicPendiente = true;
@@ -392,11 +413,40 @@ public static class EntradaMando
     return false;
   }
 
+  // Una orden puntual (p. ej. terminar turno o elegir habilidad) tiene prioridad sobre un paso simultáneo.
+  internal static bool BotonPulsadoConPaso()
+  {
+#if ENABLE_INPUT_SYSTEM
+    Gamepad g = Gamepad.current;
+    return g != null && (g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame
+      || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame
+      || g.dpad.up.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame
+      || g.dpad.down.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame
+      || g.leftStickButton.wasPressedThisFrame || g.rightStickButton.wasPressedThisFrame
+      || g.leftShoulder.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame
+      || g.leftTrigger.wasPressedThisFrame || g.rightTrigger.wasPressedThisFrame
+      || g.startButton.wasPressedThisFrame || g.selectButton.wasPressedThisFrame);
+#else
+    return false;
+#endif
+  }
+
+  internal static Vector2 EjeStickDerecho
+  {
+    get
+    {
+#if ENABLE_INPUT_SYSTEM
+      if (Gamepad.current != null) { return Gamepad.current.rightStick.ReadValue(); }
+#endif
+      return Vector2.zero;
+    }
+  }
+
   internal static bool AccionHeld(HotkeyAction accion)
   {
 #if ENABLE_INPUT_SYSTEM
     Gamepad g = Gamepad.current;
-    if (g == null) { return false; }
+    if (g == null || (GlifoDeAccion(accion) == GlifoMando.StickDer && GlifoReservado(GlifoMando.StickDer))) { return false; }
 
     switch (accion)
     {
@@ -496,7 +546,6 @@ public static class EntradaMando
       glifosActivos = false;
       if (modoMando) { CambiarModo(false, posicionMouse); }
       clicPendiente = false;
-      validarClicCampo = null;
       LiberarBotones();
       return;
     }
@@ -536,7 +585,6 @@ public static class EntradaMando
     if (!modoMando)
     {
       clicPendiente = false;
-      validarClicCampo = null;
       LiberarBotones();
       tiempoStickPleno = 0f;
       return;
@@ -547,11 +595,6 @@ public static class EntradaMando
     if (clicForzado)
     {
       clicPendiente = false;
-      if (validarClicCampo != null)
-      {
-        clicForzado = validarClicCampo();
-        validarClicCampo = null;
-      }
       if (clicEnControl)
       {
         // La animación puede haber movido el botón o un modal puede cubrirlo desde el atajo.
@@ -565,7 +608,8 @@ public static class EntradaMando
         clicEnControl = false;
       }
     }
-    ActualizarBoton(ref izquierdoHeld, ref izquierdoDown, ref izquierdoUp, g.buttonSouth.isPressed || clicForzado);
+    if (!g.buttonSouth.isPressed || g.buttonSouth.wasPressedThisFrame) seleccionConsumida = false;
+    ActualizarBoton(ref izquierdoHeld, ref izquierdoDown, ref izquierdoUp, (g.buttonSouth.isPressed && !seleccionConsumida) || clicForzado);
     ActualizarBoton(ref derechoHeld, ref derechoDown, ref derechoUp, g.buttonWest.isPressed);
 
     // Confirmacion tactil al usar algo con A o X.

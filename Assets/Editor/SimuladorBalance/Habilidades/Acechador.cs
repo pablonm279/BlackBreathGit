@@ -48,7 +48,6 @@ namespace SimBalance
       {
         bonus += 2;
         crit += 4;
-        // +15% daño crítico (cantCritDaño -> mod_CriticoDañoBonus): en el juego ese stat no entra en el daño, así que no se suma.
       }
 
       pctCrit += PctCritMaestria;
@@ -57,8 +56,14 @@ namespace SimBalance
     protected override void Resolver(SimBatalla b, SimUnidad objetivo, int tirada)
     {
       enUso = true;
+      bool acecho = Duenio.Escondido > 0 || DesdeSigilo;
+      if (acecho) Duenio.Sumar(Stat.CritDanioPct, 15);   // Al Acecho: +15% daño crítico
       try { base.Resolver(b, objetivo, tirada); }
-      finally { enUso = false; }
+      finally
+      {
+        enUso = false;
+        if (acecho) Duenio.Sumar(Stat.CritDanioPct, -15);
+      }
     }
 
     /// <summary>Maestría con Espada Corta (ChequearMaestria en Start, no llega al export).</summary>

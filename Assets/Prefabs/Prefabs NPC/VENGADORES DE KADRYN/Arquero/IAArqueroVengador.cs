@@ -35,9 +35,9 @@ public class IAArqueroVengador : IAHabilidad
 
       hActualCooldown = hCooldownMax;
 
-      bonusAtaque = 1;
+      bonusAtaque = 2;
       XdDanio = 2;
-      daniodX = 4; //2d8+3
+      daniodX = 6; //2d6+3
       tipoDanio = 2; //Perforante
 
 

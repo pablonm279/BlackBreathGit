@@ -591,8 +591,8 @@ MonoBehaviour:
   mod_Defensa: 14
   Defensa_AtaquesRepetidosRonda: 0
   Defensa_BonusPASinUsar: 0
-  at_Ataque: 3
-  mod_Ataque: 3
+  at_Ataque: 4
+  mod_Ataque: 4
   sumarAtaqueBaseEnIA: 1
   mod_DanioPorcentaje: 0
   at_CriticoRangoDado: 0
@@ -6373,7 +6373,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4abeb900e2e5b4b926f8c8a93d5fef8, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  dificultadMental: 11
+  dificultadMental: 12
 --- !u!114 &7637017983636037285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6386,7 +6386,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c49e424d719556c4bf18a00380b8809a, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  dificultadMental: 11
+  dificultadMental: 13
   duracion: 1
 --- !u!114 &6721380424823897667
 MonoBehaviour:

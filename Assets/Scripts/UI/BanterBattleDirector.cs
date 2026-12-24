@@ -26,19 +26,22 @@ public class BanterBattleDirector : MonoBehaviour
             BanterDisparador.ComenzarBatalla,
             "Protejamos a los que no pueden hacerlo...",
             "Let us protect those who cannot protect themselves...",
-            "Vamos proteger aqueles que não podem se proteger..."),
+            "Vamos proteger aqueles que não podem se proteger...",
+            "让我们守护那些无力自保的人……"),
         new BanterLineaLocal(
             "protector_inicio_02",
             BanterDisparador.ComenzarBatalla,
             "¡Por la caravana!",
             "For the caravan!",
-            "Pela caravana!"),
+            "Pela caravana!",
+            "为了车队！"),
         new BanterLineaLocal(
             "protector_inicio_03",
             BanterDisparador.ComenzarBatalla,
             "¡Luchemos! Por llegar a Serria...",
             "Let us fight! So we may reach Serria...",
-            "Lutemos! Para chegarmos a Serria...")
+            "Lutemos! Para chegarmos a Serria...",
+            "战斗吧！为了抵达塞里亚……")
     };
     private static readonly BanterLineaLocal[] lineasEmboscadaEnemiga =
     {
@@ -47,19 +50,22 @@ public class BanterBattleDirector : MonoBehaviour
             BanterDisparador.EmboscadaEnemiga,
             "¡Emboscada! ¡A las armas!",
             "Ambush! To arms!",
-            "Emboscada! Às armas!"),
+            "Emboscada! Às armas!",
+            "有埋伏！拿起武器！"),
         new BanterLineaLocal(
             "emboscada_enemiga_02",
             BanterDisparador.EmboscadaEnemiga,
             "¡Enemigos a la vista! ¡En guardia!",
             "Enemies in sight! On your guard!",
-            "Inimigos à vista! Em guarda!"),
+            "Inimigos à vista! Em guarda!",
+            "发现敌人！准备迎战！"),
         new BanterLineaLocal(
             "emboscada_enemiga_03",
             BanterDisparador.EmboscadaEnemiga,
             "¡Nos atacan! ¡Mantengan la formación!",
             "We’re under attack! Hold formation!",
-            "Estamos sob ataque! Mantenham a formação!")
+            "Estamos sob ataque! Mantenham a formação!",
+            "我们遭到攻击！保持阵型！")
     };
     // Emboscada que interrumpe el homenaje a los caidos (ObituarioHomenajes.HomenajeInterrumpido): reemplaza la alerta de inicio.
     private static readonly BanterLineaLocal[] lineasFuriaHomenaje =
@@ -100,19 +106,22 @@ public class BanterBattleDirector : MonoBehaviour
             BanterDisparador.LlegadaEnemiga,
             "\u00A1Son {0}! \u00A1Cuidado!",
             "{0}! Watch out!",
-            "S\u00E3o {0}! Cuidado!"),
+            "S\u00E3o {0}! Cuidado!",
+            "是{0}！小心！"),
         new BanterLineaLocal(
             "llegada_enemiga_02",
             BanterDisparador.LlegadaEnemiga,
             "\u00A1Ah\u00ED vienen {0}! \u00A1Prep\u00E1rense!",
             "{0} incoming! Get ready!",
-            "L\u00E1 v\u00EAm {0}! Preparem-se!"),
+            "L\u00E1 v\u00EAm {0}! Preparem-se!",
+            "{0}来了！做好准备！"),
         new BanterLineaLocal(
             "llegada_enemiga_03",
             BanterDisparador.LlegadaEnemiga,
             "\u00A1{0}! \u00A1Mantengan la formaci\u00F3n!",
             "{0}! Hold formation!",
-            "{0}! Mantenham a forma\u00E7\u00E3o!")
+            "{0}! Mantenham a forma\u00E7\u00E3o!",
+            "{0}！保持阵型！")
     };
     private static readonly BanterLineaLocal lineaLlegadaEnemigaSinFaccion =
         new BanterLineaLocal(
@@ -120,7 +129,8 @@ public class BanterBattleDirector : MonoBehaviour
             BanterDisparador.LlegadaEnemiga,
             "\u00A1A luchar!",
             "To battle!",
-            "\u00C0 luta!");
+            "\u00C0 luta!",
+            "战斗！");
     private BattleManager battleManager;
     private AdministradorEscenas administradorEscenas;
     private Coroutine idleTurnoRoutine;
@@ -508,13 +518,14 @@ public class BanterBattleDirector : MonoBehaviour
         }
 
         suprimirBanterComienzoPorIntroEmboscada = true;
-        lineasUsadas.Add(ClaveLinea(hablante, linea));
+        string clave = ClaveLinea(hablante, linea);
         BanterBattleUI.Emitir(
             hablante,
             texto,
             DuracionParaTexto(texto),
             Prioridad(BanterDisparador.LlegadaEnemiga),
-            false);
+            false,
+            () => lineasUsadas.Add(clave));
     }
 
     private IEnumerator EsperarIdleTurno(Unidad unidad)
@@ -663,13 +674,14 @@ public class BanterBattleDirector : MonoBehaviour
         BanterDisparador disparador)
     {
         string texto = linea.ObtenerTextoActual();
-        lineasUsadas.Add(ClaveLinea(hablante, linea));
+        string clave = ClaveLinea(hablante, linea);
         BanterBattleUI.Emitir(
             hablante,
             texto,
             DuracionParaTexto(texto),
             Prioridad(disparador),
-            false);
+            false,
+            () => lineasUsadas.Add(clave));
     }
 
     private static float DuracionParaTexto(string texto)

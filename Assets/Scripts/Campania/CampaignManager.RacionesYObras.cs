@@ -16,6 +16,8 @@ public static class MejorasCaravanaBalance
   // Hambre: se pierde 1 Esperanza por cada 3 Suministros que no se pudieron comer.
   public const int SuministrosFaltantesPorEsperanza = 3;
   // Bajas raciones (2026-12-15): -30% de consumo diario; cada amanecer -Esperanza = 5% de la poblacion (hacia arriba).
+  // Temporal: no exponer el selector ni activar bajas raciones desde una partida guardada.
+  public static bool SelectorRacionesHabilitado => false;
   public const float MultiplicadorConsumoBajasRaciones = 0.7f;
   public const float EsperanzaBajasRacionesPorPoblacion = 0.05f;
 
@@ -32,7 +34,7 @@ public partial class CampaignManager
   // Racion de un dia: civiles y milicianos 1, bueyes 2, con la Despensa (Carro Almacen) y el sequito de Refugiados.
   public float ObtenerConsumoDiarioSuministros() => ObtenerConsumoDiarioSuministros(mejoraCaravanaAlmacen);
 
-  internal float ObtenerConsumoDiarioSuministros(int nivelAlmacen) => ConsumoDiario(nivelAlmacen, bajasRaciones);
+  internal float ObtenerConsumoDiarioSuministros(int nivelAlmacen) => ConsumoDiario(nivelAlmacen, BajasRaciones);
 
   // La vista previa puede probar ambos regímenes sin modificar la partida.
   float ConsumoDiario(int nivelAlmacen, bool reducidas)
@@ -50,13 +52,13 @@ public partial class CampaignManager
 
   // Bajas raciones: estado listo para que la UI (interruptor bajo los Suministros) lo lea y lo alterne.
   bool bajasRaciones;
-  public bool BajasRaciones => bajasRaciones;
+  public bool BajasRaciones => MejorasCaravanaBalance.SelectorRacionesHabilitado && bajasRaciones;
 
-  public void AlternarBajasRaciones() => SetBajasRaciones(!bajasRaciones);
+  public void AlternarBajasRaciones() => SetBajasRaciones(!BajasRaciones);
 
   public void SetBajasRaciones(bool activas)
   {
-    if (LibroUI.TutorialClasico) { activas = false; }
+    if (!MejorasCaravanaBalance.SelectorRacionesHabilitado || LibroUI.TutorialClasico) { activas = false; }
     if (bajasRaciones == activas) { return; }
     bajasRaciones = activas;
     ActualizarUISuministrosDesdeEstadoActual();
@@ -80,7 +82,7 @@ public partial class CampaignManager
   // Se llama una vez en cada amanecer, desde AvanzarTiempoCampania.
   private void ConsumirRacionDiaria()
   {
-    if (bajasRaciones)
+    if (BajasRaciones)
     {
       int desanimo = EsperanzaPorBajasRaciones();
       if (desanimo > 0)
@@ -130,7 +132,7 @@ public partial class CampaignManager
   bool vinetaVisible;
   int ultimoClimaAvisado, zonaAvisada;
   const float DuracionVineta = 5f;
-  const float MargenBajoCabecera = 56f;
+  const float MargenBajoCabecera = 100f;
   float edadVineta;
   RectTransform panelVineta, raizVineta, barraVineta;
   CanvasGroup grupoVineta;
@@ -236,8 +238,8 @@ public partial class CampaignManager
       iconoVineta.sprite = Resources.Load<Sprite>("Ascua/"+icono);
       textoVineta.text = vineta.tipo switch {
         TipoVineta.Noche => T("La noche cae sobre la caravana…","Night falls over the caravan…","A noite cai sobre a caravana…","夜幕笼罩了车队……"),
-        TipoVineta.Amanecer when EsZonaSiempreNoche() => T($"Un nuevo día. La caravana consume {vineta.valor} suministros…",$"Another day. The caravan uses {vineta.valor} supplies…",$"Um novo dia. A caravana consome {vineta.valor} suprimentos…",$"新的一天，车队消耗了 {vineta.valor} 份补给……"),
-        TipoVineta.Amanecer => T($"Amanece. La caravana consume {vineta.valor} suministros…",$"Dawn breaks. The caravan uses {vineta.valor} supplies…",$"Amanhece. A caravana consome {vineta.valor} suprimentos…",$"天亮了，车队消耗了 {vineta.valor} 份补给……"),
+        TipoVineta.Amanecer when EsZonaSiempreNoche() => T($"Un nuevo día. La caravana consume <color=#D4A574>{vineta.valor} suministros</color>…",$"Another day. The caravan uses <color=#D4A574>{vineta.valor} supplies</color>…",$"Um novo dia. A caravana consome <color=#D4A574>{vineta.valor} suprimentos</color>…",$"新的一天，车队消耗了 <color=#D4A574>{vineta.valor} 份补给</color>……"),
+        TipoVineta.Amanecer => T($"Amanece. La caravana consume <color=#D4A574>{vineta.valor} suministros</color>…",$"Dawn breaks. The caravan uses <color=#D4A574>{vineta.valor} supplies</color>…",$"Amanhece. A caravana consome <color=#D4A574>{vineta.valor} suprimentos</color>…",$"天亮了，车队消耗了 <color=#D4A574>{vineta.valor} 份补给</color>……"),
         _ => TextoClimaVineta(vineta.valor,vineta.anterior,zona)
       };
       panelVineta.SetAsLastSibling();
@@ -342,7 +344,7 @@ public partial class CampaignManager
 
     string titulo = BitacoraTextos.T("Próximo amanecer", "Next dawn", "Próximo amanhecer", "下一个黎明");
     string encabezado = $"<b>{titulo} · {HoraFinNoche:00}:00</b>\n";
-    if (comparar)
+    if (comparar && MejorasCaravanaBalance.SelectorRacionesHabilitado)
     {
       int ahorro = Mathf.RoundToInt(100 * (1 - MejorasCaravanaBalance.MultiplicadorConsumoBajasRaciones));
       int porcentaje = Mathf.RoundToInt(100 * MejorasCaravanaBalance.EsperanzaBajasRacionesPorPoblacion);
@@ -528,10 +530,40 @@ public partial class CampaignManager
     }
   }
 
-  // Al terminar el descanso: las obras en curso suben un nivel.
-  internal void CompletarObrasEnCurso()
+  internal int CantidadEncargosPendientes => obrasEncargadas.Count + obrasEnCurso.Count + mejorasSequitosEncargadas.Count;
+
+  internal int ResolverEncargosAlTerminarDescanso()
   {
-    if (obrasEnCurso.Count == 0) { return; }
+    ResolverObrasEncargadas();
+    return CompletarObrasEnCurso() + ResolverMejorasSequitosEncargadas();
+  }
+
+  internal int ResolverEncargosAlTerminarPosada()
+  {
+    if (CantidadEncargosPendientes == 0 || descansoResultadosPendientes || descansoInterrumpidoPendiente)
+      return 0;
+
+    int nivelMercaderesAnterior = sequitoMercaderesTier;
+    int completados;
+    estadosCaravana?.IniciarDescansoActual();
+    try
+    {
+      completados = ResolverEncargosAlTerminarDescanso();
+    }
+    finally
+    {
+      estadosCaravana?.FinalizarDescansoActual();
+    }
+
+    if (sequitoMercaderesTier != nivelMercaderesAnterior && scSequitoMercaderes)
+      scSequitoMercaderes.GenerarItemsVendidos();
+    return completados;
+  }
+
+  // Al terminar el descanso: las obras en curso suben un nivel.
+  internal int CompletarObrasEnCurso()
+  {
+    int completadas = 0;
 
     for (int i = 0; i < obrasEnCurso.Count; i++)
     {
@@ -540,6 +572,7 @@ public partial class CampaignManager
       int nivelAnterior = MenuCaravana.NivelObra(this, obra);
       if (scMenuCaravana == null || !scMenuCaravana.CompletarObra(obra, costo)) { continue; }
 
+      completadas++;
       string nombre = MenuCaravana.NombreObra(obra);
       libroObras.Insert(0, BitacoraTextos.T("Día ", "Day ", "Dia ", "第 ") + numeroTurno + "   ·   " + nombre
         + "   " + nivelAnterior + " → " + (nivelAnterior + 1) + "   ·   −" + costo);
@@ -552,6 +585,7 @@ public partial class CampaignManager
 
     obrasEnCurso.Clear();
     obrasEnCursoCosto.Clear();
+    return completadas;
   }
 
   internal const int MejoraCuranderos = 2;
@@ -585,16 +619,17 @@ public partial class CampaignManager
     ? BitacoraTextos.T("Curanderos", "Healers", "Curandeiros", "治疗师")
     : BitacoraTextos.T("Mercaderes", "Merchants", "Mercadores", "商人");
 
-  internal void ResolverMejorasSequitosEncargadas()
+  internal int ResolverMejorasSequitosEncargadas()
   {
     if (estadosCaravana != null && estadosCaravana.DescansoActualImpideIniciarObras)
     {
       if (mejorasSequitosEncargadas.Count > 0 && obrasEncargadas.Count == 0)
         EscribirLog(BitacoraTextos.T("-Improductivos: las mejoras quedan pendientes.",
           "-Unproductive: upgrades stay queued.", "-Improdutivos: as melhorias continuam pendentes.", "-怠工：升级订单继续等待。"));
-      return;
+      return 0;
     }
 
+    int completadas = 0;
     int saldo = GetMaterialesActuales();
     for (int i = 0; i < mejorasSequitosEncargadas.Count;)
     {
@@ -620,6 +655,7 @@ public partial class CampaignManager
       CambiarMaterialesActuales(-costo);
       if (id == MejoraCuranderos) sequitoCuranderosMejoraCuracion += 0.05f;
       else sequitoMercaderesTier++;
+      completadas++;
       int nivel = NivelMejoraSequito(id);
       libroObras.Insert(0, BitacoraTextos.T("Día ", "Day ", "Dia ", "第 ") + numeroTurno + "   ·   " + nombre
         + " " + MenuDescansoVista.NivelRomanoObra(nivel));
@@ -629,6 +665,7 @@ public partial class CampaignManager
         $"-{nombre}: melhoria concluída por {costo} materiais.",
         $"-{nombre}：消耗 {costo} 材料完成升级。"));
     }
+    return completadas;
   }
 
   void GuardarObrasCaravana(CampaignSaveData data)
@@ -638,7 +675,7 @@ public partial class CampaignManager
     data.obrasCaravanaPagadas = new List<int>(obrasPagadas);
     data.obrasCaravanaEnCurso = new List<int>(obrasEnCurso);
     data.obrasCaravanaCostoEnCurso = new List<int>(obrasEnCursoCosto);
-    data.bajasRaciones = bajasRaciones;
+    data.bajasRaciones = BajasRaciones;
   }
 
   // data null = campaña nueva.
@@ -653,7 +690,7 @@ public partial class CampaignManager
     obrasPagadas.Clear();
     obrasEnCurso.Clear();
     obrasEnCursoCosto.Clear();
-    bajasRaciones = data != null && data.bajasRaciones;
+    bajasRaciones = MejorasCaravanaBalance.SelectorRacionesHabilitado && data != null && data.bajasRaciones;
     if (data == null) { return; }
     var pedidos = data.obrasCaravanaEncargadas;
     var pagos = data.obrasCaravanaPagadas;

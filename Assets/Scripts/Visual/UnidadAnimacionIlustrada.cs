@@ -40,6 +40,7 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
 
     private Animator animatorOriginal;
     private float progresoAnimator;
+    private float proximaMallaReposo;
     private Vector3 desplazamientoPose;
     private object puestaEnEscenaAsesinar;
     private BattleManager batallaPuestaEnEscena;
@@ -653,6 +654,12 @@ public sealed class UnidadAnimacionIlustrada : BaseMeshEffect
         {
             if (estelaEmboscada == null) estelaEmboscada = EstelaCortaEmboscada.Crear();
             estelaEmboscada.Agregar(transform.TransformPoint(punta));
+        }
+        // En calidad Baja la respiración en reposo rearma la malla a 30 por segundo. Ataques y golpes, siempre.
+        if (pose == UnidadPoseController.TipoPoseActual.Idle && GraphicsQuality.IsLow)
+        {
+            if (Time.unscaledTime < proximaMallaReposo) return;
+            proximaMallaReposo = Time.unscaledTime + 1f / 31f;
         }
         graphic.SetVerticesDirty();
     }

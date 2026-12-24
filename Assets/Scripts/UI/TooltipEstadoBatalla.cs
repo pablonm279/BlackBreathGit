@@ -14,11 +14,27 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
     private RectTransform punta;
     private TextMeshProUGUI texto;
     private Canvas canvas;
-    private UIEstadoCuadro origen;
+    private Behaviour origen;
     private float alto;
     private float ancho;
 
     internal static TooltipEstadoBatalla Mostrar(Canvas destino, UIEstadoCuadro estado, string descripcion)
+    {
+        var tooltip = Obtener(destino);
+        if (tooltip != null)
+            tooltip.MostrarEstado(estado, descripcion);
+        return tooltip;
+    }
+
+    internal static TooltipEstadoBatalla MostrarEtiqueta(Canvas destino, Behaviour ancla, string nombre)
+    {
+        var tooltip = Obtener(destino);
+        if (tooltip != null)
+            tooltip.MostrarAnclado(ancla, nombre, 70f);
+        return tooltip;
+    }
+
+    private static TooltipEstadoBatalla Obtener(Canvas destino)
     {
         if (destino == null)
             return null;
@@ -30,7 +46,6 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
             tooltip = destino.gameObject.AddComponent<TooltipEstadoBatalla>();
             tooltip.Construir(destino);
         }
-        tooltip.MostrarEstado(estado, descripcion);
         return tooltip;
     }
 
@@ -39,9 +54,9 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
         return origen == estado && superficie != null && superficie.gameObject.activeSelf;
     }
 
-    internal void Ocultar(UIEstadoCuadro estado)
+    internal void Ocultar(Behaviour ancla)
     {
-        if (origen == estado)
+        if (origen == ancla)
             Ocultar();
     }
 
@@ -86,7 +101,6 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
 
     private void MostrarEstado(UIEstadoCuadro estado, string descripcion)
     {
-        origen = estado;
         if (estado.indexEstadoRepresentado == 18)
         {
             descripcion = BitacoraTextos.T(
@@ -102,6 +116,12 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
                 descripcion = "<b>" + descripcion.Substring(0, corte) + "</b>\n" + descripcion.Substring(corte + 1).TrimStart();
         }
 
+        MostrarAnclado(estado, descripcion, AnchoMinimo);
+    }
+
+    private void MostrarAnclado(Behaviour ancla, string descripcion, float anchoMinimo)
+    {
+        origen = ancla;
         const float margenTexto = 13f;
         var area = texto.rectTransform;
         area.anchorMin = Vector2.zero;
@@ -112,7 +132,7 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
         float anchoTexto = texto.GetPreferredValues(descripcion).x;
         Rect limites = ((RectTransform)canvas.transform).rect;
         float anchoDisponible = Mathf.Max(1, Mathf.Min(AnchoMaximo, limites.width - Margen * 2));
-        ancho = Mathf.Min(Mathf.Max(AnchoMinimo, Mathf.Ceil(anchoTexto) + margenTexto * 2), anchoDisponible);
+        ancho = Mathf.Min(Mathf.Max(anchoMinimo, Mathf.Ceil(anchoTexto) + margenTexto * 2), anchoDisponible);
         float anchoInterior = Mathf.Max(1, ancho - margenTexto * 2);
         float altoNecesario = Mathf.Ceil(texto.GetPreferredValues(descripcion, anchoInterior, Mathf.Infinity).y) + 16;
         alto = Mathf.Min(Mathf.Max(37, altoNecesario), Mathf.Max(1, limites.height - Margen * 2));
@@ -137,8 +157,7 @@ internal sealed class TooltipEstadoBatalla : MonoBehaviour
     private void Ubicar()
     {
         var destino = (RectTransform)canvas.transform;
-        var icono = (RectTransform)origen.transform;
-        icono.GetWorldCorners(esquinas);
+        ((RectTransform)origen.transform).GetWorldCorners(esquinas);
         Canvas fuente = origen.GetComponentInParent<Canvas>();
         Camera camaraFuente = Camara(fuente);
         Camera camaraDestino = Camara(canvas);

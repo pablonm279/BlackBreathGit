@@ -1408,14 +1408,14 @@ public static partial class EncounterGenerator
       switch (battleType)
       {
          case BattleEncounterType.Elite:
-            return 7;
+            return 8;
          case BattleEncounterType.AtaqueCaravana:
-            return 12;
+            return 13;
          case BattleEncounterType.Subterraneo:
             return 6;
          case BattleEncounterType.Normal:
          default:
-            return 5;
+            return 6;
       }
    }
 

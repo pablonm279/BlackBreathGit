@@ -26,6 +26,7 @@ public sealed class AtajoBotonMando : MonoBehaviour
   private InsigniaGlifoMando insignia;
   private int proximaRevision;
   private bool usable;
+  private System.Action accionDirecta;
 
   private static Transform focoPendiente;
   private static bool focoDeLectura;
@@ -108,6 +109,19 @@ public sealed class AtajoBotonMando : MonoBehaviour
   internal RectTransform ZonaDelCursor { get; set; }
   private bool CursorEnZona => !ZonaDelCursor || RectTransformUtility.RectangleContainsScreenPoint(
       ZonaDelCursor, EntradaMando.ModoMandoActivo ? EntradaMando.PosicionCursor : (Vector2)Input.mousePosition);
+
+  // Estos selectores activan el mismo botón que el clic sin desplazar el cursor ni cambiar el hover.
+  internal static void VincularDirecto(GameObject objetivo, GlifoMando glifo, Vector2 esquina, System.Action accion)
+  {
+    Asignar(objetivo, glifo, esquina).accionDirecta = accion;
+  }
+
+  internal static bool UsaGatillo(GlifoMando glifo)
+  {
+    foreach (var atajo in activos)
+      if (atajo && atajo.glifo == glifo && atajo.EsUsable() && RecibiriaClic(atajo.transform)) return true;
+    return false;
+  }
 
   // Un control puede tener un atajo por boton del mando (por ejemplo, ↑ y B en el "No" de una confirmacion).
   public static AtajoBotonMando Asignar(GameObject objetivo, GlifoMando glifo, Vector2 esquina)
@@ -213,7 +227,8 @@ public sealed class AtajoBotonMando : MonoBehaviour
       }
 
       EntradaMando.ReservarGlifo(g);
-      EntradaMando.ProgramarClicUI(elegido.transform, elegido);
+      if (elegido.accionDirecta != null) elegido.accionDirecta();
+      else EntradaMando.ProgramarClicUI(elegido.transform, elegido);
       return;
     }
   }
@@ -221,6 +236,7 @@ public sealed class AtajoBotonMando : MonoBehaviour
   internal bool EsUsable()
   {
     if (!Disponible || !isActiveAndEnabled || !CursorEnZona) { return false; }
+    if (accionDirecta != null && (EntradaTextoUI.BloquearAtajos || OpcionesCargarPlayerPrefsUI.HayAbierta || Hotkeys.Capturing)) return false;
     return selectable == null || (selectable.isActiveAndEnabled && selectable.IsInteractable());
   }
 

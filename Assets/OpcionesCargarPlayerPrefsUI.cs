@@ -915,6 +915,78 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
     private const string PrefResAncho = "res_ancho";
     private const string PrefResAlto = "res_alto";
 
+    // Mac: las pantallas Retina tienen muchisimos pixeles. Si el jugador nunca eligio resolucion, el juego arranca
+    // cerca de 1080p en Baja, intermedio (cerca de 1440p) en Media y nativo de Alta para arriba, con la misma
+    // proporcion de la pantalla. En cuanto elige una en Opciones, manda la suya. No corre en otras plataformas.
+    private const string PrefMacNativaAncho = "mac_res_nativa_ancho";
+    private const string PrefMacNativaAlto = "mac_res_nativa_alto";
+    private static Vector2Int resolucionInicialMac, resolucionNativaMac;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AjustarResolucionInicialMac()
+    {
+        if (Application.platform != RuntimePlatform.OSXPlayer) { return; }
+
+        // Primer arranque: Media, igual que en Steam Deck. Si el jugador ya eligio una calidad, no se toca.
+        if (!PlayerPrefs.HasKey(GraphicsQuality.PrefIndex)) { GraphicsQuality.SetLevel(GraphicsQuality.Medium, false); }
+
+        Vector2Int actual = new Vector2Int(Screen.width, Screen.height);
+        Vector2Int nativa = new Vector2Int(Display.main.systemWidth, Display.main.systemHeight);
+        // La nativa anotada al achicar solo hace falta si el sistema no informa una mayor que la actual.
+        Vector2Int anotada = new Vector2Int(PlayerPrefs.GetInt(PrefMacNativaAncho, 0), PlayerPrefs.GetInt(PrefMacNativaAlto, 0));
+        bool achicadaAntes = anotada.x > 0 && anotada.y > 0;
+        if (Pixeles(nativa) <= Pixeles(actual)) { nativa = achicadaAntes ? anotada : actual; }
+        if (nativa.x <= 0 || nativa.y <= 0) { return; }
+        resolucionNativaMac = nativa;
+
+        bool elegidaPorJugador = PlayerPrefs.HasKey(PrefResAncho) || PlayerPrefs.HasKey("res_index");
+        if (elegidaPorJugador)
+        {
+            // Si se quedo con la inicial (por ejemplo al pasar a ventana), sigue figurando en la lista.
+            resolucionInicialMac = new Vector2Int(PlayerPrefs.GetInt(PrefResAncho, 0), PlayerPrefs.GetInt(PrefResAlto, 0));
+            return;
+        }
+        if (Screen.fullScreenMode == FullScreenMode.Windowed) { return; }
+
+        int nivel = GraphicsQuality.Level;
+        float maximo = nivel <= GraphicsQuality.Low ? 1920f * 1080f
+            : nivel == GraphicsQuality.Medium ? 2560f * 1440f : float.MaxValue;
+        float escala = Mathf.Min(1f, Mathf.Sqrt(maximo / Pixeles(nativa)));
+        bool achicar = escala < .95f;
+        if (!achicar && !achicadaAntes) { return; }
+
+        Vector2Int destino = achicar
+            ? new Vector2Int(Mathf.RoundToInt(nativa.x * escala * .5f) * 2, Mathf.RoundToInt(nativa.y * escala * .5f) * 2)
+            : nativa;
+        if (achicar)
+        {
+            resolucionInicialMac = destino;
+            PlayerPrefs.SetInt(PrefMacNativaAncho, nativa.x);
+            PlayerPrefs.SetInt(PrefMacNativaAlto, nativa.y);
+        }
+        else
+        {
+            PlayerPrefs.DeleteKey(PrefMacNativaAncho);
+            PlayerPrefs.DeleteKey(PrefMacNativaAlto);
+        }
+        PlayerPrefs.Save();
+        if (destino != actual) { Screen.SetResolution(destino.x, destino.y, FullScreenMode.FullScreenWindow); }
+    }
+
+    private static float Pixeles(Vector2Int r) { return (float)r.x * r.y; }
+
+    // La inicial y la nativa tienen que estar en la lista: asi se ve cual esta puesta y se puede volver a la completa.
+    private void AgregarResolucionMac(Vector2Int valor, List<string> opciones)
+    {
+        string texto = $"{valor.x} x {valor.y}";
+        if (valor.x <= 0 || valor.y <= 0 || opciones.Contains(texto)) { return; }
+        Resolution r = Screen.currentResolution;
+        r.width = valor.x;
+        r.height = valor.y;
+        opciones.Add(texto);
+        resolucionesSoportadas.Add(r);
+    }
+
     // Indice de la lista actual para la resolucion guardada; si no hay ninguna guardada, porDefecto.
     private int IndiceResolucionGuardada(int porDefecto)
     {
@@ -1017,6 +1089,10 @@ public class OpcionesCargarPlayerPrefsUI : MonoBehaviour
             resolucionesSoportadas.Add(Screen.currentResolution);
             indiceActualPorDefecto = 0;
         }
+
+        // Solo tienen valor en Mac.
+        AgregarResolucionMac(resolucionInicialMac, opciones);
+        AgregarResolucionMac(resolucionNativaMac, opciones);
 
         resolucionDropdown.AddOptions(opciones);
 
@@ -2086,7 +2162,7 @@ public void CambiarIdioma(int idioma)
 
         if (idioma == TRADU.IdiomaPortugues)
         {
-            return "E preciso reiniciar para aplicar as alteracoes.";
+            return "É preciso reiniciar para aplicar as alterações.";
         }
 
         return "Se requiere reiniciar para aplicar los cambios.";

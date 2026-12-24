@@ -47,7 +47,7 @@ public class HotkeysPanelUI : MonoBehaviour
 
   internal static readonly GlifoMando[] ControlesMando =
   {
-    GlifoMando.StickIzq, GlifoMando.Sur, GlifoMando.Oeste, GlifoMando.Este, GlifoMando.Norte, GlifoMando.Menu,
+    GlifoMando.StickIzq, GlifoMando.StickDer, GlifoMando.Sur, GlifoMando.Oeste, GlifoMando.Este, GlifoMando.Norte, GlifoMando.Menu,
     GlifoMando.GatilloDer, GlifoMando.GatilloIzq, GlifoMando.HombroIzq, GlifoMando.HombroDer, GlifoMando.Vista,
     GlifoMando.Cruceta
   };
@@ -572,6 +572,7 @@ public class HotkeysPanelUI : MonoBehaviour
   {
     switch (glifo)
     {
+      case GlifoMando.StickDer: return BitacoraTextos.T("Mover en combate", "Move in battle", "Mover em combate", "战斗移动");
       case GlifoMando.StickIzq: return BitacoraTextos.T("Mover cursor", "Move cursor", "Mover cursor", "移动光标");
       case GlifoMando.Sur: return BitacoraTextos.T("Seleccionar", "Select", "Selecionar", "选择");
       case GlifoMando.Oeste: return BitacoraTextos.T("Acción secundaria", "Secondary action", "Ação secundária", "次要操作");
@@ -592,6 +593,8 @@ public class HotkeysPanelUI : MonoBehaviour
   {
     switch (glifo)
     {
+      case GlifoMando.StickDer:
+        return BitacoraTextos.T("Incliná el stick hacia una casilla marcada para dar un paso. Volvé al centro antes del siguiente.", "Tilt toward a marked tile to move one step. Let the stick return to center before the next step.", "Incline o analógico em direção a uma casa marcada para dar um passo. Volte ao centro antes do próximo passo.", "向标记的格子推动摇杆即可移动一格。让摇杆回中后可再次移动。");
       case GlifoMando.Sur:
       case GlifoMando.StickIzq:
         return BitacoraTextos.T("Mové el cursor sobre un control y pulsá el botón de selección.", "Move the cursor over a control and press select.", "Mova o cursor até um controle e pressione selecionar.", "移动光标至控件上，再按选择键。");
@@ -601,9 +604,12 @@ public class HotkeysPanelUI : MonoBehaviour
         return BitacoraTextos.T("Ejecuta la acción marcada con este símbolo, como Continuar o Aplicar cambios.", "Use the action marked with this symbol, such as Continue or Apply changes.", "Executa a ação com este símbolo, como Continuar ou Aplicar alterações.", "执行此符号标记的操作，如继续或应用更改。");
       case GlifoMando.HombroIzq:
       case GlifoMando.HombroDer:
-        return BitacoraTextos.T("Pasá a la página, sección o personaje anterior o siguiente.", "Switch to the previous or next page, section or character.", "Vá para a página, seção ou personagem anterior ou seguinte.", "切换到上一个或下一个页面、分类或角色。");
+        return BitacoraTextos.T("Pasá a la pestaña o página anterior o siguiente.", "Switch to the previous or next tab or page.", "Vá para a aba ou página anterior ou seguinte.", "切换到上一个或下一个标签页或页面。");
+      case GlifoMando.GatilloIzq:
+      case GlifoMando.GatilloDer:
+        return BitacoraTextos.T("En la ficha, cambiá de personaje de a uno. En el mapa, ajustá el zoom.", "On the character sheet, move one character back or forward. On the map, adjust the zoom.", "Na ficha, mude um personagem por vez. No mapa, ajuste o zoom.", "在角色面板中逐个切换角色。在地图上调整缩放。");
       case GlifoMando.Cruceta:
-        return BitacoraTextos.T("En la portada, recorré las filas. En las decisiones de campaña, cada flecha activa la opción que lleva su símbolo.", "Browse the title menu. In campaign decisions, each direction activates the option with its symbol.", "Percorra o menu inicial. Nas decisões da campanha, cada direção ativa a opção com seu símbolo.", "在主菜单中切换选项。战役抉择中，每个方向键会执行标有对应符号的选项。");
+        return BitacoraTextos.T("En la portada, recorré las filas. En campaña, cada flecha elige la actividad u opción marcada con su símbolo.", "Browse the title menu. In the campaign, each direction selects the activity or option marked with its symbol.", "Percorra o menu inicial. Na campanha, cada direção seleciona a atividade ou opção marcada com seu símbolo.", "在主菜单中切换选项。在战役中，按对应的方向键选择标有该符号的活动或选项。");
       case GlifoMando.Vista:
         return BitacoraTextos.T("Abre la bitácora en campaña. En batalla alterna entre la vista compacta y la extendida.", "Open the campaign journal. In battle, switch between compact and expanded views.", "Abre o diário da campanha. Na batalha, alterna entre as visões compacta e expandida.", "在战役中打开日志。在战斗中切换精简或详细视图。");
       default:
@@ -885,13 +891,13 @@ public class HotkeysPanelUI : MonoBehaviour
     if (v >= (int)HotkeyAction.CampChar1 && v <= (int)HotkeyAction.CampChar7)
     {
       int n = v - (int)HotkeyAction.CampChar1 + 1;
-      return T("Personaje " + n, "Character " + n, "Personagem " + n);
+      return SaveSlotsLoc.T("Personaje " + n, "Character " + n, "Personagem " + n, "角色 " + n);
     }
 
     if (v >= (int)HotkeyAction.BattleSkill1 && v <= (int)HotkeyAction.BattleSkill10)
     {
       int n = v - (int)HotkeyAction.BattleSkill1 + 1;
-      return T("Habilidad " + n, "Skill " + n, "Habilidade " + n);
+      return SaveSlotsLoc.T("Habilidad " + n, "Skill " + n, "Habilidade " + n, "技能 " + n);
     }
 
     return accion.ToString();

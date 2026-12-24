@@ -351,7 +351,7 @@ public class Unidad : MonoBehaviour
   // asi que en sus tiradas solo cuenta lo que mod_Ataque haya cambiado desde aca.
   [System.NonSerialized] private float ataqueInicial;
   [SerializeField] private bool sumarAtaqueBaseEnIA;
-  public const int AtaqueBaseHadaCeniza = 3;
+  public const int AtaqueBaseHadaCeniza = 4;
   public float ObtenerModificadorAtaqueIA() => sumarAtaqueBaseEnIA ? mod_Ataque : mod_Ataque - ataqueInicial;
 
   public float mod_DanioPorcentaje; 
@@ -416,6 +416,7 @@ public class Unidad : MonoBehaviour
 
 
  [Header("Inmunidades Extras")]
+ public bool inmunidad_Fuego = false;
  public bool inmunidad_Ceguera = false;
  public bool inmunidad_Oscuridad = false;
  public bool inmunidad_Trampas = false; //Flotadoras
@@ -1993,6 +1994,7 @@ public bool movimientoEnCurso = false;
           }
 
           CasillaPosicion = destinoMovimiento;
+          if (CasillaDeseadaMov == destinoMovimiento) CasillaDeseadaMov = null;
           scBattleManager?.SincronizarHabilidadEscapar(this);
           CasillaPosicion.NuevoObjetoPresenteEnCasilla(gameObject);
           scBattleManager?.AplicarTamanioUnidadBatalla(this);
@@ -2575,7 +2577,7 @@ void ControlarSiEsDescanso()
        ? nombreUnidad + " ends turn without spending AP"
        : enChino
          ? nombreUnidad + "结束回合时未消耗行动点"
-         : nombreUnidad + " termina el turno sin gastar AP";
+         : IdiomaPortuguesActivo() ? nombreUnidad + " termina o turno sem gastar PA" : nombreUnidad + " termina el turno sin gastar PA";
      SumarValentia(2, motivoDescanso);
   }
 
@@ -2807,7 +2809,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       ? nombreAtacante + " lands a critical hit on " + nombreVictima
       : enChino
         ? nombreAtacante + "对" + nombreVictima + "打出了一次暴击"
-        : nombreAtacante + " asesta un golpe crítico a " + nombreVictima;
+        : IdiomaPortuguesActivo() ? nombreAtacante + " acerta um golpe crítico em " + nombreVictima : nombreAtacante + " asesta un golpe crítico a " + nombreVictima;
     SumarValentia(1, motivoCritico);
   }
 
@@ -3247,7 +3249,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
     if (aplicoMitadEtereo)
     {
-      partes.Add(esIngles ? "ethereal x0.5" : "etereo x0.5");
+      partes.Add(BitacoraTextos.T("etéreo x0.5", "ethereal x0.5", "etéreo x0.5", "虚体 x0.5"));
     }
 
     if (danioBloqueadoPorBarrera > 0.01f)
@@ -3292,7 +3294,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         ? $"<color=#d92b08>{nombreLog} takes {danio} {tipoDanioTexto} extra damage.</color>"
         : esChino
           ? $"<color=#d92b08>{nombreLog} 受到 {danio} 点额外{tipoDanioTexto}伤害。</color>"
-          : $"<color=#d92b08>{nombreLog} recibe {danio} de daño elemental extra {tipoDanioTexto}.</color>";
+          : IdiomaPortuguesActivo() ? $"<color=#d92b08>{nombreLog} recebe {danio} de dano elemental extra {tipoDanioTexto}.</color>" : $"<color=#d92b08>{nombreLog} recibe {danio} de daño elemental extra {tipoDanioTexto}.</color>";
     }
     else if (esIngles)
     {
@@ -3303,6 +3305,11 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     {
       string bonusLogZh = bonusElemental > 0 ? $"（+{bonusElemental} 元素加成）" : string.Empty;
       mensaje = $"<color=#d92b08>{nombreLog} 受到 {danio} 点{tipoDanioTexto}伤害{bonusLogZh}。</color>";
+    }
+    else if (IdiomaPortuguesActivo())
+    {
+      string bonusLogPt = bonusElemental > 0 ? $" (+{bonusElemental} de bônus elemental)" : string.Empty;
+      mensaje = $"<color=#d92b08>{nombreLog} recebe {danio} de dano {tipoDanioTexto}{bonusLogPt}.</color>";
     }
     else
     {
@@ -3340,6 +3347,8 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   }
 
   private int daniosPendientesSinBonusElemental;
+  public bool TieneBonusDanioElemental => bonusdam_acido > 0 || bonusdam_arcano > 0 || bonusdam_fuego > 0
+    || bonusdam_hielo > 0 || bonusdam_necro > 0 || bonusdam_rayo > 0 || bonusdam_divino > 0;
   private int daniosPendientesSinFlashPantalla;
   private int daniosPendientesCondena;
   private int daniosPendientesReflejados;
@@ -3447,12 +3456,20 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
     }
 
     // Protección contra críticos (armadura): el crítico recibido pasa a ser un impacto normal (sin bonus ni efectos de crítico).
+    bool soloBonusElemental = (inmunidad_Fuego && tipoDanio == 4) ||
+        (this is IAUnidadEspectroBosque espectro && espectro.EsInvulnerableAFisico(tipoDanio));
+    if (soloBonusElemental && estado_invulnerable == 0 &&
+        (!aplicarBonusElemental || uCausante == null || !uCausante.TieneBonusDanioElemental))
+    {
+      if (HP_actual > 0) GenerarTextoFlotante(TRADU.i.Traducir("Invulnerable"), Color.gray, FloatingTextContext.Resist);
+      return;
+    }
     if (esCritico && modsArmadura != null && modsArmadura.IntentarAnularCritico())
     {
       esCritico = false;
     }
 
-    if (!esDanioReflejado)
+    if (!esDanioReflejado && !soloBonusElemental)
     {
       danio = ModificadoresArmaUnidad.AjustarDanioEntrante(ctxArma, uCausante, this, danio, tipoDanio, esCritico);
     }
@@ -3468,7 +3485,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       if (estaEscondido == 1) //Si esta escondido "1" (el escondido 2 perdura igual) y recibe daño, pierde el "escondido"
       { PerderEscondido(); }
 
-      if (estado_congelado > 0 && tipoDanio != 5) //Reduce estado congelado cada vez que es golpeado por daño no frío
+      if (!soloBonusElemental && estado_congelado > 0 && tipoDanio != 5) //Reduce estado congelado cada vez que es golpeado por daño no frío
       {
         estado_congelado--;
         if (tipoDanio == 4) { estado_congelado = 0; } //Si recibe daño fuego, remueve congelado.
@@ -3508,7 +3525,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       bool aplicarAPModCrit = false;
       bool intentarCondenadoCrit = false;
 
-      if (esCritico) //Al ser crítico el daño se aplican los efectos segun tipo de daño
+      if (esCritico && !soloBonusElemental) //Al ser crítico el daño se aplican los efectos segun tipo de daño
       {
 
         switch (tipoDanio)
@@ -3588,7 +3605,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
 
       }
-      else
+      else if (!soloBonusElemental)
       {
         switch (tipoDanio)
         {
@@ -3616,7 +3633,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         danioFinal = AplicarResistenciaElementalGeneral(danioFinal, tipoDanio);
       }
 
-      if (esEtereo && tipoDanio < 4)
+      if (!soloBonusElemental && esEtereo && tipoDanio < 4)
       {
         danioFinal = danioFinal / 2;
         aplicoMitadEtereo = true;
@@ -3657,7 +3674,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       if (danioFinal < 0) { danioFinal = 0; }
 
       //ESTADO ESCUDADO: 10% de bloquear todo el daño por cada stack de escudo
-      if (estado_Escudado > 0 && uCausante != null)
+      if (!soloBonusElemental && estado_Escudado > 0 && uCausante != null)
       {
         int chances = 10 * estado_Escudado;
         int random = UnityEngine.Random.Range(1, 101);
@@ -3673,7 +3690,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         }
       }
 
-      if (!textoDanioMostrado && danioFinal <= 0 && danioBloqueado <= 0 && tipoDanio <= 3)
+      if (!soloBonusElemental && !textoDanioMostrado && danioFinal <= 0 && danioBloqueado <= 0 && tipoDanio <= 3)
       {
         absorbioPorArmadura = true;
       }
@@ -3694,7 +3711,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         if (uCausante != null)
         {
           uCausante.OcasionoDanioaEnemigo(this, tipoDanio, esCritico, danioFinal); //se le avisa al causante que le hizo daño a la unidad, para lo que sea.
-          LlamarReacciones(2, uCausante, false, danio, tipoDanio); //Llama a las reacciones de la unidad que recibe el daño.
+          LlamarReacciones(2, uCausante, !esDanioReflejado && ctxHabilidad.valido && ctxHabilidad.melee, danio, tipoDanio); //Llama a las reacciones de la unidad que recibe el daño.
         }
         if (danioFinal > 2)
         {
@@ -3704,7 +3721,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
 
       int bonusTotal = 0;
       string bonusTexto = "";
-      bool bonusColorAsignado = false;
+      int tipoPrimerBonus = 0;
       Color bonusColorPrimario = colorDanio;
       bool bonusAcidoAplicado = false;
       bool bonusArcanoAplicado = false;
@@ -3729,7 +3746,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 7, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 7; }
             }
           }
         }
@@ -3745,11 +3762,11 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 8, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 8; }
             }
           }
         }
-        if (uCausante.bonusdam_fuego > 0)
+        if (!inmunidad_Fuego && uCausante.bonusdam_fuego > 0)
         {
           int bonus = CalcularDanioBonusElemental(uCausante.bonusdam_fuego, 4, out Color col, uCausante);
           if (bonus > 0)
@@ -3761,7 +3778,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 4, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 4; }
             }
           }
         }
@@ -3777,7 +3794,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 5, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 5; }
             }
           }
         }
@@ -3793,7 +3810,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 9, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 9; }
             }
           }
         }
@@ -3809,7 +3826,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 6, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 6; }
             }
           }
         }
@@ -3825,15 +3842,30 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
             if (!bonusMismoTipo)
             {
               bonusTexto += ConstruirBonusDanioFlotante(bonus, 11, col);
-              if (!bonusColorAsignado) { bonusColorPrimario = col; bonusColorAsignado = true; }
+              if (tipoPrimerBonus == 0) { bonusColorPrimario = col; tipoPrimerBonus = 11; }
             }
           }
         }
       }
 
       int danioTotal = (int)danioFinal + bonusTotal;
-      Color colorDanioFinal = (danioFinal <= 0 && bonusTotal > 0 && bonusColorAsignado) ? bonusColorPrimario : colorDanio;
-      IntentarAplicarDebuffsImpactoArma(uCausante, tipoDanio, ref danioTotal);
+      Color colorDanioFinal = (danioFinal <= 0 && bonusTotal > 0 && tipoPrimerBonus != 0) ? bonusColorPrimario : colorDanio;
+      int tipoDelGolpe = tipoDanio;
+      if (soloBonusElemental)
+      {
+        if (bonusTotal == 0)
+        {
+          GenerarTextoFlotante(TRADU.i.Traducir("Invulnerable"), Color.gray, FloatingTextContext.Resist);
+          return;
+        }
+        // El impacto se contabiliza una vez, con el primer elemento que atravesó las resistencias.
+        tipoDanio = tipoPrimerBonus;
+        danio = 0f;
+      }
+      else
+      {
+        IntentarAplicarDebuffsImpactoArma(uCausante, tipoDanio, ref danioTotal);
+      }
       AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, esCritico, ref danioTotal, out reduccionCritAplicada, out reduccionGlobalAplicada, uCausante, ctxHabilidad);
 
       if (danioTotal > 0)
@@ -3930,7 +3962,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         if (modsArmadura != null) { modsArmadura.AlRecibirDanioReal(uCausante, danioEfectivoEquipo, esDanioReflejado, tipoDanio); }
         EquipoEfectos.AlRecibirDanio(this, uCausante, danioEfectivoEquipo, ctxHabilidad, esDanioReflejado);
       }
-      if (esCritico && !muereConDanio)
+      if (esCritico && !muereConDanio && !soloBonusElemental)
       {
         switch (tipoDanio)
         {
@@ -3972,7 +4004,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
       }
       if (esCritico && !muereConDanio && bonusPorElemento != null)
       {
-        ModificadoresArmaUnidad.AplicarCriticosElementales(uCausante, this, bonusPorElemento, tipoDanio);
+        ModificadoresArmaUnidad.AplicarCriticosElementales(uCausante, this, bonusPorElemento, tipoDelGolpe);
       }
       string textoDanio = esDanioCondena
         ? NombreCondenaTextoFlotante() + " -" + danioTotal
@@ -4006,7 +4038,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           ? nombreUnidad + " receives a critical hit"
           : enChino
             ? nombreUnidad + "受到了一次暴击"
-            : nombreUnidad + " recibe un golpe crítico";
+            : IdiomaPortuguesActivo() ? nombreUnidad + " recebe um golpe crítico" : nombreUnidad + " recibe un golpe crítico";
         SumarValentia(-1, motivoCritRecibido);
       }
       
@@ -4253,7 +4285,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
               ? $"{nombreAtacanteLog} ignores {danioExtra} armor from {nombreObjetivoLog}."
               : esChino
                 ? $"{nombreAtacanteLog}无视了{nombreObjetivoLog}的 {danioExtra} 点护甲。"
-                : $"{nombreAtacanteLog} ignora {danioExtra} de armadura de {nombreObjetivoLog}.";
+                : IdiomaPortuguesActivo() ? $"{nombreAtacanteLog} ignora {danioExtra} de armadura de {nombreObjetivoLog}." : $"{nombreAtacanteLog} ignora {danioExtra} de armadura de {nombreObjetivoLog}.";
             BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(mensaje));
           }
         }
@@ -4462,7 +4494,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
         ? $"{nombreDefensor} reflects {danioEspinas} damage to {nombreAtacante}."
         : esChino
           ? $"{nombreDefensor}向{nombreAtacante}反弹了 {danioEspinas} 点伤害。"
-          : $"{nombreDefensor} refleja {danioEspinas} de daño a {nombreAtacante}.";
+          : IdiomaPortuguesActivo() ? $"{nombreDefensor} reflete {danioEspinas} de dano em {nombreAtacante}." : $"{nombreDefensor} refleja {danioEspinas} de daño a {nombreAtacante}.";
       BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(mensaje));
     }
 
@@ -4510,7 +4542,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           ? $"{nombreObjetivo} resists {estado} from {nombreOrigen}."
           : esChino
             ? $"{nombreObjetivo}抵抗了来自{nombreOrigen}的{estado}。"
-            : $"{nombreObjetivo} resiste {estado} de {nombreOrigen}.";
+            : IdiomaPortuguesActivo() ? $"{nombreObjetivo} resiste a {estado} de {nombreOrigen}." : $"{nombreObjetivo} resiste {estado} de {nombreOrigen}.";
       }
       else
       {
@@ -4518,7 +4550,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
           ? $"{nombreObjetivo} resists {estado}."
           : esChino
             ? $"{nombreObjetivo}抵抗了{estado}。"
-            : $"{nombreObjetivo} resiste {estado}.";
+            : IdiomaPortuguesActivo() ? $"{nombreObjetivo} resiste a {estado}." : $"{nombreObjetivo} resiste {estado}.";
       }
 
       BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoEstado(mensaje));
@@ -4612,6 +4644,7 @@ public virtual void OcasionoDanioaEnemigo(Unidad victima, int tipoDanio, bool es
   }
   public async virtual void RecibirDanioBonusElemental(float Xddanio, int tipoDanio, Unidad uCausante)
   {
+    if (inmunidad_Fuego && tipoDanio == 4) return;
     if (EstadoReliquia.DanioJuramentada(uCausante, this)) Xddanio *= 1.15f;
     float danioFinal = 0;
     int danio = SuerteCombate.TirarDanioUnity(uCausante, 1, (int)Xddanio);
@@ -4872,7 +4905,7 @@ public virtual void AcabaDeMatarUnidad(Unidad uVictima)
     ? nombreAsesino + " defeats " + nombreVictima
     : enChino
       ? nombreAsesino + "击败了" + nombreVictima
-      : nombreAsesino + " derrota a " + nombreVictima;
+      : IdiomaPortuguesActivo() ? nombreAsesino + " derrota " + nombreVictima : nombreAsesino + " derrota a " + nombreVictima;
   SumarValentia(2, motivoAsesino);
   OtorgarExperienciaPorBajaSiCorresponde(uVictima, nombreAsesino, nombreVictima, enIngles, enChino);
   ObtenerPersonajeCampania(this)?.SumarEnemigosEliminados();
@@ -4905,7 +4938,11 @@ public virtual void AcabaDeMatarUnidad(Unidad uVictima)
     string nombreAliado = NombreUnidadParaLog(aliado);
     string motivoAliado = enIngles
       ? nombreAliado + " is inspired by " + nombreAsesino + "'s kill"
-      : nombreAliado + " se inspira con la baja de " + nombreVictima;
+      : enChino
+        ? nombreAliado + "因" + nombreVictima + "被击败而士气大振"
+        : IdiomaPortuguesActivo()
+          ? nombreAliado + " se inspira com a queda de " + nombreVictima
+          : nombreAliado + " se inspira con la baja de " + nombreVictima;
     aliado.SumarValentia(1, motivoAliado, mostrarTextoFlotante: false);
   }
 }
@@ -4945,7 +4982,7 @@ private void OtorgarExperienciaPorBajaSiCorresponde(Unidad victima, string nombr
       ? $"{nombreAsesino} gains {expGanada} EXP for defeating {nombreVictima} (Tier {tierVictima})."
       : enChino
         ? $"{nombreAsesino}击败{nombreVictima}（{tierVictima} 级），获得 {expGanada} 点经验。"
-        : $"{nombreAsesino} gana {expGanada} EXP por derrotar a {nombreVictima} (Tier {tierVictima}).";
+        : IdiomaPortuguesActivo() ? $"{nombreAsesino} ganha {expGanada} EXP por derrotar {nombreVictima} (Tier {tierVictima})." : $"{nombreAsesino} gana {expGanada} EXP por derrotar a {nombreVictima} (Tier {tierVictima}).";
     BattleManager.Instance.EscribirLog(CombatLogFormatter.EventoCuracion(logExp));
   }
 }
@@ -5043,6 +5080,11 @@ private bool IdiomaInglesActivo()
 private bool IdiomaChinoActivo()
 {
   return TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaChinoSimplificado;
+}
+
+private bool IdiomaPortuguesActivo()
+{
+  return TRADU.i != null && TRADU.i.nIdioma == TRADU.IdiomaPortugues;
 }
 
 private string NombreUnidadParaLog(Unidad unidad)
@@ -5746,7 +5788,7 @@ public void UnidadMuere()
          ? nombreAliado + " loses morale after " + nombreCaido + " falls"
          : enChino
            ? nombreAliado + "目睹" + nombreCaido + "倒下而士气低落"
-           : nombreAliado + " pierde ánimo al caer " + nombreCaido;
+           : IdiomaPortuguesActivo() ? nombreAliado + " perde o ânimo com a queda de " + nombreCaido : nombreAliado + " pierde ánimo al caer " + nombreCaido;
        aliado.SumarValentia(perdidaValentia, motivo, mostrarTextoFlotante: false);
      }
 
@@ -5786,6 +5828,8 @@ public void UnidadMuere()
 
     if (casillaMuerte != null && casillaMuerte.lado == 1)
     {
+      // Sin el Árbol, sus raíces y todo lo que invocó caen con él: el combate termina.
+      if (uNombre == "Árbol de los Lamentos") scBattleManager.DerrumbarBandoEnemigo(this);
       scBattleManager.EnviarSiguienteRefuerzoEnemigoSiCampoVacio();
     }
 
@@ -6175,24 +6219,29 @@ public int CalcularDanioFinalPreview(float danio, int tipoDanio, Unidad uCausant
   danioPrincipal = Mathf.Max(0f, danioPrincipal - barreraDeDanio);
 
   int danioTotal = (int)danioPrincipal;
+  bool soloBonus = (inmunidad_Fuego && tipoDanio == 4) ||
+      (this is IAUnidadEspectroBosque espectro && espectro.EsInvulnerableAFisico(tipoDanio));
+  int primerElemento = 0;
+  if (soloBonus)
+    danioTotal = 0;
   if (uCausante != null)
   {
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_acido, 7, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_arcano, 8, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_fuego, 4, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_hielo, 5, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_necro, 9, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_rayo, 6, usarMaximoBonusElemental);
-    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_divino, 11, usarMaximoBonusElemental);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_acido, 7, usarMaximoBonusElemental, ref primerElemento);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_arcano, 8, usarMaximoBonusElemental, ref primerElemento);
+    if (!inmunidad_Fuego) danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_fuego, 4, usarMaximoBonusElemental, ref primerElemento);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_hielo, 5, usarMaximoBonusElemental, ref primerElemento);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_necro, 9, usarMaximoBonusElemental, ref primerElemento);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_rayo, 6, usarMaximoBonusElemental, ref primerElemento);
+    danioTotal += CalcularBonusElementalPreview(uCausante.bonusdam_divino, 11, usarMaximoBonusElemental, ref primerElemento);
   }
 
-  AplicarMitigacionDefensivaAlDanioRecibido(tipoDanio, false, ref danioTotal, out _, out _);
+  AplicarMitigacionDefensivaAlDanioRecibido(soloBonus ? primerElemento : tipoDanio, false, ref danioTotal, out _, out _);
   CampaignManager campaignManager = CampaignManager.Instance;
   AdministradorEscenas administrador = campaignManager != null ? campaignManager.scAdministradorEscenas : null;
   return administrador != null ? administrador.AjustarDanioRecibidoPorTraits(this, danioTotal) : danioTotal;
 }
 
-private int CalcularBonusElementalPreview(float dadoMaximo, int tipoDanio, bool usarMaximo)
+private int CalcularBonusElementalPreview(float dadoMaximo, int tipoDanio, bool usarMaximo, ref int primerElemento)
 {
   if (dadoMaximo <= 0f)
   {
@@ -6202,7 +6251,9 @@ private int CalcularBonusElementalPreview(float dadoMaximo, int tipoDanio, bool 
   float tirada = usarMaximo ? dadoMaximo : 1f;
   float resistencia = tipoDanio == 11 ? ObtenerResistenciaA(7) : ObtenerResistenciaA(tipoDanio - 3);
   float resultado = AplicarResistenciaElementalDirecta(tirada, resistencia);
-  return (int)resultado;
+  int bonus = (int)AplicarResistenciaElementalGeneral(resultado, tipoDanio);
+  if (primerElemento == 0 && bonus > 0) primerElemento = tipoDanio;
+  return bonus;
 }
 
 public void MostrarPreviewDanio(int danioMinimo, int danioMaximo)
@@ -6221,6 +6272,8 @@ public void LimpiarPreviewDanio()
 
 
 
+
+  internal bool TieneMarcaHostilVisible => visualSilueta != null && visualSilueta.MarcaHostilVisible;
 
   public void Marcar(int n)
   {
@@ -6503,9 +6556,7 @@ public async void OnMouseDown()
         }
         else if (!BattleManager.Instance.bOcupado)
         {
-          List<object> listaUno = new List<object> { this };
-          await scBattleManager.HabilidadActiva.Resolver(listaUno);
-          BattleManager.Instance.scUIInfoChar.RefrescarSegunEstadoActual();
+          await ResolverObjetivoDirecto(scBattleManager.HabilidadActiva);
         }
       }
     }
@@ -6513,6 +6564,12 @@ public async void OnMouseDown()
     {
       BattleManager.Instance.scUIInfoChar.ToggleFijado(this);
     }
+}
+
+internal async Task ResolverObjetivoDirecto(Habilidad habilidad)
+{
+  await habilidad.Resolver(new List<object> { this });
+  if (scBattleManager && scBattleManager.scUIInfoChar) scBattleManager.scUIInfoChar.RefrescarSegunEstadoActual();
 }
 
 private bool DebeIgnorarMousePorVistaTactica()
@@ -7112,7 +7169,7 @@ void AcomodarSortingLayer()
         ? nombreUnidad + " moves next to low-valour ally " + nombreAliado
         : enChino
           ? nombreUnidad + "移动到了低勇气友军" + nombreAliado + "旁边"
-          : nombreUnidad + " se acerca al aliado de valentía baja " + nombreAliado;
+          : IdiomaPortuguesActivo() ? nombreUnidad + " se aproxima do aliado de valentia baixa " + nombreAliado : nombreUnidad + " se acerca al aliado de valentía baja " + nombreAliado;
       SumarValentia(-1, motivo);
       bonusAcercamientoValentiaAplicadoTurno = true;
       return;
@@ -7127,7 +7184,7 @@ void AcomodarSortingLayer()
         ? nombreUnidad + " moves next to high-valour ally " + nombreAliado
         : enChino
           ? nombreUnidad + "移动到了高勇气友军" + nombreAliado + "旁边"
-          : nombreUnidad + " se acerca al aliado de valentía alta " + nombreAliado;
+          : IdiomaPortuguesActivo() ? nombreUnidad + " se aproxima do aliado de valentia alta " + nombreAliado : nombreUnidad + " se acerca al aliado de valentía alta " + nombreAliado;
       SumarValentia(1, motivo);
       bonusAcercamientoValentiaAplicadoTurno = true;
     }

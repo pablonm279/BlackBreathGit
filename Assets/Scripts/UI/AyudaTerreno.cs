@@ -17,10 +17,10 @@ internal sealed class AyudaTerreno
         if (movimiento && unidad.bGrande)
         {
             foreach (Casilla casilla in unidad.ObtenerCasillasHuella(destino))
-                if (casilla != null && !unidad.EsUnaDeSusCasillas(casilla)) Reunir(casilla);
+                if (casilla != null && !unidad.EsUnaDeSusCasillas(casilla)) Reunir(casilla, unidad);
         }
         else
-            Reunir(destino);
+            Reunir(destino, movimiento ? unidad : null);
 
         if (movimiento && unidad is ClaseAlabardero alabardero && !alabardero.PuedeMoverseNormalmente())
         {
@@ -98,12 +98,23 @@ internal sealed class AyudaTerreno
         ficha.Mostrar(titulo, detalle.ToString(), pie, tono, EntradaPuntero.Posicion);
     }
 
-    private void Reunir(Casilla casilla)
+    private void Reunir(Casilla casilla, Unidad unidad)
     {
         casilla.GetComponents(porCasilla);
         foreach (var efecto in porCasilla)
-            if (efecto != null && efecto.intUsos > 0) efectos.Add(efecto);
+            if (efecto != null && efecto.intUsos > 0 && !efectos.Contains(efecto)) efectos.Add(efecto);
+
+        if (!unidad) return;
+        foreach (Casilla vecina in casilla.ObtenerCasillasAlrededor(1))
+            if (vecina.TryGetComponent(out EcosDivinos eco) && eco.PuedeBuscar(unidad) && !efectos.Contains(eco))
+                efectos.Add(eco);
     }
+
+    internal static string DescripcionEco() =>
+        T("El eco cura a los aliados heridos y daña a cualquier enemigo que entre en su casilla o en una de las cuatro vecinas ortogonales.",
+          "Entering its tile or a tile sharing an edge with it triggers the echo. It heals wounded allies or damages any enemy.",
+          "O eco cura aliados feridos e causa dano a qualquer inimigo que entre na casa dele ou em uma das quatro casas ortogonalmente adjacentes.",
+          "进入回响所在格或其上下左右相邻格时，回响会治疗受伤的友军或伤害任何敌人。");
 
     private static string Movimiento(Unidad unidad, int coste, bool intercambio)
     {
@@ -186,8 +197,7 @@ internal sealed class AyudaTerreno
                     unidad is ClaseCanalizador ? Tono.Favorable : Tono.Riesgo);
             case EcosDivinos:
                 return (T("Eco divino", "Divine echo", "Eco divino", "神圣回响"),
-                    T("Cura a los aliados de la Purificadora y daña a sus enemigos.", "Heals the Purifier’s allies and damages her enemies.",
-                      "Cura aliados da Purificadora e causa dano aos inimigos dela.", "治疗净化者的盟友，并伤害她的敌人。"),
+                    DescripcionEco(),
                     trampa.unidadCreadora?.CasillaPosicion?.lado == lado ? Tono.Favorable : Tono.Riesgo);
             case VigilanciaTrampa:
                 return (T("Vigilancia", "Overwatch", "Vigilância", "警戒"),
@@ -198,7 +208,7 @@ internal sealed class AyudaTerreno
                     "The Halberdier can attack any enemy that enters this tile on its own turn.", "Se um inimigo entrar nesta casa durante o próprio turno, o Alabardeiro pode atacá-lo.",
                     "敌人在自己的回合内进入此格时，长戟兵可以攻击该敌人。"), Tono.Normal);
             default:
-                return (T("Efecto de casilla", "Tile effect", "Efeito da casa", "地格效果"), trampa.ObtenerTextoHover() ?? trampa.nombre, Tono.Normal);
+                return (T("Efecto de casilla", "Tile effect", "Efeito da casa", "地格效果"), trampa.ObtenerTextoHover() ?? BitacoraTextos.Existente(trampa.nombre), Tono.Normal);
         }
     }
 }

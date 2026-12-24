@@ -52,6 +52,7 @@ public class InfoCharPanel : MonoBehaviour
     private (Unidad, Unidad, Habilidad, bool, Vector2Int, Vector2Int, Vector2Int) situacionUbicada;
     private Unidad unidadUbicada;
     private float altoUbicado;
+    private bool fichaBajoArbol;
     private bool compactoMostrado;
     private bool mostrarValentia;
     private bool DebeMostrarValentia => !esEnemigo && BattleManager.Instance?.VistaCombateCompacta != true;
@@ -131,6 +132,18 @@ public class InfoCharPanel : MonoBehaviour
             Refrescar();
         else if (iconoValentia != null)
             ActualizarValentia();
+    }
+
+    private void LateUpdate()
+    {
+        // Solo el jefe sigue su ancla en pantalla cuando cambia el zoom de combate.
+        if (!esEnemigo || unidad == null || !unidad.bGrande)
+            return;
+
+        if (IntentarUbicarBajoArbol(raiz.rect.height))
+            fichaBajoArbol = true;
+        else if (fichaBajoArbol)
+            Ubicar();
     }
 
     public void Refrescar()
@@ -348,11 +361,16 @@ public class InfoCharPanel : MonoBehaviour
             return; // en compacto no se ocupa lugar con lo que no se sabe
 
         Seccion(T("Resistencias", "Resistances", "Resistências", "抗性"));
-        var fila = Fila(contenido, 30, 4);
+        const int anchoCelda = 45, altoCelda = 42;
+        var fila = Fila(contenido, altoCelda, 3);
+        Canvas canvas = GetComponentInParent<Canvas>();
         foreach (var (indice, valor) in valores)
         {
-            var celda = Fila(fila, 30, 2);
-            Fijo(celda, 40, 30);
+            var celda = Columna(fila, 1);
+            var columna = celda.GetComponent<VerticalLayoutGroup>();
+            columna.childAlignment = TextAnchor.MiddleCenter;
+            columna.childForceExpandWidth = false;
+            Fijo(celda, anchoCelda, altoCelda);
             Sprite sprite = Resources.Load<Sprite>(RutaIconos + IconosResistencia[indice]);
             if (sprite != null)
             {
@@ -364,7 +382,18 @@ public class InfoCharPanel : MonoBehaviour
             string texto = conocidas ? Unidad.TextoPorcentajeResistenciaElemental(valor, false) : "?";
             Color color = !conocidas ? ColorTenue : valor > 0 ? ColorBuff : valor < 0 ? ColorDebuff : ColorTexto;
             var t = Texto(celda, texto, 17, FontStyles.Bold, color);
-            t.gameObject.AddComponent<LayoutElement>().minWidth = 20;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 12;
+            t.fontSizeMax = 17;
+            Fijo(t.rectTransform, anchoCelda, 21);
+
+            string nombre = BitacoraTextos.ResElemental(indice);
+            TooltipEstadoBatalla ayuda = null;
+            ActivarHoverDeFila(celda,
+                () => ayuda = TooltipEstadoBatalla.MostrarEtiqueta(canvas, columna, nombre),
+                () => ayuda?.Ocultar(columna));
         }
     }
 
@@ -723,6 +752,15 @@ public class InfoCharPanel : MonoBehaviour
         float pixeles = canvas != null ? Mathf.Max(0.0001f, canvas.lossyScale.y) : 1f;
 
         var situacion = Situacion();
+        fichaBajoArbol = IntentarUbicarBajoArbol(alto);
+        if (fichaBajoArbol)
+        {
+            situacionUbicada = situacion;
+            altoUbicado = alto * raiz.localScale.y;
+            unidadUbicada = unidad;
+            return;
+        }
+
         if (BattleManager.Instance == null)
         {
             lugar = new UbicadorPanelesBatalla.Lugar { derecha = esEnemigo };
@@ -742,6 +780,52 @@ public class InfoCharPanel : MonoBehaviour
         raiz.pivot = new Vector2(lugar.derecha ? 1 : 0, 1);
         raiz.anchoredPosition = new Vector2(lugar.derecha ? -MargenBorde : MargenBorde, -MargenSuperior - lugar.bajada / pixeles);
         raiz.localScale = new Vector3(escala, escala, 1f);
+    }
+
+    private bool IntentarUbicarBajoArbol(float alto)
+    {
+        if (!esEnemigo || unidad == null || !unidad.bGrande || alto <= 0f
+            || !unidad.TryGetComponent(out LamentosAspecto2D arbol) || !arbol.Visible
+            || !(raiz.parent is RectTransform planoUI) || Camera.main == null)
+            return false;
+
+        // PuntoVisual(0) está sobre la madera; bajar un poco para librar las raíces.
+        Vector3 pantalla = Camera.main.WorldToScreenPoint(arbol.PuntoVisual(-0.14f));
+        if (pantalla.z <= 0f)
+            return false;
+
+        Canvas padre = planoUI.GetComponentInParent<Canvas>();
+        Camera camaraUI = padre == null || padre.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null : (padre.rootCanvas.worldCamera != null ? padre.rootCanvas.worldCamera : Camera.main);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(planoUI, pantalla, camaraUI, out Vector2 apoyo)
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(planoUI, Vector2.zero, camaraUI, out Vector2 minimo)
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(planoUI, new Vector2(Screen.width, Screen.height), camaraUI, out Vector2 maximo))
+            return false;
+
+        var pos = CalcularFichaBajoArbol(apoyo, minimo, maximo, alto);
+        raiz.anchorMin = raiz.anchorMax = planoUI.pivot;
+        raiz.pivot = new Vector2(0.5f, 1f);
+        raiz.anchoredPosition = new Vector2(pos.x, pos.y);
+        raiz.localScale = new Vector3(pos.escala, pos.escala, 1f);
+        return true;
+    }
+
+    private static (float x, float y, float escala) CalcularFichaBajoArbol(
+        Vector2 apoyo, Vector2 minimo, Vector2 maximo, float alto)
+    {
+        const float separacion = 14f;
+        float basePantalla = minimo.y + MargenInferior;
+        float topePantalla = Mathf.Max(basePantalla, maximo.y - MargenSuperior);
+        float topeBajoRaices = Mathf.Min(topePantalla, apoyo.y - separacion);
+        float escalaAncho = Mathf.Clamp01((maximo.x - minimo.x - 2f * MargenBorde) / Ancho);
+        float escalaPantalla = Mathf.Min(escalaAncho, Mathf.Clamp01((topePantalla - basePantalla) / alto));
+        float escalaLegible = Mathf.Min(0.65f, escalaPantalla);
+        float escala = Mathf.Clamp((topeBajoRaices - basePantalla) / alto, escalaLegible, escalaPantalla);
+        float mediaFicha = Ancho * escala * 0.5f;
+        float izquierda = minimo.x + MargenBorde + mediaFicha;
+        float derecha = Mathf.Max(izquierda, maximo.x - MargenBorde - mediaFicha);
+        float y = Mathf.Max(topeBajoRaices, basePantalla + alto * escala);
+        return (Mathf.Clamp(apoyo.x, izquierda, derecha), y, escala);
     }
 
     // ------------------------------------------------------------------ construccion

@@ -64,6 +64,24 @@ public class MenuController : MonoBehaviour
             fader.alpha = 1f;
             fader.blocksRaycasts = true;
             fader.interactable = false;
+            if (fader.TryGetComponent(out Image velo))
+            {
+                velo.sprite = null;
+                velo.preserveAspect = false;
+                velo.color = Color.black;
+                velo.raycastTarget = true;
+            }
+
+            // Cubrir los logos de la escena mientras se prepara la portada,
+            // sin tapar las capas de apertura que ya se dibujan por encima.
+            var orden = fader.transform;
+            int ultimoLogo = orden.GetSiblingIndex();
+            foreach (var logo in new[] { logoEspaniol, logoIngles, logoPortugues, logoChino })
+            {
+                if (logo != null && logo.transform.parent == orden.parent)
+                    ultimoLogo = Mathf.Max(ultimoLogo, logo.transform.GetSiblingIndex());
+            }
+            orden.SetSiblingIndex(ultimoLogo);
         }
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
@@ -110,6 +128,7 @@ public class MenuController : MonoBehaviour
         yield return null;
         AsegurarMenuListoAntesDeMostrar();
         MenuAscua.Instalar(this, prePartidaManager, fader);
+        if (fader != null) fader.transform.SetAsLastSibling();
         yield return null;
         if (musicaMenu != null && musicaMenu.isActiveAndEnabled)
             musicaMenu.Play();

@@ -975,6 +975,10 @@ public class UIInfoChar : MonoBehaviour
   public static string DescripcionEnemigo(string nombre)
   {
    string desc = "";
+   if(nombre == "Lobo Ígneo")
+   {
+      desc = TRADU.i.Traducir("Las llamas le brotan de entre las costillas. Su aullido alcanza a todos los enemigos de su fila. Es inmune al fuego y se enfurece cuando muere otro lobo de la manada.");
+   }
    if(nombre == "Lobo Espectral")
    {
       desc = TRADU.i.Traducir("<i>El Lobo Espectral es un enemigo feroz que se mueve y ataca rápidamente, mientras su destreza animal le brinda una buena defensa.</i>\n\n<color=#199F10>-Posee un mordisco imbuido en fuego que además de dañar, puede hacer arder a sus enemigos.</color>\n<color=#EE0000>-Estadísticas débiles.</color>");

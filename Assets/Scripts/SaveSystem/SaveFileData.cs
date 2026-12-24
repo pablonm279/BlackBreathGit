@@ -163,6 +163,8 @@ public class CampaignSaveData
   public EstadoReliquia reliquia;
   public float alientoNegroHoras;
   public bool antorchasEncendidas = true;
+  public float acumuladorHorasAntorchas; // horas hacia el proximo Material gastado; 0 en guardados anteriores
+  public float acumuladorHorasOscuridad;
   public float progresoFatigaHoras;
   public float creditoPrevencionAlientoHoras;
   public float horasViajadas;
@@ -396,6 +398,10 @@ public class CharacterSaveData
   public int valMax;
   public int armadura;
   public int defensa;
+  public bool escaladoAtributosGuardado; // false en guardados anteriores: las referencias se recalculan al cargar
+  public int defensaBaseSinAgilidad;
+  public int agiReferenciaDefensa;
+  public int poderReferenciaResElemental;
   public int tsReflejo;
   public int tsFortaleza;
   public int tsMental;
@@ -494,6 +500,7 @@ public class SequitosSaveData
   public int clerigosZonaIdUltimaPlegaria = -1;
 
   public List<string> mercaderesItemsVendidosIds = new List<string>();
+  public int mercaderesItemPineado = -1; // indice en la lista anterior
 
   public bool herreriaStockGenerado;
   public List<string> herreriaStockIds = new List<string>();

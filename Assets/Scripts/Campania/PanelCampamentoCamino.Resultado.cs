@@ -147,8 +147,8 @@ public sealed partial class PanelCampamentoCamino
             cambios.Add((L("El séquito ya viajaba con la caravana.", "The retinue was already with the caravan.",
                 "O séquito já viajava com a caravana.", "随行团已在车队中。"), AzulResultado));
         if (resultado.protectorSinPlaza)
-            cambios.Add((L("Sin espacio suficiente para el protector.", "There is no room for the protector.",
-                "Não há vaga para o protetor.", "车队没有守卫的空位。"), Aviso));
+            cambios.Add((L("Sin espacio suficiente para el guardián.", "There is no room for the guardian.",
+                "Não há vaga para o guardião.", "车队没有守卫的空位。"), Aviso));
         if (resultado.oroGastado > 0)
             cambios.Add(($"−{resultado.oroGastado} " + L("Oro", "Gold", "de ouro", "金币"), AzulResultado));
         if (resultado.esperanzaPerdida > 0)
@@ -168,9 +168,9 @@ public sealed partial class PanelCampamentoCamino
                 "A caravana segue viagem. O acampamento fica para trás, em meio à névoa.",
                 "车队继续前行，营地渐渐隐没在身后的迷雾中。");
         if (resultado.accion == AccionCampamentoEnCamino.Forzar)
-            return L("El protector se rinde y el séquito recoge sus cosas en silencio.",
-                "The protector yields. In silence, the retinue gathers its belongings.",
-                "O protetor se rende. Em silêncio, o séquito recolhe seus pertences.", "守卫屈服，随行团默默收拾行装。");
+            return L("El guardián se rinde y el séquito recoge sus cosas en silencio.",
+                "The guardian yields. In silence, the retinue gathers its belongings.",
+                "O guardião se rende. Em silêncio, o séquito recolhe seus pertences.", "守卫屈服，随行团默默收拾行装。");
         return L("Los supervivientes recogen lo poco que tienen y se preparan para seguir viaje con la caravana.",
             "The survivors pack what little they have and prepare to move on with the caravan.",
             "Os sobreviventes juntam o pouco que têm e se preparam para seguir viagem com a caravana.",

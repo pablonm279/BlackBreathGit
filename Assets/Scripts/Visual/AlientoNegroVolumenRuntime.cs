@@ -19,6 +19,7 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
     // IDs cacheados: se escriben cada frame en LateUpdate y evitan hashear strings.
     static readonly int IdWorldToAliento = Shader.PropertyToID("_WorldToAliento");
     static readonly int IdCentroBruma = Shader.PropertyToID("_CentroBruma");
+    static readonly int IdAlientoLigero = Shader.PropertyToID("_AlientoLigero");
     static readonly int IdDensityGradient = Shader.PropertyToID("_DensityGradient");
     static readonly int IdFootprint = Shader.PropertyToID("_Footprint");
     static readonly int IdStrength = Shader.PropertyToID("_Strength");
@@ -255,6 +256,9 @@ public sealed class AlientoNegroVolumenRuntime : MonoBehaviour
         {
             Inicializar(sistemaNucleo != null ? sistemaNucleo : GetComponent<ParticleSystem>());
         }
+
+        // Solo en calidad Baja: el shader se ahorra la segunda lectura del ruido (autosombra más simple).
+        Shader.SetGlobalFloat(IdAlientoLigero, GraphicsQuality.Current.IsLow ? 1f : 0f);
 
         // El campo de turbulencia sigue al frente incluso durante su avance.
         Matrix4x4 mundoAAliento = transform.worldToLocalMatrix;

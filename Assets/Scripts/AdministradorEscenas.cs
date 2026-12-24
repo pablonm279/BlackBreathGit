@@ -6139,6 +6139,7 @@ public class AdministradorEscenas : MonoBehaviour
     RefrescarUICompartidaSegunEscena();
     battleManager.SetLogCombateActivoPorEscena(false);
     EscenaBatalla.SetActive(false);
+    SecuenciaNPC.LiberarAtlasSinUso(); // con la pantalla en negro: suelta animaciones de enemigos que ya no se usan
     campaignManager.scMenuBatallas?.MostrarPostbatalla();
 
     Time.timeScale = 1; //Vuelve el tiempo al normal(por si habia modo rapido), pero no cambia el estado de Modorapido

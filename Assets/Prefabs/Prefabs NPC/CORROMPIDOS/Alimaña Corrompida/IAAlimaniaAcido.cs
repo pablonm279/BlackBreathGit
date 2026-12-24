@@ -103,6 +103,7 @@ public class IAAlimaniaAcido : IAHabilidad
         if (flight != null && destino != null)
         {
             flight.Configure(transform, destino, 1.1f, 3.6f);
+            AlimaniaVfx.Lanzar(proyectil);
             await flight.EsperarImpactoAsync();
         }
         else
@@ -120,7 +121,7 @@ public class IAAlimaniaAcido : IAHabilidad
 //     print("Defensa: "+ defensaObjetivo);
 
      int resultadoTirada = TiradaAtaque(defensaObjetivo, scEstaUnidad.mod_CarAgilidad, bonusAtaque, scEstaUnidad.mod_CriticoRangoDado, objetivo) ;
-     EnemigoVfx.Golpe(EnemigoVfx.Estilo.Acido, scEstaUnidad, objetivo, resultadoTirada);
+     AlimaniaVfx.Romper(VfxKit.PuntoEntrada(objetivo), resultadoTirada, VfxKit.Frente(scEstaUnidad));
       //  print("Resultado tirada "+resultadoTirada);
 
 
@@ -180,6 +181,8 @@ public class IAAlimaniaAcido : IAHabilidad
       else if(obj is Obstaculo)
      {
           Obstaculo objetivo = (Obstaculo)obj;
+          AlimaniaVfx.Romper(objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position,
+              2, VfxKit.Frente(scEstaUnidad));
           
           float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
@@ -199,7 +202,7 @@ public class IAAlimaniaAcido : IAHabilidad
       foreach (var c in seleccionadas)
       {
         var trampa = c.AddComponent<TrampaMasaContaminada>();
-        trampa.Inicializar();
+        trampa.InicializarAlimania(VfxKit.PuntoEntrada(obj), 0f);
         trampa.AsignarCreador(scEstaUnidad);
       }
     }

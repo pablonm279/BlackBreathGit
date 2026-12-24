@@ -94,6 +94,13 @@ public class UnidadCanvas : MonoBehaviour
     private bool ultimoEstadoEnemigo;
     private Image barraVidaPrestadaFill;
     private RawImage barraVidaPrestadaRayado;
+    private Image barraVidaPrestadaSeparador;
+    private static readonly Color ColorVidaPrestada = new Color32(204, 160, 106, 255);
+    private static readonly Color ColorVidaPrestadaInactiva = new Color32(159, 124, 84, 255);
+    private static readonly Color ColorRayadoVidaPrestada = new Color32(113, 80, 54, 255);
+    private static readonly Color ColorRayadoVidaPrestadaInactiva = new Color32(89, 64, 45, 255);
+    private static readonly Color ColorSeparadorVidaPrestada = new Color32(241, 217, 169, 255);
+    private static readonly Color ColorSeparadorVidaPrestadaInactivo = new Color32(193, 163, 117, 255);
     private static Texture2D texturaVidaPrestada;
     private static readonly Color ColorVidaEnemigo = new Color32(194, 52, 58, 255);
     private bool estadoTurnoPasadoInicializado;
@@ -451,9 +458,15 @@ public class UnidadCanvas : MonoBehaviour
             estadosBaseGraficosBarraVida.Add(true);
             barraVidaPrestadaRayado.enabled = barraVidaVisible != false;
             var rectRayado = barraVidaPrestadaRayado.rectTransform;
-            rectRayado.anchorMin = new Vector2(0f, 0.18f);
-            rectRayado.anchorMax = new Vector2(1f, 0.82f);
+            rectRayado.anchorMin = Vector2.zero;
+            rectRayado.anchorMax = Vector2.one;
             rectRayado.offsetMin = rectRayado.offsetMax = Vector2.zero;
+
+            barraVidaPrestadaSeparador = CrearGraficoVidaPrestada("Separador vida prestada", barraVidaPrestadaFill.transform);
+            RectTransform rectSeparador = barraVidaPrestadaSeparador.rectTransform;
+            rectSeparador.anchorMin = Vector2.zero;
+            rectSeparador.anchorMax = Vector2.up;
+            rectSeparador.offsetMin = rectSeparador.offsetMax = Vector2.zero;
         }
 
         RectTransform tramo = barraVidaPrestadaFill.rectTransform;
@@ -463,10 +476,16 @@ public class UnidadCanvas : MonoBehaviour
         tramo.offsetMin = barraVidaFillRect.offsetMin;
         tramo.offsetMax = barraVidaFillRect.offsetMax;
         tramo.localScale = barraVidaFillRect.localScale;
-        barraVidaPrestadaFill.color = turnoPasado ? (Color)new Color32(48, 75, 57, 255) : new Color32(74, 108, 80, 255);
-        float ancho = ((RectTransform)tramo.parent).rect.width;
-        barraVidaPrestadaRayado.uvRect = new Rect(comienzo * ancho / 8f, 0f, Mathf.Max(0f, ratioVida - comienzo) * ancho / 8f, 1f);
-        barraVidaPrestadaRayado.color = turnoPasado ? (Color)new Color32(13, 22, 17, 92) : new Color32(18, 29, 22, 115);
+        barraVidaPrestadaFill.color = turnoPasado ? ColorVidaPrestadaInactiva : ColorVidaPrestada;
+        float ancho = Mathf.Max(0f, tramo.rect.width);
+        float alto = Mathf.Max(0f, tramo.rect.height);
+        const float pasoRayado = 5f;
+        // Una baldosa cuadrada conserva el ángulo aunque cambie el alto de la barra.
+        barraVidaPrestadaRayado.uvRect = new Rect(0f, 0f, ancho / pasoRayado, alto / pasoRayado);
+        barraVidaPrestadaRayado.color = turnoPasado ? ColorRayadoVidaPrestadaInactiva : ColorRayadoVidaPrestada;
+        barraVidaPrestadaSeparador.color = turnoPasado ? ColorSeparadorVidaPrestadaInactivo : ColorSeparadorVidaPrestada;
+        // En una curación de un píxel, el separador no debe tapar ni desbordar todo el tramo.
+        barraVidaPrestadaSeparador.rectTransform.offsetMax = new Vector2(Mathf.Min(1.25f, ancho * 0.5f), 0f);
         if (!barraVidaPrestadaFill.gameObject.activeSelf) barraVidaPrestadaFill.gameObject.SetActive(true);
     }
 
@@ -487,7 +506,7 @@ public class UnidadCanvas : MonoBehaviour
         for (int x = 0; x < medida; x++)
         {
             int fase = (x - y + medida) % medida;
-            byte alfa = fase < 4 ? (byte)255 : fase == 4 ? (byte)112 : (byte)0;
+            byte alfa = fase < 10 ? (byte)255 : fase == 10 ? (byte)112 : (byte)0;
             pixeles[y * medida + x] = new Color32(255, 255, 255, alfa);
         }
         textura.SetPixels32(pixeles);

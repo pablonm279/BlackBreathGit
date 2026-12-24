@@ -160,12 +160,13 @@ public class IAUnidad : MonoBehaviour
          }
 
          // Evitar que busquen casillas de ataque con los PA sobrantes cuando
-         // ya mordieron y el chirrido también está en recarga.
+         // ya mordieron y el chirrido también está en recarga, o el Treant ya golpeó.
          if (realizoAccion && habilidadesDisponibles.Count == 0 &&
              ((TryGetComponent(out IAMordidaVagranilo mordida) && mordida.hActualCooldown > 0 &&
                TryGetComponent(out IAChirridoVagranilo grito) && grito.hActualCooldown > 0) ||
               (TryGetComponent(out IAMordidaVagraniloMayor mordidaMayor) && mordidaMayor.hActualCooldown > 0 &&
-               TryGetComponent(out IAChirridoMayor gritoMayor) && gritoMayor.hActualCooldown > 0)))
+               TryGetComponent(out IAChirridoMayor gritoMayor) && gritoMayor.hActualCooldown > 0) ||
+              (TryGetComponent(out GolpeEnredadera golpeTreant) && golpeTreant.hActualCooldown > 0)))
          {
             break;
          }
@@ -1458,6 +1459,9 @@ public class IAUnidad : MonoBehaviour
    // después de filtrar por alcance y provocación (por ejemplo, ya silenciados).
    static bool SinAccionValidaSilenciador(IAHabilidad hab, Unidad usuario)
    {
+      if (hab is JuramentoSilencioKadryn && !JuramentoSilencioKadryn.PuedeUsarDesdePosicionActual(usuario))
+         return true;
+
       return (hab is EspadaSilenciadorKadryn || hab is JuramentoSilencioKadryn)
          && (usuario.ObtenerAPActual() < hab.costoAP || hab.EstablecerObjetivoPrioritario() == null);
    }
@@ -1470,7 +1474,8 @@ public class IAUnidad : MonoBehaviour
    
       foreach(IAHabilidad hab in habilidades)
       {
-        if (hab == null || hab.BloqueadaPorSilencio(scUnidad))
+        if (hab == null || hab.BloqueadaPorSilencio(scUnidad)
+            || (hab is JuramentoSilencioKadryn && !JuramentoSilencioKadryn.PuedeUsarDesdePosicionActual(scUnidad)))
         {
           continue;
         }
@@ -1623,6 +1628,7 @@ public class IAUnidad : MonoBehaviour
                habilidad is IADebatirTacticas || habilidad is IADescargaMaldita || habilidad is IASanarTotemBruja ? 2400 :
                habilidad is IAChirridoMayor || habilidad is IAChirridoVagranilo ||
                habilidad is IAMordidaVagranilo || habilidad is IAMordidaVagraniloMayor ? 4000 :
+               habilidad is Lamentodelbosque ? Lamentodelbosque.EsperaMinimaMs :
                habilidad is IALenguetazo ? IALenguetazo.EsperaMinimaMs :
                habilidad.MinimoEsperaAccionMs;
             Task tareaCompletada = await Task.WhenAny(habilidadTask, DelayIA(Mathf.Max(timings.HabilidadTimeoutMs, minimo)));

@@ -22,7 +22,7 @@ namespace SimBalance
       new Archivo { Ruta = "Assets/Scripts/Habilidades/Habilidad.cs", Hash = "efcc59515cb7", Cubre = "tirada de ataque de héroes, esfuerzo, pifia" },
       new Archivo { Ruta = "Assets/Scripts/Habilidades/Habilidades IA/IAHabilidad.cs", Hash = "ec10f1c2bf11", Cubre = "tirada de ataque IA, objetivos y alcance" },
       new Archivo { Ruta = "Assets/Scripts/Estados.cs", Hash = "0710f50a779a", Cubre = "aplicación de estados" },
-      new Archivo { Ruta = "Assets/Scripts/Buff.cs", Hash = "0de64fe5644a", Cubre = "buffs y duraciones" },
+      new Archivo { Ruta = "Assets/Scripts/Buff.cs", Hash = "86fd943b5876", Cubre = "buffs y duraciones" },
       new Archivo { Ruta = "Assets/Scripts/TiradaDeDados.cs", Hash = "739230f10b0d", Cubre = "dados de daño" },
       new Archivo { Ruta = "Assets/Scripts/Habilidades/SuerteCombate.cs", Hash = "93e741f658ed", Cubre = "Buena/Mala Suerte" },
     };

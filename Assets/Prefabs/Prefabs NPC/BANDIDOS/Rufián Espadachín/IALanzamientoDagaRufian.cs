@@ -6,9 +6,9 @@ using UnityEngine;
 public class IALanzamientoDagaRufian : IAHabilidad
 {
     private const int BonusAtaque = -1;
-    private const int DadosDanio = 1;
+    private const int DadosDanio = 2;
     private const int CarasDanio = 6;
-    private const int DanioPlano = 3;
+    private const int DanioPlano = 1;
     private const int TipoDanioCortante = 2;
 
     private void Awake()

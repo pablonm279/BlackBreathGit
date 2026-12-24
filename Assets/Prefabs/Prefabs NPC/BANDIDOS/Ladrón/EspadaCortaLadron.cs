@@ -32,9 +32,9 @@ public class EspadaCortaLadron : IAHabilidad
 
       hActualCooldown = hCooldownMax;
 
-      bonusAtaque = 0;
+      bonusAtaque = 1;
       XdDanio = 1;
-      daniodX = 6; //1d6+2
+      daniodX = 10; //1d10+2
       tipoDanio = 2; //Cortante
 
 
@@ -113,7 +113,7 @@ public class EspadaCortaLadron : IAHabilidad
           {
              if (Estados.Aplicar_Veneno(objetivo, 2, scEstaUnidad))
              {
-               BattleManager.Instance.EscribirLog($"{objetivo.uNombre} ha sido envenenado por {scEstaUnidad.uNombre}.");
+               BattleManager.Instance.EscribirLog(BitacoraTextos.Existente(objetivo.uNombre) + TRADU.i.Traducir(" ha sido envenenado por ") + BitacoraTextos.Existente(scEstaUnidad.uNombre) + ".");
              }
           }
 
@@ -139,7 +139,7 @@ public class EspadaCortaLadron : IAHabilidad
           {
              if (Estados.Aplicar_Veneno(objetivo, 3, scEstaUnidad))
              {
-               BattleManager.Instance.EscribirLog(objetivo.uNombre + TRADU.i.Traducir(" ha sido envenenado por ") + scEstaUnidad.uNombre);
+               BattleManager.Instance.EscribirLog(BitacoraTextos.Existente(objetivo.uNombre) + TRADU.i.Traducir(" ha sido envenenado por ") + BitacoraTextos.Existente(scEstaUnidad.uNombre));
              }
           }
 

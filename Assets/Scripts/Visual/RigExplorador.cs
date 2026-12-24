@@ -19,7 +19,13 @@ internal sealed class RigExplorador
     private float bajar, giro, deriva, viento, caida, suelo;
     private V cadera;
     private float transicionSigilo, sigilo, erguir, reposoErguido=1f;
-    internal RigExplorador(bool mayor) { guia=mayor; suelo=mayor?1000:994; }
+    internal RigExplorador(bool mayor)
+    {
+        guia=mayor;
+        suelo=mayor?1000:994;
+        // El despliegue puede dibujar antes del primer Paso. Evitar intervalos de duración cero.
+        Iniciar(Gesto.Reposo);
+    }
     static float S(float a,float b,float t)
     {
         float x=Min(1,Max(0,(t-a)/(b-a)));

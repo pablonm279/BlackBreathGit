@@ -18,7 +18,7 @@ public static class EnemigoVfx
   {
     Mordida, MordidaArdiente, Garra, GarraCorrupta, GarraEspectral, GarraPesada,
     Mazo, Empujon, Alabarda, Hoz, Hacha, Espada, Lanza, Baston, Picotazo, Saeta, Acido, RaizFuego, Sangre,
-    Daga, GarraHielo, GarraZarkil, GarraBestia, Espectral, Fatuo, Latigo, Vaina, Lengua
+    Daga, GarraHielo, GarraZarkil, GarraBestia, Espectral, Fatuo, Latigo, Vaina, Lengua, GarraIgnea
   }
 
   private static readonly Color Hueso = new Color(0.95f, 0.92f, 0.85f);
@@ -131,6 +131,9 @@ public static class EnemigoVfx
           break;
         }
         Garras(pecho, frente, cas, esc, k, 3, Corrupto, CorruptoOscuro, 5, Corrupto, CorruptoOscuro);
+        break;
+      case Estilo.GarraIgnea:
+        Garras(pecho, frente, cas, esc, k, 3, new Color(1f,.82f,.29f), Sangre, 7, Brasa, Sangre);
         break;
       case Estilo.GarraEspectral:
         if(atacante!=null && atacante.GetComponent<IAGarraEspectral>()!=null)
@@ -352,7 +355,7 @@ public static class EnemigoVfx
     Color c = estilo == Estilo.GarraEspectral || estilo == Estilo.GarraPesada || estilo == Estilo.Espectral || estilo == Estilo.Fatuo ? Espectro
       : estilo == Estilo.GarraHielo ? Hielo
       : estilo == Estilo.GarraCorrupta || estilo == Estilo.Acido || estilo == Estilo.Vaina || estilo == Estilo.Latigo ? Corrupto
-      : estilo == Estilo.MordidaArdiente || estilo == Estilo.RaizFuego ? Brasa
+      : estilo == Estilo.GarraIgnea || estilo == Estilo.MordidaArdiente || estilo == Estilo.RaizFuego ? Brasa
       : estilo == Estilo.GarraZarkil ? RojoOminoso
       : Acero;
     // Un tajo corto que pasa de largo y dos chispas.

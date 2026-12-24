@@ -34,6 +34,7 @@ internal static class AudioNPC
             case "Gulek-Gul": return ("GulekGul", "Coloso");
             case "Ladrón": return ("Ladron", "Cuero");
             case "Lancero Kale'Tav": return ("LanceroKaleTav", "Tribal");
+            case "Lobo Ígneo":
             case "Lobo Alfa Espectral": return ("LoboAlfaEspectral", "Bestia");
             case "Lobo Espectral": return ("LoboEspectral", "Bestia");
             case "Manifestación Arcana": return ("ManifestacionArcana", "Arcano");
@@ -140,6 +141,8 @@ internal static class AudioNPC
             case IAImprovisarTrampas _:
                 return ("LanceroKaleTav", "Tribal");
             case AullidoDeLaManada _:
+            case IAAullidoDeFuego _:
+            case IAGarraIgnea _:
             case IAMordiscoArdiente _:
                 return ("LoboAlfaEspectral", "Bestia");
             case IAGarraEspectral _:

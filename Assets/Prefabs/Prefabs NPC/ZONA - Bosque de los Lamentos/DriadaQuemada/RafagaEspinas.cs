@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 public class RafagaEspinas : IAHabilidad
 {
+    internal const int DanioBasePlano = 2;
 
     [SerializeField] public int pPrioridad;
 
@@ -36,7 +37,7 @@ public class RafagaEspinas : IAHabilidad
 
       bonusAtaque = 0;
       XdDanio = 4;
-      daniodX = 4; //3d5
+      daniodX = 4; //4d4+2
       tipoDanio = 2; //Perforante
    }
 
@@ -130,7 +131,7 @@ public class RafagaEspinas : IAHabilidad
      else if (resultadoTirada == 1)
      {//ROCE
        print("Roce");
-       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        danio -= danio/2; //Reduce 50% por roce
@@ -143,7 +144,7 @@ public class RafagaEspinas : IAHabilidad
      {//GOLPE
        print("Golpe");
 
-       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, false,  scEstaUnidad);
@@ -154,7 +155,7 @@ public class RafagaEspinas : IAHabilidad
      {//CRITICO
        print("Critico");
 
-       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
+       float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
         danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
        objetivo.RecibirDanio(danio, tipoDanio, true,  scEstaUnidad);
@@ -169,7 +170,7 @@ public class RafagaEspinas : IAHabilidad
           Obstaculo objetivo = (Obstaculo)obj;
           EspinasDriadaFx.Impacto(scEstaUnidad, objetivo.puntoEntrante ? objetivo.puntoEntrante.position : objetivo.transform.position, 2);
 
-          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX);
+          float danio = TiradaDeDados.TirarDanio(scEstaUnidad, XdDanio,daniodX) + DanioBasePlano;
            danio = danio/100*(100+scEstaUnidad.mod_DanioPorcentaje);
 
           objetivo.RecibirDanio(danio, tipoDanio, false, scEstaUnidad);

@@ -28,6 +28,20 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
     private MarcoTurnoActual marcoTurno;
     private Vector3 escalaSeleccion;
     private Outline marcadorSiguiente;
+    private MarcadorSiluetaUnidad marcadorHoverHostil;
+
+    internal void MostrarHoverHostil(bool mostrar)
+    {
+        if (mostrar && isActiveAndEnabled && Retrato != null)
+        {
+            marcadorHoverHostil.Actualizar(Retrato, MarcadorSiluetaUnidad.Seleccion.Hostil,
+                false, false, MarcadorSiluetaUnidad.Provocacion.Ninguna);
+        }
+        else
+        {
+            marcadorHoverHostil.Limpiar();
+        }
+    }
     private bool esSiguiente;
     private Color colorBaseRetrato = Color.white;
     private RectTransform rectRetrato;
@@ -78,6 +92,7 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
 
     private void OnDisable()
     {
+        MostrarHoverHostil(false);
         DesuscribirEventos();
         if (animacionTurnoRoutine != null)
         {
@@ -162,6 +177,7 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
     public void Configurar(Unidad unidad, int indiceOrden)
     {
         bool cambioUnidad = scUnidad != unidad;
+        if (cambioUnidad) MostrarHoverHostil(false);
         scUnidad = unidad;
         ordenIndex = indiceOrden;
         if (cambioUnidad)
@@ -250,6 +266,7 @@ public class UITarjetaBarraOrdenTurno : MonoBehaviour
         if (Retrato != null)
         {
             Retrato.sprite = scUnidad.uRetrato;
+            EspejoRetratoUI.Aplicar(Retrato, !scUnidad.EsEnemigoParaJugador());
         }
 
         ActualizarColores();

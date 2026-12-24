@@ -19,6 +19,7 @@ public sealed class TormentaNieveBatalla : MonoBehaviour
     Material matCopo, matNiebla;
     Texture2D texNiebla;
     float factorCalidad = 1f;
+    float factorLaminas = 1f; // cortinas y velos: pocos pero enormes, cuestan pixeles. Solo se recortan en Baja.
     Vector3 centro;
 
     // Estado original a restaurar
@@ -128,7 +129,7 @@ public sealed class TormentaNieveBatalla : MonoBehaviour
         velV.y = new ParticleSystem.MinMaxCurve(-(3.4f + 1.4f * r), -(2.0f + .8f * r));
 
         // Cortinas: sabanas de nieve que barren el campo en cada rafaga.
-        var emC = cortinas.emission; emC.rateOverTime = (1.5f + 15f * r15) * k;
+        var emC = cortinas.emission; emC.rateOverTime = (1.5f + 15f * r15) * k * factorLaminas;
         var velC = cortinas.velocityOverLifetime;
         velC.x = new ParticleSystem.MinMaxCurve(-(6f + 9f * r), -(4f + 6f * r));
 
@@ -138,7 +139,7 @@ public sealed class TormentaNieveBatalla : MonoBehaviour
         velR.x = new ParticleSystem.MinMaxCurve(-(5f + 8f * r), -(3f + 4f * r));
 
         // Velos: blanqueo general cuando la rafaga aprieta.
-        var emW = velos.emission; emW.rateOverTime = (.5f + 5f * r * r) * k;
+        var emW = velos.emission; emW.rateOverTime = (.5f + 5f * r * r) * k * factorLaminas;
         var velW = velos.velocityOverLifetime;
         velW.x = new ParticleSystem.MinMaxCurve(-(2.5f + 4f * r), -(1.5f + 2f * r));
 
@@ -197,6 +198,7 @@ public sealed class TormentaNieveBatalla : MonoBehaviour
         if (rendBase == null || rendBase.sharedMaterial == null) return;
 
         factorCalidad = GraphicsQuality.Pick(.5f, .75f, 1f);
+        factorLaminas = GraphicsQuality.IsLow ? .55f : 1f;
         matCopo = new Material(rendBase.sharedMaterial) { name = "Tormenta de Nieve - copos (Runtime)", hideFlags = HideFlags.DontSave };
         texNiebla = CrearTexturaNiebla();
         matNiebla = new Material(rendBase.sharedMaterial) { name = "Tormenta de Nieve - niebla (Runtime)", hideFlags = HideFlags.DontSave };

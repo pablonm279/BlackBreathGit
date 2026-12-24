@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class JuramentoSilencioKadryn : IAHabilidad
 {
-    const int Mental = 3, Dificultad = 13, Duracion = 2, Recarga = 4, CostoAP = 3;
+    const int Mental = 3, Dificultad = 15, Duracion = 2, Recarga = 4, CostoAP = 3;
     [SerializeField] AudioClip susurro;
     void Awake()
     {
@@ -19,6 +19,10 @@ public sealed class JuramentoSilencioKadryn : IAHabilidad
         costoAP = CostoAP;
         if (!susurro) susurro = Resources.Load<AudioClip>("AudioNPC/SilenciadorKadryn/SusurroJuramento");
     }
+    // En sigilo la IA debe acercarse si no tiene la espada al alcance.
+    internal static bool PuedeUsarDesdePosicionActual(Unidad usuario) =>
+        usuario != null && usuario.ObtenerEstaEscondido() <= 0;
+
     public override object EstablecerObjetivoPrioritario()
     {
         foreach (object candidato in objPosibles)
@@ -28,7 +32,7 @@ public sealed class JuramentoSilencioKadryn : IAHabilidad
     }
     public override async Task ActivarHabilidad()
     {
-        if (!PuedeResolverAccionIA()) return;
+        if (!PuedeResolverAccionIA() || !PuedeUsarDesdePosicionActual(scEstaUnidad)) return;
         object blanco = EstablecerObjetivoPrioritario();
         if (blanco == null || !scEstaUnidad || scEstaUnidad.ObtenerAPActual() < CostoAP || hActualCooldown > 0) return;
         scEstaUnidad.CambiarAPActual(-CostoAP);
@@ -44,15 +48,10 @@ public sealed class JuramentoSilencioKadryn : IAHabilidad
         try
         {
             await BattleManager.DelayCombateAsync(demoraMs);
-            if (!PuedeResolverAccionIA()) return;
+            if (!PuedeResolverAccionIA() || !PuedeUsarDesdePosicionActual(scEstaUnidad)) return;
             contacto = true;
             hActualCooldown = hCooldownMax;
-            if (scEstaUnidad.ObtenerEstaEscondido() > 0)
-            {
-                scEstaUnidad.PerderEscondido();
-                SilenciadorVfx.MostrarContactoOculto(scEstaUnidad, "Juramento", preparacion);
-            }
-            else secuencia?.ResolverContacto(marca, true);
+            secuencia?.ResolverContacto(marca, true);
             if (susurro) AjustesAudio.ReproducirClipEnPunto(susurro, transform.position, .8f);
             AplicarEfectosHabilidad(blanco);
         }

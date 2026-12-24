@@ -275,7 +275,7 @@ public class UIValourGlobalBar : MonoBehaviour
 
     if (txtEstado != null)
     {
-      string prefijo = esChino ? "全局勇气：" : (enIngles ? "Global Valour: " : "Valentía Global: ");
+      string prefijo = BitacoraTextos.T("Valentía Global: ", "Global Valour: ", "Valentia Global: ", "全局勇气：");
       txtEstado.text = prefijo + ObtenerTramoValour(pctClamped, enIngles, esChino);
       AplicarEstiloTextoContraste(txtEstado, normalizado);
     }
@@ -324,25 +324,25 @@ public class UIValourGlobalBar : MonoBehaviour
     if (pct >= 90f)
     {
       if (esChino) { return "加成：+15% 伤害，+1 最大行动点"; }
-      return enIngles ? "Bonus: +15% Damage, +1 Max AP" : "Bonus: +15% Daño, +1 PA Max";
+      return BitacoraTextos.T("Bonus: +15% Daño, +1 PA Max", "Bonus: +15% Damage, +1 Max AP", "Bônus: +15% de Dano, +1 PA Máx", null);
     }
 
     if (pct >= 70f)
     {
       if (esChino) { return "加成：+1 最大行动点"; }
-      return enIngles ? "Bonus: +1 Max AP" : "Bonus: +1 PA Max";
+      return BitacoraTextos.T("Bonus: +1 PA Max", "Bonus: +1 Max AP", "Bônus: +1 PA Máx", null);
     }
 
     if (pct < 15f)
     {
       if (esChino) { return "惩罚：心智豁免，否则逃跑"; }
-      return enIngles ? "Penalty: Mental Save or flee" : "Penalidad: TS Mental o huye";
+      return BitacoraTextos.T("Penalidad: TS Mental o huye", "Penalty: Mental Save or flee", "Penalidade: TS Mental ou foge", null);
     }
 
     if (pct < 40f)
     {
       if (esChino) { return "惩罚：心智豁免，否则犹疑"; }
-      return enIngles ? "Penalty: Mental Save or Doubting" : "Penalidad: TS Mental o Dudando";
+      return BitacoraTextos.T("Penalidad: TS Mental o Dudando", "Penalty: Mental Save or Doubting", "Penalidade: TS Mental ou Hesitante", null);
     }
 
     return "";
@@ -350,11 +350,11 @@ public class UIValourGlobalBar : MonoBehaviour
 
   private string ObtenerTramoValour(float pct, bool enIngles, bool esChino)
   {
-    if (pct >= 90f) { return esChino ? "极高" : (enIngles ? "Very High" : "Muy Alta"); }
-    if (pct >= 70f) { return esChino ? "高" : (enIngles ? "High" : "Alta"); }
-    if (pct < 15f) { return esChino ? "极低" : (enIngles ? "Very Low" : "Muy Baja"); }
-    if (pct < 40f) { return esChino ? "低" : (enIngles ? "Low" : "Baja"); }
-    return esChino ? "中" : (enIngles ? "Mid" : "Media");
+    if (pct >= 90f) { return BitacoraTextos.T("Muy Alta", "Very High", "Muito Alta", "极高"); }
+    if (pct >= 70f) { return BitacoraTextos.T("Alta", "High", "Alta", "高"); }
+    if (pct < 15f) { return BitacoraTextos.T("Muy Baja", "Very Low", "Muito Baixa", "极低"); }
+    if (pct < 40f) { return BitacoraTextos.T("Baja", "Low", "Baixa", "低"); }
+    return BitacoraTextos.T("Media", "Mid", "Média", "中");
   }
 
   private Color ObtenerColorValour(float pct)

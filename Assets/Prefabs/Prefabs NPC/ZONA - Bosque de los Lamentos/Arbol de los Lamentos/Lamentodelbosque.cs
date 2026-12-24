@@ -56,6 +56,10 @@ public class Lamentodelbosque : IAHabilidad
   }
 
 
+  internal const int InspiracionMs = 2000;
+  const int BramidoYEcoMs = 3000;
+  // La IA debe esperar los dos tramos antes de poder lanzar Vaina.
+  internal const int EsperaMinimaMs = InspiracionMs + BramidoYEcoMs + 400;
   LamentosAspecto2D aspectoLamento;
   bool bramidoEnCurso;
 
@@ -85,7 +89,7 @@ public class Lamentodelbosque : IAHabilidad
      }
 
 
-    await BattleManager.DelayCombateAsync(2000);
+    await BattleManager.DelayCombateAsync(InspiracionMs);
     if (aspectoLamento) aspectoLamento.ResolvioLamento();
 
     bramidoEnCurso = LamentoBosqueVFX.ReproducirBramido(scEstaUnidad.transform);
@@ -99,7 +103,7 @@ public class Lamentodelbosque : IAHabilidad
     }
 
     // Intervalo antes de que el Arbol de los Lamentos pueda realizar su siguiente accion.
-    await BattleManager.DelayCombateAsync(3000);
+    await BattleManager.DelayCombateAsync(BramidoYEcoMs);
 
   }
 

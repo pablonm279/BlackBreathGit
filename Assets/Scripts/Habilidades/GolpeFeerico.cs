@@ -7,8 +7,8 @@ public sealed class GolpeFeerico : IAHabilidad
    public const int CostoAP = 2;
    public const int Dados = 1;
    public const int Caras = 6;
-   public const int BonoDanio = 2;
-   public const int DificultadMental = 11;
+   public const int BonoDanio = 4;
+   public const int DificultadMental = 12;
    [SerializeField] int dificultadMental = DificultadMental;
 
    void Awake()

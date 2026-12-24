@@ -1135,6 +1135,7 @@ protected List<object> unidadesNoParticipantes; // Lo almacenamos por si hace fa
         GolpeGarroteFanatico _ => "Mazo",
         EspadaSilenciadorKadryn _ => "Golpe",
         IAMordiscoArdiente _ => "Mordida",
+        IAGarraIgnea _ => "Garra",
         IAGarraEspectral _ => "Garra",
         IAGarraOsoEspectral _ => "Garra",
         GolpeEnredadera _ => "Enredadera",

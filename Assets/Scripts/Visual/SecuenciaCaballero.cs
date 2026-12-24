@@ -385,6 +385,8 @@ internal sealed class SecuenciaCaballero
         else if (clip>=Clip.Grito && clip<=Clip.Hombro)
         {
             float dur=clip==Clip.Marca?.95f:1.08f;
+            // Sostener el grito un segundo más sin ralentizar la entrada ni la recuperación.
+            if (clip==Clip.Grito) t-=Mathf.Clamp(t-.67f*dur,0f,1f);
             float u=t/dur, pulso=S(u/.22f)*(1-S((u-.67f)/.33f));
             if (u<1)
             {

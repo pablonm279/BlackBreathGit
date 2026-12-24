@@ -11,7 +11,7 @@ namespace SimBalance
   {
     HPMax, Iniciativa, APMax, ValMax, Fuerza, Agilidad, Poder, Armadura,
     ResFuego, ResHielo, ResRayo, ResAcido, ResArcano, ResNecro, ResDivino,
-    Defensa, Ataque, DanioPct, CritDado, CritDadoRecibido, TSReflejos, TSFortaleza, TSMental,
+    Defensa, Ataque, DanioPct, CritDado, CritDadoRecibido, CritDanioPct, TSReflejos, TSFortaleza, TSMental,
     ReduccionDanioPct, ReduccionCritPct, AumentoCritRecibidoPct, ResEstadosPct, ResMagicaPct,
     EspinasPlano, EspinasPct, PenetracionArmadura,
     BonusFuego, BonusHielo, BonusRayo, BonusAcido, BonusArcano, BonusNecro, BonusDivino,
@@ -141,6 +141,7 @@ namespace SimBalance
       stat[(int)Stat.DanioPct] = d.S("mod_DanioPorcentaje");
       stat[(int)Stat.CritDado] = d.S("mod_CriticoRangoDado");
       stat[(int)Stat.CritDadoRecibido] = d.S("bonusCritDadoRecibido");
+      stat[(int)Stat.CritDanioPct] = d.S("mod_CriticoDañoBonus");
       stat[(int)Stat.TSReflejos] = d.S("mod_TSReflejos");
       stat[(int)Stat.TSFortaleza] = d.S("mod_TSFortaleza");
       stat[(int)Stat.TSMental] = d.S("mod_TSMental");

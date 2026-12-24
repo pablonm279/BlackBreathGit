@@ -509,6 +509,7 @@ public sealed partial class MenuAscua
             var consejo=r.gameObject.AddComponent<PrePartidaTooltip>();
             consejo.VistaPersonalizada=(origen,visible)=>{
                 if(!PrepararAyuda(origen,visible,false,false,.8f))return;
+                anclaProtectorFicha=lider;
                 simboloAyuda.sprite=emblema.sprite;
                 simboloAyuda.color=tonos[id];
                 nombreAyuda.text=id<protector.options.Count?protector.options[id].text:rol.text;

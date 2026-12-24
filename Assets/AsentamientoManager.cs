@@ -144,7 +144,7 @@ public partial class AsentamientoManager : MonoBehaviour
         campaign.EscribirLog(Loc(
             "-La caravana llega a un asentamiento aislado. +5 Esperanza.",
             "-The caravan reaches an isolated settlement. +5 Hope.",
-            "-A caravana chega a um assentamento isolado. +5 Esperanca.",
+            "-A caravana chega a um assentamento isolado. +5 Esperança.",
             "-车队抵达了一处偏僻的定居点。+5 希望。"));
         campaign.AplicarTraitsLlegadaAsentamiento();
        /* campaign.EscribirLog(Loc(
@@ -409,6 +409,8 @@ public partial class AsentamientoManager : MonoBehaviour
 
         int costoPosada = ObtenerCostoServicio(CostoPosadaBase);
         campaign.CambiarOroActual(-costoPosada);
+        visita.obrasPosadaCompletadas = campaign.ResolverEncargosAlTerminarPosada();
+        visita.obrasPosadaPendientes = campaign.CantidadEncargosPendientes;
 
         foreach (Personaje pers in campaign.scMenuPersonajes.listaPersonajes)
         {
@@ -437,7 +439,7 @@ public partial class AsentamientoManager : MonoBehaviour
         campaign.EscribirLog(Loc(
             $"-La caravana descansa en la posada. -{costoPosada} Oro, Fatiga a 0, +5 Esperanza.",
             $"-The caravan rests at the inn. -{costoPosada} Gold, Fatigue reset to 0, +5 Hope.",
-            $"-A caravana descansa na hospedaria. -{costoPosada} Ouro, Fadiga zerada, +5 Esperanca.",
+            $"-A caravana descansa na hospedaria. -{costoPosada} Ouro, Fadiga zerada, +5 Esperança.",
             $"-车队在旅店休整。-{costoPosada} 金币，疲劳归零，+5 希望。"));
         campaign.EscribirLog(visita.prestezaRedujoAletargados
             ? Loc("-La posada otorga 1 carga de Presteza que reduce Aletargados.",

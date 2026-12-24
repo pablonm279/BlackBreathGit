@@ -48,18 +48,6 @@ public class IAAlimaniaProliferar : IAHabilidad
     {
       prioridad = 4;
     }
-  void VFXAplicar(GameObject objetivo)
-    {
-      GameObject VFXenObjetivo = Resources.Load<GameObject>("VFX/VFX_AlimaniaProliferar");
-
-    GameObject vfx = AudioClases.Visual(VFXenObjetivo, objetivo.transform.position, Quaternion.identity /*objetivo.transform.rotation*/);
-    vfx.transform.parent = objetivo.transform;
-     
-   //Esto pone en la capa del canvas de la unidad afectada +1, para que se vea encima
-   Canvas canvasObjeto = vfx.GetComponentInChildren<Canvas>();
-   RenderOrderHelper.OrdenarCanvasEncima(canvasObjeto, vfx.transform.parent, 5);  
-
-    }
    public async override Task ActivarHabilidad()
    {
     gameObject.GetComponent<Unidad>().CambiarAPActual(-costoAP);
@@ -72,6 +60,7 @@ public class IAAlimaniaProliferar : IAHabilidad
       hActualCooldown = hCooldownMax;
        
     
+      AlimaniaVfx.Cargar(scEstaUnidad);
       await BattleManager.DelayCombateAsync(800);
       //Esto es cuando el objetivo es uno solo,
       AplicarEfectosHabilidad(scEstaUnidad);
@@ -82,7 +71,7 @@ public class IAAlimaniaProliferar : IAHabilidad
   public override void EjecutarEfectosHabilidad(object obj)
   {
     CrearCorrsionAlrededor(obj as Unidad);
-     VFXAplicar(scEstaUnidad.gameObject);
+     AlimaniaVfx.Romper(VfxKit.Pecho(scEstaUnidad, .35f), 2, VfxKit.Frente(scEstaUnidad));
     }
 
   void CrearCorrsionAlrededor(Unidad obj)
@@ -101,9 +90,9 @@ public class IAAlimaniaProliferar : IAHabilidad
 
       foreach (var c in casillasLibres)
       {
-        EnemigoVfx.Corrupcion(c, UnityEngine.Random.Range(0f, 0.25f));
+        float demora = UnityEngine.Random.Range(0f, 0.25f);
         var trampa = c.AddComponent<TrampaMasaContaminada>();
-        trampa.Inicializar();
+        trampa.InicializarAlimania(VfxKit.Pecho(scEstaUnidad, .35f), demora);
         trampa.AsignarCreador(scEstaUnidad);
       }
     }

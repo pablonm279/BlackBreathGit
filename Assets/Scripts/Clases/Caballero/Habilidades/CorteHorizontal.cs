@@ -375,7 +375,7 @@ public class CorteHorizontal : Habilidad
         batalla.bOcupado = true;
         try
         {
-            hizoAproximacion = await acercamiento.PrepararAproximacionAlCentroAsync(llegada);
+            hizoAproximacion = await acercamiento.PrepararAproximacionAlCentroAsync(llegada, centro);
             await base.ResolverInterno(Objetivos, centro);
         }
         finally

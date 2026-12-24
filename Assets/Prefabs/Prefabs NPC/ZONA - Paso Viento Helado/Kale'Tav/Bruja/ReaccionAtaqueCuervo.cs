@@ -20,14 +20,11 @@ public class ReaccionAtaqueCuervo : Reaccion
     ataqueCuervo =  gameObject.GetComponent<IAAtaqueCuervo>();
 
 
-    if (TRADU.i.nIdioma == 2)
-    {
-      descripcion = $"Reaction: The crow will attack the eyes of anyone who harms its master.";
-    }
-    else
-    {
-      descripcion = $"Reacción: El cuervo atacará los ojos de quien lastime a su maestra.";
-    }
+    descripcion = BitacoraTextos.T(
+      "Reacción: El cuervo atacará los ojos de quien lastime a su maestra.",
+      "Reaction: The crow will attack the eyes of anyone who harms its master.",
+      "Reação: O corvo atacará os olhos de quem ferir sua mestra.",
+      "反应：乌鸦会啄击伤害其女主人者的双眼。");
 
    }
 
@@ -61,14 +58,12 @@ public class ReaccionAtaqueCuervo : Reaccion
         if (!atacantesEstaRonda.Add(uTriggerer)) return;
 
         // El log se escribe al empezar la secuencia, antes de que el cuervo vuele, para que se entienda la causa.
-        if (TRADU.i.nIdioma == 2)
-        {
-            BattleManager.Instance.EscribirLog($"{scEstaUnidad.uNombre} reacts with Crow Attack.");
-        }
-        else
-        {
-            BattleManager.Instance.EscribirLog($"{scEstaUnidad.uNombre} reacciona con Ataque Cuervo.");
-        }
+        string nombreBruja = BitacoraTextos.Existente(scEstaUnidad.uNombre);
+        BattleManager.Instance.EscribirLog(BitacoraTextos.T(
+            nombreBruja + " reacciona con Ataque Cuervo.",
+            nombreBruja + " reacts with Crow Attack.",
+            nombreBruja + " reage com Ataque do Corvo.",
+            nombreBruja + "以乌鸦攻击作出反应。"));
 
         //---------------Ataque Cuervo Ojos----------------
         // Secuencia: rotulo -> el cuervo sale del hombro -> vuela en arco -> pica (aca cae el efecto) -> vuelve.

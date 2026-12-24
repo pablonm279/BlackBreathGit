@@ -79,6 +79,7 @@ internal sealed partial class LibroFicha : LibroAbierto
         T("Habilidades","Skills","Habilidades","技能"),T("Actividades","Activities","Atividades","活动"),T("Subir de nivel","Level up","Subir de nível","升级"),
         T("Diario","Journal","Diário","日记"),T("Salvaciones y resistencias","Saves and resistances","Salvaguardas e resistências","豁免与抗性"),
         T("Estados","Conditions","Estados","状态"),T("Rasgos","Traits","Traços","特质"),T("Despedir","Dismiss","Dispensar","遣散")};
+    internal bool FichaCompletaAbierta => activo && !breve && isActiveAndEnabled;
     int Puntos=>pj.NivelPuntoAtributo+pj.NivelPuntoTS+pj.NivelPuntoHabilidad+pj.NivelNuevaHabilidadBase;
     internal void Abrir(MenuPersonajes m,bool previa=false){
         bool expandir=breve && !previa && activo && pj==m.pSel;
@@ -178,15 +179,34 @@ internal sealed partial class LibroFicha : LibroAbierto
         indiceActual=estado;
         Vaciar(nav);
         var nombres=Nombres;
-        int col=0;
+        Hoja capitulo = actual switch {
+            Hoja.Salida => Hoja.Registro,
+            Hoja.Defensas or Hoja.Estados or Hoja.Rasgos => Hoja.Ficha,
+            _ => actual
+        };
+        int col=0, elegida=0;
         for(int i=0;i<6;i++){
             if(i==4 && Puntos==0)continue;
             Hoja h=(Hoja)i;
-            var b=Boton(nav,nombres[i],(col++)*197,0,190,54,()=>Ir(h),nombres[i],actual==h);
+            if(capitulo==h)elegida=col;
+            var b=Boton(nav,nombres[i],(col++)*197,0,190,54,()=>Ir(h),sel:capitulo==h);
             b.name="Capítulo "+h;
             if(i==4)AvisoMarcha.Crear(b,true,21).Anclar(1,1,-7,-6);
         }
+        VincularVecinos(nav,elegida,GlifoMando.HombroIzq,GlifoMando.HombroDer,Vector2.zero,Vector2.right);
     }
+
+    static void VincularVecinos(RectTransform grupo,int elegido,GlifoMando anterior,GlifoMando siguiente,
+        Vector2 esquinaAnterior,Vector2 esquinaSiguiente)
+    {
+        int total=grupo.childCount;
+        if(total<2 || elegido<0)return;
+        var previo=grupo.GetChild((elegido+total-1)%total);
+        var proximo=grupo.GetChild((elegido+1)%total);
+        AtajoBotonMando.VincularDirecto(previo.gameObject,anterior,esquinaAnterior,previo.GetComponent<Button>().onClick.Invoke);
+        AtajoBotonMando.VincularDirecto(proximo.gameObject,siguiente,esquinaSiguiente,proximo.GetComponent<Button>().onClick.Invoke);
+    }
+
     internal void MostrarMejoras(Personaje p){
         if(!AvisoMarcha.Pendiente(p)||breve)return;
         if(p==pj && p==menu.pSel && revision>=0){Ir(Hoja.Mejoras);return;}
@@ -218,9 +238,13 @@ internal sealed partial class LibroFicha : LibroAbierto
             if(!retrato)Texto(b,p.sNombre,6,4,ancho-12,paso-18,19,Suave,TextAlignmentOptions.Center);
             var r=Imagen(b,"Retrato",6,4,ancho-12,paso-18,retrato,!retrato?Color.clear:elegida?Color.white:new Color(.53f,.48f,.43f));
             r.preserveAspect=true;
+            EspejoRetratoUI.Aplicar(r);
             if(elegida)Imagen(b,"Selección",0,6,3,paso-20,null,Oro);
             if(AvisoMarcha.Pendiente(p))AvisoMarcha.Acceso(b,1,1,-11,-12,22,()=>MostrarMejoras(p));
         }
+        var izquierda=new Vector2(0,.5f);
+        VincularVecinos(elenco,Array.IndexOf(lista,pj),GlifoMando.GatilloIzq,GlifoMando.GatilloDer,
+            lista.Length==2?Vector2.up:izquierda,lista.Length==2?Vector2.zero:izquierda);
     }
     float yTituloRasgos;
     void Identidad(){
@@ -228,6 +252,7 @@ internal sealed partial class LibroFicha : LibroAbierto
         if(actual==Hoja.Inventario){EquipoPersonal();return;}
         Papel(izq,"Astrolabio",65,99,289,289);
         var foto=Imagen(izq,"Retrato",75,96,275,287,menu.Lamina?menu.Lamina:pj.spRetrato,Color.white);foto.preserveAspect=true;
+        EspejoRetratoUI.Aplicar(foto);
         Papel(izq,"Fundido",59,324,309,77);
         Cicatrices(izq,76,387,280);
         Texto(izq,pj.sNombre,378,108,415,76,52,Marfil,TextAlignmentOptions.MidlineLeft,true).fontStyle=FontStyles.SmallCaps;
@@ -1005,6 +1030,7 @@ internal sealed partial class LibroFicha : LibroAbierto
     internal int Espacio=>espacio;
     void EquipoPersonal(){
         var foto=Imagen(izq,"Retrato",105,96,104,102,pj.spRetrato,Color.white);foto.preserveAspect=true;
+        EspejoRetratoUI.Aplicar(foto);
         Cicatrices(izq,81,198,158);
         Texto(izq,pj.sNombre,237,104,481,50,35,Marfil,TextAlignmentOptions.MidlineLeft,true);
         Texto(izq,menu.Oficio.ToUpperInvariant()+"  ·  "+Nivel+" "+pj.fNivelActual,239,155,486,32,19,Oro).characterSpacing=3;

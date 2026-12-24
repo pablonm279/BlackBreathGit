@@ -27,6 +27,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         public int prioridad;
         [System.NonSerialized]
         public float creadaEn;
+        public System.Action alMostrar;
     }
 
     private static BanterBattleUI instanciaBatalla;
@@ -174,7 +175,8 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         string texto,
         float duracion = 2.2f,
         int prioridad = 0,
-        bool permitirDuplicado = false)
+        bool permitirDuplicado = false,
+        System.Action alMostrar = null)
     {
         Sprite retrato = null;
         if (unidad != null)
@@ -201,7 +203,8 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             texto.Trim(),
             duracion,
             prioridad,
-            permitirDuplicado);
+            permitirDuplicado,
+            alMostrar);
         return true;
     }
 
@@ -214,6 +217,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
     {
         if (!BantersHabilitados
             || instanciaCampania == null
+            || !instanciaCampania.isActiveAndEnabled
             || personaje == null
             || string.IsNullOrWhiteSpace(texto))
         {
@@ -243,6 +247,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
     {
         if (!BantersHabilitados
             || instanciaCampania == null
+            || !instanciaCampania.isActiveAndEnabled
             || primerPersonaje == null
             || string.IsNullOrWhiteSpace(primerTexto))
         {
@@ -266,7 +271,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
 
         instanciaCampania.silencioHasta = Time.unscaledTime
             + duracionMayor
-            + Random.Range(2.5f, 4f);
+            + Random.Range(1.5f, 3f);
 
         return true;
     }
@@ -570,7 +575,8 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         string texto,
         float duracion,
         int prioridad,
-        bool permitirDuplicado)
+        bool permitirDuplicado,
+        System.Action alMostrar = null)
     {
         if (sistemaCerrado)
         {
@@ -612,6 +618,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             retrato = retrato,
             texto = texto,
             duracion = Mathf.Clamp(duracion, 1.2f, 6f) + 1f,
+            alMostrar = alMostrar,
             prioridad = prioridad,
             creadaEn = Time.unscaledTime
         };
@@ -743,7 +750,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
 
     private bool SolicitudCaducada(SolicitudBanter solicitud)
     {
-        float permanenciaMaxima = tipoSistema == TipoSistema.Campania ? 4f : 2.5f;
+        float permanenciaMaxima = tipoSistema == TipoSistema.Campania ? 7f : 5f;
         return solicitud == null
             || Time.unscaledTime - solicitud.creadaEn > permanenciaMaxima;
     }
@@ -824,14 +831,14 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
             {
                 silencioHasta = Time.unscaledTime
                     + solicitud.duracion
-                    + Random.Range(2.5f, 4f);
+                    + Random.Range(1.5f, 3f);
                 bantersConsecutivos = 0;
             }
             else if (bantersConsecutivos >= 2)
             {
                 silencioHasta = Time.unscaledTime
                     + solicitud.duracion
-                    + Random.Range(4f, 6f);
+                    + Random.Range(3f, 5f);
             }
             yield return null;
         }
@@ -939,6 +946,7 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         if (textoBanter != null)
         {
             textoBanter.maxVisibleCharacters = cantidadCaracteres;
+            if (cantidadCaracteres > 0) solicitud.alMostrar?.Invoke();
         }
 
         const float duracionPulso = 0.14f;
@@ -1206,6 +1214,16 @@ public class BanterBattleUI : MonoBehaviour, IPointerEnterHandler
         ultimoInicioBanter = -10f;
         silencioHasta = 0f;
         bantersConsecutivos = 0;
+    }
+
+    // Al ocultar la campaña (batalla, paso del tiempo) Unity corta las corrutinas sin avisar.
+    // Sin limpiar aquí, la cola quedaba marcada como activa y no volvía a mostrar diálogos.
+    private void OnDisable()
+    {
+        if (sistemaCerrado || panel == null || canvasGroup == null) return;
+        cola.Clear();
+        procesarColaRoutine = null;
+        ReiniciarVista();
     }
 
     private void ReiniciarVista()

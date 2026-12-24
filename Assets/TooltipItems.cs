@@ -229,7 +229,7 @@ public class TooltipItems: MonoBehaviour
     private static string TextoFicha(string es, string en, string pt)
     {
         int idioma = CatalogoModificadoresArma.IdiomaActual();
-        return idioma == 1 ? en : idioma == 2 ? pt : es;
+        return idioma == 1 ? TextosEquipoZh.Z(en) : idioma == 2 ? pt : es;
     }
 
     private void CrearFicha()

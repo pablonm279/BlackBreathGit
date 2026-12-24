@@ -1628,6 +1628,7 @@ public partial class MenuPersonajes : MonoBehaviour
 
     pSel.itemArma = nuevaArma;
     scEquipo.listInventario.Remove(nuevaArma.gameObject);
+    SonidoInterfaz.Pedir("Equipar");
     return true;
   }
 
@@ -1652,6 +1653,7 @@ public partial class MenuPersonajes : MonoBehaviour
 
     pSel.itemArmadura = nuevaArmadura;
     scEquipo.listInventario.Remove(nuevaArmadura.gameObject);
+    SonidoInterfaz.Pedir("Equipar");
     return true;
   }
 
@@ -1692,6 +1694,7 @@ public partial class MenuPersonajes : MonoBehaviour
     }
 
     scEquipo.listInventario.Remove(nuevoAccesorio.gameObject);
+    SonidoInterfaz.Pedir("Equipar");
     return true;
   }
 
@@ -1728,6 +1731,7 @@ public partial class MenuPersonajes : MonoBehaviour
     }
 
     scEquipo.listInventario.Remove(nuevoConsumible.gameObject);
+    SonidoInterfaz.Pedir("Equipar");
     return true;
   }
 
@@ -1742,6 +1746,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Arma armaAQuitar = pSel.itemArma;
     pSel.QuitarArma(armaAQuitar);
     AgregarAlInventarioSiHaceFalta(armaAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(1);
     Invoke("ActualizarInfo", 0.05f);
   }
@@ -1757,6 +1762,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Armadura armaduraAQuitar = pSel.itemArmadura;
     pSel.QuitarArmadura(armaduraAQuitar);
     AgregarAlInventarioSiHaceFalta(armaduraAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(2);
     Invoke("ActualizarInfo", 0.05f);
   }
@@ -1772,6 +1778,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Accesorio accesorioAQuitar = pSel.Accesorio1;
     pSel.QuitarAccesorio1(accesorioAQuitar);
     AgregarAlInventarioSiHaceFalta(accesorioAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(3);
     Invoke("ActualizarInfo", 0.05f);
   }
@@ -1787,6 +1794,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Accesorio accesorioAQuitar = pSel.Accesorio2;
     pSel.QuitarAccesorio2(accesorioAQuitar);
     AgregarAlInventarioSiHaceFalta(accesorioAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(3);
     Invoke("ActualizarInfo", 0.05f);
   }
@@ -1802,6 +1810,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Consumible consumibleAQuitar = pSel.Consumible1;
     pSel.QuitarConsumible1(consumibleAQuitar);
     AgregarAlInventarioSiHaceFalta(consumibleAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(4);
     Invoke("ActualizarInfo", 0.05f);
   }
@@ -1817,6 +1826,7 @@ public partial class MenuPersonajes : MonoBehaviour
     Consumible consumibleAQuitar = pSel.Consumible2;
     pSel.QuitarConsumible2(consumibleAQuitar);
     AgregarAlInventarioSiHaceFalta(consumibleAQuitar.gameObject);
+    SonidoInterfaz.Pedir("QuitarEquipo");
     RefrescarInventarioDeEquipoSiEstaAbierto(4);
     Invoke("ActualizarInfo", 0.05f);
   }

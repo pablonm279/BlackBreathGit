@@ -357,16 +357,10 @@ MonoBehaviour:
     descripcionZh: '追赶车队的战役级威胁。它越逼近，希望和平民的损失就越大，某些有利事件的出现概率也越低。'
   - id: divine-echo
     colorHex:
-    descripcionEs: 'Trampa amistosa de la Purificadora: cura y da Valentía al
-      aliado que la pisa, o inflige daño Divino que ignora armadura al enemigo
-      que la pisa.'
-    descripcionEn: 'The Purifier''s friendly trap: heals and grants Valour to the
-      ally who steps on it, or deals Divine damage that ignores armor to the enemy
-      who steps on it.'
-    descripcionPt: 'Armadilha amigável da Purificadora: cura e concede Valentia
-      ao aliado que a pisa, ou causa dano Divino que ignora armadura ao inimigo
-      que a pisa.'
-    descripcionZh: '净化者的友方陷阱：治疗踩到它的友军并赋予勇气，或对踩到它的敌人造成无视护甲的神圣伤害。'
+    descripcionEs: 'Al entrar en la casilla del eco o en una de las cuatro vecinas ortogonales, el eco vuela hacia la unidad. Cura a los aliados heridos y les da Valentía. Inflige daño Divino que ignora la armadura a cualquier enemigo.'
+    descripcionEn: 'The echo flies to a unit entering its tile or one of the four tiles sharing an edge with it. It heals wounded allies and grants them Valour. It deals Divine damage that ignores armor to any enemy.'
+    descripcionPt: 'O eco voa até quem entra na casa dele ou em uma das quatro casas ortogonalmente adjacentes. Cura aliados feridos e concede Valentia. Causa dano Divino que ignora a armadura de qualquer inimigo.'
+    descripcionZh: '单位进入回响所在格或其上下左右相邻格时，回响会飞向该单位。治疗受伤的友军并赋予勇气，或对任何敌人造成无视护甲的神圣伤害。'
   - id: arrow
     colorHex:
     descripcionEs: Recurso del Explorador. Cada disparo con arco consume una unidad;

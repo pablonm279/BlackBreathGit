@@ -13,6 +13,59 @@ internal sealed class SecuenciaNPC
     }
     readonly Dictionary<string,List<Cuadro>> clips = new Dictionary<string,List<Cuadro>>();
     static readonly Dictionary<string,int> turnos=new Dictionary<string,int>();
+
+    // Memoria: cada tipo de enemigo carga entre 28 y 72 MB de atlas y Unity no los descarga solo mientras
+    // siga la misma escena. Se cuentan los usos y, al volver al mapa, se sueltan los más viejos sin uso.
+    sealed class AtlasEnMemoria
+    {
+        public readonly List<Texture2D> paginas=new List<Texture2D>();
+        public long bytes;
+        public int usos, ultimoUso;
+    }
+    static readonly Dictionary<string,AtlasEnMemoria> atlasEnMemoria=new Dictionary<string,AtlasEnMemoria>();
+    static int relojAtlas;
+    static bool escuchaEscenas;
+    AtlasEnMemoria atlasPropio;
+
+    void RegistrarPagina(string ruta,Texture2D tex)
+    {
+        if(!escuchaEscenas)
+        {
+            // Al cambiar de escena se suelta todo lo que quedó sin uso, como hacía Unity antes de este registro.
+            escuchaEscenas=true;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded+=(escena,modo)=>LiberarAtlasSinUso(true);
+        }
+        if(atlasPropio==null)
+        {
+            if(!atlasEnMemoria.TryGetValue(ruta,out atlasPropio)) atlasEnMemoria.Add(ruta,atlasPropio=new AtlasEnMemoria());
+            atlasPropio.usos++;
+            atlasPropio.ultimoUso=++relojAtlas;
+        }
+        if(atlasPropio.paginas.Contains(tex)) return;
+        atlasPropio.paginas.Add(tex);
+        atlasPropio.bytes+=(long)tex.width*tex.height; // BC7: un byte por píxel
+    }
+
+    internal static void LiberarAtlasSinUso(bool todos=false)
+    {
+        bool equipoJusto=GraphicsQuality.IsLow || PlataformaRuntime.EsSteamDeck || SystemInfo.systemMemorySize<=8192;
+        long tope=todos ? 0L : (equipoJusto ? 384L : 1024L)*1024L*1024L;
+        long total=0;
+        foreach(var a in atlasEnMemoria.Values) total+=a.bytes;
+        while(total>tope)
+        {
+            string masViejo=null;
+            int uso=int.MaxValue;
+            foreach(var par in atlasEnMemoria)
+                if(par.Value.usos<=0 && par.Value.ultimoUso<uso) { masViejo=par.Key; uso=par.Value.ultimoUso; }
+            if(masViejo==null) return;
+            var atlas=atlasEnMemoria[masViejo];
+            atlasEnMemoria.Remove(masViejo);
+            total-=atlas.bytes;
+            foreach(var tex in atlas.paginas) if(tex) Resources.UnloadAsset(tex);
+        }
+    }
+
     bool furia;
     internal bool sinCuervo, martilloListo;
     // Los fragmentos comparten sprites con el atlas. Sólo clips es dueño de ellos.
@@ -198,7 +251,7 @@ internal sealed class SecuenciaNPC
     float reloj, pre;
     double fase, tiempoDash;
     bool enDash, esTreant, esLancero, esEspectroBosque, esRaizLamentos;
-    bool esSilenciador, guardiaConocida, guardiaDestino;
+    bool esSilenciador, guardiaConocida, guardiaDestino, esLoboIgneo;
     string enlaceSilenciador;
     float relojSilenciador;
     const float AltoRaizLamentos = 1.12f;
@@ -261,6 +314,7 @@ internal sealed class SecuenciaNPC
                   u.GetComponent<GolpeFuegoFatuo>()!=null ? "FuegoFatuo" :
                   u.GetComponent<GolpeFeerico>()!=null ? "HadaCeniza" :
                   u.GetComponent<IAMordiscoArdiente>()!=null ? "LoboAlfaEspectral" :
+                  u.GetComponent<IAGarraIgnea>()!=null ? "LoboIgneo" :
                   u.GetComponent<IAGarraEspectral>()!=null ? "LoboEspectral" :
                   u.GetComponent<IAGarraOsoEspectral>()!=null ? "OsoEspectral" :
                   u.GetComponent<IAEnterrarRaizFuego>()!=null ? "RaizArdiendo" :
@@ -389,6 +443,7 @@ internal sealed class SecuenciaNPC
                 tex=Resources.Load<Texture2D>(ruta+"p"+v[0]);
                 if(tex==null) return false;
                 paginas.Add(v[0],tex);
+                RegistrarPagina(ruta,tex);
             }
             float s=tex.width/2048f;
             var sp=Sprite.Create(tex,new Rect(v[1]*s,v[2]*s,v[3]*s,v[4]*s),Vector2.one*.5f,100f*s,0,SpriteMeshType.FullRect);
@@ -455,6 +510,9 @@ internal sealed class SecuenciaNPC
         if(unidad.GetComponent<GolpeEspectroBosque>()!=null && !(clips.ContainsKey("Golpe") && clips.ContainsKey("Perdicion"))) return false;
         if(unidad.GetComponent<GolpeFuegoFatuo>()!=null && !(clips.ContainsKey("Encarnar"))) return false;
         if(unidad.GetComponent<IAMordiscoArdiente>()!=null && !(clips.ContainsKey("Aullido") && clips.ContainsKey("Mordida"))) return false;
+        if(unidad.GetComponent<IAGarraIgnea>() && (!clips.ContainsKey("Duelo") || !clips.ContainsKey("Enlace")
+            || !clips.ContainsKey("Garra") || clips["Garra"][0].contacto <= 0
+            || !clips.ContainsKey("Aullido") || clips["Aullido"][0].contacto <= 0)) return false;
         if(unidad.GetComponent<IAGarraEspectral>()!=null && !(clips.ContainsKey("Garra"))) return false;
         if(unidad.GetComponent<IAGarraOsoEspectral>()!=null && !(clips.ContainsKey("Garra"))) return false;
         if(unidad.GetComponent<IAEnterrarRaizFuego>()!=null && !(clips.ContainsKey("Ataque") && clips.ContainsKey("Llamarada") && clips.ContainsKey("Enterrarse") && clips.ContainsKey("Emerger"))) return false;
@@ -485,6 +543,11 @@ internal sealed class SecuenciaNPC
                 && TieneCuadros("Juramento",47) && TieneCuadros("Esquiva",25) && TieneCuadros("Dash",22)
                 && TieneCuadros("Danio",13) && TieneCuadros("Caida",29)
                 && TieneCuadros("EntradaGuardia",15) && TieneCuadros("SalidaGuardia",14);
+        if (unidad.GetComponent<IAGarraIgnea>())
+            return TieneCuadros("Idle",144) && TieneCuadros("Turno",144) && TieneCuadros("Enlace",12)
+                && TieneCuadros("Garra",47) && TieneCuadros("Aullido",78) && TieneCuadros("Duelo",52)
+                && TieneCuadros("Dash",14) && TieneCuadros("Danio",22) && TieneCuadros("Esquiva",27)
+                && TieneCuadros("Caida",52);
         return clips["Idle"].Count == (unidad.GetComponent<GolpeFeerico>() != null ? 48 : 336);
     }
 
@@ -497,6 +560,7 @@ internal sealed class SecuenciaNPC
             if(Application.isPlaying) Object.Destroy(q.sprite); else Object.DestroyImmediate(q.sprite);
         variantes.Clear();
         clips.Clear();
+        if(atlasPropio!=null) { atlasPropio.usos--; atlasPropio=null; }
     }
     internal static SecuenciaNPC De(Unidad u)
     {
@@ -506,6 +570,23 @@ internal sealed class SecuenciaNPC
     // DelayCombateAsync usa tiempo real sin pausa. La marca queda reservada
     // para el evento, incluso si cambia la velocidad durante el avance.
     int revision;
+    // Desarmar la anticipación sin disparar el contacto.
+    List<Cuadro> repliegueIgneo;
+    int inicioRepliegue;
+    void InterrumpirIgneo()
+    {
+        if (!esLoboIgneo || !pendienteImpacto || accion == null || actual == null) return;
+        var serie = Serie(accion);
+        int inicio = serie.IndexOf(actual);
+        if (inicio < 0) { serie = clips["Enlace"]; inicio = serie.IndexOf(actual); }
+        if (inicio <= 0) return;
+        repliegueIgneo = serie;
+        inicioRepliegue = inicio;
+        fase = 0;
+        guardiaDestino = false;
+    }
+
+    int entradaIgnea;
     bool pendienteImpacto;
     int revisionAcercamientoHada;
     float acercamientoHadaMundoX;
@@ -546,7 +627,13 @@ internal sealed class SecuenciaNPC
     internal void ResolverContacto(int token,bool aplicar)
     {
         if (token==0 || token!=revision || !pendienteImpacto) return;
-        if (!aplicar) { Reiniciar(); return; }
+        if (!aplicar)
+        {
+            InterrumpirIgneo();
+            if (repliegueIgneo == null) Reiniciar();
+            else { pendienteImpacto = false; accion = null; reloj = 0; }
+            return;
+        }
         pendienteImpacto=false;
         reloj=pre;
         if (pc && pc.targetImage)
@@ -582,6 +669,8 @@ internal sealed class SecuenciaNPC
         }
         if(accion=="Soltar" && (clip=="Danio" || clip=="Esquiva")) return;
         if(pendienteImpacto && (clip=="Danio" || clip=="Esquiva")) return;
+        if (clip == "Caida") InterrumpirIgneo();
+        else repliegueIgneo = null;
         revision++; pendienteImpacto=false;
         if(clip=="Furia"){furia=true;revisarEstado=1.3f;}
         if(accion=="Explosion" && clip=="Caida" && unidad.HP_actual<=0 && reloj>=.45f){
@@ -606,6 +695,13 @@ internal sealed class SecuenciaNPC
         if(esSilenciador) { enlaceSilenciador=null; aterrizajeDashSilenciador=-1f; }
         if (vagraniloMayor && (clip=="Mordida" || clip=="Chirrido"))
             mayorDesdeTurno=actual!=null && clips["Turno"].Contains(actual);
+        if (esLoboIgneo)
+        {
+            // Si ya estaba en guardia, invertir unos cuadros del enlace dentro
+            // de la preparación. La marca de impacto conserva su tiempo original.
+            entradaIgnea = actual == null ? 0 : clips["Turno"].Contains(actual)
+                ? clips["Enlace"].Count - 1 : Mathf.Max(0, clips["Enlace"].IndexOf(actual));
+        }
         accion=clip;
         reloj=0;
         pre=contacto;
@@ -615,7 +711,7 @@ internal sealed class SecuenciaNPC
         if(esRaizLamentos) Lanzar("Brote");
     }
 
-    internal void Reiniciar(){destinoDashSilenciador=null;aterrizajeDashSilenciador=-1f;pendienteImpacto=false;enlazando=recuperar=false;entradaAla=null;accion=null;reloj=0;poseDisolucion=null;guardiaConocida=false;enlaceSilenciador=null;}
+    internal void Reiniciar(){repliegueIgneo=null;destinoDashSilenciador=null;aterrizajeDashSilenciador=-1f;pendienteImpacto=false;enlazando=recuperar=false;entradaAla=null;accion=null;reloj=0;poseDisolucion=null;guardiaConocida=false;enlaceSilenciador=null;}
     internal void Paso(float delta,float deltaReal=-1f)
     {
         if(Muriendo && unidad.HP_actual>0) Reiniciar();
@@ -740,6 +836,19 @@ internal sealed class SecuenciaNPC
             return actual.sprite;
         }
         enDash=false;
+        if (repliegueIgneo != null)
+        {
+            float duracion = Mathf.Clamp(inicioRepliegue * .012f, .06f, .19f);
+            if (reloj < duracion)
+            {
+                int i = Mathf.RoundToInt(inicioRepliegue * (1 - reloj / duracion));
+                actual = repliegueIgneo[i];
+                return actual.sprite;
+            }
+            repliegueIgneo = null;
+            fase = 0;
+            if (Muriendo) reloj -= duracion;
+        }
         if(esTreant && (accion!=null || unidad.HP_actual<=0)) impulsoTreant=0f;
         if(esEspectroBosque && accion=="Caida" && poseDisolucion!=null)
         {
@@ -761,6 +870,16 @@ internal sealed class SecuenciaNPC
                     ? (golpe-3)*progreso/VagraniloVfx.Salida
                     : Mathf.Lerp(golpe-3,golpe-.001f,Mathf.InverseLerp(VagraniloVfx.Salida,1f,progreso));
             }
+            if (esLoboIgneo && pendienteImpacto && entradaIgnea > 0 && pre > 0)
+            {
+                float entrada = Mathf.Min(pre * .25f, .115f) * entradaIgnea / (clips["Enlace"].Count - 1);
+                if (reloj < entrada)
+                {
+                    actual = clips["Enlace"][Mathf.RoundToInt(entradaIgnea * (1f - reloj / entrada))];
+                    return actual.sprite;
+                }
+                frame = (reloj - entrada) * golpe / (pre - entrada);
+            }
             if(frame<serie.Count || Muriendo || accion=="Explosion")
             {
                 indicePose=Mathf.Min((int)frame,serie.Count-1);
@@ -775,8 +894,8 @@ internal sealed class SecuenciaNPC
                 return actual.sprite;
             }
             if(accion=="Furia" || accion=="Absorber" || accion=="Mordisco") fase=0;
-            if(accion=="Duelo") fase=variantes["Duelo"].Count/48f;
-            if(clips.ContainsKey("Enlace") && (esLancero || (accion!="Danio" && accion!="Esquiva")) && accion!="Dash")
+            if(accion=="Duelo") fase=esLoboIgneo ? 0f : variantes["Duelo"].Count/48f;
+            if(clips.ContainsKey("Enlace") && (esLoboIgneo || esLancero || (accion!="Danio" && accion!="Esquiva")) && accion!="Dash")
             {
                 fase=0;
                 recuperar=true;
@@ -797,6 +916,16 @@ internal sealed class SecuenciaNPC
         var ciclo=Serie(martilloListo && clips.ContainsKey("Preparado") ? "Preparado" : clips.ContainsKey("Acecho") && unidad.ObtenerEstaEscondido()>0 ? "Acecho" : furia ? "Enfurecido" : (pc.EsObjetivoHostil || !esSilenciador && pc.poseTurnoActivo!=null && origen==pc.poseTurnoActivo || BattleManager.Instance!=null && BattleManager.Instance.unidadActiva==unidad) ? "Turno" : "Idle");
         // Los ataques reconstruidos terminan en Idle 0. Si conserva el turno,
         // recuperar la guardia y permitir que el enlace se invierta al perderlo.
+        if(esLoboIgneo && !recuperar)
+        {
+            bool alerta = ciclo == clips["Turno"];
+            if(alerta != guardiaDestino)
+            {
+                guardiaDestino = vuelveATurno = alerta;
+                enlazando = recuperar = true;
+                posicionEnlace = alerta ? 0 : clips["Enlace"].Count - 1;
+            }
+        }
         if(recuperar)
         {
             bool activo=ciclo==clips["Turno"];
@@ -812,7 +941,8 @@ internal sealed class SecuenciaNPC
                 fase=0;
                 enlazando=false;
             }
-            if(!activo) recuperar=false;
+            if(esLoboIgneo) { guardiaDestino=activo; recuperar=false; }
+            else if(!activo) recuperar=false;
         }
         if(esSilenciador && EvaluarEnlaceSilenciador(ciclo)) return actual.sprite;
         actual=ciclo[(int)(fase*48%ciclo.Count)];
@@ -902,7 +1032,7 @@ internal sealed class SecuenciaNPC
             case "RufianConMazo": porcentaje=96; raiz=0.48664f; vuelo=0; break;
             case "RufianEspadachin": porcentaje=87; raiz=0.48664f; vuelo=0; break;
             case "AlimaniaCorrompida": porcentaje=46; raiz=0.5f; vuelo=0; break;
-            case "DevoradorCorrompido": porcentaje=84; raiz=0.5f; vuelo=0; break;
+            case "DevoradorCorrompido": porcentaje=84f*.93f; raiz=0.5f; vuelo=0; break;
             case "GuerreroCorrompido": porcentaje=87.12f; raiz=0.5f; vuelo=0; break;
             case "PustulaCorrompida": porcentaje=56; raiz=0.5f; vuelo=0; break;
             case "Vagranilo": vagraniloMenor=true; porcentaje=42; raiz=0.5f; vuelo=38; break;
@@ -922,6 +1052,7 @@ internal sealed class SecuenciaNPC
             case "EspectroBosque": porcentaje=94; raiz=0.5f; vuelo=8; esEspectroBosque=true; escalaDibujo=.94f; break;
             case "FuegoFatuo": porcentaje=40; raiz=0.5f; vuelo=17; break;
             case "HadaCeniza": porcentaje=87f * .4f; raiz=0.5f; vuelo=25; break;
+            case "LoboIgneo": esLoboIgneo=true; porcentaje=55; raiz=0.5f; vuelo=0; break;
             case "LoboAlfaEspectral": porcentaje=62; raiz=0.5f; vuelo=0; break;
             case "LoboEspectral": porcentaje=50; raiz=0.5f; vuelo=0; break;
             case "OsoEspectral": porcentaje=82f*.88f; raiz=0.48664f; vuelo=0; break;
@@ -1068,6 +1199,21 @@ internal sealed class SecuenciaNPC
         return p;
     }
 
+    internal Vector3 BocaIgnea()
+    {
+        // Belfo en la descarga, al bajar el cuello y al recuperar la postura.
+        // Seguir el cuadro mostrado también al cambiar la velocidad de combate.
+        var rt = pc.targetImage.rectTransform;
+        float s = Escala(rt.rect);
+        float cuadro = accion == "Aullido" ? indicePose : 77;
+        float baja = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(53, 68, cuadro));
+        float recoge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(67, 77, cuadro));
+        float x = -135f + 10f * baja + 5f * recoge;
+        float y = 79f - 20f * baja + 3f * recoge;
+        return rt.TransformPoint(new Vector3(rt.rect.center.x + x * s * CorreccionX(rt),
+            Apoyo(rt.rect) + y * s, 0f));
+    }
+
     internal Vector3 BocaVagranilo()
     {
         if (!EsVagranilo || actual==null || enDash || (accion!="Chirrido" && accion!="Mordida"))
@@ -1151,7 +1297,7 @@ internal sealed class SecuenciaNPC
 
     float FactorRetroceso()
     {
-        if(esRaizLamentos || (accion!="Danio" && accion!="Esquiva") || enDash) return -1f;
+        if(esLoboIgneo || esRaizLamentos || (accion!="Danio" && accion!="Esquiva") || enDash) return -1f;
         float t=Mathf.Clamp01(reloj*48f/Mathf.Max(1,clips[accion].Count));
         if(t>=1f) return -1f;
         float k=t<.22f ? Mathf.SmoothStep(0f,1f,t/.22f) : 1f-Mathf.SmoothStep(0f,1f,(t-.22f)/.78f);

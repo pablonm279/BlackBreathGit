@@ -233,7 +233,7 @@ public static class BestiarioHabilidades
             new BestiarioHabilidadInfo
             {
                 nombre = "Tajo de Espada Larga", costoAP = 3, melee = true,
-                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 1, dados = 2, caras = 8, plano = 3, tipoDanio = 2,
+                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 2, dados = 3, caras = 8, plano = 3, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
                     "Tajo con espada larga. Un crítico suma daño extra.",
                     "A long sword slash. A critical hit adds extra damage.",
@@ -243,7 +243,7 @@ public static class BestiarioHabilidades
             new BestiarioHabilidadInfo
             {
                 nombre = "Daga Rasante", costoAP = 3, alcance = 6,
-                atributo = AtributoAtaqueBestiario.Agilidad, bonusAtaque = -1, dados = 1, caras = 6, plano = 3, tipoDanio = 2,
+                atributo = AtributoAtaqueBestiario.Agilidad, bonusAtaque = -1, dados = 2, caras = 6, plano = 1, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
                     "Lanza una daga en línea recta contra un objetivo a distancia.",
                     "Throws a dagger in a straight line at a distant target.",
@@ -253,7 +253,7 @@ public static class BestiarioHabilidades
             new BestiarioHabilidadInfo
             {
                 nombre = "Oportunista", reaccion = true, melee = true,
-                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 1, dados = 2, caras = 8, plano = 3, tipoDanio = 2,
+                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 2, dados = 3, caras = 8, plano = 3, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
                     "Reacción: una vez por ronda, contraataca con la espada larga si un enemigo falla un ataque cuerpo a cuerpo contra él.",
                     "Reaction: once per round, counters with a longsword when an enemy misses a melee attack against him.",
@@ -267,7 +267,7 @@ public static class BestiarioHabilidades
             new BestiarioHabilidadInfo
             {
                 nombre = "Espada Corta Ladrón", costoAP = 2, melee = true,
-                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 0, dados = 1, caras = 6, plano = 2, tipoDanio = 2,
+                atributo = AtributoAtaqueBestiario.Fuerza, bonusAtaque = 1, dados = 1, caras = 10, plano = 2, tipoDanio = 2,
                 efecto = () => BitacoraTextos.T(
                     "Si el arma tiene veneno, cada impacto obliga al objetivo a superar una salvación de Fortaleza (CD 12) para evitar el envenenamiento.",
                     "While the weapon is poisoned, each hit forces the target to make a Fortitude save (DC 12) to avoid poisoning.",
@@ -353,16 +353,16 @@ public static class BestiarioHabilidades
         // ---- Vengadores de Kadryn ----
         datos["SilenciadorKadryn"] = new List<BestiarioHabilidadInfo>
         {
-            H("Espada del Silenciador", 2, 1, true, Ni, 2, 2, 6, 4, 1, E(
+            H("Espada del Silenciador", 2, 1, true, Ni, 3, 2, 6, 6, 1, E(
                 "+2 a la tirada de Ataque y +2 de daño de espada si ataca Escondido.",
                 "+2 to the Attack roll and +2 sword damage while Hidden.",
                 "+2 na rolagem de Ataque e +2 de dano de espada enquanto Escondido.",
                 "隐藏时攻击检定+2，剑击伤害+2。")),
             H("Juramento de Silencio", 3, 4, false, Ni, 0, 0, 0, 0, 0, E(
-                "Salvación Mental CD 13 o queda Silenciado durante 2 turnos.",
-                "Mental save DC 13 or becomes Silenced for 2 turns.",
-                "Teste Mental CD 13 ou fica Silenciado por 2 turnos.",
-                "进行难度13的精神豁免，失败则沉默2回合。"), enfriamiento: 4),
+                "Salvación Mental CD 15 o queda Silenciado durante 2 turnos.",
+                "Mental save DC 15 or becomes Silenced for 2 turns.",
+                "Teste Mental CD 15 ou fica Silenciado por 2 turnos.",
+                "进行难度15的精神豁免，失败则沉默2回合。"), enfriamiento: 4),
             R(ReaccionRetiradaVelada.Nombre, () => ReaccionRetiradaVelada.Efecto() + " " + BitacoraTextos.T(
                 "Empieza Escondido salvo si lo embosca el jugador.",
                 "Starts Hidden unless the player ambushes him.",
@@ -392,12 +392,12 @@ public static class BestiarioHabilidades
         };
         datos["Arquero Vengador"] = new List<BestiarioHabilidadInfo>
         {
-            H("Tiro con Arco", 3, 6, false, Ag, 1, 2, 4, 3, 2, Golpe(1, 13, "queda envenenado", "be poisoned", "fica envenenado", "中毒")),
+            H("Tiro con Arco", 3, 6, false, Ag, 2, 2, 6, 3, 2, Golpe(1, 13, "queda envenenado", "be poisoned", "fica envenenado", "中毒")),
             RV()
         };
         datos["Predicador del Aliento Negro"] = new List<BestiarioHabilidadInfo>
         {
-            H("Rayo Necrótico", 3, 5, false, Ni, 0, 2, 8, 0, 9, E(
+            H("Rayo Necrótico", 3, 5, false, Ni, 0, 2, 10, 0, 9, E(
                 "Rayo en área. Origen mágico.",
                 "Area beam. Magical origin.",
                 "Raio em área. Origem mágica.",
@@ -472,7 +472,7 @@ public static class BestiarioHabilidades
         };
         datos["DriadaQuemada"] = new List<BestiarioHabilidadInfo>
         {
-            H("Ráfaga de Espinas", 3, 4, false, Ag, 0, 4, 4, 0, 2, null),
+            H("Ráfaga de Espinas", 3, 4, false, Ag, 0, 4, 4, RafagaEspinas.DanioBasePlano, 2, null),
             H("Enredar", 2, 4, false, Ni, 0, 0, 0, 0, 0, E(
                 "Origen mágico. Reflejos (CD 12) o queda Inmóvil y Ardiendo (-2 Defensa, 2 rondas).",
                 "Magical origin. Reflexes (DC 12) or be Immobilized and Burning (-2 Defense, 2 rounds).",
@@ -486,7 +486,7 @@ public static class BestiarioHabilidades
         };
         datos["EspectrodelBosque"] = new List<BestiarioHabilidadInfo>
         {
-            H("Golpe de Espectro", 3, 0, true, Fu, 2, 3, 6, 4, 9, null),
+            H("Golpe de Espectro", 3, 0, true, Fu, GolpeEspectroBosque.BonusAtaqueBase, 3, 6, 4, 9, null, factorDanioBase: GolpeEspectroBosque.FactorDanioBase),
             H("Perdición", 2, 3, false, Ni, 0, 0, 0, 0, 0, E(
                 "Origen mágico. Mental (CD 13) o sufre Perdición (3 rondas): -1 PA, -2 Ataque, -2 Mental, -50% Res. Necro.",
                 "Magical origin. Mental (DC 13) or suffer Damnation (3 rounds): -1 AP, -2 Attack, -2 Mental, -50% Necrotic res.",
@@ -503,7 +503,7 @@ public static class BestiarioHabilidades
         };
         datos["LoboAlfaEspectral"] = new List<BestiarioHabilidadInfo>
         {
-            H("Mordisco Ardiente", 3, 0, true, Fu, 2, 2, 6, 0, 1, E(
+            H("Mordisco Ardiente", 3, 0, true, Fu, 2, 2, 10, 0, 1, E(
                 "Si impacta, deja Ardiendo (2).",
                 "On a hit, sets the target Burning (2).",
                 "Se acertar, deixa o alvo Em Chamas (2).",
@@ -515,9 +515,25 @@ public static class BestiarioHabilidades
                 "一名盟友获得攻击+1、心智+2、暴击伤害+" + AullidoDeLaManada.BonusDanioCriticoAullido + "%（3回合）。"), AullidoDeLaManada.EnfriamientoAullido),
             RLobo()
         };
+        datos["LoboIgneo"] = new List<BestiarioHabilidadInfo>
+        {
+            H("Garra ígnea", 2, 0, true, Fu, 0, 2, 8, 0, 1,
+                E("+1d6 de fuego.", "+1d6 fire damage.", "+1d6 de fogo.", "额外造成1d6火焰伤害。")),
+            H("Aullido de fuego", 3, 10, false, Ni, 0, 2, 10, 0, 4, E(
+                "Incendia las casillas vacías de la fila enemiga. Reflejos (CD 13) reduce el daño a la mitad. Si falla, Ardiendo (3 a 4).",
+                "Ignites empty tiles in the opposing row. Reflex (DC 13) halves damage. On failure, Burning (3–4).",
+                "Incendeia as casas vazias da fileira inimiga. Reflexos (CD 13) reduz o dano à metade. Se falhar, Em Chamas (3 a 4).",
+                "攻击同排所有敌人并点燃敌方空格。反射豁免（13）成功则伤害减半，失败则燃烧（3至4层）。"), IAAullidoDeFuego.Enfriamiento),
+            R(ReaccionEstallidoIgneo.Nombre, E(
+                ReaccionEstallidoIgneo.Texto,
+                "Once per attacker each round, taking physical melee damage makes the wolf burst into flames. The attacker must pass a Reflex save (DC 12) or take 1d8 fire damage.",
+                "Uma vez por atacante por rodada, ao sofrer dano físico corpo a corpo, o lobo irrompe em chamas. O atacante deve passar em Reflexos (CD 12) ou sofrer 1d8 de dano de fogo.",
+                "每轮每名攻击者限触发一次。狼受到近战物理伤害时会迸发火焰。攻击者须通过反射豁免（难度12），否则受到1d8火焰伤害。")),
+            RLobo()
+        };
         datos["LoboEspectral"] = new List<BestiarioHabilidadInfo>
         {
-            H("Garra Espectral", 2, 0, true, Fu, 0, 1, 8, 0, 2, Golpe(1, 7, "sangra (2)", "bleed (2)", "sangra (2)", "流血（2）"), factorDanioBase: IAGarraEspectral.FactorDanioBase),
+            H("Garra Espectral", 2, 0, true, Fu, 0, 1, 10, 0, 2, Golpe(1, 7, "sangra (2)", "bleed (2)", "sangra (2)", "流血（2）"), factorDanioBase: IAGarraEspectral.FactorDanioBase),
             RLobo()
         };
         datos["Oso Espectral"] = new List<BestiarioHabilidadInfo>
@@ -536,7 +552,7 @@ public static class BestiarioHabilidades
         };
         datos["TreantEspectral"] = new List<BestiarioHabilidadInfo>
         {
-            H("Golpe Enredado", 1, 0, true, Fu, 0, 2, 8, GolpeEnredadera.DanioBasePlano, 3, Golpe(1, 8, "queda Inmóvil", "be Immobilized", "fica Imóvel", "被定身"))
+            H("Golpe Enredado", 1, 0, true, Fu, 1, 2, 8, GolpeEnredadera.DanioBasePlano, 3, Golpe(1, 8, "queda Inmóvil", "be Immobilized", "fica Imóvel", "被定身"), 1)
         };
 
         // ---- Zarkil ----

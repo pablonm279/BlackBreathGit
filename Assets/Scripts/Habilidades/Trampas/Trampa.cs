@@ -57,8 +57,10 @@ public abstract class Trampa : MonoBehaviour
             foreach (var icono in GOvfx.GetComponentsInChildren<TooltipTrampa>(true))
                 icono.Vincular(casilla);
 
-        Invoke("AplicarEfectosUnidadEnCasilla", 0.3f);
+        if (AplicarAlCrear) Invoke(nameof(AplicarEfectosUnidadEnCasilla), 0.3f);
     }
+
+    protected virtual bool AplicarAlCrear => true;
 
     private void AplicarEfectosUnidadEnCasilla()
     {

@@ -232,7 +232,7 @@ public partial class MenuCaravana : MonoBehaviour
         ficha.sizeDelta = new Vector2(760, 400);
         entradaInformeExploradores = ficha.gameObject.AddComponent<CanvasGroup>();
         VistaCampaniaUI.MarcoDeConsulta(ficha, raycast: true);
-        LibroDocumento.Vincular(ficha, "Ruta");
+        LibroDocumento.Vincular(ficha, "Ruta", animarHoja: false);
 
         TextMeshProUGUI Linea(string nombre, float y, float alto, float tamaño, Color color)
         {
@@ -303,7 +303,7 @@ public partial class MenuCaravana : MonoBehaviour
         }
         else
         {
-            LibroDocumento.Vincular(panelResultadoExploradores.transform, "Ruta");
+            LibroDocumento.Vincular(panelResultadoExploradores.transform, "Ruta", animarHoja: false);
         }
         if (txtDescripcionResultadoExploradores)
             txtDescripcionResultadoExploradores.text = resultado.descripcion + (balanceExploradores ? "" : "\n" + balance + "\n" + tirada);

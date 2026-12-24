@@ -477,6 +477,17 @@ public class Casilla : MonoBehaviour
       && !MouseSobreImagenVistaTactica();
   }
 
+  internal SpriteRenderer RetratoTacticoVisible => spriteVistaTactica && spriteVistaTactica.enabled
+    && spriteVistaTactica.gameObject.activeInHierarchy && spriteVistaTactica.sprite ? spriteVistaTactica : null;
+
+  internal Vector3 PuntoRetratoTactico(float altura)
+  {
+    // El icono de previsualización y su pulso usan el mismo renderer. Anclar el glifo al tamaño base.
+    float altoBase = ObtenerTamanoSpriteVistaTactica(spriteBaseVistaTactica).y * escalaBaseVistaTactica.y;
+    Vector3 desplazamiento = transformVistaTactica.localRotation * (Vector3.up * ((altura - 0.5f) * altoBase));
+    return transformVistaTactica.parent.TransformPoint(transformVistaTactica.localPosition + desplazamiento);
+  }
+
   private bool MouseSobreImagenVistaTactica()
   {
     if (spriteVistaTactica == null || !spriteVistaTactica.gameObject.activeInHierarchy || spriteVistaTactica.sprite == null)
@@ -1426,10 +1437,23 @@ public class Casilla : MonoBehaviour
 
 
 
-    //Unidad seleccionada - Movimiento
-    //!!!
-    unidad.CasillaPosicion.CalcularDistanciaACasilla(this, out int x, out int y, out bool lado);
-    //!!!
+    await ResolverAccionCasilla(unidad, tutorialCombate, soloMovimiento: false);
+  }
+
+  internal bool AdmitePasoDeMando(Unidad unidad)
+  {
+    return unidad && unidad.CasillaPosicion != this
+      && (!BattleManager.Instance.scTutorialCombate || BattleManager.Instance.scTutorialCombate.PermiteClickCasilla(this))
+      && PuedeMoverOMutarDesdeUnidadActiva(this, out Unidad activa, out _) && activa == unidad;
+  }
+
+  internal void MoverConMando(Unidad unidad)
+  {
+    _ = ResolverAccionCasilla(unidad, BattleManager.Instance.scTutorialCombate, soloMovimiento: true);
+  }
+
+  private async Task ResolverAccionCasilla(Unidad unidad, TutorialCombate tutorialCombate, bool soloMovimiento)
+  {
     if (EstaEnRangoMovimiento(BattleManager.Instance)
       && (Presente == null || Presente == unidad.gameObject)
       && unidad.PuedeOcuparCasilla(this)
@@ -1552,6 +1576,20 @@ public class Casilla : MonoBehaviour
 
     }
 
+    if (soloMovimiento) { return; }
+
+    await ResolverHabilidadEnCasilla(desdePuntero: true);
+  }
+
+  internal Task ConfirmarCentroConMando()
+  {
+    LimpiarAreaCalculada();
+    ActualizarAreaHabilidad();
+    return ResolverHabilidadEnCasilla(desdePuntero: false);
+  }
+
+  private async Task ResolverHabilidadEnCasilla(bool desdePuntero)
+  {
     //Para habilidades en área
     if (BattleManager.Instance.HabilidadActiva != null && !BattleManager.Instance.bOcupado)
     {
@@ -1679,7 +1717,7 @@ public class Casilla : MonoBehaviour
       }
     }
 
-    TryToggleFijadoVistaTactica();
+    if (desdePuntero) TryToggleFijadoVistaTactica();
 
 
 
@@ -2315,9 +2353,7 @@ public class Casilla : MonoBehaviour
     ActualizarPulsoObjetivoHabilidad();
 
     MostrarAPparaMovimiento();
-    unidadesEnCasAzul.Clear();
-    obstaculosEnCasAzul.Clear();
-    casAlre.Clear();
+    LimpiarAreaCalculada();
 
 
     if (BattleManager.Instance != null && BattleManager.Instance.MostrarPreviewHoverMeleeGenericoDesdeCasilla(this))
@@ -2331,7 +2367,19 @@ public class Casilla : MonoBehaviour
       return;
     }
 
-    //Controlar se esta haciendo hablidad en Area, marca las casillas en la zona de alcance y en el area
+    ActualizarAreaHabilidad();
+    ActualizarFadeHoverObjetivosHabilidad();
+  }
+
+  private void LimpiarAreaCalculada()
+  {
+    unidadesEnCasAzul.Clear();
+    obstaculosEnCasAzul.Clear();
+    casAlre.Clear();
+  }
+
+  private void ActualizarAreaHabilidad()
+  {
     if (BattleManager.Instance.HabilidadActiva != null && BattleManager.Instance.SeleccionandoObjetivo)
     {
       BattleManager.Instance.HabilidadActiva.ActualizarPreviewCasilla(this);
@@ -2866,8 +2914,6 @@ public class Casilla : MonoBehaviour
 
 
       }
-
-    ActualizarFadeHoverObjetivosHabilidad();
   }
 
   public void OnMouseExit()
@@ -3083,6 +3129,13 @@ public class Casilla : MonoBehaviour
       {
         scTramp.AplicarEfectosTrampa(unidad);
       }
+    }
+
+    if (unidad.HP_actual <= 0f || !unidad.gameObject.activeInHierarchy) return;
+    foreach (Casilla vecina in ObtenerCasillasAlrededor(1))
+    {
+      if (vecina.TryGetComponent(out EcosDivinos eco))
+        eco.AplicarEfectosTrampa(unidad);
     }
   }
 

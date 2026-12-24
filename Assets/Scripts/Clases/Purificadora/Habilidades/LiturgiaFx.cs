@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 public sealed class LiturgiaFx : MonoBehaviour
 {
     enum Forma { Preparacion, Liberacion, Enmendar, Salmo, Coro, Limpieza, Custodia,
-        Refugio, Eco, Bendicion, Báculo, Fuego, Llama, Destello, Velo, Sentencia, Castigo, Aura }
+        Refugio, Eco, EcoEnVuelo, Bendicion, Báculo, Fuego, Llama, Destello, Velo, Sentencia, Castigo, Aura }
     static readonly Color Marfil = new Color(1,.985f,.82f);
     static readonly Color Miel = new Color(1,.72f,.24f);
     static readonly Color Coral = new Color(1,.33f,.12f);
@@ -101,6 +101,28 @@ public sealed class LiturgiaFx : MonoBehaviour
             0,eco ? Jade : Miel,0,62-10*c.posY).gameObject;
     }
 
+    // Los NPC ilustrados ya devuelven el pecho en movimiento. Para las demás
+    // unidades seguimos el cuerpo aunque la casilla aún sea la del paso anterior.
+    static Vector3 BlancoEco(Unidad u) =>
+        SecuenciaNPC.De(u)?.PuntoIlustrado(.5f) ?? u.transform.position+Y*(VfxKit.Cas*.5f*VfxKit.Esc(u));
+
+    internal static void ImpactoEco(Unidad u, bool cura)
+    {
+        var fx = cura ? Crear(Forma.Coro,BlancoEco(u),.66f,Jade) : Crear(Forma.Castigo,BlancoEco(u),.46f,Coral);
+        fx.unidad = u;
+    }
+
+    internal void DespegarEco(Unidad objetivo, bool cura, float duracion)
+    {
+        forma = Forma.EcoEnVuelo;
+        unidad = objetivo;
+        tono = cura ? Jade : Coral;
+        previo = Y*(.147f+.013f*Sin(edad*3.4f));
+        edad = 0;
+        vida = duracion;
+        GetComponent<MeshRenderer>().sortingOrder = 5000;
+    }
+
     internal static void Golpe(Unidad actor, Vector3 p, int resultado, bool sagrado = false)
     {
         var fx = Crear(Forma.Báculo,p,.31f,sagrado ? Coral : Miel);
@@ -152,6 +174,7 @@ public sealed class LiturgiaFx : MonoBehaviour
         if (BattleManager.Instance && BattleManager.Instance.PausaCombateActiva) return;
         if (edad<0) { edad+=Time.deltaTime; return; }
         if ((vida>0 && edad>=vida) || (forma==Forma.Preparacion && (!ancla || !ancla.gameObject.activeInHierarchy || edad>5)) ||
+            (forma==Forma.EcoEnVuelo && (!unidad || !unidad.gameObject.activeInHierarchy || unidad.HP_actual<=0)) ||
             (forma==Forma.Fuego && !ancla) || (forma==Forma.Velo && (!unidad || !ceguera || unidad.HP_actual<=0)))
         {
             Destroy(gameObject);
@@ -159,6 +182,7 @@ public sealed class LiturgiaFx : MonoBehaviour
         }
         var cam = Camera.main;
         if (cam) transform.rotation = cam.transform.rotation;
+        if ((forma==Forma.Coro || forma==Forma.Castigo) && unidad) transform.position=BlancoEco(unidad);
         if (forma==Forma.Velo) transform.position=VfxKit.Pecho(unidad,.78f);
         if (forma==Forma.Fuego)
         {
@@ -324,6 +348,40 @@ public sealed class LiturgiaFx : MonoBehaviour
         Gema(p,largo*.35f,Miel,a);
     }
 
+    void BuscarObjetivo(float t)
+    {
+        // La gema sale vertical del sello. Al volar entre filas, curvarla hacia
+        // un costado evita que el descenso tape el propio despegue.
+        Vector3 fin=transform.InverseTransformPoint(BlancoEco(unidad));
+        float lateral=.31f*(1-Clamp01(Abs(fin.x)*2));
+        Vector3 arco=Y*.43f+X*lateral*(unidad.CasillaPosicion && unidad.CasillaPosicion.lado==1 ? -1 : 1);
+        Vector3 Punto(float u) => Vector3.Lerp(previo,fin,u*u)+arco*Campana(u);
+
+        float impulso=Campana(t);
+        float sello=1-SmoothStep(0,1,t*2.7f);
+        if (sello>0)
+            for (int j=0;j<4;j++)
+                Arco(Vector3.zero,.19f*sello,.063f*sello,j*PI*.5f+t,1.35f,.018f,Jade,sello);
+
+        Color luz=Color.Lerp(Jade,tono,SmoothStep(0,1,t*2));
+        Vector3 p=Punto(t);
+        for (int i=0;i<=16;i++)
+        {
+            float f=i/16f, u=Lerp(Max(0,t-.42f),t,f);
+            Vector3 normal=Perp(Punto(u+.005f)-Punto(u-.005f)).normalized;
+            Seccion(Punto(u),normal*(.044f*f),luz,.93f*f,i==0);
+        }
+        for (int i=1;i<=6;i++)
+        {
+            float u=t-i*.058f;
+            if (u>0) Rayo(Punto(u)+X*(.042f*Sin(i*4)),Y*.032f,.012f,Miel,(1-i/7f)*impulso);
+        }
+        float batir=1+.34f*Sin(3*PI*t)*impulso;
+        Alas(p,.136f*batir,1,.8f*(1-t*t),Miel);
+        Gema(p,.105f+.047f*impulso,luz,1);
+        Rayo(p,Y*.135f,.018f,Marfil,impulso);
+    }
+
     void Dibujar(float t)
     {
         puntos.Clear(); colores.Clear(); indices.Clear();
@@ -383,6 +441,9 @@ public sealed class LiturgiaFx : MonoBehaviour
             }
             case Forma.Custodia:
                 Escudo(t);
+                break;
+            case Forma.EcoEnVuelo:
+                BuscarObjetivo(t);
                 break;
             case Forma.Refugio:
             case Forma.Eco:

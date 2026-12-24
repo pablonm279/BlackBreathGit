@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Textos propios de los slots de guardado (ES / EN / PT; el chino usa ingles como respaldo).
+// Textos propios de los slots de guardado (ES / EN / PT; el chino sale de zh o del catalogo zh-Hans con la clave en español).
 // Se resuelven aca para no depender de claves nuevas en TRADU.
 public static class SaveSlotsLoc
 {
@@ -14,7 +14,7 @@ public static class SaveSlotsLoc
   {
     int idioma = TRADU.i != null ? TRADU.i.nIdioma : TRADU.IdiomaEspanol;
     if (idioma == TRADU.IdiomaPortugues) { return pt; }
-    if (idioma == TRADU.IdiomaChinoSimplificado) { return zh ?? en; }
+    if (idioma == TRADU.IdiomaChinoSimplificado) { return zh ?? ChineseLocalization.Get(es, en); }
     if (idioma == TRADU.IdiomaIngles) { return en; }
     return es;
   }

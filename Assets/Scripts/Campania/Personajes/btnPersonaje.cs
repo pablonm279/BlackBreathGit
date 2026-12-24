@@ -41,9 +41,14 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
   bool reenvioArrastreConfigurado;
   float proximoAutoRefrescoRetratoCampania;
   int firmaVisualRetratoCampania = int.MinValue;
+  // El desplegable se construye desde el retrato hacia arriba. La cruceta se lee desde arriba.
+  private static readonly GlifoMando[] direccionesActividad = {
+    GlifoMando.CrucetaArriba, GlifoMando.CrucetaDerecha, GlifoMando.CrucetaAbajo, GlifoMando.CrucetaIzquierda
+  };
   readonly List<btnActividad> opcionesActividadRetrato = new List<btnActividad>();
   Coroutine rutinaCierreOpcionesActividad;
   bool selectorActividadRetratoActivo;
+  private static btnPersonaje retratoConOpciones;
 
   private void Awake()
   {
@@ -311,10 +316,9 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     return prefabEstadoCampania;
   }
 
-  static readonly Color ColorRellenoMoribundo = new Color(0f, 0f, 0f, 0.92f);
+  static readonly Color ColorRellenoMoribundo = new Color(0f, 0f, 0f, 0.72f);
   private AvisoMarcha avisoMarcha;
   private bool EsBarraMarcha => abreMenuPersonajesAlHover && !EstaEnContenedorMenuBatallas() && !LibroUI.TutorialClasico;
-  private static readonly Color ColorRellenoMoribundoCamilla = new Color(0.36f, 0.015f, 0.02f, 0.72f);
   bool colorVidaOriginalGuardado;
   Color colorVidaOriginal;
   int origenVidaOriginal;
@@ -337,7 +341,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
       if (vidaRepresenta != null)
       {
-      // La máscara negra disminuye desde el borde superior al estabilizarse.
+      // Moribundo: el velo negro sube desde abajo y al llenarse muere. En camilla arranca lleno y baja hasta estabilizarlo.
         if (!colorVidaOriginalGuardado)
         {
           colorVidaOriginal = vidaRepresenta.color;
@@ -349,7 +353,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         {
           bool enCamilla = personajeRepresentado.EstaEnCamilla;
           vidaRepresenta.fillOrigin = (int)Image.OriginVertical.Bottom;
-        vidaRepresenta.color = enCamilla ? (EsBarraMarcha ? Color.black : ColorRellenoMoribundoCamilla) : ColorRellenoMoribundo;
+        vidaRepresenta.color = ColorRellenoMoribundo;
           valor = enCamilla
             ? personajeRepresentado.ProgresoRestanteEstabilizacion()
             : personajeRepresentado.ProgresoHaciaMuerte();
@@ -698,6 +702,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (retratoRepresenta != null)
     {
       retratoRepresenta.sprite = spriteRetrato;
+      EspejoRetratoUI.Aplicar(retratoRepresenta, EnBarraCampania || EstaEnContenedorMenuBatallas());
       bool esMilicia = refuerzoCaravanaRepresentado?.esIconoMilicia == true;
       if (EnBarraCampania && !LibroUI.TutorialClasico && !esMilicia)
         retratoRepresenta.material = null;
@@ -708,6 +713,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     if (retratoSombraRepresenta != null)
     {
       retratoSombraRepresenta.sprite = spriteRetrato;
+      EspejoRetratoUI.Aplicar(retratoSombraRepresenta, EnBarraCampania || EstaEnContenedorMenuBatallas());
     }
   }
 
@@ -885,6 +891,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     }
 
     selectorActividadRetratoActivo = false;
+    if (retratoConOpciones == this) retratoConOpciones = null;
 
     TooltipStats.Instance?.HideTooltip();
     TooltipItems.Instance?.HideTooltip();
@@ -899,6 +906,7 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
 
       if (inmediato || !gameObject.activeInHierarchy)
       {
+        opcion.gameObject.SetActive(false);
         Destroy(opcion.gameObject);
       }
       else
@@ -946,6 +954,8 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       return;
     }
 
+    if (retratoConOpciones && retratoConOpciones != this) retratoConOpciones.CerrarOpcionesActividadRetrato(true);
+    retratoConOpciones = this;
     selectorActividadRetratoActivo = true;
     if (CampaignManager.Instance != null && CampaignManager.Instance.scMenuCaravana != null)
     {
@@ -1027,6 +1037,9 @@ public class btnPersonaje : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
       }
       canvasGroup.alpha = 0f;
 
+      int fila = cantidadOpciones - 1 - i;
+      if (fila < direccionesActividad.Length)
+        AtajoBotonMando.VincularDirecto(opcion.gameObject, direccionesActividad[fila], new Vector2(0f, .5f), opcion.OnClick);
       opcionesActividadRetrato.Add(opcion);
       StartCoroutine(AnimarEntradaOpcionActividad(rectOpcion, canvasGroup, posicionFinal, rectActividadActual.localScale, i * 0.025f));
     }
